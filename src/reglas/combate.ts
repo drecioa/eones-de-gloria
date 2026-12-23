@@ -16,6 +16,8 @@ export interface Unidad {
   /** Recibe el daño antes que la vida. Las curaciones no la reponen. */
   proteccion: number;
   proteccionMax: number;
+  /** La que da el nivel. Lo que `proteccion` pase de aquí es protección extra, que la pantalla pinta de morado. */
+  proteccionBase: number;
   ataque: number;
   defensa: number;
   velocidad: number;
@@ -68,7 +70,7 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
       const vida = Math.round(heroe.vida * f), proteccion = Math.round(vida * parteProteccion(m.nivel));
       unidades.push({
         n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, lider: i === 0,
-        vida, vidaMax: vida, proteccion, proteccionMax: proteccion, ataque: heroe.ataque * factorAtaque(m.nivel), defensa: heroe.defensa, velocidad: heroe.velocidad,
+        vida, vidaMax: vida, proteccion, proteccionMax: proteccion, proteccionBase: proteccion, ataque: heroe.ataque * factorAtaque(m.nivel), defensa: heroe.defensa, velocidad: heroe.velocidad,
         barra: rnd() * 10, recarga: 0, efectos: {}, unaVez: true,
       });
     });
@@ -115,6 +117,10 @@ export function ordenDeTurnos(b: Batalla): Unidad[] {
 export function decidir(b: Batalla, u: Unidad): { especial: boolean; objetivo: Unidad } {
   return { especial: u.recarga === 0, objetivo: menosVida(objetivos(b, u)) };
 }
+
+/** Objetivo que se ofrece al jugador: el enemigo que tenía fijado mientras pueda atacarle; si no, el de `decidir`. */
+export const objetivoInicial = (b: Batalla, u: Unidad, fijado: Unidad | null) =>
+  fijado && objetivos(b, u).includes(fijado) ? fijado : decidir(b, u).objetivo;
 
 function poner(ev: Evento[], a: Unidad, efecto: Efecto, turnos: number) {
   if (a.vida <= 0) return;
