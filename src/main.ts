@@ -78,6 +78,7 @@ function inicio() {
     <button data-a="coleccion">Colección</button>
     ${progreso.ganadas ? '<button data-a="borrar">Borrar el progreso</button>' : ''}
     ${controlesSonido()}
+    <small><a href="sonidos/CREDITOS.md" target="_blank">Créditos de los sonidos</a></small>
     <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>`, {
     jugar: campana,
     coleccion: () => coleccion(inicio),
