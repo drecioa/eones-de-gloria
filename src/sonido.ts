@@ -1,4 +1,4 @@
-// Sonido del juego. Las armas, las voces y varios efectos son grabaciones de Freesound con licencia CC0 (public/sonidos/CREDITOS.md).
+// Sonido del juego. Las armas, las voces y varios efectos son grabaciones de Freesound con licencia CC0 o Atribución (public/sonidos/CREDITOS.md).
 // La música y el resto se sintetizan con Web Audio al momento.
 // Los efectos salen de los eventos de las reglas, así que un héroe o una habilidad nuevos suenan sin tocar este archivo.
 import type { Evento } from './reglas/combate.ts';
@@ -154,7 +154,7 @@ function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
 
 // ---- Efectos ----
 
-const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'caida', 'escudo', 'cura', 'veneno'] as const;
+const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'derrota', 'revive', 'escudo', 'cura', 'veneno'] as const;
 const grabaciones = new Map<string, AudioBuffer>();
 /** Reproduce una grabación y dice si pudo: mientras carga, o si falló la descarga, quien llama pone el sonido sintetizado. `ritmo` la acelera o frena, y con ello la hace más aguda o grave. */
 function grabacion(nombre: (typeof GRABACIONES)[number], cuando: number, vol: number, ritmo = 1) {
@@ -234,8 +234,10 @@ export function sonar(e: Evento, unidades: Quien[]) {
       break;
     case 'aturdido': tono('efectos', 300, 150, t, 0.4, 0.15, 0.05); break;
     case 'resiste': metal('efectos', 880, t, 1.2, 0.25); break;
-    case 'derrota': if (!grabacion('caida', t, 0.8, v)) tambor('efectos', t, 0.6, 70); break;
-    case 'revive': arpa([62, 69, 74, 78, 81, 86]); metal('efectos', 1320, t + 0.3, 1, 0.12); break;
+    case 'derrota': // el mismo grito para todos: acelerado suena a voz de mujer
+      if (!grabacion('derrota', t, 0.8, timbre(id(e.a)) * (VOZ_AGUDA.has(id(e.a)) ? 1.4 : 1))) tambor('efectos', t, 0.6, 70);
+      break;
+    case 'revive': if (!grabacion('revive', t, 0.6)) { arpa([62, 69, 74, 78, 81, 86]); metal('efectos', 1320, t + 0.3, 1, 0.12); } break;
   }
 }
 
