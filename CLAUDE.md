@@ -4,7 +4,7 @@ Videojuego de navegador inspirado en Galaxy of Heroes, con personajes histórico
 
 ## Herramientas (usar siempre)
 
-- **ponytail**: se activa sola en cada sesión. La solución más simple que funcione. Antes de entregar código, pasa `/ponytail-review`.
+- **ponytail**: se activa sola en cada sesión. La solución más simple que funcione. Antes de entregar código, usa la skill `revisar-ponytail`. Es la misma revisión que `/ponytail-review`, que la nube bloquea, igual que `ponytail-audit` (usa `auditar-ponytail`) y `ponytail-debt` (usa `deuda-ponytail`). Si la skill no se carga, lee su `SKILL.md` en `.claude/skills/` y síguelo.
 - **rtk**: resume la salida de los comandos. Escribe `rtk` delante de los que den mucha salida: `rtk git status`, `rtk npm test`, `rtk tsc`. No es automático, porque la nube no permite que un hook reescriba comandos. Si un resultado sale vacío o ilegible, repítelo con `rtk bypass <comando>`. Ignora su aviso «No hook installed»: ejecutar `rtk init -g` volvería a bloquear los comandos.
 - **headroom**: antes de leer un texto largo (logs, JSON, datos), pásalo por `comprimir <archivo>` o `… | comprimir`. Para lo que el resumen omita, busca en el original. No uses el resumen para editar código.
 - **Skills de juegos** en `.claude/skills/`: carga la que corresponda antes de tocar combate y progresión (`rpg`, `game-ai`), interfaz (`game-ui-ux`), gráficos y sensaciones (`game-visuals`, `game-feel`, `create-game-assets`), sonido (`audio-design`), guardado (`save-systems`) o rendimiento (`performance-optimization`).
@@ -16,3 +16,5 @@ El motor es Phaser 4 (`phaser-core`). Las reglas del juego van en `src/reglas/`,
 Antes de entregar: `npm test`, `npm run build` y los recorridos de `pruebas/` contra `npm run preview`.
 
 Las skills de juegos vienen de `gamedev-skills/awesome-gamedev-agent-skills` (commit `2edd54a`, Apache-2.0).
+
+Las skills `revisar-ponytail`, `auditar-ponytail` y `deuda-ponytail` son copias de `DietrichGebert/ponytail` v5.4.0 (MIT) con otro nombre. Si actualizas el plugin en `.claude/instalar.sh`, actualízalas también.
