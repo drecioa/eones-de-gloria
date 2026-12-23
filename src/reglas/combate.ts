@@ -1,5 +1,5 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
-import { HEROES, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
+import { HEROES, factorAtaque, factorNivel, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
 
 export type Efecto = 'provocacion' | 'aturdimiento' | 'veneno' | 'brecha' | 'egida';
 const NEGATIVOS: Efecto[] = ['aturdimiento', 'veneno', 'brecha'];
@@ -91,6 +91,7 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
 const rival = (u: Unidad) => (1 - u.bando) as 0 | 1;
 export const vivos = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.vida > 0);
 const masRapido = (us: Unidad[]) => us.reduce((m, u) => (u.velocidad > m.velocidad ? u : m));
+const es = (u: Unidad, etiqueta: Etiqueta) => u.heroe.etiquetas.includes(etiqueta);
 const menosVida = (us: Unidad[]) => us.reduce((m, u) => (u.vida < m.vida ? u : m));
 
 /** Curaciones y veneno se miden sobre vida más protección, para que pesen lo mismo en cualquier nivel. */
@@ -163,11 +164,15 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
     ev.push({ tipo: 'revive', a: a.n, por: isis.n, vida: a.vida });
     return;
   }
-  for (const g of vivos(b, rival(a))) if (g.heroe.id === 'gengis') g.velocidad += 10;
+  const contrarios = vivos(b, rival(a));
+  for (const g of contrarios) {
+    if (g.heroe.id !== 'gengis') continue;
+    for (const x of contrarios) if (x === g) x.velocidad += 10; else if (es(x, 'Edad Media')) x.velocidad += 5;
+  }
 }
 
 function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, esContragolpe = false) {
-  const critico = b.rnd() < (de.heroe.id === 'aquiles' ? 0.3 : 0.1);
+  const critico = b.rnd() < (de.heroe.id === 'aquiles' ? 0.3 + 0.03 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Grecia')).length : 0.1);
   const cantidad = Math.max(1, Math.round(
     de.ataque * mult * (critico ? 1.5 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a))
       * (de.heroe.id === 'mirmidon' && de.proteccion > 0 ? 1.2 : 1) * (a.heroe.id === 'adriano' && a.proteccion > 0 ? 0.8 : 1),
@@ -243,28 +248,36 @@ export function actuar(b: Batalla, especial: boolean, objetivo: Unidad): Evento[
     u.recarga = u.heroe.especial.recarga + 1;
     switch (u.heroe.id) {
       case 'atenea':
-        for (const x of aliados) poner(ev, x, 'egida', 2);
+        for (const x of aliados) { poner(ev, x, 'egida', 2); if (es(x, 'Grecia')) proteger(b, ev, x, 0.15); }
         break;
       case 'aquiles': golpear(b, ev, u, objetivo, 2.2); break;
       case 'hercules': poner(ev, u, 'provocacion', 3); curar(b, ev, u, 0.15); break;
       case 'medusa': golpear(b, ev, u, objetivo, 1.2); poner(ev, objetivo, 'aturdimiento', 1); break;
-      case 'isis': for (const x of aliados) curar(b, ev, x, 0.15); break;
+      case 'isis': for (const x of aliados) curar(b, ev, x, es(x, 'Egipto') ? 0.25 : 0.15); break;
       case 'cesar': for (const x of aliados) if (x !== u) x.barra += 30; break;
       case 'gengis': for (const e of enemigos) if (u.vida > 0) golpear(b, ev, u, e, 1.1); break;
-      case 'leonidas': poner(ev, u, 'provocacion', 3); poner(ev, u, 'egida', 3); break;
+      case 'leonidas':
+        poner(ev, u, 'provocacion', 3);
+        poner(ev, u, 'egida', 3);
+        for (const x of aliados) if (x !== u && es(x, 'Grecia')) poner(ev, x, 'egida', 1);
+        break;
       case 'cleopatra':
-        golpear(b, ev, u, objetivo, 1);
+        golpear(b, ev, u, objetivo, aliados.some((x) => x !== u && es(x, 'Egipto')) ? 1.3 : 1);
         poner(ev, objetivo, 'veneno', 3);
         poner(ev, objetivo, 'brecha', 2);
         break;
       case 'hefesto': for (const x of aliados) proteger(b, ev, x, 0.25); break;
       case 'mirmidon': golpear(b, ev, u, objetivo, 1.6); proteger(b, ev, u, 0.3); break;
-      case 'adriano': for (const x of aliados) proteger(b, ev, x, 0.15, true); break;
-      case 'legionario': poner(ev, u, 'provocacion', 3); proteger(b, ev, u, 0.5); break;
+      case 'adriano': for (const x of aliados) proteger(b, ev, x, es(x, 'Imperio Romano') ? 0.25 : 0.15, true); break;
+      case 'legionario':
+        poner(ev, u, 'provocacion', 3);
+        for (const x of aliados) if (x === u) proteger(b, ev, x, 0.5); else if (es(x, 'Imperio Romano')) proteger(b, ev, x, 0.2);
+        break;
       case 'juana': {
         const herido = aliados.reduce((m, x) => (x.vida / x.vidaMax < m.vida / m.vidaMax ? x : m));
         curar(b, ev, herido, 0.35);
         for (const k of NEGATIVOS) delete herido.efectos[k];
+        for (const x of aliados) if (x !== herido && es(x, 'Edad Media')) curar(b, ev, x, 0.15);
         break;
       }
     }

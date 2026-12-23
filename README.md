@@ -9,6 +9,8 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
 - El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
 - Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
+- Los héroes suben hasta el nivel 10, uno por victoria. Los enemigos de la campaña van del nivel 1 al 9.
+- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto y Edad Media. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos.
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
 - El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en la pantalla de inicio y en la pausa.
