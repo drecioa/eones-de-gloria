@@ -13,7 +13,7 @@ export interface Unidad {
   lider: boolean;
   vida: number;
   vidaMax: number;
-  /** Recibe el daño antes que la vida. Las curaciones la reponen cuando la vida ya está llena. */
+  /** Recibe el daño antes que la vida. Las curaciones no la reponen. */
   proteccion: number;
   proteccionMax: number;
   ataque: number;
@@ -34,7 +34,7 @@ export type Evento =
   // `vida` y `proteccion` son las del afectado después del evento, para que la pantalla no tenga que recalcularlas.
   | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number }
   | { tipo: 'veneno'; a: number; cantidad: number; vida: number; proteccion: number }
-  | { tipo: 'cura'; a: number; cantidad: number; vida: number; proteccion: number }
+  | { tipo: 'cura'; a: number; cantidad: number; vida: number }
   | { tipo: 'efecto'; a: number; efecto: Efecto }
   | { tipo: 'aturdido'; u: number }
   | { tipo: 'resiste'; a: number }
@@ -119,13 +119,10 @@ function poner(ev: Evento[], a: Unidad, efecto: Efecto, turnos: number) {
 
 function curar(b: Batalla, ev: Evento[], a: Unidad, parte: number) {
   const fatiga = b.acciones >= FATIGA_TOTAL ? 0 : b.acciones >= FATIGA_MEDIA ? 0.5 : 1;
-  // Lo que sobra tras llenar la vida repone protección: si no, curar no serviría mientras ella aguanta los golpes.
-  const cantidad = Math.min(a.vidaMax - a.vida + a.proteccionMax - a.proteccion, Math.round(aguante(a) * parte * fatiga));
+  const cantidad = Math.min(a.vidaMax - a.vida, Math.round(aguante(a) * parte * fatiga));
   if (cantidad <= 0) return;
-  const aVida = Math.min(a.vidaMax - a.vida, cantidad);
-  a.vida += aVida;
-  a.proteccion += cantidad - aVida;
-  ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida, proteccion: a.proteccion });
+  a.vida += cantidad;
+  ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida });
 }
 
 function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: 'golpe' | 'veneno' }>) {

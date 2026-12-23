@@ -265,7 +265,7 @@ export class EscenaBatalla extends Phaser.Scene {
           break;
         case 'cura':
           this.flotar(this.vistas[e.a], `+${e.cantidad}`, VERDE, 24);
-          this.ponerVida(this.vistas[e.a], e.vida, e.proteccion);
+          this.ponerVida(this.vistas[e.a], e.vida);
           await this.espera(300);
           break;
         case 'efecto':
@@ -338,7 +338,7 @@ export class EscenaBatalla extends Phaser.Scene {
     this.tweens.add({ targets: t, y: t.y - 56, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
   }
 
-  /** Revivir no cambia la protección, y por eso no la pasa. */
+  /** Curar y revivir no cambian la protección, y por eso no la pasan. */
   private ponerVida(v: Vista, vida: number, proteccion?: number) {
     v.barra.setFillStyle(colorVida(vida / v.u.vidaMax));
     this.tweens.add({ targets: v.barra, displayWidth: BARRA * vida / v.u.vidaMax, duration: 200 });
