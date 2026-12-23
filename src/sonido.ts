@@ -1,4 +1,5 @@
-// Sonido del juego. Todo se sintetiza con Web Audio al momento: no hay archivos de sonido ni licencias de terceros.
+// Sonido del juego. Las armas, las voces y varios efectos son grabaciones de Freesound con licencia CC0 (public/sonidos/CREDITOS.md).
+// La música y el resto se sintetizan con Web Audio al momento.
 // Los efectos salen de los eventos de las reglas, así que un héroe o una habilidad nuevos suenan sin tocar este archivo.
 import type { Evento } from './reglas/combate.ts';
 
@@ -36,6 +37,10 @@ function abrir() {
   ruidoBlanco = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate);
   const datos = ruidoBlanco.getChannelData(0);
   for (let i = 0; i < datos.length; i++) datos[i] = Math.random() * 2 - 1;
+  for (const nombre of GRABACIONES) {
+    fetch(`sonidos/${nombre}.mp3`).then((r) => r.arrayBuffer()).then((datos) => ctx!.decodeAudioData(datos))
+      .then((buffer) => grabaciones.set(nombre, buffer)).catch(() => { /* sin la grabación suena la versión sintetizada */ });
+  }
   setInterval(programar, 50);
 }
 for (const gesto of ['pointerdown', 'keydown']) addEventListener(gesto, abrir, { capture: true });
@@ -102,8 +107,8 @@ function cuerda(canal: Canal, midi: number, cuando: number, vol: number) {
   f.start(cuando);
 }
 
-/** Voz que grita «¡ah!»: dos dientes de sierra algo desafinados pasan por los tres formantes de la vocal. `cae` es cuánto baja el tono al final. */
-function voz(canal: Canal, altura: number, cuando: number, dura: number, vol: number, aguda: boolean, cae = 0.75) {
+/** Voz que grita «¡ah!»: dos dientes de sierra algo desafinados pasan por los tres formantes de la vocal. */
+function voz(canal: Canal, altura: number, cuando: number, dura: number, vol: number, aguda: boolean) {
   const salida = envolvente(canal, cuando, dura, vol, 0.04);
   const formantes = [[750, 1], [1150, 0.6], [2700, 0.3]].map(([f, peso]) => {
     const paso = ctx!.createBiquadFilter(), g = ctx!.createGain();
@@ -119,7 +124,7 @@ function voz(canal: Canal, altura: number, cuando: number, dura: number, vol: nu
     o.type = 'sawtooth';
     o.frequency.setValueAtTime(altura * 0.8 * desafino, cuando);
     o.frequency.linearRampToValueAtTime(altura * desafino, cuando + dura * 0.25);
-    o.frequency.linearRampToValueAtTime(altura * cae * desafino, cuando + dura);
+    o.frequency.linearRampToValueAtTime(altura * 0.75 * desafino, cuando + dura);
     for (const paso of formantes) o.connect(paso);
     o.start(cuando);
     o.stop(cuando + dura);
@@ -149,7 +154,22 @@ function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
 
 // ---- Efectos ----
 
-// Cómo suena el arma de cada tipo: `t` es el momento en que sale el golpe y `g` el del impacto. `v` desafina un poco cada golpe.
+const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'caida', 'escudo', 'cura', 'veneno'] as const;
+const grabaciones = new Map<string, AudioBuffer>();
+/** Reproduce una grabación y dice si pudo: mientras carga, o si falló la descarga, quien llama pone el sonido sintetizado. `ritmo` la acelera o frena, y con ello la hace más aguda o grave. */
+function grabacion(nombre: (typeof GRABACIONES)[number], cuando: number, vol: number, ritmo = 1) {
+  const buffer = grabaciones.get(nombre);
+  if (!buffer) return false;
+  const f = ctx!.createBufferSource(), g = ctx!.createGain();
+  f.buffer = buffer;
+  f.playbackRate.value = ritmo;
+  g.gain.value = vol;
+  f.connect(g).connect(buses.efectos);
+  f.start(cuando);
+  return true;
+}
+
+// Versión sintetizada de cada arma, por si falta su grabación: `t` es el momento en que sale el golpe y `g` el del impacto. `v` desafina un poco cada golpe.
 const ARMAS = {
   espada(t: number, g: number, v: number) { soplo('efectos', 600, 2500, t, 0.15, 0.25); metal('efectos', 1100 * v, g, 0.4, 0.22); soplo('efectos', 2000, 600, g, 0.08, 0.4); },
   lanza(t: number, g: number, v: number) { soplo('efectos', 400, 1500, t, 0.15, 0.25); soplo('efectos', 700, 150, g, 0.15, 0.6, 'lowpass'); metal('efectos', 700 * v, g, 0.12, 0.12); },
@@ -160,6 +180,8 @@ const ARMAS = {
   siseo(t: number, g: number, v: number) { soplo('efectos', 6000 * v, 4000, t, 0.35, 0.25, 'highpass'); soplo('efectos', 800, 200, g, 0.1, 0.4, 'lowpass'); },
 };
 type Arma = keyof typeof ARMAS;
+// Grabaciones que son solo el golpe seco: empiezan en el impacto. Las demás incluyen el vuelo del arma y empiezan al salir.
+const EN_IMPACTO = new Set<Arma>(['lanza', 'maza', 'martillo']);
 // Arma de cada personaje. Quien no esté aquí suena por su papel: magia si es de control o sanador, y espada el resto.
 const ARMA_DE: Record<string, Arma> = {
   atenea: 'lanza', aquiles: 'espada', hercules: 'maza', medusa: 'siseo', isis: 'magia', cesar: 'espada', gengis: 'arco',
@@ -170,9 +192,14 @@ const ARMA_DE: Record<string, Arma> = {
 const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana']);
 
 interface Quien { heroe: { id: string; papel: string } }
-/** Altura de la voz de un personaje: sale de su id, así cada uno tiene la suya. */
-const alturaDe = (id: string) => (VOZ_AGUDA.has(id) ? 290 : 140) * (1 + (huella(id) % 30) / 100);
-const gritar = (id: string, t: number, dura: number, vol: number, cae?: number) => voz('efectos', alturaDe(id), t, dura, vol, VOZ_AGUDA.has(id), cae);
+/** Cada personaje tiene la voz algo más grave o más aguda que los demás: sale de su id. */
+const timbre = (id: string) => 0.9 + (huella(id) % 21) / 100;
+/** Grito de un personaje: corto al usar una habilidad y de guerra, largo, al provocar. */
+function gritar(id: string, t: number, largo: boolean) {
+  const aguda = VOZ_AGUDA.has(id);
+  const nombre = largo ? (aguda ? 'grito-agudo' : 'grito') : aguda ? 'voz-aguda' : 'voz';
+  if (!grabacion(nombre, t, largo ? 0.8 : 0.5, timbre(id))) voz('efectos', (aguda ? 290 : 140) * timbre(id), t, largo ? 0.8 : 0.3, 0.5, aguda);
+}
 
 /** Suena un evento de la batalla. Los tipos de evento sin sonido propio quedan en silencio. */
 export function sonar(e: Evento, unidades: Quien[]) {
@@ -182,31 +209,32 @@ export function sonar(e: Evento, unidades: Quien[]) {
   const arpa = (notas: number[]) => notas.forEach((m, i) => cuerda('efectos', m, t + i * 0.06, 0.3));
   switch (e.tipo) {
     case 'habilidad': // un grito corto de quien la usa y un golpe de tambor
-      gritar(id(e.u), t, 0.3, 0.5);
+      gritar(id(e.u), t, false);
       tambor('efectos', t, 0.5);
       break;
     case 'golpe': {
       // shortcut: el impacto se da por hecho 0,15 s después de salir el golpe, lo que tarda el héroe en llegar; a doble velocidad suena unas centésimas tarde.
       const g = t + 0.15, h = unidades[e.de].heroe;
-      ARMAS[ARMA_DE[h.id] ?? (h.papel === 'Control' || h.papel === 'Sanadora' ? 'magia' : 'espada')](t, g, v);
-      if (e.proteccion > 0) metal('efectos', 340 * v, g, 0.15, 0.15); // la protección para el golpe: suena a escudo
+      const arma = ARMA_DE[h.id] ?? (h.papel === 'Control' || h.papel === 'Sanadora' ? 'magia' : 'espada');
+      if (!grabacion(arma, EN_IMPACTO.has(arma) ? g : t, 0.7, v)) ARMAS[arma](t, g, v);
+      if (e.proteccion > 0 && !grabacion('escudo', g, 0.5, v)) metal('efectos', 340 * v, g, 0.15, 0.15); // la protección para el golpe: suena a escudo
       if (e.critico) { tono('efectos', 70, 30, g, 0.45, 0.7); soplo('efectos', 3000, 300, g, 0.3, 0.4); }
       break;
     }
-    case 'veneno': soplo('efectos', 5000 * v, 3000, t, 0.3, 0.2, 'highpass'); tono('efectos', 220 * v, 110, t, 0.25, 0.12); break;
-    case 'cura': arpa([69, 74, 78, 81]); break;
+    case 'veneno': if (!grabacion('veneno', t, 0.5, v)) { soplo('efectos', 5000 * v, 3000, t, 0.3, 0.2, 'highpass'); tono('efectos', 220 * v, 110, t, 0.25, 0.12); } break;
+    case 'cura': if (!grabacion('cura', t, 0.6)) arpa([69, 74, 78, 81]); break;
     case 'proteccion': metal('efectos', 420 * v, t, 0.3, 0.2); metal('efectos', 630 * v, t + 0.05, 0.25, 0.12); break;
     case 'efecto':
-      if (e.efecto === 'provocacion') [1, 1.06, 0.94].forEach((k, i) => voz('efectos', alturaDe(id(e.a)) * k, t + i * 0.04, 0.8, 0.45, VOZ_AGUDA.has(id(e.a)))); // grito de guerra a varias voces
-      else if (e.efecto === 'egida') metal('efectos', 520 * v, t, 0.5, 0.2);
-      else if (e.efecto === 'veneno') soplo('efectos', 6000, 3500, t, 0.3, 0.2, 'highpass');
+      if (e.efecto === 'provocacion') gritar(id(e.a), t, true);
+      else if (e.efecto === 'egida') { if (!grabacion('escudo', t, 0.6, 0.8)) metal('efectos', 520 * v, t, 0.5, 0.2); }
+      else if (e.efecto === 'veneno') { if (!grabacion('siseo', t, 0.4)) soplo('efectos', 6000, 3500, t, 0.3, 0.2, 'highpass'); }
       else if (e.efecto === 'brecha') { soplo('efectos', 2500, 500, t, 0.1, 0.4); metal('efectos', 250, t, 0.12, 0.2); }
       else if (e.efecto === 'aturdimiento') { tambor('efectos', t, 0.4, 140); metal('efectos', 200, t, 0.4, 0.12); }
       else tambor('efectos', t, 0.3, 160);
       break;
     case 'aturdido': tono('efectos', 300, 150, t, 0.4, 0.15, 0.05); break;
     case 'resiste': metal('efectos', 880, t, 1.2, 0.25); break;
-    case 'derrota': gritar(id(e.a), t, 0.5, 0.4, 0.45); tambor('efectos', t + 0.35, 0.6, 70); break;
+    case 'derrota': if (!grabacion('caida', t, 0.8, v)) tambor('efectos', t, 0.6, 70); break;
     case 'revive': arpa([62, 69, 74, 78, 81, 86]); metal('efectos', 1320, t + 0.3, 1, 0.12); break;
   }
 }
