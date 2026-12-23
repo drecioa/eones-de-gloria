@@ -190,7 +190,7 @@ const GLIFO_PASIVA: Record<string, string> = {
   juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + rayos(50, BLANCO),
 };
 
-export const iconoPasiva = (id: string) =>
+export const iconoPasiva = (id: string) => ilustracion(`${id}-pasiva`) ??
   svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="${AZUL}" stroke="${BLANCO}" stroke-width="4"/>${GLIFO_PASIVA[id]}`);
 
 // Piezas de equipamiento, en el orden de `PIEZAS` (reglas/progresion.ts): arma, casco, coraza, escudo, sandalias y amuleto.
