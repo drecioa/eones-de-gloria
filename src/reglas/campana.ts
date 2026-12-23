@@ -28,7 +28,7 @@ export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'La Mesa Redonda', enemigos: ['arturo', 'cid', 'templario', 'jinete', 'ragnar'], nivel: 10, escenario: 'Historia' },
   { nombre: 'El puente Bifröst', enemigos: ['odin', 'thor', 'loki', 'valquiria', 'escudera'], nivel: 10, escenario: 'Mitología' },
   { nombre: 'El sol naciente', enemigos: ['amaterasu', 'tomoe', 'musashi', 'samurai', 'ninja'], nivel: 10, escenario: 'Mitología' },
-  { nombre: 'El ocaso de los dioses', enemigos: ['odin', 'thor', 'anubis', 'amaterasu', 'aquiles'], nivel: 10, escenario: 'Mitología' },
+  { nombre: 'El ocaso de los dioses', enemigos: ['odin', 'thor', 'aquiles', 'samurai', 'amaterasu'], nivel: 10, escenario: 'Mitología' },
 ];
 
 export const TAM_EQUIPO = 5;
