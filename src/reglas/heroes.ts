@@ -58,6 +58,19 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('juana', 'Juana de Arco', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
     ['Estandarte', 3, 'Cura el 35 % de la vida al aliado más herido y le quita los efectos negativos.', false],
     ['Fe inquebrantable', 'Una vez por batalla sobrevive a un golpe mortal con 1 de vida.']),
+  // Héroes y tropas centrados en la protección. No hacen nada con ella en los niveles 1 y 2, donde nadie la tiene.
+  h('hefesto', 'Hefesto', 'Mito', 'Apoyo', 1100, 200, 45, 105, 1,
+    ['Forja divina', 3, 'Todos los aliados recuperan el 25 % de su protección.', false],
+    ['Armero de los dioses', 'Los aliados empiezan la batalla con un 20 % más de protección.']),
+  h('mirmidon', 'Mirmidón', 'Mito', 'Atacante', 950, 235, 35, 118, 1,
+    ['Carga de lanzas', 3, '160 % de daño a un enemigo y recupera el 30 % de su protección.', true],
+    ['Filas cerradas', 'Hace un 20 % más de daño mientras le quede protección.']),
+  h('adriano', 'Adriano', 'Historia', 'Apoyo', 1050, 200, 45, 108, 1,
+    ['Muro de Adriano', 4, 'Todos los aliados aumentan su protección máxima un 15 % y ganan esa cantidad.', false],
+    ['Fortificación', 'Recibe un 20 % menos de daño mientras le quede protección.']),
+  h('legionario', 'Legionario', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
+    ['Testudo', 4, 'Provoca 2 turnos y recupera el 50 % de su protección.', false],
+    ['Scutum', 'Recupera el 10 % de su protección al empezar su turno.']),
 ].map((x) => [x.id, x]));
 
 export const NIVEL_MAX = 5;

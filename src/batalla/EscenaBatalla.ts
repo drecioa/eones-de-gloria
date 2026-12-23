@@ -25,7 +25,7 @@ const NOMBRE_EFECTO: Record<Efecto, string> = {
 const PUESTOS = [[420, 265], [420, 415], [230, 205], [230, 340], [230, 475]];
 const ANCHO = 1280, TAM = 112, BARRA = 100;
 const icono = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
-const ORO = '#ffd75e', CLARO = '#f1ead8', VERDE = '#7fe08a', ROJO = '#ff8a7a';
+const ORO = '#ffd75e', CLARO = '#f1ead8', VERDE = '#7fe08a', ROJO = '#ff8a7a', AZUL = '#cfeaff';
 
 const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   provocacion: 'los enemigos solo pueden atacarle',
@@ -58,6 +58,8 @@ interface Vista {
   img: Phaser.GameObjects.Image;
   barra: Phaser.GameObjects.Rectangle;
   proteccion: Phaser.GameObjects.Rectangle;
+  /** Cortes de la barra de protección: se redibujan cuando una habilidad sube la protección máxima. */
+  cortesProt: Phaser.GameObjects.Graphics;
   turno: Phaser.GameObjects.Rectangle;
   efectos: Phaser.GameObjects.Container;
   x: number;
@@ -122,13 +124,14 @@ export class EscenaBatalla extends Phaser.Scene {
       const proteccion = this.add.rectangle(-BARRA / 2, 56, BARRA, 5, 0xcfeaff).setOrigin(0, 0.5).setVisible(hayProt);
       const cortes = this.add.graphics().fillStyle(0x15131f);
       for (let p = SEGMENTO; p < u.vidaMax; p += SEGMENTO) cortes.fillRect(-BARRA / 2 + BARRA * p / u.vidaMax - 1, 62, 2, 8);
-      for (let p = SEGMENTO; p < u.proteccionMax; p += SEGMENTO) cortes.fillRect(-BARRA / 2 + BARRA * p / u.proteccionMax - 1, 53.5, 2, 5);
+      const cortesProt = this.add.graphics();
       const fondoTurno = this.add.rectangle(0, 77, BARRA + 4, 8, 0x15131f).setStrokeStyle(1, 0x000000);
       const turno = this.add.rectangle(-BARRA / 2, 77, BARRA, 4, 0x4f9be6).setOrigin(0, 0.5);
       turno.displayWidth = 0;
       const efectos = this.add.container(0, -TAM / 2 + 2);
-      const caja = this.add.container(x, y, [img, fondoProt, proteccion, fondoBarra, barra, cortes, fondoTurno, turno, efectos]).setDepth(1);
-      const v: Vista = { u, caja, img, barra, proteccion, turno, efectos, x, y };
+      const caja = this.add.container(x, y, [img, fondoProt, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(1);
+      const v: Vista = { u, caja, img, barra, proteccion, cortesProt, turno, efectos, x, y };
+      this.cortarProteccion(v);
       this.vistas.push(v);
       img.setInteractive({ useHandCursor: u.bando === 1 });
       img.on('pointerdown', () => {
@@ -268,6 +271,16 @@ export class EscenaBatalla extends Phaser.Scene {
           this.ponerVida(this.vistas[e.a], e.vida);
           await this.espera(300);
           break;
+        case 'proteccion': {
+          const v = this.vistas[e.a];
+          this.flotar(v, `+${e.cantidad}`, AZUL, 24);
+          this.decir(`${v.u.heroe.nombre} gana ${e.cantidad} de protección.`);
+          this.cortarProteccion(v, e.proteccionMax);
+          this.tweens.add({ targets: v.proteccion, displayWidth: BARRA * e.proteccion / e.proteccionMax, duration: 200 });
+          if (v.u === this.objetivo) this.pintarObjetivo(undefined, e.proteccion);
+          await this.espera(300);
+          break;
+        }
         case 'efecto':
           this.flotar(this.vistas[e.a], NOMBRE_EFECTO[e.efecto], CLARO, 20);
           await this.espera(250);
@@ -338,6 +351,11 @@ export class EscenaBatalla extends Phaser.Scene {
     this.tweens.add({ targets: t, y: t.y - 56, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
   }
 
+  private cortarProteccion(v: Vista, max = v.u.proteccionMax) {
+    v.cortesProt.clear().fillStyle(0x15131f);
+    for (let p = SEGMENTO; p < max; p += SEGMENTO) v.cortesProt.fillRect(-BARRA / 2 + BARRA * p / max - 1, 53.5, 2, 5);
+  }
+
   /** Curar y revivir no cambian la protección, y por eso no la pasan. */
   private ponerVida(v: Vista, vida: number, proteccion?: number) {
     v.barra.setFillStyle(colorVida(vida / v.u.vidaMax));
@@ -363,6 +381,7 @@ export class EscenaBatalla extends Phaser.Scene {
       });
       v.barra.setFillStyle(colorVida(v.u.vida / v.u.vidaMax)).displayWidth = BARRA * v.u.vida / v.u.vidaMax;
       if (v.u.proteccionMax) v.proteccion.displayWidth = BARRA * v.u.proteccion / v.u.proteccionMax;
+      this.cortarProteccion(v);
     }
     this.pintarTurnos(this.batalla.activa, 0);
     if (this.batalla.ganador !== null) this.anilloActivo.setVisible(false);

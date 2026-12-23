@@ -30,3 +30,23 @@ medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
 console.log('\nCampaña: los cinco héroes iniciales en automático, con el nivel que tendrían al llegar');
 CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, Math.min(NIVEL_MAX, i + 1)), enemigosDe(b)));
+
+// Con las tropas de protección: cada bando prueba todos los equipos de cinco que puede formar con su líder.
+const equipos = (lider: string, resto: string[]): string[] =>
+  resto.flatMap((a, i) => resto.slice(i + 1).map((b) => [lider, ...resto.filter((x) => x !== a && x !== b)].join(' ')));
+const DE_MITO = equipos('atenea', 'aquiles hercules medusa isis hefesto mirmidon'.split(' '));
+const DE_HISTORIA = equipos('cesar', 'gengis leonidas cleopatra juana adriano legionario'.split(' '));
+const tasa = (a: Miembro[], b: Miembro[], n: number) => {
+  let gana = 0;
+  for (let i = 0; i < n; i++) gana += batallaAutomatica(crearBatalla(a, b)).ganador === 0 ? 1 : 0;
+  return 100 * gana / n;
+};
+console.log('\nMito contra Historia por nivel: los equipos de siempre, la media de todos los equipos posibles y el mejor de cada bando');
+for (let nivel = 1; nivel <= NIVEL_MAX; nivel++) {
+  const filas = DE_MITO.map((m) => DE_HISTORIA.map((h) => tasa(eq(m, nivel), eq(h, nivel), 150)));
+  const media = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
+  const deMito = filas.map(media), deHistoria = DE_HISTORIA.map((_, j) => 100 - media(filas.map((f) => f[j])));
+  const mejor = (xs: number[], nombres: string[]) => { const i = xs.indexOf(Math.max(...xs)); return `${nombres[i]} (${xs[i].toFixed(0)} %)`; };
+  console.log(`Nivel ${nivel}: clásicos ${tasa(eq(MITO, nivel), eq(HISTORIA, nivel), N).toFixed(1)} %, media ${media(deMito).toFixed(1)} %`);
+  console.log(`  mejor de Mito: ${mejor(deMito, DE_MITO)}; mejor de Historia: ${mejor(deHistoria, DE_HISTORIA)}`);
+}
