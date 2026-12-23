@@ -284,6 +284,14 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   assert.ok(legionario.vida > 1 && gengis.vida > 1);
   assert.equal(adriano.vida, adriano.vidaMax);
 
+  // Edad Media: cada enemigo derrotado da 10 de velocidad a Gengis, 5 a Juana y nada a los demás.
+  b = crearBatalla(eq('gengis juana cesar'), eq('isis'), azar(24));
+  b.unidades[3].vida = 1;
+  b.unidades[3].unaVez = false;
+  b.activa = b.unidades[0];
+  actuar(b, false, b.unidades[3]);
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.velocidad), [140, 115, 125]);
+
   // Grecia: la Égida de Atenea devuelve además protección a los suyos.
   b = crearBatalla(eq('atenea aquiles juana', 5), eq('hercules', 5), azar(23));
   for (const u of b.unidades) u.proteccion = 0;

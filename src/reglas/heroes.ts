@@ -59,7 +59,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Áspid', 3, '100 % de daño, Veneno 3 turnos y Brecha 2 turnos. Con otro aliado de Egipto, 130 % de daño.', true],
     ['Audiencia real', 'El enemigo más rápido empieza la batalla con medio turno de retraso.']),
   h('juana', 'Juana de Arco', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
-    ['Estandarte', 3, 'Cura el 35 % de la vida al aliado más herido y le quita los efectos negativos. Los demás aliados de la Edad Media recuperan el 15 %.', false],
+    ['Estandarte', 3, 'Cura el 35 % de la vida al aliado más herido y le quita los efectos negativos. Los aliados de la Edad Media que no reciban esa cura recuperan el 15 %.', false],
     ['Fe inquebrantable', 'Una vez por batalla sobrevive a un golpe mortal con 1 de vida.']),
   // Héroes y tropas centrados en la protección. No hacen nada con ella en los niveles 1 y 2, donde nadie la tiene.
   h('hefesto', 'Hefesto', 'Mitología', 'Apoyo', 1100, 200, 45, 105, 1,
