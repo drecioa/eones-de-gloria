@@ -17,7 +17,7 @@
     {"click": "[data-a=luchar]"},
     {"visible": "[data-a=basico][aria-disabled=false]"},
     {"capture": "mi-turno"},
-    {"click": ["canvas", 0.82, 0.285]},
+    {"click": ["canvas", 0.793, 0.396]},
     {"expectText": [".hud-objetivo b", "Juana de Arco"]},
     {"capture": "objetivo-cambiado"},
     {"press": "1"},
