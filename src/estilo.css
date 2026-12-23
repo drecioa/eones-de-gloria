@@ -1,4 +1,4 @@
-:root { --noche: #101426; --panel: #1a2140; --oro: #e2b23c; --claro: #f1ead8; --tenue: #b9b5c9; --rojo: #e0604f; color-scheme: dark; }
+:root { --noche: #101426; --panel: #1a2140; --oro: #e2b23c; --claro: #f1ead8; --tenue: #b9b5c9; color-scheme: dark; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; background: #06080f; color: var(--claro); font-family: system-ui, sans-serif; overflow: hidden; }
 body { display: grid; place-items: center; }
@@ -12,10 +12,10 @@ body { display: grid; place-items: center; }
   #gira { display: block; position: fixed; inset: auto 0 12vh; margin: 0; padding: 0 1rem; text-align: center; color: var(--tenue); }
 }
 
-h1, h2, h3, p { margin: 0; }
+h1, h2, p { margin: 0; }
 h1, h2 { font-family: Georgia, 'Times New Roman', serif; color: var(--oro); }
 h1 { font-size: 2em; }
-small, .tenue { color: var(--tenue); }
+small { color: var(--tenue); }
 button { font: inherit; color: var(--claro); background: var(--panel); border: 0.12em solid #3a4580; border-radius: 0.6em; padding: 0.6em 1.2em; cursor: pointer; min-height: 2.75em; }
 button:hover:not(:disabled) { border-color: var(--oro); }
 button:focus-visible { outline: 0.2em solid #fff; outline-offset: 0.15em; }
@@ -30,7 +30,6 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .centro { align-items: center; justify-content: center; text-align: center; }
 .centro h1 { font-size: 5em; letter-spacing: 0.04em; text-shadow: 0 0.06em 0 #000; }
 .centro .medallon { width: 7em; height: 7em; }
-.centro ul { list-style: none; padding: 0; margin: 0; }
 
 /* Campaña */
 .batallas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; flex: 1; }
@@ -106,14 +105,6 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-objetivo figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
 .hud-objetivo img { width: 4em; height: 4em; display: block; }
 .nivel { margin-top: -0.6em; min-width: 1.7em; text-align: center; background: var(--oro); color: #1c1a26; border: 0.12em solid #15131f; border-radius: 1em; font-weight: 700; font-size: 0.9em; text-shadow: none; }
-[aria-pressed='true'] { border-color: var(--oro); background: #2a3260; }
-
-/* Batalla: los botones flotan sobre el lienzo y el resto deja pasar los toques. */
-#pantalla.hud { background: none; pointer-events: none; padding: 0; overflow: hidden; }
-.hud > * { position: absolute; pointer-events: auto; }
-.hud-arriba { inset: 0.8em 1em auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none; text-shadow: 0 0 0.3em #000; }
-.hud-arriba button { pointer-events: auto; }
-.hud-izq { left: 1em; bottom: 1em; display: flex; gap: 0.6em; }
 [aria-pressed='true'] { background: var(--oro); color: #1c1a26; border-color: var(--oro); }
 .hud-mio { left: 1em; bottom: 0.8em; display: flex; gap: 0.7em; align-items: center; pointer-events: none; text-shadow: 0 0 0.3em #000; }
 .hud-mio[hidden], .hud-panel[hidden], .hud-ayuda[hidden] { display: none; }
