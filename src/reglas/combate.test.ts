@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, vivos, type Miembro } from './combate.ts';
+import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro } from './combate.ts';
 import { CAMPANA, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
 import { HEROES } from './heroes.ts';
 
@@ -311,4 +311,26 @@ test('nivel 10: la protección sigue creciendo y un progreso guardado antiguo si
   assert.equal(p.niveles.cesar, 1);
   assert.equal(ganar(p, 8).suben.length, 5);
   assert.equal(p.niveles.atenea, 6);
+});
+
+test('el enemigo fijado se mantiene de un turno a otro, salvo que otro provoque o haya caído', () => {
+  const b = crearBatalla(eq(MITO), eq(HISTORIA), azar(3));
+  const [atenea, aquiles] = b.unidades, [cesar, gengis, leonidas] = vivos(b, 1);
+  assert.equal(objetivoInicial(b, atenea, cesar), cesar);
+  assert.equal(objetivoInicial(b, aquiles, cesar), cesar);
+  leonidas.efectos.provocacion = 2;
+  assert.equal(objetivoInicial(b, aquiles, cesar), leonidas);
+  delete leonidas.efectos.provocacion;
+  assert.equal(objetivoInicial(b, aquiles, cesar), cesar);
+  cesar.vida = 0;
+  gengis.vida = 1;
+  assert.equal(objetivoInicial(b, aquiles, cesar), gengis);
+  assert.equal(objetivoInicial(b, aquiles, null), gengis);
+});
+
+test('la protección extra es la que pasa de la del nivel', () => {
+  const b = crearBatalla(eq('hefesto adriano', 3), eq('aquiles', 3), azar(1));
+  const adriano = b.unidades[1];
+  assert.equal(adriano.proteccionBase, Math.round(adriano.vidaMax * 0.15));
+  assert.equal(adriano.proteccion, Math.round(adriano.proteccionBase * 1.2));
 });

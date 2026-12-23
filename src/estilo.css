@@ -102,6 +102,7 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .vida i, .prot i { transition: width 0.2s; }
 .prot { height: 0.5em; margin-bottom: -0.15em; }
 .prot i { background: #cfeaff; }
+.prot .extra { background: #b07cff; }
 .prot[hidden] { display: none; }
 .hud-objetivo figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
 .hud-objetivo img { width: 4em; height: 4em; display: block; }
