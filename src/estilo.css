@@ -41,6 +41,12 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .batallas .medallon { width: 3em; height: 3em; }
 .batallas b { font-family: Georgia, serif; font-size: 1.2em; }
 .ganada { border-color: #58b98a; }
+/* Bajo cada batalla ganada va el botón de simular o la pista de cómo conseguirlo. */
+.batallas li { display: flex; flex-direction: column; gap: 0.4em; }
+.batallas button:first-child { flex: 1; height: auto; }
+.batallas .simular { height: auto; align-items: center; border-color: var(--oro); }
+.cobro { position: sticky; top: 0; z-index: 1; margin: 0; padding: 0.3em 0.6em; text-align: center; background: #06080fe6; border: 0.12em solid var(--oro); border-radius: 0.6em; }
+.cobro:empty { display: none; }
 
 /* Selección de equipo: cabecera, columna de personajes y tablero de 3 x 2 con los botones debajo. */
 .seleccion { --cian: #4fc3e8; --rojo-rival: #d0453a; }
