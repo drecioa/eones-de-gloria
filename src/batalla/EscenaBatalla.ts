@@ -21,9 +21,16 @@ export interface DatosBatalla {
 const NOMBRE_EFECTO: Record<Efecto, string> = {
   provocacion: 'Provoca', aturdimiento: 'Aturdido', veneno: 'Veneno', brecha: 'Brecha', egida: 'Égida',
 };
-// Puestos del equipo aliado; el enemigo usa los mismos en espejo.
-const PUESTOS = [[420, 265], [420, 415], [230, 205], [230, 340], [230, 475]];
-const ANCHO = 1280, TAM = 112, BARRA = 100;
+// Disposición de Galaxy of Heroes: la cámara mira desde detrás del equipo propio, que queda abajo a la
+// izquierda y más grande; el enemigo, arriba a la derecha y más pequeño. Cada bando forma dos filas en
+// diagonal. Orden de los puestos: líder (delante, centro), delante derecha, detrás derecha, delante
+// izquierda y detrás izquierda, según mira cada bando al otro.
+const PUESTOS = [
+  [[420, 355], [590, 435], [315, 535], [250, 275], [135, 455]],
+  [[880, 330], [730, 250], [1015, 285], [1045, 450], [1175, 370]],
+];
+const TAMS = [116, 96];
+const ANCHO = 1280, BARRA = 100;
 const icono = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 const ORO = '#ffd75e', CLARO = '#f1ead8', VERDE = '#7fe08a', ROJO = '#ff8a7a', AZUL = '#cfeaff';
 
@@ -64,6 +71,7 @@ interface Vista {
   efectos: Phaser.GameObjects.Container;
   x: number;
   y: number;
+  tam: number;
 }
 
 export class EscenaBatalla extends Phaser.Scene {
@@ -113,24 +121,27 @@ export class EscenaBatalla extends Phaser.Scene {
 
     const porBando = [0, 0];
     for (const u of this.batalla.unidades) {
-      const [px, y] = PUESTOS[porBando[u.bando]++];
-      const x = u.bando === 0 ? px : ANCHO - px;
-      const img = this.add.image(0, 0, u.heroe.id).setDisplaySize(TAM, TAM);
-      const fondoBarra = this.add.rectangle(0, 66, BARRA + 4, 12, 0x15131f).setStrokeStyle(1, 0x000000);
-      const barra = this.add.rectangle(-BARRA / 2, 66, BARRA, 8, colorVida(1)).setOrigin(0, 0.5);
-      // Protección, encima de la vida. Solo se dibuja si el héroe la tiene por su nivel.
+      const [x, y] = PUESTOS[u.bando][porBando[u.bando]++];
+      const tam = TAMS[u.bando];
+      const img = this.add.image(0, 0, u.heroe.id).setDisplaySize(tam, tam);
+      // Sobre la cabeza, de arriba abajo: efectos, protección, vida y turno.
+      const yTurno = -tam / 2 - 10, yVida = yTurno - 11, yProt = yVida - 10;
+      const fondoBarra = this.add.rectangle(0, yVida, BARRA + 4, 12, 0x15131f).setStrokeStyle(1, 0x000000);
+      const barra = this.add.rectangle(-BARRA / 2, yVida, BARRA, 8, colorVida(1)).setOrigin(0, 0.5);
+      // La protección solo se dibuja si el héroe la tiene por su nivel.
       const hayProt = u.proteccionMax > 0;
-      const fondoProt = this.add.rectangle(0, 56, BARRA + 4, 9, 0x15131f).setStrokeStyle(1, 0x000000).setVisible(hayProt);
-      const proteccion = this.add.rectangle(-BARRA / 2, 56, BARRA, 5, 0xcfeaff).setOrigin(0, 0.5).setVisible(hayProt);
+      const fondoProt = this.add.rectangle(0, yProt, BARRA + 4, 9, 0x15131f).setStrokeStyle(1, 0x000000).setVisible(hayProt);
+      const proteccion = this.add.rectangle(-BARRA / 2, yProt, BARRA, 5, 0xcfeaff).setOrigin(0, 0.5).setVisible(hayProt);
       const cortes = this.add.graphics().fillStyle(0x15131f);
-      for (let p = SEGMENTO; p < u.vidaMax; p += SEGMENTO) cortes.fillRect(-BARRA / 2 + BARRA * p / u.vidaMax - 1, 62, 2, 8);
+      for (let p = SEGMENTO; p < u.vidaMax; p += SEGMENTO) cortes.fillRect(-BARRA / 2 + BARRA * p / u.vidaMax - 1, yVida - 4, 2, 8);
       const cortesProt = this.add.graphics();
-      const fondoTurno = this.add.rectangle(0, 77, BARRA + 4, 8, 0x15131f).setStrokeStyle(1, 0x000000);
-      const turno = this.add.rectangle(-BARRA / 2, 77, BARRA, 4, 0x4f9be6).setOrigin(0, 0.5);
+      const fondoTurno = this.add.rectangle(0, yTurno, BARRA + 4, 8, 0x15131f).setStrokeStyle(1, 0x000000);
+      const turno = this.add.rectangle(-BARRA / 2, yTurno, BARRA, 4, 0x4f9be6).setOrigin(0, 0.5);
       turno.displayWidth = 0;
-      const efectos = this.add.container(0, -TAM / 2 + 2);
-      const caja = this.add.container(x, y, [img, fondoProt, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(1);
-      const v: Vista = { u, caja, img, barra, proteccion, cortesProt, turno, efectos, x, y };
+      const efectos = this.add.container(0, yProt - 23);
+      // Los de más abajo están más cerca de la cámara y tapan a los de detrás.
+      const caja = this.add.container(x, y, [img, fondoProt, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
+      const v: Vista = { u, caja, img, barra, proteccion, cortesProt, turno, efectos, x, y, tam };
       this.cortarProteccion(v);
       this.vistas.push(v);
       img.setInteractive({ useHandCursor: u.bando === 1 });
@@ -141,8 +152,8 @@ export class EscenaBatalla extends Phaser.Scene {
       img.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch) this.ayuda(this.ayudaDe(v)); });
       img.on('pointerout', () => this.ayuda(null));
     }
-    this.anilloActivo = this.add.circle(0, 0, TAM / 2 + 7).setStrokeStyle(5, 0xffd75e).setVisible(false);
-    this.anilloObjetivo = this.add.circle(0, 0, TAM / 2 + 7).setStrokeStyle(5, 0xff5a4a).setVisible(false);
+    this.anilloActivo = this.add.circle(0, 0, 1).setStrokeStyle(5, 0xffd75e).setVisible(false);
+    this.anilloObjetivo = this.add.circle(0, 0, 1).setStrokeStyle(5, 0xff5a4a).setVisible(false);
     if (!this.calma) this.tweens.add({ targets: this.anilloActivo, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
     this.orden = this.add.container(ANCHO / 2, 32);
     this.input.on('pointerup', (p: Phaser.Input.Pointer) => { if (p.wasTouch) this.ayuda(null); });
@@ -222,7 +233,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private marcarObjetivo() {
     const v = this.objetivo && this.vistas[this.objetivo.n];
-    if (v) this.anilloObjetivo.setPosition(v.x, v.y);
+    if (v) this.anilloObjetivo.setPosition(v.x, v.y).setRadius(v.tam / 2 + 7);
     this.anilloObjetivo.setVisible(!!v);
   }
 
@@ -246,7 +257,7 @@ export class EscenaBatalla extends Phaser.Scene {
       switch (e.tipo) {
         case 'turno': {
           const v = this.vistas[e.u];
-          this.anilloActivo.setPosition(v.x, v.y).setVisible(true);
+          this.anilloActivo.setPosition(v.x, v.y).setRadius(v.tam / 2 + 7).setVisible(true);
           this.pintarOrden(v.u);
           this.pintarTurnos(v.u, 150);
           this.decir(`Turno de ${v.u.heroe.nombre}.`);
@@ -332,7 +343,7 @@ export class EscenaBatalla extends Phaser.Scene {
       onComplete: () => a.caja.setX(a.x),
     });
     await this.tween({ targets: de.caja, x: de.x, y: de.y, duration: 220, ease: 'Quad.easeOut' });
-    de.caja.setDepth(1);
+    de.caja.setDepth(de.y / 720);
     await this.espera(120);
   }
 
@@ -345,7 +356,7 @@ export class EscenaBatalla extends Phaser.Scene {
   }
 
   private flotar(v: Vista, texto: string, color: string, tam: number) {
-    const t = this.add.text(v.x, v.y - 64, texto, {
+    const t = this.add.text(v.x, v.y - v.tam / 2 - 70, texto, {
       fontFamily: 'Georgia, serif', fontSize: `${tam}px`, fontStyle: 'bold', color, stroke: '#15131f', strokeThickness: 5,
     }).setOrigin(0.5).setDepth(30);
     this.tweens.add({ targets: t, y: t.y - 56, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
@@ -353,7 +364,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private cortarProteccion(v: Vista, max = v.u.proteccionMax) {
     v.cortesProt.clear().fillStyle(0x15131f);
-    for (let p = SEGMENTO; p < max; p += SEGMENTO) v.cortesProt.fillRect(-BARRA / 2 + BARRA * p / max - 1, 53.5, 2, 5);
+    for (let p = SEGMENTO; p < max; p += SEGMENTO) v.cortesProt.fillRect(-BARRA / 2 + BARRA * p / max - 1, v.proteccion.y - 2.5, 2, 5);
   }
 
   /** Curar y revivir no cambian la protección, y por eso no la pasan. */
