@@ -25,4 +25,4 @@ Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuj
 
 `pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
 
-Cada cambio en `main` se publica solo en GitHub Pages.
+El juego es estático: `npm run build` deja en `dist/` todo lo que hay que copiar al servidor web. Usa rutas relativas, así que funciona en la raíz de un dominio o en una subcarpeta.
