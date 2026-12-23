@@ -1,0 +1,28 @@
+# Eones de Gloria
+
+Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 6 batallas de 5 contra 5 con 10 héroes.
+
+## Cómo se juega
+
+- Cada héroe tiene una barra de turno que se llena según su velocidad. Cuando le toca a uno de los tuyos, elige un enemigo y usa el ataque básico o la habilidad especial.
+- Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
+- El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
+- El progreso se guarda en el navegador.
+
+## Desarrollo
+
+Hace falta Node 22.18 o posterior.
+
+| Orden | Qué hace |
+| --- | --- |
+| `npm install` | Instala las dependencias |
+| `npm run dev` | Abre el juego en local con recarga automática |
+| `npm test` | Prueba las reglas del combate, la campaña y el guardado |
+| `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
+| `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
+
+Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML y `src/arte/` los medallones en SVG.
+
+`pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
+
+Cada cambio en `main` se publica solo en GitHub Pages.

@@ -1,0 +1,25 @@
+{
+  "viewport": [844, 390],
+  "touch": true,
+  "steps": [
+    {"tap": "[data-a=jugar]"},
+    {"expectText": ["#pantalla h1", "Campaña"]},
+    {"capture": "campana"},
+    {"tap": "[data-a=b0]"},
+    {"tap": "[data-id=medusa]"},
+    {"expectText": [".ficha h2", "Medusa"]},
+    {"capture": "equipo"},
+    {"tap": "[data-id=medusa]"},
+    {"tap": "[data-a=luchar]"},
+    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"tap": ["canvas", 0.82, 0.25]},
+    {"visible": ".hud-quien:has-text('Objetivo: Juana de Arco')"},
+    {"capture": "mi-turno"},
+    {"tap": "[data-a=especial]"},
+    {"visible": "[data-a=basico]:disabled"},
+    {"tap": "[data-a=rapido]"},
+    {"tap": "[data-a=auto]"},
+    {"expectText": ["#pantalla h1", "Victoria"]},
+    {"capture": "victoria"}
+  ]
+}

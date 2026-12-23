@@ -1,0 +1,151 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, vivos, type Miembro } from './combate.ts';
+import { CAMPANA, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
+import { HEROES } from './heroes.ts';
+
+// Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
+export function azar(semilla: number) {
+  return () => {
+    let t = (semilla += 0x6d2b79f5);
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
+const MITO = 'atenea aquiles hercules medusa isis', HISTORIA = 'cesar gengis leonidas cleopatra juana';
+
+test('toda batalla automática termina con un ganador y sin vidas imposibles', () => {
+  const ids = Object.keys(HEROES);
+  const rnd = azar(1);
+  for (let i = 0; i < 300; i++) {
+    const baraja = [...ids].sort(() => rnd() - 0.5);
+    const b = batallaAutomatica(crearBatalla(eq(baraja.slice(0, 5).join(' ')), eq(baraja.slice(5).join(' ')), azar(i)));
+    assert.notEqual(b.ganador, null);
+    assert.ok(b.acciones < 200, `batalla demasiado larga: ${b.acciones}`);
+    for (const u of b.unidades) assert.ok(u.vida >= 0 && u.vida <= u.vidaMax);
+    assert.equal(vivos(b, (1 - b.ganador!) as 0 | 1).length, 0);
+  }
+});
+
+test('el líder solo mejora a los aliados de su bando', () => {
+  const b = crearBatalla(eq('atenea aquiles leonidas'), eq('cesar gengis hercules'), azar(2));
+  const [atenea, aquiles, leonidas, cesar, gengis, hercules] = b.unidades;
+  assert.equal(atenea.velocidad, 135);
+  assert.equal(aquiles.velocidad, 130);
+  assert.equal(leonidas.velocidad, 100);
+  assert.equal(Math.round(gengis.ataque), Math.round(310 * 1.16));
+  assert.equal(Math.round(cesar.ataque), Math.round(220 * 1.16));
+  assert.equal(hercules.ataque, 200);
+});
+
+test('la provocación obliga a atacar al que provoca y caduca', () => {
+  const b = crearBatalla(eq('hercules isis'), eq('aquiles'), azar(3));
+  const [hercules, isis, aquiles] = b.unidades;
+  isis.barra = -1e6; // fuera de juego: solo se turnan Hércules y Aquiles
+  while (empezarTurno(b), b.activa !== hercules) actuar(b, false, isis);
+  actuar(b, true, aquiles);
+  let turnosDeHercules = 0;
+  for (empezarTurno(b); hercules.efectos.provocacion; empezarTurno(b)) {
+    if (b.activa === hercules) turnosDeHercules++;
+    else {
+      assert.deepEqual(objetivos(b, aquiles), [hercules]);
+      assert.throws(() => actuar(b, false, isis), /Objetivo no válido/);
+    }
+    actuar(b, false, b.activa === hercules ? aquiles : hercules);
+  }
+  assert.equal(turnosDeHercules, 2);
+  assert.equal(objetivos(b, aquiles).length, 2);
+});
+
+test('un aturdido pierde el turno y el veneno quita el 5 % de la vida', () => {
+  const b = crearBatalla(eq('medusa'), eq('hercules'), azar(4));
+  const [medusa, hercules] = b.unidades;
+  hercules.barra = -1000; // Medusa actúa varias veces antes
+  empezarTurno(b);
+  actuar(b, true, hercules);
+  assert.equal(hercules.efectos.aturdimiento, 1);
+  empezarTurno(b);
+  actuar(b, false, hercules);
+  assert.equal(hercules.efectos.veneno, 2);
+  hercules.barra = 1000;
+  const ev = empezarTurno(b);
+  assert.ok(ev.some((e) => e.tipo === 'veneno' && e.cantidad === 75));
+  assert.ok(ev.some((e) => e.tipo === 'aturdido'));
+  assert.equal(b.activa, medusa);
+});
+
+test('Isis devuelve a un aliado una sola vez y Juana resiste un golpe mortal', () => {
+  const b = crearBatalla(eq('isis hercules'), eq('aquiles juana'), azar(5));
+  const [isis, hercules, aquiles, juana] = b.unidades;
+  hercules.vida = 1;
+  juana.vida = 1;
+  aquiles.barra = 99;
+  empezarTurno(b);
+  const ev = actuar(b, false, hercules);
+  assert.ok(ev.some((e) => e.tipo === 'revive'));
+  assert.equal(hercules.vida, 375);
+  assert.equal(isis.unaVez, false);
+  isis.barra = 99;
+  empezarTurno(b);
+  assert.ok(actuar(b, false, juana).some((e) => e.tipo === 'resiste'));
+  assert.equal(juana.vida, 1);
+});
+
+test('la decisión automática usa la especial disponible contra el rival con menos vida', () => {
+  const b = crearBatalla(eq('aquiles'), eq('hercules isis'), azar(6));
+  b.unidades[0].barra = 99;
+  b.unidades[2].vida = 10;
+  empezarTurno(b);
+  const d = decidir(b, b.activa!);
+  assert.equal(d.especial, true);
+  assert.equal(d.objetivo, b.unidades[2]);
+});
+
+// Bandas de equilibrio de la propuesta, con los dos equipos en automático.
+test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acciones de media', () => {
+  const medir = (a: string, c: string, n = 1500) => {
+    let gana = 0, acciones = 0;
+    const rnd = azar(7);
+    for (let i = 0; i < n; i++) {
+      const b = batallaAutomatica(crearBatalla(eq(a), eq(c), rnd));
+      gana += b.ganador === 0 ? 1 : 0;
+      acciones += b.acciones;
+    }
+    return { gana: gana / n, acciones: acciones / n };
+  };
+  for (const [a, c] of [[MITO, HISTORIA], [MITO, MITO], [HISTORIA, HISTORIA]]) {
+    const r = medir(a, c);
+    assert.ok(r.gana > 0.4 && r.gana < 0.6, `${a} contra ${c}: ${r.gana}`);
+    assert.ok(r.acciones > 30 && r.acciones < 100, `${a} contra ${c}: ${r.acciones} acciones`);
+  }
+});
+
+test('campaña: ganar sube de nivel, entrega el premio una vez y desbloquea la siguiente', () => {
+  const p = progresoNuevo();
+  assert.deepEqual(ganar(p, 0), { suben: p.equipo, premio: 'leonidas' });
+  assert.equal(p.niveles.atenea, 2);
+  assert.equal(p.niveles.leonidas, 1);
+  assert.equal(p.ganadas, 1);
+  assert.equal(ganar(p, 0).premio, undefined);
+  for (let i = 0; i < 10; i++) ganar(p, 0);
+  assert.equal(p.niveles.atenea, 5);
+  assert.equal(p.ganadas, 1);
+  assert.equal(equipoDe(p)[0].nivel, 5);
+  assert.equal(enemigosDe(CAMPANA[5]).length, 5);
+  for (const b of CAMPANA) for (const id of [...b.enemigos, ...(b.premio ? [b.premio] : [])]) assert.ok(id in HEROES, id);
+});
+
+test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', () => {
+  const p = progresoNuevo();
+  ganar(p, 0);
+  assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  const malos = [null, '', '{', '[]', '{"version":2}',
+    JSON.stringify({ ...p, niveles: { ...p.niveles, atenea: 99 } }),
+    JSON.stringify({ ...p, niveles: { ...p.niveles, zeus: 1 } }),
+    JSON.stringify({ ...p, equipo: ['atenea', 'atenea', 'isis', 'medusa', 'aquiles'] }),
+    JSON.stringify({ ...p, equipo: ['cesar', 'aquiles', 'isis', 'medusa', 'hercules'] }),
+    JSON.stringify({ ...p, ganadas: 7 })];
+  for (const m of malos) assert.equal(leerProgreso(m), null, String(m));
+});
