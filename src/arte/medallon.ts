@@ -79,6 +79,30 @@ const BUSTOS: Record<string, Busto> = {
     delante: flequillo(NEGRO) + p('M34 37Q50 28 66 37L66 41Q50 32 34 41Z', ORO) + p('M50 35Q45 28 50 23Q55 28 50 35Z', ORO) +
       p('M41 47L36 46M59 47L64 46', 'none', 'stroke-width="1.6"') + collar(ORO),
   },
+  hefesto: {
+    piel: '#d99a6c', ropa: '#6b4a32',
+    atras: p('M77 30L82 30L82 74L77 74Z', '#5a3a22') + p('M68 16L91 16L91 32L68 32Z', '#9aa7b8'),
+    delante: p('M36 52Q38 69 50 70Q62 69 64 52Q57 59 50 59Q43 59 36 52Z', '#3a2a22') +
+      p('M34 41Q35 18 50 16Q65 18 66 41Q50 33 34 41Z', '#8a5a3a'),
+    sinBoca: true,
+  },
+  mirmidon: {
+    piel: '#e2ab80', ropa: '#3a3d4a',
+    atras: p('M43 26Q42 3 50 3Q58 3 57 26Z', LINO),
+    delante: p('M33 54L33 40Q33 22 50 22Q67 22 67 40L67 54L61 56L60 43Q50 39 40 43L39 56Z', '#4a4e5e'),
+  },
+  adriano: {
+    piel: '#e3b089', ropa: '#6a3a8a',
+    delante: p('M35 44Q34 27 50 27Q66 27 65 44Q58 35 50 35Q42 35 35 44Z', '#5a4636') +
+      p('M36 52Q38 68 50 69Q62 68 64 52Q57 58 50 58Q43 58 36 52Z', '#5a4636') + laurel,
+    sinBoca: true,
+  },
+  legionario: {
+    piel: '#e3b089', ropa: '#b3312b',
+    atras: p('M30 26Q50 4 70 26Q50 16 30 26Z', ROJO),
+    delante: p('M33 42Q33 22 50 22Q67 22 67 42Z', '#aab4c4') + p('M30 39L70 39L70 44L30 44Z', BRONCE) +
+      p('M33 44L39 44L40 62L34 56Z', '#aab4c4') + p('M67 44L61 44L60 62L66 56Z', '#aab4c4'),
+  },
   juana: {
     piel: '#ecc4a0', ropa: '#aab4c4',
     atras: p('M33 46Q32 26 50 26Q68 26 67 46L67 61L33 61Z', '#7a4a2a'),

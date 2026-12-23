@@ -21,10 +21,10 @@ test('toda batalla automática termina con un ganador y sin vidas imposibles', (
   const rnd = azar(1);
   for (let i = 0; i < 300; i++) {
     const baraja = [...ids].sort(() => rnd() - 0.5);
-    const b = batallaAutomatica(crearBatalla(eq(baraja.slice(0, 5).join(' ')), eq(baraja.slice(5).join(' ')), azar(i)));
+    const b = batallaAutomatica(crearBatalla(eq(baraja.slice(0, 5).join(' ')), eq(baraja.slice(5, 10).join(' ')), azar(i)));
     assert.notEqual(b.ganador, null);
     assert.ok(b.acciones < 200, `batalla demasiado larga: ${b.acciones}`);
-    for (const u of b.unidades) assert.ok(u.vida >= 0 && u.vida <= u.vidaMax);
+    for (const u of b.unidades) assert.ok(u.vida >= 0 && u.vida <= u.vidaMax && u.proteccion >= 0 && u.proteccion <= u.proteccionMax);
     assert.equal(vivos(b, (1 - b.ganador!) as 0 | 1).length, 0);
   }
 });
@@ -125,6 +125,45 @@ test('la decisión automática usa la especial disponible contra el rival con me
   assert.equal(d.objetivo, b.unidades[2]);
 });
 
+test('las habilidades de protección la recuperan o la aumentan, y no hacen nada en los niveles sin protección', () => {
+  const base = (id: string) => Math.round(Math.round(HEROES[id].vida * 1.16) * 0.15);
+  // Hefesto: todo su equipo empieza con un 20 % más, y su especial devuelve el 25 % sin pasar del máximo.
+  let b = crearBatalla(eq('hefesto aquiles', 3), eq('hercules', 3), azar(8));
+  const [hefesto, aquiles, hercules] = b.unidades;
+  assert.equal(aquiles.proteccionMax, Math.round(base('aquiles') * 1.2));
+  assert.equal(hercules.proteccionMax, base('hercules'));
+  aquiles.proteccion = 0;
+  hefesto.proteccion -= 1;
+  b.activa = hefesto;
+  const ev = actuar(b, true, hercules).filter((e) => e.tipo === 'proteccion');
+  assert.deepEqual(ev.map((e) => e.cantidad), [1, Math.round(aquiles.proteccionMax * 0.25)]);
+  assert.equal(hefesto.proteccion, hefesto.proteccionMax);
+  // Adriano: sube el máximo un 15 % cada vez, pero nunca más allá del doble del que da el nivel.
+  b = crearBatalla(eq('adriano', 3), eq('hercules', 3), azar(9));
+  const adriano = b.unidades[0];
+  for (let i = 1; i <= 8; i++) {
+    adriano.recarga = 0;
+    b.activa = adriano;
+    actuar(b, true, b.unidades[1]);
+    if (i === 1) assert.equal(adriano.proteccionMax, base('adriano') + Math.round(base('adriano') * 0.15));
+  }
+  assert.equal(adriano.proteccionMax, Math.round(adriano.vidaMax * 0.15 * 2));
+  assert.equal(adriano.proteccion, adriano.proteccionMax);
+  // Legionario: recupera al empezar su turno. Mirmidón: recupera al cargar.
+  b = crearBatalla(eq('legionario', 3), eq('mirmidon', 3), azar(10));
+  const [legionario, mirmidon] = b.unidades;
+  legionario.proteccion = mirmidon.proteccion = 0;
+  legionario.barra = 99;
+  assert.ok(empezarTurno(b).some((e) => e.tipo === 'proteccion' && e.a === 0));
+  assert.equal(legionario.proteccion, Math.round(legionario.proteccionMax * 0.1));
+  b.activa = mirmidon;
+  actuar(b, true, legionario);
+  assert.equal(mirmidon.proteccion, Math.round(mirmidon.proteccionMax * 0.3));
+  // En el nivel 1 nadie tiene protección y estas habilidades no la crean.
+  b = batallaAutomatica(crearBatalla(eq('hefesto mirmidon'), eq('adriano legionario'), azar(11)));
+  assert.ok(b.unidades.every((u) => u.proteccionMax === 0 && u.proteccion === 0));
+});
+
 // Bandas de equilibrio de la propuesta, con los dos equipos en automático.
 test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acciones de media', () => {
   const medir = (a: string, c: string, n = 1500) => {
@@ -176,6 +215,6 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
     JSON.stringify({ ...p, niveles: { ...p.niveles, zeus: 1 } }),
     JSON.stringify({ ...p, equipo: ['atenea', 'atenea', 'isis', 'medusa', 'aquiles'] }),
     JSON.stringify({ ...p, equipo: ['cesar', 'aquiles', 'isis', 'medusa', 'hercules'] }),
-    JSON.stringify({ ...p, ganadas: 7 })];
+    JSON.stringify({ ...p, ganadas: CAMPANA.length + 1 })];
   for (const m of malos) assert.equal(leerProgreso(m), null, String(m));
 });

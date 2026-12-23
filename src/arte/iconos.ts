@@ -46,6 +46,12 @@ const GLIFO_HABILIDAD: Record<string, string> = {
   leonidas: `<circle cx="50" cy="50" r="35" fill="#c98a3a" stroke="${BLANCO}" stroke-width="6"/>` + trazo('M35 68L50 30L65 68', TINTA, 9),
   cleopatra: trazo('M26 80Q62 84 62 66Q62 52 44 50Q28 48 30 34Q32 18 56 20L68 24', '#7fd08a', 10) +
     `<circle cx="70" cy="25" r="8" fill="#7fd08a"/>` + trazo('M77 25L88 21M77 25L88 30', '#ff8a7a', 3),
+  hefesto: `<path d="M22 52H78Q74 64 60 64V74H70V82H30V74H40V64Q26 64 22 52Z" fill="${BLANCO}"/>` +
+    trazo('M44 42L62 20', ORO, 7) + `<path d="M56 10L78 26L70 36L48 20Z" fill="${ORO}"/>`,
+  mirmidon: [30, 50, 70].map((x) => trazo(`M${x} 88V34`, ORO, 6) + `<path d="M${x - 9} 36L${x} 10L${x + 9} 36Z" fill="${BLANCO}"/>`).join(''),
+  adriano: `<path d="M14 84V40H28V52H40V40H60V52H72V40H86V84Z" fill="${BLANCO}"/>` + trazo('M14 68H86M36 68V84M64 68V84M50 52V68', TINTA, 3),
+  legionario: `<rect x="28" y="14" width="44" height="72" rx="8" fill="#b3312b" stroke="${BLANCO}" stroke-width="5"/>` +
+    `<circle cx="50" cy="50" r="9" fill="${ORO}"/>` + trazo('M50 22V38M50 62V78', ORO, 4),
   juana: trazo('M28 14V88', ORO, 7) + `<path d="M32 18H82L70 35L82 52H32Z" fill="${BLANCO}"/><circle cx="50" cy="35" r="7" fill="${ORO}"/>`,
 };
 
@@ -66,6 +72,10 @@ const GLIFO_PASIVA: Record<string, string> = {
   gengis: trazo('M34 12Q78 50 34 88', BLANCO, 8) + trazo('M34 12V88', BLANCO, 4) + trazo('M20 50H72', BLANCO, 6) + blanco('M68 39L90 50L68 61Z'),
   leonidas: trazo('M72 84V46Q72 24 52 24Q32 24 32 46V56', BLANCO, 11) + blanco('M14 52L32 78L50 52Z'),
   cleopatra: blanco('M26 12H74V24L57 50L74 76V88H26V76L43 50L26 24Z'),
+  hefesto: blanco('M28 14H72V36H57V88H43V36H28Z'),
+  mirmidon: [24, 50, 76].map((x) => `<circle cx="${x}" cy="50" r="12" fill="${BLANCO}"/>`).join(''),
+  adriano: blanco('M30 88V42H24V18H36V28H44V18H56V28H64V18H76V42H70V88Z'),
+  legionario: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + trazo('M50 36V64M36 50H64', AZUL, 8),
   juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((g) => {
     const r = (g * Math.PI) / 180, c = Math.cos(r), d = Math.sin(r);
     return trazo(`M${(50 + 24 * c).toFixed(1)} ${(50 + 24 * d).toFixed(1)}L${(50 + 36 * c).toFixed(1)} ${(50 + 36 * d).toFixed(1)}`, BLANCO, 7);

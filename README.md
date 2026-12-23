@@ -1,6 +1,6 @@
 # Eones de Gloria
 
-Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 6 batallas de 5 contra 5 con 10 héroes.
+Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 9 batallas de 5 contra 5 con 14 héroes y tropas.
 
 ## Cómo se juega
 
@@ -9,6 +9,7 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
 - El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
 - Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
+- Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
 - El progreso se guarda en el navegador.
 
