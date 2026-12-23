@@ -103,3 +103,16 @@ const GLIFO_PASIVA: Record<string, string> = {
 
 export const iconoPasiva = (id: string) =>
   svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="${AZUL}" stroke="${BLANCO}" stroke-width="4"/>${GLIFO_PASIVA[id]}`);
+
+// Piezas de equipamiento, en el orden de `PIEZAS` (reglas/progresion.ts): arma, casco, coraza, escudo, sandalias y amuleto.
+const GLIFO_PIEZA = [
+  GLIFO_HABILIDAD.basico,
+  blanco('M22 76V56Q22 26 50 26Q78 26 78 56V76H62V56H38V76Z') + trazo('M28 24Q50 4 72 24', ORO, 8),
+  blanco('M30 18L42 25H58L70 18L82 34L70 44V84H30V44L18 34Z') + trazo('M40 54H60M40 68H60', ORO, 5),
+  `<path d="${ESCUDO}" fill="${BLANCO}"/><circle cx="50" cy="48" r="9" fill="${ORO}"/>`,
+  blanco('M16 68Q16 60 30 62L72 66Q86 68 86 78V82H16Z') + trazo('M30 62L46 36L58 64M46 36V22', ORO, 6),
+  trazo('M24 12Q50 62 76 12', BLANCO, 5) + `<circle cx="50" cy="64" r="18" fill="${ORO}"/><circle cx="50" cy="64" r="7" fill="${TINTA}"/>`,
+];
+
+export const iconoPieza = (tipo: number) =>
+  svg(`<circle cx="50" cy="50" r="46" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${GLIFO_PIEZA[tipo]}`);
