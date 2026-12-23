@@ -1,0 +1,422 @@
+// Pantalla de batalla: Phaser dibuja el campo y este mismo archivo gestiona los botones HTML de encima.
+// Las reglas viven en ../reglas/combate.ts; aquí solo se muestran sus eventos y se recogen decisiones.
+import Phaser from 'phaser';
+import {
+  actuar, crearBatalla, decidir, empezarTurno, objetivos, ordenDeTurnos,
+  type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
+} from '../reglas/combate.ts';
+import { HEROES } from '../reglas/heroes.ts';
+import { medallonUrl } from '../arte/medallon.ts';
+
+export interface DatosBatalla {
+  nombre: string;
+  aliados: Miembro[];
+  enemigos: Miembro[];
+  escenario: 'Mito' | 'Historia';
+  hud: HTMLElement;
+  alTerminar: (victoria: boolean) => void;
+}
+
+const NOMBRE_EFECTO: Record<Efecto, string> = {
+  provocacion: 'Provoca', aturdimiento: 'Aturdido', veneno: 'Veneno', brecha: 'Brecha', egida: 'Égida',
+};
+// Puestos del equipo aliado; el enemigo usa los mismos en espejo.
+const PUESTOS = [[420, 240], [420, 400], [230, 180], [230, 320], [230, 460]];
+const ANCHO = 1280, TAM = 112, BARRA = 100;
+const ORO = '#ffd75e', CLARO = '#f1ead8', VERDE = '#7fe08a', ROJO = '#ff8a7a';
+
+const imagenes = Promise.all(Object.values(HEROES).map(async (h) => {
+  const img = new Image();
+  img.src = medallonUrl(h);
+  await img.decode();
+  return [h.id, img] as const;
+}));
+
+interface Vista {
+  u: Unidad;
+  caja: Phaser.GameObjects.Container;
+  img: Phaser.GameObjects.Image;
+  barra: Phaser.GameObjects.Rectangle;
+  efectos: Phaser.GameObjects.Text;
+  x: number;
+  y: number;
+}
+
+export class EscenaBatalla extends Phaser.Scene {
+  private datos!: DatosBatalla;
+  private batalla!: Batalla;
+  private vistas: Vista[] = [];
+  private objetivo: Unidad | null = null;
+  /** Resuelve la decisión del jugador cuando le toca a uno de sus héroes. */
+  private decision: ((d: { especial: boolean; objetivo: Unidad }) => void) | null = null;
+  private auto = false;
+  private anilloActivo!: Phaser.GameObjects.Arc;
+  private anilloObjetivo!: Phaser.GameObjects.Arc;
+  private orden!: Phaser.GameObjects.Container;
+  private chispas!: Phaser.GameObjects.Particles.ParticleEmitter;
+  private calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  constructor() {
+    super('batalla');
+  }
+
+  init(datos: DatosBatalla) {
+    this.datos = datos;
+    this.batalla = crearBatalla(datos.aliados, datos.enemigos);
+    this.vistas = [];
+    this.objetivo = null;
+    this.decision = null;
+    this.auto = false;
+  }
+
+  async create() {
+    for (const [id, img] of await imagenes) if (!this.textures.exists(id)) this.textures.addImage(id, img);
+    this.tweens.timeScale = this.time.timeScale = 1;
+    this.fondo();
+    if (!this.textures.exists('chispa')) {
+      this.make.graphics().fillStyle(0xffffff).fillCircle(6, 6, 6).generateTexture('chispa', 12, 12).destroy();
+    }
+    this.chispas = this.add.particles(0, 0, 'chispa', {
+      speed: { min: 120, max: 380 }, scale: { start: 0.9, end: 0 }, lifespan: 420, tint: [0xffd75e, 0xffffff, 0xff8a4a], emitting: false,
+    }).setDepth(20);
+
+    const porBando = [0, 0];
+    for (const u of this.batalla.unidades) {
+      const [px, y] = PUESTOS[porBando[u.bando]++];
+      const x = u.bando === 0 ? px : ANCHO - px;
+      const img = this.add.image(0, 0, u.heroe.id).setDisplaySize(TAM, TAM);
+      const fondoBarra = this.add.rectangle(0, 66, BARRA + 4, 12, 0x15131f).setStrokeStyle(1, 0x000000);
+      const barra = this.add.rectangle(-BARRA / 2, 66, BARRA, 8, u.bando === 0 ? 0x6fcf6f : 0xe0604f).setOrigin(0, 0.5);
+      const efectos = this.add.text(0, 76, '', { fontFamily: 'system-ui, sans-serif', fontSize: '18px', fontStyle: 'bold', color: CLARO, stroke: '#15131f', strokeThickness: 4 }).setOrigin(0.5, 0);
+      const caja = this.add.container(x, y, [img, fondoBarra, barra, efectos]);
+      const v: Vista = { u, caja, img, barra, efectos, x, y };
+      this.vistas.push(v);
+      if (u.bando === 1) {
+        img.setInteractive({ useHandCursor: true });
+        img.on('pointerdown', () => this.apuntar(v));
+      }
+    }
+    this.anilloActivo = this.add.circle(0, 0, TAM / 2 + 7).setStrokeStyle(5, 0xffd75e).setVisible(false);
+    this.anilloObjetivo = this.add.circle(0, 0, TAM / 2 + 7).setStrokeStyle(5, 0xff5a4a).setVisible(false);
+    if (!this.calma) this.tweens.add({ targets: this.anilloActivo, scale: 1.08, duration: 500, yoyo: true, repeat: -1 });
+    this.orden = this.add.container(ANCHO / 2, 46);
+
+    this.montarHud();
+    const alTeclear = (e: KeyboardEvent) => this.tecla(e);
+    addEventListener('keydown', alTeclear);
+    this.events.once('shutdown', () => removeEventListener('keydown', alTeclear));
+    void this.bucle();
+  }
+
+  // ---- Bucle de la batalla ----
+
+  private async bucle() {
+    const b = this.batalla;
+    for (;;) {
+      await this.reproducir(empezarTurno(b));
+      const u = b.activa;
+      if (!u) break;
+      let d: { especial: boolean; objetivo: Unidad };
+      if (u.bando === 1 || this.auto) {
+        await this.espera(350);
+        d = decidir(b, u);
+      } else {
+        d = await this.pedirDecision(u);
+      }
+      this.anilloObjetivo.setVisible(false);
+      await this.reproducir(actuar(b, d.especial, d.objetivo));
+    }
+    await this.espera(700);
+    this.terminar(b.ganador === 0);
+  }
+
+  private terminar(victoria: boolean) {
+    // La parada de la escena se aplica en el siguiente fotograma: la pantalla de resultado ya es dueña del HTML.
+    this.scene.stop();
+    this.datos.alTerminar(victoria);
+  }
+
+  private pedirDecision(u: Unidad) {
+    this.objetivo = decidir(this.batalla, u).objetivo;
+    this.marcarObjetivo();
+    return new Promise<{ especial: boolean; objetivo: Unidad }>((resolver) => {
+      this.decision = (d) => {
+        this.decision = null;
+        this.pintarHud();
+        resolver(d);
+      };
+      this.pintarHud();
+    });
+  }
+
+  private elegir(especial: boolean) {
+    const u = this.batalla.activa;
+    if (!this.decision || !u || !this.objetivo || (especial && u.recarga > 0)) return;
+    this.decision({ especial, objetivo: this.objetivo });
+  }
+
+  private apuntar(v: Vista) {
+    const u = this.batalla.activa;
+    if (!this.decision || !u || v.u.vida <= 0) return;
+    const validos = objetivos(this.batalla, u);
+    if (!validos.includes(v.u)) {
+      this.flotar(this.vistas[validos[0].n], '¡Provoca!', ORO, 22);
+      return;
+    }
+    this.objetivo = v.u;
+    this.marcarObjetivo();
+    this.pintarHud();
+  }
+
+  private marcarObjetivo() {
+    const v = this.objetivo && this.vistas[this.objetivo.n];
+    if (v) this.anilloObjetivo.setPosition(v.x, v.y);
+    this.anilloObjetivo.setVisible(!!v);
+  }
+
+  private tecla(e: KeyboardEvent) {
+    const u = this.batalla.activa;
+    if (!this.decision || !u || this.scene.isPaused()) return;
+    if (e.key === '1') this.elegir(false);
+    else if (e.key === '2') this.elegir(true);
+    else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+      const validos = objetivos(this.batalla, u);
+      const i = validos.indexOf(this.objetivo!) + (e.key === 'ArrowRight' ? 1 : validos.length - 1);
+      this.apuntar(this.vistas[validos[i % validos.length].n]);
+    } else return;
+    e.preventDefault();
+  }
+
+  // ---- Reproducción de los eventos de las reglas ----
+
+  private async reproducir(eventos: Evento[]) {
+    for (const e of eventos) {
+      switch (e.tipo) {
+        case 'turno': {
+          const v = this.vistas[e.u];
+          this.anilloActivo.setPosition(v.x, v.y).setVisible(true);
+          this.pintarOrden(v.u);
+          this.decir(`Turno de ${v.u.heroe.nombre}.`);
+          await this.espera(200);
+          break;
+        }
+        case 'habilidad':
+          this.flotar(this.vistas[e.u], e.nombre, ORO, 26);
+          this.decir(`${this.vistas[e.u].u.heroe.nombre} usa ${e.nombre}.`);
+          await this.espera(450);
+          break;
+        case 'golpe':
+          await this.golpe(e);
+          break;
+        case 'veneno':
+          this.flotar(this.vistas[e.a], `−${e.cantidad}`, VERDE, 24);
+          this.ponerVida(this.vistas[e.a], e.vida);
+          await this.espera(350);
+          break;
+        case 'cura':
+          this.flotar(this.vistas[e.a], `+${e.cantidad}`, VERDE, 24);
+          this.ponerVida(this.vistas[e.a], e.vida);
+          await this.espera(300);
+          break;
+        case 'efecto':
+          this.flotar(this.vistas[e.a], NOMBRE_EFECTO[e.efecto], CLARO, 20);
+          await this.espera(250);
+          break;
+        case 'aturdido':
+          this.flotar(this.vistas[e.u], 'Pierde el turno', CLARO, 22);
+          await this.espera(500);
+          break;
+        case 'resiste':
+          this.flotar(this.vistas[e.a], '¡Resiste!', ORO, 26);
+          await this.espera(400);
+          break;
+        case 'derrota': {
+          const v = this.vistas[e.a];
+          this.decir(`${v.u.heroe.nombre} cae.`);
+          if (!this.calma) this.cameras.main.shake(160, 0.006);
+          v.img.setTint(0x666666);
+          await this.tween({ targets: v.caja, alpha: 0.3, scale: 0.8, duration: 300 });
+          break;
+        }
+        case 'revive': {
+          const v = this.vistas[e.a];
+          v.img.clearTint();
+          this.ponerVida(v, e.vida);
+          this.flotar(v, '¡Vuelve!', ORO, 26);
+          await this.tween({ targets: v.caja, alpha: 1, scale: 1, duration: 300 });
+          break;
+        }
+      }
+    }
+    this.sincronizar();
+  }
+
+  private async golpe(e: Extract<Evento, { tipo: 'golpe' }>) {
+    const de = this.vistas[e.de], a = this.vistas[e.a];
+    de.caja.setDepth(10);
+    await this.tween({ targets: de.caja, x: de.x + (a.x - de.x) * 0.7, y: de.y + (a.y - de.y) * 0.7, duration: 170, ease: 'Quad.easeIn' });
+    this.ponerVida(a, e.vida);
+    this.flotar(a, e.critico ? `¡Crítico! −${e.cantidad}` : `−${e.cantidad}`, e.critico ? ORO : ROJO, e.critico ? 34 : 26);
+    this.decir(`${de.u.heroe.nombre} golpea a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
+    this.chispas.explode(e.critico ? 24 : 8, a.x, a.y);
+    if (!this.calma) {
+      a.img.setTint(0xffffff).setTintMode(Phaser.TintModes.FILL);
+      this.time.delayedCall(80, () => a.img.clearTint().setTintMode(Phaser.TintModes.MULTIPLY));
+      if (e.critico) this.cameras.main.shake(180, 0.008);
+    }
+    this.tweens.add({
+      targets: a.caja, x: a.x + (a.u.bando === 1 ? 12 : -12), duration: 50, yoyo: true, repeat: 2,
+      onComplete: () => a.caja.setX(a.x),
+    });
+    await this.tween({ targets: de.caja, x: de.x, y: de.y, duration: 220, ease: 'Quad.easeOut' });
+    de.caja.setDepth(0);
+    await this.espera(120);
+  }
+
+  private espera(ms: number) {
+    return new Promise<void>((r) => this.time.delayedCall(ms, r));
+  }
+
+  private tween(config: Phaser.Types.Tweens.TweenBuilderConfig) {
+    return new Promise<void>((r) => this.tweens.add({ ...config, onComplete: () => r() }));
+  }
+
+  private flotar(v: Vista, texto: string, color: string, tam: number) {
+    const t = this.add.text(v.x, v.y - 64, texto, {
+      fontFamily: 'Georgia, serif', fontSize: `${tam}px`, fontStyle: 'bold', color, stroke: '#15131f', strokeThickness: 5,
+    }).setOrigin(0.5).setDepth(30);
+    this.tweens.add({ targets: t, y: t.y - 56, alpha: { from: 1, to: 0 }, duration: 900, ease: 'Quad.easeIn', onComplete: () => t.destroy() });
+  }
+
+  private ponerVida(v: Vista, vida: number) {
+    this.tweens.add({ targets: v.barra, displayWidth: BARRA * vida / v.u.vidaMax, duration: 200 });
+  }
+
+  /** Deja la pantalla igual que el estado real: efectos que caducan, vidas y caídos. */
+  private sincronizar() {
+    for (const v of this.vistas) {
+      v.efectos.setText(Object.entries(v.u.efectos).map(([k, n]) => `${NOMBRE_EFECTO[k as Efecto]} ${n}`).join(' · '));
+      v.barra.displayWidth = BARRA * v.u.vida / v.u.vidaMax;
+    }
+    if (this.batalla.ganador !== null) this.anilloActivo.setVisible(false);
+    this.pintarHud();
+  }
+
+  private pintarOrden(activa: Unidad) {
+    this.orden.removeAll(true);
+    const cola = [activa, ...ordenDeTurnos(this.batalla).filter((u) => u !== activa)].slice(0, 7);
+    let x = -((cola.length - 1) * 52 + 16) / 2;
+    cola.forEach((u, i) => {
+      const tam = i === 0 ? 60 : 42;
+      if (i === 1) x += 16;
+      this.orden.add(this.add.circle(x, 0, tam / 2 + 3, u.bando === 0 ? 0x4f8fe6 : 0xe0604f));
+      this.orden.add(this.add.image(x, 0, u.heroe.id).setDisplaySize(tam, tam));
+      x += 52;
+    });
+  }
+
+  private fondo() {
+    const g = this.add.graphics();
+    const mito = this.datos.escenario === 'Mito';
+    g.fillGradientStyle(0x0b1030, 0x0b1030, mito ? 0x2a3a7a : 0x5a2a3a, mito ? 0x2a3a7a : 0x5a2a3a).fillRect(0, 0, ANCHO, 720);
+    g.fillStyle(0xf1ead8, 0.9).fillCircle(mito ? 1010 : 250, 120, 44);
+    for (let i = 0; i < 40; i++) g.fillStyle(0xffffff, 0.5).fillCircle((i * 397) % ANCHO, (i * 151) % 300, i % 3 === 0 ? 2 : 1.2);
+    g.fillStyle(0x10142a, 0.85);
+    if (mito) {
+      // Templo: columnas y frontón.
+      for (let i = 0; i < 6; i++) g.fillRect(340 + i * 110, 250, 44, 330);
+      g.fillTriangle(300, 250, 980, 250, 640, 150).fillRect(300, 250, 680, 26);
+    } else {
+      // Campamento: colinas y tiendas.
+      g.fillEllipse(300, 600, 900, 300).fillEllipse(1000, 610, 800, 260);
+      for (const x of [420, 640, 860]) g.fillTriangle(x - 80, 520, x + 80, 520, x, 400);
+    }
+    g.fillStyle(0x0a0d1c).fillRect(0, 560, ANCHO, 160);
+    g.fillStyle(0xe2b23c, 0.5).fillRect(0, 560, ANCHO, 3);
+  }
+
+  // ---- Botones HTML ----
+
+  private montarHud() {
+    const hud = this.datos.hud;
+    hud.innerHTML = `
+      <header class="hud-arriba"><strong></strong><button data-a="pausa">Pausa</button></header>
+      <div class="hud-izq">
+        <button data-a="auto" aria-pressed="false">Auto</button>
+        <button data-a="rapido" aria-pressed="false" aria-label="Doble velocidad">x2</button>
+      </div>
+      <section class="hud-panel" aria-label="Habilidades">
+        <p class="hud-quien"></p>
+        <div class="hud-botones"><button data-a="basico"></button><button data-a="especial"></button></div>
+      </section>
+      <p class="solo-lectores" aria-live="polite"></p>
+      <div class="hud-pausa" role="dialog" aria-label="Pausa" hidden>
+        <h2>Pausa</h2>
+        <button data-a="seguir">Continuar</button>
+        <button data-a="rendirse">Rendirse</button>
+      </div>`;
+    hud.querySelector('strong')!.textContent = this.datos.nombre;
+    const pausa = hud.querySelector<HTMLElement>('.hud-pausa')!;
+    hud.onclick = (e) => {
+      const boton = (e.target as HTMLElement).closest<HTMLButtonElement>('button[data-a]');
+      if (!boton) return;
+      // En pausa solo responde el diálogo: el teclado aún puede llegar a los botones de debajo.
+      if (this.scene.isPaused() && !pausa.contains(boton)) return;
+      switch (boton.dataset.a) {
+        case 'basico': this.elegir(false); break;
+        case 'especial': this.elegir(true); break;
+        case 'auto':
+          this.auto = !this.auto;
+          boton.setAttribute('aria-pressed', String(this.auto));
+          if (this.auto && this.decision && this.batalla.activa) this.decision(decidir(this.batalla, this.batalla.activa));
+          break;
+        case 'rapido': {
+          const rapido = this.time.timeScale === 1;
+          this.tweens.timeScale = this.time.timeScale = rapido ? 2 : 1;
+          boton.setAttribute('aria-pressed', String(rapido));
+          break;
+        }
+        case 'pausa':
+          this.scene.pause();
+          pausa.hidden = false;
+          pausa.querySelector('button')!.focus();
+          break;
+        case 'seguir':
+          pausa.hidden = true;
+          this.scene.resume();
+          break;
+        case 'rendirse':
+          this.terminar(false);
+          break;
+      }
+    };
+    this.pintarHud();
+  }
+
+  private pintarHud() {
+    const hud = this.datos.hud;
+    const quien = hud.querySelector('.hud-quien'), basico = hud.querySelector<HTMLButtonElement>('[data-a=basico]');
+    const especial = hud.querySelector<HTMLButtonElement>('[data-a=especial]');
+    if (!quien || !basico || !especial) return;
+    const u = this.batalla.activa;
+    const toca = !!this.decision && !!u;
+    hud.querySelector<HTMLElement>('.hud-panel')!.classList.toggle('espera', !toca);
+    basico.disabled = !toca;
+    especial.disabled = !toca || u!.recarga > 0;
+    if (!u) return;
+    const h = u.heroe, o = this.objetivo;
+    const linea = (titulo: string, texto: string) => `<b>${titulo}</b><span>${texto}</span>`;
+    quien.innerHTML = !toca
+      ? `Turno de <b>${h.nombre}</b>`
+      : `<b>${h.nombre}</b> · ${h.talento.nombre}: ${h.talento.texto}` +
+        (o ? `<br>Objetivo: <b>${o.heroe.nombre}</b>, vida ${o.vida} de ${o.vidaMax}. Toca otro enemigo para cambiarlo.` : '');
+    basico.innerHTML = linea('Ataque básico', `${Math.round(h.basico * 100)} % de daño al objetivo.`);
+    especial.innerHTML = linea(h.especial.nombre, h.especial.texto) +
+      (u.recarga > 0 ? `<em>Recarga: ${u.recarga} ${u.recarga === 1 ? 'turno' : 'turnos'}</em>` : '');
+  }
+
+  private decir(texto: string) {
+    const p = this.datos.hud.querySelector('.solo-lectores');
+    if (p) p.textContent = texto;
+  }
+}

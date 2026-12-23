@@ -1,0 +1,24 @@
+{
+  "viewport": [1024, 600],
+  "steps": [
+    {"click": "[data-a=jugar]"},
+    {"click": "[data-a=b0]"},
+    {"click": "[data-a=luchar]"},
+    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"click": "[data-a=pausa]"},
+    {"visible": ".hud-pausa"},
+    {"capture": "pausa"},
+    {"click": "[data-a=rendirse]"},
+    {"expectText": ["#pantalla h1", "Derrota"]},
+    {"capture": "derrota"},
+    {"click": "[data-a=repetir]"},
+    {"click": "[data-a=luchar]"},
+    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"press": "ArrowRight"},
+    {"press": "2"},
+    {"visible": "[data-a=basico]:disabled"},
+    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"expectText": [".hud-arriba strong", "Batalla 1: El paso de las Termópilas"]},
+    {"capture": "segunda-vez"}
+  ]
+}

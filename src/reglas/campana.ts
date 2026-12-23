@@ -1,0 +1,76 @@
+// La campaña de la versión piloto y el progreso del jugador.
+import { HEROES, NIVEL_MAX } from './heroes.ts';
+import type { Miembro } from './combate.ts';
+
+export interface BatallaDeCampana {
+  nombre: string;
+  /** El primero es el líder. */
+  enemigos: string[];
+  nivel: number;
+  /** Héroe que se une al jugador al ganar por primera vez. */
+  premio?: string;
+  escenario: 'Mito' | 'Historia';
+}
+
+export const CAMPANA: BatallaDeCampana[] = [
+  { nombre: 'El paso de las Termópilas', enemigos: ['leonidas', 'cleopatra', 'juana'], nivel: 1, premio: 'leonidas', escenario: 'Historia' },
+  { nombre: 'El sitio de Orleans', enemigos: ['juana', 'leonidas', 'gengis', 'cleopatra'], nivel: 2, premio: 'juana', escenario: 'Historia' },
+  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 3, premio: 'cleopatra', escenario: 'Mito' },
+  { nombre: 'La estepa sin fin', enemigos: ['atenea', 'gengis', 'leonidas', 'medusa', 'juana'], nivel: 4, premio: 'gengis', escenario: 'Historia' },
+  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 4, premio: 'cesar', escenario: 'Mito' },
+  { nombre: 'Las legiones de César', enemigos: ['cesar', 'gengis', 'leonidas', 'cleopatra', 'juana'], nivel: 5, escenario: 'Historia' },
+];
+
+export const TAM_EQUIPO = 5;
+
+export interface Progreso {
+  version: 1;
+  /** Nivel de cada héroe que el jugador tiene. */
+  niveles: Record<string, number>;
+  /** Número de batallas de la campaña ya ganadas. */
+  ganadas: number;
+  /** Último equipo elegido. El primero es el líder. */
+  equipo: string[];
+}
+
+const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
+
+export const progresoNuevo = (): Progreso => ({
+  version: 1,
+  niveles: Object.fromEntries(INICIALES.map((id) => [id, 1])),
+  ganadas: 0,
+  equipo: [...INICIALES],
+});
+
+export const equipoDe = (p: Progreso): Miembro[] => p.equipo.map((id) => ({ id, nivel: p.niveles[id] }));
+export const enemigosDe = (b: BatallaDeCampana): Miembro[] => b.enemigos.map((id) => ({ id, nivel: b.nivel }));
+
+/** Aplica una victoria en la batalla `i`. Devuelve qué ha cambiado, para la pantalla de resultado. */
+export function ganar(p: Progreso, i: number): { suben: string[]; premio?: string } {
+  const suben = p.equipo.filter((id) => p.niveles[id] < NIVEL_MAX);
+  for (const id of suben) p.niveles[id]++;
+  const b = CAMPANA[i];
+  let premio: string | undefined;
+  // El premio llega con el nivel que tenía como enemigo, para que sirva desde el primer día.
+  if (b.premio && !(b.premio in p.niveles)) { premio = b.premio; p.niveles[premio] = b.nivel; }
+  p.ganadas = Math.max(p.ganadas, i + 1);
+  return { suben, premio };
+}
+
+/** Lee un progreso guardado. Devuelve null si no es válido: el jugador controla ese texto. */
+export function leerProgreso(texto: string | null): Progreso | null {
+  if (!texto) return null;
+  try {
+    const p = JSON.parse(texto);
+    if (p?.version !== 1 || typeof p.niveles !== 'object' || p.niveles === null) return null;
+    const ids = Object.keys(p.niveles);
+    const nivelOk = (id: string) => id in HEROES && Number.isInteger(p.niveles[id]) && p.niveles[id] >= 1 && p.niveles[id] <= NIVEL_MAX;
+    if (ids.length < TAM_EQUIPO || !ids.every(nivelOk)) return null;
+    if (!Number.isInteger(p.ganadas) || p.ganadas < 0 || p.ganadas > CAMPANA.length) return null;
+    if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
+    if (!p.equipo.every((id: unknown) => typeof id === 'string' && id in p.niveles)) return null;
+    return { version: 1, niveles: Object.fromEntries(ids.map((id) => [id, p.niveles[id]])), ganadas: p.ganadas, equipo: p.equipo };
+  } catch {
+    return null;
+  }
+}

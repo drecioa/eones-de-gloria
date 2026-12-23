@@ -1,0 +1,70 @@
+:root { --noche: #101426; --panel: #1a2140; --oro: #e2b23c; --claro: #f1ead8; --tenue: #b9b5c9; --rojo: #e0604f; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: #06080f; color: var(--claro); font-family: system-ui, sans-serif; overflow: hidden; }
+body { display: grid; place-items: center; }
+
+/* El juego vive en un marco 16:9; todo lo de dentro se mide en proporción a su ancho. */
+#marco { position: relative; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; container-type: size; background: var(--noche); overflow: hidden; }
+#lienzo, #pantalla { position: absolute; inset: 0; }
+#pantalla { font-size: max(1.25cqw, 11.5px); padding: 1.5em 2em; display: flex; flex-direction: column; gap: 1em; background: radial-gradient(ellipse at 50% 0, #24306a, var(--noche) 70%); overflow: auto; }
+#gira { display: none; }
+@media (orientation: portrait) and (max-width: 700px) {
+  #gira { display: block; position: fixed; inset: auto 0 12vh; margin: 0; padding: 0 1rem; text-align: center; color: var(--tenue); }
+}
+
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: Georgia, 'Times New Roman', serif; color: var(--oro); }
+h1 { font-size: 2em; }
+small, .tenue { color: var(--tenue); }
+button { font: inherit; color: var(--claro); background: var(--panel); border: 0.12em solid #3a4580; border-radius: 0.6em; padding: 0.6em 1.2em; cursor: pointer; min-height: 2.75em; }
+button:hover:not(:disabled) { border-color: var(--oro); }
+button:focus-visible { outline: 0.2em solid #fff; outline-offset: 0.15em; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.principal { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; }
+.fila { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
+.fin { margin-top: auto; justify-content: space-between; }
+.solo-lectores { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+img.medallon { width: 4.5em; height: 4.5em; display: block; }
+
+/* Inicio y resultado */
+.centro { align-items: center; justify-content: center; text-align: center; }
+.centro h1 { font-size: 5em; letter-spacing: 0.04em; text-shadow: 0 0.06em 0 #000; }
+.centro .medallon { width: 7em; height: 7em; }
+.centro ul { list-style: none; padding: 0; margin: 0; }
+
+/* Campaña */
+.batallas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; flex: 1; }
+.batallas button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0.5em; align-items: flex-start; text-align: left; }
+.batallas .medallon { width: 3em; height: 3em; }
+.batallas b { font-family: Georgia, serif; font-size: 1.2em; }
+.ganada { border-color: #58b98a; }
+
+/* Equipo */
+.equipo-cuerpo { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.5em; flex: 1; min-height: 0; }
+.plantel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6em; align-content: start; }
+.heroe { width: 100%; padding: 0.5em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.15em; position: relative; }
+.heroe[aria-pressed='true'] { border-color: var(--oro); background: #2a3260; }
+.heroe .puesto { position: absolute; top: 0.3em; right: 0.3em; background: var(--oro); color: #1c1a26; border-radius: 1em; padding: 0 0.5em; font-size: 0.8em; font-weight: 700; }
+.ficha { background: var(--panel); border-radius: 0.8em; padding: 1em; display: flex; flex-direction: column; gap: 0.6em; overflow: auto; }
+.ficha dl { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; text-align: center; }
+.ficha dt { color: var(--tenue); font-size: 0.8em; }
+.ficha dd { margin: 0; font-weight: 700; }
+.rivales .medallon { width: 3em; height: 3em; }
+
+/* Batalla: los botones flotan sobre el lienzo y el resto deja pasar los toques. */
+#pantalla.hud { background: none; pointer-events: none; padding: 0; overflow: hidden; }
+.hud > * { position: absolute; pointer-events: auto; }
+.hud-arriba { inset: 0.8em 1em auto; display: flex; justify-content: space-between; align-items: center; pointer-events: none; text-shadow: 0 0 0.3em #000; }
+.hud-arriba button { pointer-events: auto; }
+.hud-izq { left: 1em; bottom: 1em; display: flex; gap: 0.6em; }
+[aria-pressed='true'] { background: var(--oro); color: #1c1a26; border-color: var(--oro); }
+.heroe[aria-pressed='true'] { color: var(--claro); }
+.hud-panel { right: 1em; bottom: 0.8em; width: 46em; display: flex; flex-direction: column; gap: 0.4em; }
+.hud-quien { font-size: 0.9em; text-shadow: 0 0 0.3em #000; min-height: 2.6em; }
+.hud-botones { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0.6em; }
+.hud-botones button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 0.5em 0.8em; min-height: 4.6em; }
+.hud-botones b { font-family: Georgia, serif; color: var(--oro); }
+.hud-botones span, .hud-botones em { font-size: 0.85em; }
+.hud-botones em { color: var(--rojo); }
+.hud-pausa { inset: 0; background: #06080fd9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
+.hud-pausa[hidden] { display: none; }
