@@ -24,6 +24,9 @@ export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'El muro de Adriano', enemigos: ['cesar', 'gengis', 'leonidas', 'adriano', 'legionario'], nivel: 8, premio: 'adriano', escenario: 'Historia' },
   { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 9, premio: 'mirmidon', escenario: 'Mitología' },
   // Sin premio: sacan como enemigos a los personajes que llegaron después, para que todos aparezcan en alguna batalla.
+  { nombre: 'La resistencia de Viriato', enemigos: ['trajano', 'viriato', 'dama', 'legionario', 'adriano'], nivel: 10, escenario: 'Historia' },
+  { nombre: 'Covadonga', enemigos: ['isabel', 'pelayo', 'almogavar', 'cid', 'templario'], nivel: 10, escenario: 'Historia' },
+  { nombre: 'Los tercios de Flandes', enemigos: ['capitan', 'quijote', 'lezo', 'tercio', 'agustina'], nivel: 10, escenario: 'Historia' },
   { nombre: 'Las arenas de Qadesh', enemigos: ['ramses', 'anubis', 'momia', 'arquero', 'cleopatra'], nivel: 10, escenario: 'Historia' },
   { nombre: 'La Mesa Redonda', enemigos: ['arturo', 'cid', 'templario', 'jinete', 'ragnar'], nivel: 10, escenario: 'Historia' },
   { nombre: 'El puente Bifröst', enemigos: ['odin', 'thor', 'loki', 'valquiria', 'escudera'], nivel: 10, escenario: 'Mitología' },

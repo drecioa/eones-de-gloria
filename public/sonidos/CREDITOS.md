@@ -33,3 +33,5 @@ Grabaciones de [Freesound](https://freesound.org/). Todas están modificadas: re
 | hacha | [Axe Slash 1](https://freesound.org/people/smokebomb99/sounds/147290/) | smokebomb99 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | risa | [evil man laughing.wav](https://freesound.org/people/ptrmax/sounds/134720/) | ptrmax | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | shuriken | [Throw/Swipe](https://freesound.org/people/mrickey13/sounds/515625/) | mrickey13 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| canon | [Canon fire.wav](https://freesound.org/people/hellboy1305/sounds/370274/) | hellboy1305 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| mosquete | [musket_fire_5.wav](https://freesound.org/people/J8054/sounds/648754/) | J8054 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

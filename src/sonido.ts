@@ -156,7 +156,7 @@ function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
 
 const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'derrota', 'revive', 'escudo', 'cura', 'veneno',
   'galope', 'relincho', 'momia', 'dados', 'alas', 'piedra', 'silbido', 'desenvainar',
-  'cuervo', 'cuerno', 'trueno', 'hacha', 'risa', 'shuriken'] as const;
+  'cuervo', 'cuerno', 'trueno', 'hacha', 'risa', 'shuriken', 'canon', 'mosquete'] as const;
 type Grabacion = (typeof GRABACIONES)[number];
 const grabaciones = new Map<string, AudioBuffer>();
 /** Reproduce una grabación y dice si pudo: mientras carga, o si falló la descarga, quien llama pone el sonido sintetizado. `ritmo` la acelera o frena, y con ello la hace más aguda o grave. */
@@ -183,7 +183,7 @@ const ARMAS = {
   siseo(t: number, g: number, v: number) { soplo('efectos', 6000 * v, 4000, t, 0.35, 0.25, 'highpass'); soplo('efectos', 800, 200, g, 0.1, 0.4, 'lowpass'); },
 };
 // Grabaciones que incluyen el vuelo del arma: empiezan al salir el golpe. Las demás son solo el golpe seco y empiezan en el impacto.
-const CON_VUELO = new Set<Grabacion>(['espada', 'arco', 'magia', 'siseo', 'shuriken']);
+const CON_VUELO = new Set<Grabacion>(['espada', 'arco', 'magia', 'siseo', 'shuriken', 'canon', 'mosquete']);
 // Arma del ataque básico de cada personaje, y de las habilidades que no digan otra cosa en HABILIDADES. Quien no esté aquí suena por su papel: magia si es de control o sanador, y espada el resto.
 const ARMA_DE: Record<string, Grabacion> = {
   atenea: 'lanza', aquiles: 'espada', hercules: 'maza', medusa: 'siseo', isis: 'magia', cesar: 'espada', gengis: 'arco',
@@ -191,9 +191,10 @@ const ARMA_DE: Record<string, Grabacion> = {
   anubis: 'maza', ramses: 'arco', momia: 'maza', arquero: 'arco', jinete: 'arco',
   odin: 'lanza', thor: 'martillo', loki: 'espada', valquiria: 'lanza', ragnar: 'hacha', escudera: 'hacha',
   amaterasu: 'magia', tomoe: 'lanza', musashi: 'espada', samurai: 'espada', ninja: 'shuriken',
+  dama: 'magia', isabel: 'magia', almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', lezo: 'mosquete',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
-const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe']);
+const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina']);
 
 // Voz propia de quien no grita como una persona.
 const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
@@ -213,6 +214,12 @@ const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = 
   Excalibur: { suena: ['desenvainar'] },
   'Deus vult': { suena: ['grito'] },
   'Flecha silbante': { suena: ['silbido'] },
+  'Optimus Princeps': { suena: ['cuerno'] },
+  'Desperta ferro': { suena: ['grito'] },
+  'Contra los gigantes': { suena: ['galope', 'relincho'] },
+  Andanada: { golpe: 'canon' },
+  'Cañonazo': { golpe: 'canon' },
+  Ceriñola: { golpe: 'mosquete' }, // la ganaron los arcabuceros
   'Hugin y Munin': { suena: ['cuervo'], golpe: 'alas' },
   'Llamada del Valhalla': { suena: ['cuerno'] },
   Mjölnir: { suena: ['trueno'] },

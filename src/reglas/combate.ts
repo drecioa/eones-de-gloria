@@ -98,6 +98,8 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
     if (lider.heroe.id === 'arturo' && es(u, 'Edad Media')) u.defensa += 10;
     if (lider.heroe.id === 'odin' && es(u, 'Nórdicos')) u.ataque *= 1.12;
     if (lider.heroe.id === 'amaterasu' && es(u, 'Japón')) u.critico += 0.08;
+    if (lider.heroe.id === 'isabel' && es(u, 'España')) { u.ataque *= 1.1; u.velocidad += 5; }
+    if (lider.heroe.id === 'trajano' && (es(u, 'España') || es(u, 'Imperio Romano'))) u.vida = u.vidaMax = Math.round(u.vidaMax * 1.15);
     if (u.heroe.id === 'odin') u.barra += 50;
     if (u.heroe.id === 'loki') u.efectos.sigilo = 2;
   }
@@ -146,7 +148,7 @@ export const objetivoInicial = (b: Batalla, u: Unidad, fijado: Unidad | null) =>
   fijado && objetivos(b, u).includes(fijado) ? fijado : decidir(b, u).objetivo;
 
 function poner(ev: Evento[], a: Unidad, efecto: Efecto, turnos: number) {
-  if (a.vida <= 0) return;
+  if (a.vida <= 0 || (efecto === 'aturdimiento' && a.heroe.id === 'quijote')) return;
   // Un efecto repetido no acorta el que ya había.
   a.efectos[efecto] = Math.max(a.efectos[efecto] ?? 0, turnos);
   ev.push({ tipo: 'efecto', a: a.n, efecto });
@@ -177,7 +179,10 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   const absorbe = Math.min(a.proteccion, e.cantidad);
   a.proteccion = e.proteccion = a.proteccion - absorbe;
   a.vida = e.vida = Math.max(0, a.vida - (e.cantidad - absorbe));
-  if (a.vida > 0) return;
+  if (a.vida > 0) {
+    if (a.heroe.id === 'quijote' && a.unaVez && a.vida < a.vidaMax / 2) { a.unaVez = false; curar(b, ev, a, 0.25); }
+    return;
+  }
   if (a.heroe.id === 'juana' && a.unaVez) {
     a.unaVez = false;
     a.vida = e.vida = 1;
@@ -200,6 +205,8 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
     if (g.heroe.id === 'anubis') for (const x of contrarios) if (es(x, 'Egipto')) curar(b, ev, x, 0.1);
   }
   if (es(a, 'Nórdicos') && vivos(b, a.bando).some((x) => x.heroe.id === 'valquiria')) for (const x of vivos(b, a.bando)) poner(ev, x, 'furia', 2);
+  for (const g of contrarios) if (g.heroe.id === 'pelayo') for (const x of contrarios) if (es(x, 'España')) x.barra += 10;
+  for (const x of vivos(b, a.bando)) if (x.heroe.id === 'agustina') poner(ev, x, 'furia', 2);
   if (a.heroe.id === 'cid') for (const x of vivos(b, a.bando)) { x.barra += 20; if (es(x, 'Edad Media')) poner(ev, x, 'egida', 2); }
 }
 
@@ -212,6 +219,9 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
       * (de.efectos.furia ? 1.3 : 1) * (a.efectos.marca ? 1.25 : 1)
       * (de.heroe.id === 'loki' && de.efectos.sigilo ? 1.3 : 1) * (de.heroe.id === 'ninja' && a.efectos.marca ? 1.35 : 1)
       * (de.heroe.id === 'ragnar' ? 1.4 - 0.4 * de.vida / de.vidaMax : 1)
+      * (de.heroe.id === 'viriato' && a.vida / a.vidaMax > de.vida / de.vidaMax ? 1.25 : 1)
+      * (de.heroe.id === 'capitan' ? 1 + 0.08 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'España')).length : 1)
+      * (a.heroe.id === 'lezo' && a.vida < a.vidaMax / 2 ? 0.7 : 1) * (a.heroe.id === 'tercio' && a.efectos.provocacion ? 0.8 : 1)
       * (de.heroe.id === 'templario' ? 1 + 0.08 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Edad Media')).length : 1),
   ));
   herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0, proteccion: 0 });
@@ -262,6 +272,7 @@ export function empezarTurno(b: Batalla): Evento[] {
     ev.push({ tipo: 'turno', u: u.n });
     if (u.heroe.id === 'hercules') curar(b, ev, u, 0.03);
     if (u.heroe.id === 'legionario') proteger(b, ev, u, 0.1);
+    if (u.heroe.id === 'dama') { const suyos = vivos(b, u.bando).filter((x) => es(x, 'España')); if (suyos.length) curar(b, ev, masHerido(suyos), 0.05); }
     if (u.efectos.veneno) {
       herir(b, ev, u, { tipo: 'veneno', a: u.n, cantidad: Math.round(aguante(u) * 0.05), vida: 0, proteccion: 0 });
       comprobarFin(b, ev);
@@ -288,6 +299,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
     golpear(b, ev, u, objetivo, u.heroe.basico);
     if (u.heroe.id === 'medusa') poner(ev, objetivo, 'veneno', 2);
     if (u.heroe.id === 'jinete') u.barra += 15;
+    if (u.heroe.id === 'almogavar') poner(ev, objetivo, 'brecha', 1);
     if (u.heroe.id === 'musashi') {
       if (objetivo.vida > 0) golpear(b, ev, u, objetivo, u.heroe.basico);
       if (u.recargas[0] > 0) u.recargas[0]--;
@@ -372,6 +384,36 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       case 'musashi': golpear(b, ev, u, objetivo, objetivo.vida < objetivo.vidaMax / 2 ? 2.5 : 1.7); break;
       case 'samurai': poner(ev, u, 'provocacion', 3); poner(ev, u, 'furia', 3); break;
       case 'ninja': golpear(b, ev, u, objetivo, 1.2); poner(ev, objetivo, 'veneno', 2); poner(ev, u, 'sigilo', 3); break;
+      case 'viriato': golpear(b, ev, u, objetivo, 1.5); poner(ev, u, 'sigilo', 3); break;
+      case 'trajano': for (const x of aliados) { poner(ev, x, 'furia', x === u ? 3 : 2); if (es(x, 'Imperio Romano')) proteger(b, ev, x, 0.2); } break;
+      case 'dama': {
+        const herido = masHerido(aliados);
+        curar(b, ev, herido, 0.3);
+        if (es(herido, 'España')) quitar(herido, NEGATIVOS);
+        break;
+      }
+      case 'pelayo': poner(ev, u, 'provocacion', 3); poner(ev, masRapido(enemigos), 'aturdimiento', 1); break;
+      case 'isabel': {
+        const otros = aliados.filter((x) => x !== u);
+        if (!otros.length) break;
+        const mejor = otros.reduce((m, x) => (x.ataque > m.ataque ? x : m));
+        poner(ev, mejor, 'furia', 2);
+        mejor.barra = 100;
+        break;
+      }
+      case 'isabel1': for (const e of enemigos) poner(ev, e, 'marca', 2); break;
+      case 'almogavar': golpear(b, ev, u, objetivo, 1.5); poner(ev, u, 'furia', 3); break;
+      case 'capitan': {
+        const abierto = !!(objetivo.efectos.brecha || objetivo.efectos.marca);
+        golpear(b, ev, u, objetivo, 1.7);
+        if (abierto) poner(ev, objetivo, 'aturdimiento', 1);
+        break;
+      }
+      case 'capitan1': for (const x of aliados) if (x !== u) x.recargas = x.recargas.map((r) => Math.max(0, r - (es(x, 'España') ? 2 : 1))); break;
+      case 'quijote': golpear(b, ev, u, objetivo, objetivo.efectos.provocacion ? 2.6 : 2); break;
+      case 'lezo': for (const e of enemigos) if (u.vida > 0) { golpear(b, ev, u, e, 0.7); if (e.vida > 0) e.barra -= 15; } break;
+      case 'tercio': poner(ev, u, 'provocacion', 3); for (const x of aliados) if (x !== u && es(x, 'Edad Moderna')) poner(ev, x, 'egida', 1); break;
+      case 'agustina': golpear(b, ev, u, objetivo, 1.5); if (objetivo.vida < objetivo.vidaMax / 2) poner(ev, objetivo, 'aturdimiento', 1); break;
       case 'juana': {
         const herido = masHerido(aliados);
         curar(b, ev, herido, 0.35);

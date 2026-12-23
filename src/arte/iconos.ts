@@ -56,6 +56,7 @@ const GLIFO_ARMA = {
 const ARMA_DE: Record<string, keyof typeof GLIFO_ARMA> = {
   atenea: 'lanza', leonidas: 'lanza', mirmidon: 'lanza', hercules: 'maza', hefesto: 'martillo',
   gengis: 'arco', arquero: 'arco', jinete: 'arco', cleopatra: 'colmillos', isis: 'magia', anubis: 'cetro',
+  almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', dama: 'magia', isabel: 'cetro',
   ramses: 'arco', odin: 'lanza', valquiria: 'lanza', tomoe: 'lanza', thor: 'martillo', amaterasu: 'magia',
 };
 const marco = (glifo: string) => svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${glifo}`);
@@ -103,6 +104,20 @@ const GLIFO_HABILIDAD: Record<string, string> = {
   musashi: `<path d="M12 82Q52 60 90 12Q66 66 12 82Z" fill="${BLANCO}"/>`,
   samurai: trazo('M14 28Q50 14 86 28', '#e0584a', 9) + trazo('M24 44H76', '#e0584a', 7) + trazo('M32 30V88M68 30V88', '#e0584a', 9),
   ninja: `<path d="M50 8L60 40L92 50L60 60L50 92L40 60L8 50L40 40Z" fill="${BLANCO}"/><circle cx="50" cy="50" r="7" fill="${TINTA}"/>`,
+  viriato: `<path d="M20 78Q16 40 50 22Q84 40 80 78Q64 60 50 60Q36 60 20 78Z" fill="#4f9a5d"/>` + `<path d="M50 30L58 62H42Z" fill="${BLANCO}"/>` + trazo('M38 64H62M50 66V82', ORO, 6),
+  trajano: trazo('M50 90V34', ORO, 7) + `<path d="M14 40Q32 30 46 34L50 22L54 34Q68 30 86 40Q68 40 56 46H44Q32 40 14 40Z" fill="${BLANCO}"/>` + trazo('M36 56H64', ORO, 6),
+  dama: `<path d="M24 46H76Q76 74 56 78V86H66V92H34V86H44V78Q24 74 24 46Z" fill="${BLANCO}"/>` + trazo('M40 36Q34 26 42 18M56 36Q50 26 58 18', ORO, 5),
+  pelayo: `<path d="M6 86L34 30L48 56L62 18L94 86Z" fill="#9aa7b8"/>` + `<path d="M56 30H68V40H78V52H68V74H56V52H46V40H56Z" fill="${ORO}" stroke="${TINTA}" stroke-width="3"/>`,
+  isabel: trazo('M20 78L44 30', ORO, 6) + trazo('M36 22L52 38', ORO, 5) + trazo('M80 78L56 30', BLANCO, 6) + trazo('M64 22L48 38', BLANCO, 5) + trazo('M30 62Q50 76 70 62', '#e0584a', 6),
+  isabel1: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + [36, 50, 64].map((x) => trazo(`M${x} 60V34`, '#2e9e5b', 4) + `<path d="M${x - 5} 38L${x} 26L${x + 5} 38Z" fill="#2e9e5b"/>`).join(''),
+  almogavar: `<path d="M14 76Q30 56 44 70Q50 50 62 66Q70 44 86 62L80 84H20Z" fill="#ff8a4a"/>` + trazo('M24 26L76 60', BLANCO, 7) + `<path d="M14 18L34 22L24 36Z" fill="${BLANCO}"/>`,
+  capitan: `<rect x="16" y="52" width="68" height="16" rx="6" fill="#9aa7b8"/><circle cx="30" cy="74" r="12" fill="${ORO}" stroke="${TINTA}" stroke-width="3"/>` + trazo('M84 52L92 40', BLANCO, 6) + `<path d="M88 30L96 22L92 36Z" fill="#ff8a4a"/>`,
+  capitan1: `<path d="M26 12H74Q84 12 84 22V88H26Q16 88 16 78V22Q16 12 26 12Z" fill="${BLANCO}"/>` + trazo('M30 32H70M30 50H70M30 68H54', TINTA, 5) + `<circle cx="68" cy="70" r="9" fill="${ORO}"/>`,
+  quijote: trazo('M50 90V46', '#9aa7b8', 9) + [0, 90, 180, 270].map((g) => `<path d="M50 46L58 12H74L56 46Z" fill="${BLANCO}" transform="rotate(${g} 50 46)"/>`).join('') + `<circle cx="50" cy="46" r="6" fill="${ORO}"/>`,
+  lezo: [28, 50, 72].map((x) => `<circle cx="${x}" cy="${x === 50 ? 30 : 46}" r="11" fill="${BLANCO}"/>`).join('') + `<path d="M10 66H90L78 88H22Z" fill="#c98a3a"/>` + trazo('M10 66H90', ORO, 5),
+  tercio: [22, 36, 50, 64, 78].map((x) => trazo(`M${x} 90V${x === 50 ? 22 : 30}`, ORO, 4) + `<path d="M${x - 5} ${x === 50 ? 24 : 32}L${x} ${x === 50 ? 8 : 16}L${x + 5} ${x === 50 ? 24 : 32}Z" fill="${BLANCO}"/>`).join(''),
+  agustina: `<rect x="12" y="38" width="60" height="20" rx="8" fill="#9aa7b8" transform="rotate(-18 42 48)"/><circle cx="40" cy="74" r="15" fill="#c98a3a" stroke="${BLANCO}" stroke-width="4"/>` +
+    `<path d="M74 22L92 12L86 30L96 36L80 38Z" fill="#ff8a4a"/>`,
   juana: trazo('M28 14V88', ORO, 7) + `<path d="M32 18H82L70 35L82 52H32Z" fill="${BLANCO}"/><circle cx="50" cy="35" r="7" fill="${ORO}"/>`,
 };
 
@@ -150,6 +165,18 @@ const GLIFO_PASIVA: Record<string, string> = {
   musashi1: [[50, 24], [26, 44], [74, 44], [35, 74], [65, 74]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${BLANCO}" stroke-width="6"/>`).join(''),
   samurai: trazo('M74 32A30 30 0 1 0 80 58', BLANCO, 9) + blanco('M60 18L90 28L70 52Z'),
   ninja: blanco('M50 6L65 50L50 66L35 50Z') + trazo('M50 66V76', BLANCO, 6) + `<circle cx="50" cy="85" r="8" fill="none" stroke="${BLANCO}" stroke-width="5"/>`,
+  viriato: blanco('M14 84L36 30L50 56L64 22L86 84Z') + trazo('M30 20L22 12M70 14L78 6', BLANCO, 6),
+  trajano: blanco('M22 26H78V34H72V72H78V84H22V72H28V34H22Z') + trazo('M40 34V72M50 34V72M60 34V72', AZUL, 4),
+  dama: `<circle cx="22" cy="50" r="16" fill="${BLANCO}"/><circle cx="78" cy="50" r="16" fill="${BLANCO}"/><circle cx="22" cy="50" r="6" fill="${AZUL}"/><circle cx="78" cy="50" r="6" fill="${AZUL}"/>` + blanco('M38 26Q50 14 62 26V74Q50 86 38 74Z'),
+  pelayo: blanco('M42 10H58V34H82V50H58V90H42V50H18V34H42Z'),
+  isabel: blanco('M18 76L12 30L34 50L50 20L66 50L88 30L82 76Z') + trazo('M22 88H78', BLANCO, 7),
+  almogavar: trazo('M20 84L70 28', BLANCO, 7) + blanco('M62 16L88 12L84 38Z') + trazo('M22 40L42 60', BLANCO, 5),
+  capitan: [[30, 34], [50, 34], [70, 34], [40, 62], [60, 62]].map(([x, y]) => `<rect x="${x - 8}" y="${y - 10}" width="16" height="20" rx="3" fill="${BLANCO}"/>`).join(''),
+  quijote: blanco('M26 44Q26 18 50 18Q74 18 74 44Z') + blanco('M8 46Q50 34 92 46Q50 60 8 46Z') + trazo('M40 76Q50 68 60 76', BLANCO, 6),
+  quijote1: `<ellipse cx="50" cy="58" rx="26" ry="28" fill="${BLANCO}"/><circle cx="50" cy="22" r="12" fill="${BLANCO}"/>`,
+  lezo: blanco('M40 12H60V58H40Z') + trazo('M50 58V90M34 90H66', BLANCO, 8) + trazo('M28 30H72', BLANCO, 6),
+  tercio: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + trazo('M34 34L66 66M66 34L34 66', AZUL, 7),
+  agustina: blanco('M50 10Q70 36 66 54Q76 50 74 40Q88 62 70 78Q60 88 50 88Q30 88 26 66Q22 50 38 38Q38 50 46 52Q40 34 50 10Z'),
   juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + rayos(50, BLANCO),
 };
 

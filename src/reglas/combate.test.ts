@@ -605,3 +605,127 @@ test('Nórdicos y Japón: los personajes nuevos hacen lo que dice su texto', () 
   const enCampana = new Set(CAMPANA.flatMap((x) => x.enemigos));
   assert.deepEqual(Object.keys(HEROES).filter((id) => !enCampana.has(id)), []);
 });
+
+test('España: los once personajes hacen lo que dice su texto', () => {
+  assert.deepEqual(HEROES.cid.etiquetas, ['Edad Media', 'España']);
+  assert.deepEqual(HEROES.trajano.etiquetas, ['Antigüedad', 'Imperio Romano', 'España']);
+
+  // Líderes: Isabel da ataque y velocidad a España; Trajano, vida a España y al Imperio Romano.
+  let b = crearBatalla(eq('isabel cid aquiles'), eq('trajano legionario viriato hercules'), azar(50));
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => [Math.round(u.ataque), u.velocidad]), [[Math.round(215 * 1.1), 127], [220, 105], [330, 120]]);
+  assert.deepEqual(b.unidades.slice(3).map((u) => u.vidaMax), [1208, 1725, 1035, 1500]);
+
+  // Tanto monta: el aliado con más ataque gana Furia y actúa enseguida. Santa Hermandad marca a todos.
+  const [isabel, cid, aquiles] = b.unidades;
+  b.activa = isabel;
+  actuar(b, 1, b.unidades[3]);
+  assert.deepEqual([aquiles.barra, aquiles.efectos.furia, cid.efectos.furia], [100, 2, undefined]);
+  b.activa = isabel;
+  actuar(b, 2, b.unidades[3]);
+  assert.ok(b.unidades.slice(3).every((u) => u.efectos.marca === 2));
+
+  // Ceriñola aturde al marcado, pero a Don Quijote no se le puede aturdir.
+  b = crearBatalla(eq('capitan pelayo'), eq('quijote hercules'), azar(51));
+  const [capitan, , quijote, hercules] = b.unidades;
+  quijote.efectos.marca = hercules.efectos.marca = 2;
+  b.activa = capitan;
+  actuar(b, 1, hercules);
+  assert.equal(hercules.efectos.aturdimiento, 1);
+  capitan.recargas[0] = 0;
+  b.activa = capitan;
+  actuar(b, 1, quijote);
+  assert.equal(quijote.efectos.aturdimiento, undefined);
+  // Las cuentas: un turno menos de recarga para los demás, dos para España.
+  const c = crearBatalla(eq('capitan pelayo aquiles'), eq('hercules'), azar(52));
+  c.unidades[1].recargas[0] = c.unidades[2].recargas[0] = 3;
+  c.activa = c.unidades[0];
+  actuar(c, 2, c.unidades[3]);
+  assert.deepEqual([c.unidades[1].recargas[0], c.unidades[2].recargas[0]], [1, 2]);
+
+  // Sancho Panza cura a Don Quijote una sola vez al bajar de la mitad; contra quien provoca, su carga pega más.
+  quijote.vida = 560;
+  b.activa = capitan;
+  assert.equal(actuar(b, 0, quijote).filter((e) => e.tipo === 'cura').length, 1);
+  quijote.vida = 560;
+  b.activa = capitan;
+  assert.equal(actuar(b, 0, quijote).filter((e) => e.tipo === 'cura').length, 0);
+  const carga = (provoca: boolean) => {
+    const x = crearBatalla(eq('quijote'), eq('hercules'), () => 0.5);
+    if (provoca) x.unidades[1].efectos.provocacion = 2;
+    x.activa = x.unidades[0];
+    const g = actuar(x, 1, x.unidades[1])[1];
+    return g.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  assert.ok(Math.abs(carga(true) / carga(false) - 1.3) < 0.01);
+
+  // Covadonga provoca y aturde al más rápido; Reconquista adelanta a España cuando cae un enemigo.
+  b = crearBatalla(eq('pelayo viriato aquiles'), eq('hercules gengis'), azar(53));
+  b.activa = b.unidades[0];
+  actuar(b, 1, b.unidades[3]);
+  assert.ok(b.unidades[0].efectos.provocacion && b.unidades[4].efectos.aturdimiento && !b.unidades[3].efectos.aturdimiento);
+  // Emboscada esconde a Viriato, que pega más a quien está más entero que él.
+  b.unidades[4].vida = 1;
+  for (const u of b.unidades.slice(0, 3)) u.barra = 0;
+  b.activa = b.unidades[1];
+  actuar(b, 1, b.unidades[4]);
+  assert.equal(b.unidades[1].efectos.sigilo, 2);
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.barra), [10, 10, 0]);
+  const emboscada = (vida: number) => {
+    const x = crearBatalla(eq('viriato'), eq('hercules'), () => 0.5);
+    x.unidades[0].vida = vida;
+    x.activa = x.unidades[0];
+    const g = actuar(x, 0, x.unidades[1])[0];
+    return g.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  assert.ok(Math.abs(emboscada(100) / emboscada(900) - 1.25) < 0.01);
+
+  // La Dama cura en su turno al español más herido y su Ofrenda le limpia; a quien no es de España no le limpia.
+  b = crearBatalla(eq('dama cid aquiles'), eq('hercules'), azar(54));
+  const [dama, elCid, aq] = b.unidades;
+  elCid.vida = 100;
+  dama.barra = 99;
+  assert.ok(empezarTurno(b).some((e) => e.tipo === 'cura' && e.a === 1));
+  elCid.efectos.veneno = 2;
+  actuar(b, 1, b.unidades[3]);
+  assert.equal(elCid.efectos.veneno, undefined);
+  elCid.vida = elCid.vidaMax;
+  aq.vida = 1;
+  aq.efectos.veneno = 2;
+  dama.recargas[0] = 0;
+  b.activa = dama;
+  actuar(b, 1, b.unidades[3]);
+  assert.equal(aq.efectos.veneno, 2);
+
+  // El Almogávar abre Brecha con el básico; el Tercio y Blas de Lezo reciben menos daño provocando o malheridos.
+  b = crearBatalla(eq('almogavar agustina'), eq('hercules'), azar(55));
+  b.activa = b.unidades[0];
+  actuar(b, 0, b.unidades[2]);
+  assert.equal(b.unidades[2].efectos.brecha, 1);
+  // Agustina gana Furia cuando cae un aliado y su cañonazo aturde al que deja malherido.
+  b.unidades[0].vida = 1;
+  b.activa = b.unidades[2];
+  actuar(b, 0, b.unidades[0]);
+  assert.equal(b.unidades[1].efectos.furia, 2);
+  b.unidades[2].vida = 800;
+  b.activa = b.unidades[1];
+  actuar(b, 1, b.unidades[2]);
+  assert.equal(b.unidades[2].efectos.aturdimiento, 1);
+  const recibe = (id: string, prepara: (u: Unidad) => void) => {
+    const x = crearBatalla(eq('aquiles'), eq(id), () => 0.5);
+    prepara(x.unidades[1]);
+    x.activa = x.unidades[0];
+    const g = actuar(x, 0, x.unidades[1])[0];
+    return g.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  assert.ok(Math.abs(recibe('tercio', (u) => { u.efectos.provocacion = 2; }) / recibe('tercio', () => {}) - 0.8) < 0.01);
+  assert.ok(Math.abs(recibe('lezo', (u) => { u.vida = 400; }) / recibe('lezo', () => {}) - 0.7) < 0.01);
+  // Andanada golpea a todos y los retrasa; Cuadro de picas da Égida solo a la Edad Moderna.
+  b = crearBatalla(eq('lezo tercio agustina cid'), eq('hercules medusa'), azar(56));
+  b.unidades[4].barra = b.unidades[5].barra = 50;
+  b.activa = b.unidades[0];
+  actuar(b, 1, b.unidades[4]);
+  assert.deepEqual([b.unidades[4].barra, b.unidades[5].barra], [35, 35]);
+  b.activa = b.unidades[1];
+  actuar(b, 1, b.unidades[4]);
+  assert.deepEqual(b.unidades.slice(0, 4).map((u) => u.efectos.egida), [1, undefined, 1, undefined]);
+});

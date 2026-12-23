@@ -39,3 +39,14 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Miyamoto Musashi | `musashi-basico`, `musashi` |
 | Samurái | `samurai-basico`, `samurai` |
 | Ninja | `ninja-basico`, `ninja` |
+| Viriato | `viriato-basico`, `viriato` |
+| Trajano | `trajano-basico`, `trajano` |
+| Dama de Elche | `dama-basico`, `dama` |
+| Don Pelayo | `pelayo-basico`, `pelayo` |
+| Isabel la Católica | `isabel-basico`, `isabel`, `isabel1` |
+| Almogávar | `almogavar-basico`, `almogavar` |
+| El Gran Capitán | `capitan-basico`, `capitan`, `capitan1` |
+| Don Quijote | `quijote-basico`, `quijote` |
+| Blas de Lezo | `lezo-basico`, `lezo` |
+| Tercio | `tercio-basico`, `tercio` |
+| Agustina de Aragón | `agustina-basico`, `agustina` |
