@@ -14,6 +14,7 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
 - El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en la pantalla de inicio y en la pausa.
+- Mientras se prueban las mecánicas, todos los personajes están disponibles desde el principio, en nivel 1.
 - El progreso se guarda en el navegador.
 
 ## Desarrollo

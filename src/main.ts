@@ -86,7 +86,7 @@ function campana() {
         <small>Batalla ${i + 1} · ${ganada ? 'Ganada' : abierta ? 'Disponible' : 'Bloqueada'}</small>
         <b>${b.nombre}</b>
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id])).join('')}</span>
-        <small>Enemigos de nivel ${b.nivel}: ${nombres(b.enemigos)}.${b.premio && !ganada ? ` Premio: ${HEROES[b.premio].nombre}.` : ''}</small>
+        <small>Enemigos de nivel ${b.nivel}: ${nombres(b.enemigos)}.${b.premio && !(b.premio in progreso.niveles) ? ` Premio: ${HEROES[b.premio].nombre}.` : ''}</small>
       </button></li>`;
     }).join('')}</ol>
     <div class="fila fin"><button data-a="inicio">Inicio</button></div>`,
