@@ -12,7 +12,7 @@
     {"tap": "[data-id=medusa]"},
     {"tap": "[data-a=luchar]"},
     {"visible": "[data-a=basico][aria-disabled=false]"},
-    {"tap": ["canvas", 0.82, 0.285]},
+    {"tap": ["canvas", 0.793, 0.396]},
     {"expectText": [".hud-objetivo b", "Juana de Arco"]},
     {"capture": "mi-turno"},
     {"tap": "[data-a=especial]"},
