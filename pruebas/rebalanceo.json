@@ -1,0 +1,26 @@
+{
+  "viewport": [1280, 720],
+  "steps": [
+    {"click": "[data-a=coleccion]"},
+    {"click": "[data-id=atenea]"},
+    {"click": "[data-a=habilidad][data-n='1']"},
+    {"expectText": [".elegida h2", "Lanza de Palas"]},
+    {"capture": "detalle-atenea"},
+    {"click": "[data-a=inicio]"},
+    {"click": "[data-a=coleccion]"},
+    {"click": "[data-id=adriano]"},
+    {"click": "[data-a=habilidad][data-n='3']"},
+    {"expectText": [".elegida h2", "Limes"]},
+    {"capture": "detalle-adriano"},
+    {"click": "[data-a=inicio]"},
+    {"click": "[data-a=jugar]"},
+    {"click": "[data-a=b0]"},
+    {"click": "[data-a=luchar]"},
+    {"visible": "[data-a=basico][aria-disabled=false]"},
+    {"capture": "primer-turno"},
+    {"click": "[data-a=rapido]"},
+    {"click": "[data-a=auto]"},
+    {"expectText": ["#pantalla .recompensas h2", "Recompensas"]},
+    {"capture": "victoria"}
+  ]
+}
