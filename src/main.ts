@@ -1,7 +1,7 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { iconoHabilidad, iconoPasiva, iconoPieza } from './arte/iconos.ts';
+import { iconoBasico, iconoHabilidad, iconoPasiva, iconoPieza } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
@@ -298,7 +298,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <img src="${iconoPieza(t)}" alt="">${puesta ? '' : `<small>${progreso.piezas[t]}/${coste}</small>`}</button>`;
   };
   const habilidades = [
-    [iconoHabilidad('basico'), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
+    [iconoBasico(h.id), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
     [iconoHabilidad(h.id), h.especial.nombre, `Especial · Recarga ${h.especial.recarga}`, h.especial.texto],
     [iconoPasiva(h.id), h.talento.nombre, h.talento.lider ? 'Líder' : 'Pasiva', h.talento.texto],
   ];
