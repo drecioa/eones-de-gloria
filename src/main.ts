@@ -1,9 +1,10 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { medallonUrl } from './arte/medallon.ts';
+import { iconoPasiva } from './arte/iconos.ts';
+import { medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './reglas/heroes.ts';
-import { CAMPANA, TAM_EQUIPO, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
+import { CAMPANA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
 
 const CLAVE = 'eones-de-gloria';
 const pantalla = document.querySelector<HTMLElement>('#pantalla')!;
@@ -88,50 +89,121 @@ function campana() {
     { inicio, ...Object.fromEntries(CAMPANA.map((_, i) => [`b${i}`, () => equipo(i)])) });
 }
 
-function equipo(i: number, elegidos = [...progreso.equipo], visto = elegidos[0]) {
+const ICONO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L6 12L15 20Z" fill="currentColor"/></svg>';
+const ICONO_INICIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12H5V21H10V15H14V21H19V12H22Z" fill="currentColor"/></svg>';
+
+function equipo(i: number) {
   const b = CAMPANA[i];
-  const h = HEROES[visto], nivel = progreso.niveles[visto], f = factorNivel(nivel);
-  const dentro = elegidos.includes(visto), lleno = elegidos.length === TAM_EQUIPO;
-  pintar('', `
-    <h1>Batalla ${i + 1}: ${b.nombre}</h1>
-    <div class="fila rivales"><span>Enemigos de nivel ${b.nivel}:</span>${b.enemigos.map((id) => medallon(HEROES[id], HEROES[id].nombre)).join('')}</div>
-    <div class="equipo-cuerpo">
-      <ul class="plantel">${Object.keys(progreso.niveles).map((id) => {
-        const puesto = elegidos.indexOf(id);
-        return `<li><button class="heroe" data-a="ver" data-id="${id}" aria-pressed="${puesto >= 0}" ${id === visto ? 'data-foco' : ''}>
-          ${medallon(HEROES[id])}<span>${HEROES[id].nombre}</span><small>Nivel ${progreso.niveles[id]} · ${HEROES[id].papel}</small>
-          ${puesto >= 0 ? `<span class="puesto">${puesto === 0 ? 'Líder' : puesto + 1}</span>` : ''}
-        </button></li>`;
-      }).join('')}</ul>
-      <aside class="ficha" aria-live="polite">
-        <h2>${h.nombre}</h2>
-        <small>${h.bando} · ${h.papel} · Nivel ${nivel}${nivel === NIVEL_MAX ? ' (máximo)' : ''}</small>
-        <dl><div><dt>Vida</dt><dd>${Math.round(h.vida * f)}</dd></div><div><dt>Protección</dt><dd>${Math.round(Math.round(h.vida * f) * parteProteccion(nivel))}</dd></div><div><dt>Ataque</dt><dd>${Math.round(h.ataque * factorAtaque(nivel))}</dd></div>
-          <div><dt>Defensa</dt><dd>${h.defensa}</dd></div><div><dt>Velocidad</dt><dd>${h.velocidad}</dd></div></dl>
-        <p><b>${h.especial.nombre}</b> (recarga ${h.especial.recarga}): ${h.especial.texto}</p>
-        <p><b>${h.talento.nombre}</b>: ${h.talento.texto}</p>
-        <div class="fila">
-          <button data-a="cambiar" ${!dentro && lleno ? 'disabled' : ''}>${dentro ? 'Quitar del equipo' : 'Añadir al equipo'}</button>
-          ${dentro && elegidos[0] !== visto ? '<button data-a="lider">Hacer líder</button>' : ''}
-        </div>
-        ${!dentro && lleno ? '<small>El equipo está completo: quita a alguien antes.</small>' : ''}
-      </aside>
-    </div>
-    <div class="fila fin">
-      <button data-a="volver">Volver</button>
-      <span>${elegidos.length} de ${TAM_EQUIPO} elegidos. Líder: ${elegidos.length ? HEROES[elegidos[0]].nombre : 'ninguno'}.</span>
-      <button class="principal" data-a="luchar" ${lleno ? '' : 'disabled'}>Luchar</button>
-    </div>`, {
-    volver: campana,
-    ver: (boton) => equipo(i, elegidos, boton.dataset.id!),
-    cambiar: () => equipo(i, dentro ? elegidos.filter((id) => id !== visto) : [...elegidos, visto], visto),
-    lider: () => equipo(i, [visto, ...elegidos.filter((id) => id !== visto)], visto),
-    luchar: () => {
-      progreso.equipo = elegidos;
-      guardar();
-      luchar(i);
-    },
-  });
+  const mios = Object.keys(progreso.niveles).map((id) => HEROES[id]);
+  let elegidos: (string | null)[] = [...progreso.equipo];
+  let casilla: number | null = null;
+  let visto = progreso.equipo[0];
+  let filtro = '';
+
+  const tarjeta = (id: string | null, n: number) => {
+    const h = id ? HEROES[id] : null;
+    return `<button class="casilla ${h?.bando ?? 'vacia'}" data-a="casilla" data-n="${n}" aria-pressed="${n === casilla}">
+      ${n === 0 ? '<span class="puesto">Líder</span>' : ''}
+      ${h ? `<img src="${retratoUrl(h)}" alt=""><span class="datos">Nivel ${progreso.niveles[h.id]}<small>${h.papel}</small></span><b>${h.nombre}</b>` : '<span>Añadir personaje</span>'}
+    </button>`;
+  };
+  const ficha = () => {
+    const h = HEROES[visto], nivel = progreso.niveles[visto], vida = Math.round(h.vida * factorNivel(nivel));
+    const datos = { Vida: vida, Protección: Math.round(vida * parteProteccion(nivel)), Ataque: Math.round(h.ataque * factorAtaque(nivel)), Defensa: h.defensa, Velocidad: h.velocidad };
+    return `<h2>${h.nombre}</h2>
+      <small>${h.bando} · ${h.papel} · Nivel ${nivel}${nivel === NIVEL_MAX ? ' (máximo)' : ''}</small>
+      <dl>${Object.entries(datos).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
+      <p><b>${h.especial.nombre}</b> (recarga ${h.especial.recarga}): ${h.especial.texto}</p>
+      <p><b>${h.talento.nombre}</b>: ${h.talento.texto}</p>`;
+  };
+  const panelLider = () => {
+    const h = elegidos[0] ? HEROES[elegidos[0]] : null;
+    if (!h) return '<div><b>Habilidad de líder</b><small>Elige un líder</small></div>';
+    return h.talento.lider
+      ? `<img src="${iconoPasiva(h.id)}" alt=""><div><b>${h.talento.nombre}</b><small>${h.talento.texto}</small></div>`
+      : `<div><b>Habilidad de líder</b><small>${h.nombre} no tiene</small></div>`;
+  };
+  const opciones = (nombre: string, valores: string[]) => `<optgroup label="${nombre}">${[...new Set(valores)]
+    .map((v) => `<option ${v === filtro ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`;
+
+  /** Redibuja la pantalla y devuelve el foco al control que se acaba de usar. */
+  function dibujar(foco: string) {
+    const cuantos = elegidos.filter(Boolean).length, lleno = cuantos === TAM_EQUIPO;
+    const ayuda = casilla === null
+      ? lleno ? 'Toca una casilla para cambiar a su personaje.' : 'Toca un personaje para añadirlo.'
+      : elegidos[casilla] ? 'Elige un personaje, o tócala otra vez para vaciarla.' : 'Elige un personaje para la casilla.';
+    const desplazado = pantalla.querySelector('.plantel')?.scrollTop ?? 0;
+    pintar('seleccion', `
+      <header>
+        <button class="redondo" data-a="volver" aria-label="Volver a la campaña">${ICONO_VOLVER}</button>
+        <div><h1>Elige tu equipo</h1><p aria-live="polite">${ayuda}</p></div>
+        <div class="rivales"><div><b>${b.nombre}</b><small>Enemigos de nivel ${b.nivel}</small></div><b>VS</b>
+          ${b.enemigos.map((id) => `<figure>${medallon(HEROES[id], HEROES[id].nombre)}<span class="nivel">${b.nivel}</span></figure>`).join('')}</div>
+        <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
+      </header>
+      <section class="lateral" aria-label="Tus personajes">
+        <div class="cuenta-equipo"><span>Equipo</span><b>${cuantos} de ${TAM_EQUIPO}</b></div>
+        <div class="lider">${panelLider()}</div>
+        <select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', mios.map((h) => h.bando))}${opciones('Papel', mios.map((h) => h.papel))}</select>
+        <ul class="plantel">${mios.filter((h) => !filtro || h.bando === filtro || h.papel === filtro).map((h) => {
+          const n = elegidos.indexOf(h.id);
+          return `<li><button class="heroe" data-a="heroe" data-id="${h.id}" aria-pressed="${n >= 0}">
+            ${medallon(h)}<span>${h.nombre}</span><small>Nivel ${progreso.niveles[h.id]}</small>
+            ${n >= 0 ? `<span class="puesto">${n === 0 ? 'Líder' : n + 1}</span>` : ''}
+          </button></li>`;
+        }).join('')}</ul>
+      </section>
+      <section class="tablero" aria-label="Tu equipo">
+        ${elegidos.map(tarjeta).join('')}
+        <aside class="ficha" tabindex="0" aria-label="Ficha del personaje">${ficha()}</aside>
+        <button data-a="vaciar" ${cuantos ? '' : 'disabled'}>Vaciar equipo</button>
+        <button data-a="lider" ${elegidos.indexOf(visto) > 0 ? '' : 'disabled'}>Hacer líder</button>
+        <button class="luchar" data-a="luchar" ${lleno ? '' : 'disabled'}>Luchar</button>
+      </section>`, {
+      volver: campana,
+      inicio,
+      casilla: (boton) => {
+        const n = Number(boton.dataset.n);
+        if (n === casilla && elegidos[n]) elegidos[n] = null;
+        else casilla = n === casilla ? null : n;
+        visto = elegidos[n] ?? visto;
+        dibujar(`[data-n="${n}"]`);
+      },
+      heroe: (boton) => {
+        const id = boton.dataset.id!, puesto = elegidos.indexOf(id);
+        visto = id;
+        const destino = casilla ?? (puesto < 0 ? elegidos.indexOf(null) : -1);
+        if (destino >= 0) {
+          elegidos = colocar(elegidos, id, destino);
+          casilla = null;
+        }
+        dibujar(`[data-id="${id}"]`);
+      },
+      vaciar: () => {
+        elegidos = elegidos.map(() => null);
+        casilla = null;
+        dibujar('.heroe');
+      },
+      lider: () => {
+        elegidos = colocar(elegidos, visto, 0);
+        casilla = null;
+        dibujar('[data-n="0"]');
+      },
+      luchar: () => {
+        progreso.equipo = elegidos.filter((id) => id !== null);
+        guardar();
+        luchar(i);
+      },
+    });
+    const lista = pantalla.querySelector('select')!;
+    lista.onchange = () => {
+      filtro = lista.value;
+      dibujar('select');
+    };
+    pantalla.querySelector('.plantel')!.scrollTop = desplazado;
+    pantalla.querySelector<HTMLElement>(foco)?.focus();
+  }
+  dibujar('[data-n="0"]');
 }
 
 function luchar(i: number) {

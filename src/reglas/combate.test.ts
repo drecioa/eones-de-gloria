@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, vivos, type Miembro } from './combate.ts';
-import { CAMPANA, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
+import { CAMPANA, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
 import { HEROES } from './heroes.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
@@ -157,6 +157,14 @@ test('campaña: ganar sube de nivel, entrega el premio una vez y desbloquea la s
   assert.equal(equipoDe(p)[0].nivel, 5);
   assert.equal(enemigosDe(CAMPANA[5]).length, 5);
   for (const b of CAMPANA) for (const id of [...b.enemigos, ...(b.premio ? [b.premio] : [])]) assert.ok(id in HEROES, id);
+});
+
+test('equipo: colocar llena un hueco, sustituye o intercambia, sin repetir héroes', () => {
+  assert.deepEqual(colocar(['a', null, 'c'], 'b', 1), ['a', 'b', 'c']);
+  assert.deepEqual(colocar(['a', 'b', 'c'], 'd', 1), ['a', 'd', 'c']);
+  assert.deepEqual(colocar(['a', 'b', 'c'], 'c', 0), ['c', 'b', 'a']);
+  assert.deepEqual(colocar(['a', null, 'c'], 'a', 1), [null, 'a', 'c']);
+  assert.deepEqual(colocar(['a', 'b', 'c'], 'b', 1), ['a', 'b', 'c']);
 });
 
 test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', () => {

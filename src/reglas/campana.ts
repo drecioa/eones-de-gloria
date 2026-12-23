@@ -45,6 +45,14 @@ export const progresoNuevo = (): Progreso => ({
 export const equipoDe = (p: Progreso): Miembro[] => p.equipo.map((id) => ({ id, nivel: p.niveles[id] }));
 export const enemigosDe = (b: BatallaDeCampana): Miembro[] => b.enemigos.map((id) => ({ id, nivel: b.nivel }));
 
+/** Pone al héroe en una casilla del equipo. Si ya estaba en otra, los dos ocupantes se cambian el sitio. */
+export function colocar(equipo: (string | null)[], id: string, casilla: number): (string | null)[] {
+  const nuevo = [...equipo], antes = equipo.indexOf(id);
+  if (antes >= 0) nuevo[antes] = equipo[casilla];
+  nuevo[casilla] = id;
+  return nuevo;
+}
+
 /** Aplica una victoria en la batalla `i`. Devuelve qué ha cambiado, para la pantalla de resultado. */
 export function ganar(p: Progreso, i: number): { suben: string[]; premio?: string } {
   const suben = p.equipo.filter((id) => p.niveles[id] < NIVEL_MAX);

@@ -86,22 +86,30 @@ const BUSTOS: Record<string, Busto> = {
   },
 };
 
-export function medallonSvg(h: Heroe): string {
+/** Busto del héroe, sin marco, en un lienzo de 100 × 100. */
+function busto(h: Heroe): string {
   const b = BUSTOS[h.id];
   const ojo = (x: number) => (b.ojos ? `<circle cx="${x}" cy="47" r="3" fill="${b.ojos}"/>` : '') +
     `<circle cx="${x}" cy="47" r="${b.ojos ? 1 : 1.7}" fill="${TINTA}" stroke="none"/>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">` +
-    `<defs><clipPath id="c"><circle cx="50" cy="50" r="42"/></clipPath></defs>` +
-    `<circle cx="50" cy="50" r="49" fill="${TINTA}"/><circle cx="50" cy="50" r="47" fill="${COLOR_PAPEL[h.papel]}"/>` +
-    `<circle cx="50" cy="50" r="42" fill="${FONDO[h.bando]}" stroke="${TINTA}" stroke-width="2"/>` +
-    `<g clip-path="url(#c)" stroke="${TINTA}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">` +
+  return `<g stroke="${TINTA}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">` +
     (b.atras ?? '') +
     p('M14 101Q16 74 50 72Q84 74 86 101Z', b.ropa) +
     `<rect x="44" y="58" width="12" height="16" fill="${b.piel}"/>` +
     `<ellipse cx="50" cy="47" rx="15" ry="18" fill="${b.piel}"/>` +
     ojo(44) + ojo(56) + (b.sinBoca ? '' : p('M46.5 57Q50 59 53.5 57', 'none', 'stroke-width="1.6"')) +
-    (b.delante ?? '') +
-    `</g><circle cx="50" cy="50" r="42" fill="none" stroke="${TINTA}" stroke-width="2"/></svg>`;
+    (b.delante ?? '') + '</g>';
 }
 
-export const medallonUrl = (h: Heroe) => `data:image/svg+xml,${encodeURIComponent(medallonSvg(h))}`;
+const svg = (dentro: string) =>
+  `<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 100 100">${dentro}</svg>`;
+const url = (s: string) => `data:image/svg+xml,${encodeURIComponent(s)}`;
+
+export const medallonSvg = (h: Heroe) => svg(
+  `<defs><clipPath id="c"><circle cx="50" cy="50" r="42"/></clipPath></defs>` +
+  `<circle cx="50" cy="50" r="49" fill="${TINTA}"/><circle cx="50" cy="50" r="47" fill="${COLOR_PAPEL[h.papel]}"/>` +
+  `<circle cx="50" cy="50" r="42" fill="${FONDO[h.bando]}" stroke="${TINTA}" stroke-width="2"/>` +
+  `<g clip-path="url(#c)">${busto(h)}</g><circle cx="50" cy="50" r="42" fill="none" stroke="${TINTA}" stroke-width="2"/>`);
+
+export const medallonUrl = (h: Heroe) => url(medallonSvg(h));
+/** El busto con fondo transparente, para las tarjetas grandes. */
+export const retratoUrl = (h: Heroe) => url(svg(busto(h)));
