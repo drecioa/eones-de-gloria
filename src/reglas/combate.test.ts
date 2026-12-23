@@ -216,13 +216,13 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
   }
 });
 
-test('campaña: ganar sube de nivel, entrega el premio una vez y desbloquea la siguiente', () => {
+test('campaña: se empieza con todos los héroes, y ganar sube de nivel y desbloquea la siguiente', () => {
   const p = progresoNuevo();
-  assert.deepEqual(ganar(p, 0), { suben: p.equipo, premio: 'leonidas' });
+  assert.deepEqual(Object.keys(p.niveles).sort(), Object.keys(HEROES).sort());
+  assert.deepEqual(ganar(p, 0), { suben: p.equipo, premio: undefined });
   assert.equal(p.niveles.atenea, 2);
   assert.equal(p.niveles.leonidas, 1);
   assert.equal(p.ganadas, 1);
-  assert.equal(ganar(p, 0).premio, undefined);
   for (let i = 0; i < 10; i++) ganar(p, 0);
   assert.equal(p.niveles.atenea, 10);
   assert.equal(p.ganadas, 1);
@@ -247,7 +247,7 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
     JSON.stringify({ ...p, niveles: { ...p.niveles, atenea: 99 } }),
     JSON.stringify({ ...p, niveles: { ...p.niveles, zeus: 1 } }),
     JSON.stringify({ ...p, equipo: ['atenea', 'atenea', 'isis', 'medusa', 'aquiles'] }),
-    JSON.stringify({ ...p, equipo: ['cesar', 'aquiles', 'isis', 'medusa', 'hercules'] }),
+    JSON.stringify({ ...p, equipo: ['zeus', 'aquiles', 'isis', 'medusa', 'hercules'] }),
     JSON.stringify({ ...p, ganadas: CAMPANA.length + 1 })];
   for (const m of malos) assert.equal(leerProgreso(m), null, String(m));
 });
@@ -301,13 +301,14 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   assert.equal(b.unidades[2].proteccion, 0);
 });
 
-test('nivel 10: la protección sigue creciendo y un progreso guardado con el máximo antiguo sigue valiendo', () => {
+test('nivel 10: la protección sigue creciendo y un progreso guardado antiguo sigue valiendo y recibe los héroes que le faltan', () => {
   const [u] = crearBatalla(eq('hercules', 10), eq('aquiles', 10), azar(22)).unidades;
   assert.equal(u.vidaMax, Math.round(1500 * 1.72));
   assert.equal(u.proteccionMax, Math.round(u.vidaMax * 1.2));
   const viejo = { version: 1, niveles: { atenea: 5, aquiles: 5, hercules: 5, medusa: 5, isis: 5, mirmidon: 5 }, ganadas: 9, equipo: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'] };
   const p = leerProgreso(JSON.stringify(viejo))!;
-  assert.deepEqual(p, viejo);
+  assert.deepEqual(p, { ...viejo, niveles: { ...progresoNuevo().niveles, ...viejo.niveles } });
+  assert.equal(p.niveles.cesar, 1);
   assert.equal(ganar(p, 8).suben.length, 5);
   assert.equal(p.niveles.atenea, 6);
 });
