@@ -76,7 +76,7 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
   const bat: Batalla = { unidades, activa: null, ganador: null, acciones: 0, rnd };
   for (const u of unidades) {
     const lider = unidades.find((x) => x.bando === u.bando && x.lider)!;
-    if (lider.heroe.id === 'atenea' && u.heroe.bando === 'Mito') u.velocidad += 10;
+    if (lider.heroe.id === 'atenea' && u.heroe.bando === 'Mitología') u.velocidad += 10;
     if (lider.heroe.id === 'cesar' && u.heroe.bando === 'Historia') u.ataque *= 1.16;
   }
   for (const u of unidades) {
@@ -175,7 +175,9 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0, proteccion: 0 });
   if (a.vida > 0 && a.heroe.id === 'leonidas' && !esContragolpe && de.vida > 0 && b.rnd() < 0.5) {
     ev.push({ tipo: 'habilidad', u: a.n, nombre: a.heroe.talento.nombre });
-    golpear(b, ev, a, de, a.heroe.basico, true);
+    // Vuelve contra quien golpeó, salvo que un compañero suyo provoque.
+    const validos = objetivos(b, a);
+    golpear(b, ev, a, validos.includes(de) ? de : validos[0], a.heroe.basico, true);
   }
 }
 
