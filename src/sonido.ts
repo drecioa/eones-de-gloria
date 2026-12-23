@@ -155,7 +155,8 @@ function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
 // ---- Efectos ----
 
 const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'derrota', 'revive', 'escudo', 'cura', 'veneno',
-  'galope', 'relincho', 'momia', 'dados', 'alas', 'piedra', 'silbido', 'desenvainar'] as const;
+  'galope', 'relincho', 'momia', 'dados', 'alas', 'piedra', 'silbido', 'desenvainar',
+  'cuervo', 'cuerno', 'trueno', 'hacha', 'risa', 'shuriken'] as const;
 type Grabacion = (typeof GRABACIONES)[number];
 const grabaciones = new Map<string, AudioBuffer>();
 /** Reproduce una grabación y dice si pudo: mientras carga, o si falló la descarga, quien llama pone el sonido sintetizado. `ritmo` la acelera o frena, y con ello la hace más aguda o grave. */
@@ -181,17 +182,18 @@ const ARMAS = {
   magia(t: number, g: number, v: number) { tono('efectos', 500 * v, 1300 * v, t, 0.25, 0.12, 0.08); metal('efectos', 1900 * v, g, 0.5, 0.08); soplo('efectos', 3500, 400, g, 0.3, 0.3); },
   siseo(t: number, g: number, v: number) { soplo('efectos', 6000 * v, 4000, t, 0.35, 0.25, 'highpass'); soplo('efectos', 800, 200, g, 0.1, 0.4, 'lowpass'); },
 };
-type Arma = keyof typeof ARMAS;
 // Grabaciones que incluyen el vuelo del arma: empiezan al salir el golpe. Las demás son solo el golpe seco y empiezan en el impacto.
-const CON_VUELO = new Set<Grabacion>(['espada', 'arco', 'magia', 'siseo']);
+const CON_VUELO = new Set<Grabacion>(['espada', 'arco', 'magia', 'siseo', 'shuriken']);
 // Arma del ataque básico de cada personaje, y de las habilidades que no digan otra cosa en HABILIDADES. Quien no esté aquí suena por su papel: magia si es de control o sanador, y espada el resto.
-const ARMA_DE: Record<string, Arma> = {
+const ARMA_DE: Record<string, Grabacion> = {
   atenea: 'lanza', aquiles: 'espada', hercules: 'maza', medusa: 'siseo', isis: 'magia', cesar: 'espada', gengis: 'arco',
   leonidas: 'lanza', cleopatra: 'espada', juana: 'espada', hefesto: 'martillo', mirmidon: 'lanza', adriano: 'espada', legionario: 'espada',
   anubis: 'maza', ramses: 'arco', momia: 'maza', arquero: 'arco', jinete: 'arco',
+  odin: 'lanza', thor: 'martillo', loki: 'espada', valquiria: 'lanza', ragnar: 'hacha', escudera: 'hacha',
+  amaterasu: 'magia', tomoe: 'lanza', musashi: 'espada', samurai: 'espada', ninja: 'shuriken',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
-const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana']);
+const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe']);
 
 // Voz propia de quien no grita como una persona.
 const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
@@ -211,6 +213,16 @@ const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = 
   Excalibur: { suena: ['desenvainar'] },
   'Deus vult': { suena: ['grito'] },
   'Flecha silbante': { suena: ['silbido'] },
+  'Hugin y Munin': { suena: ['cuervo'], golpe: 'alas' },
+  'Llamada del Valhalla': { suena: ['cuerno'] },
+  Mjölnir: { suena: ['trueno'] },
+  Tormenta: { suena: ['trueno'], golpe: 'magia' },
+  Engaño: { suena: ['risa'] },
+  Incursión: { suena: ['grito'] },
+  'Foso de serpientes': { suena: ['siseo'] },
+  Amanecer: { suena: ['revive'] },
+  'Flecha a caballo': { suena: ['galope'], golpe: 'arco' },
+  'Corte del vacío': { suena: ['desenvainar'] },
 };
 /** Habilidad que se está usando y quién la usa: sus golpes suenan como diga HABILIDADES hasta el turno siguiente. */
 let enUso: { u: number; golpe?: Grabacion } | null = null;
@@ -247,7 +259,8 @@ export function sonar(e: Evento, unidades: Quien[]) {
       const g = t + 0.15, h = unidades[e.de].heroe;
       const arma = ARMA_DE[h.id] ?? (h.papel === 'Control' || h.papel === 'Sanadora' ? 'magia' : 'espada');
       const nombre = (enUso?.u === e.de && enUso.golpe) || arma;
-      if (!grabacion(nombre, CON_VUELO.has(nombre) ? t : g, 0.7, v)) ARMAS[arma](t, g, v);
+      // Las armas sin versión sintetizada (hacha, shuriken) caen en la de la espada.
+      if (!grabacion(nombre, CON_VUELO.has(nombre) ? t : g, 0.7, v)) (ARMAS[arma as keyof typeof ARMAS] ?? ARMAS.espada)(t, g, v);
       if (e.proteccion > 0 && !grabacion('escudo', g, 0.5, v)) metal('efectos', 340 * v, g, 0.15, 0.15); // la protección para el golpe: suena a escudo
       if (e.critico) { tono('efectos', 70, 30, g, 0.45, 0.7); soplo('efectos', 3000, 300, g, 0.3, 0.4); }
       break;
@@ -256,12 +269,18 @@ export function sonar(e: Evento, unidades: Quien[]) {
     case 'cura': if (!grabacion('cura', t, 0.6)) arpa([69, 74, 78, 81]); break;
     case 'proteccion': metal('efectos', 420 * v, t, 0.3, 0.2); metal('efectos', 630 * v, t + 0.05, 0.25, 0.12); break;
     case 'efecto':
-      if (e.efecto === 'provocacion') gritar(id(e.a), t, true);
-      else if (e.efecto === 'egida') { if (!grabacion('escudo', t, 0.6, 0.8)) metal('efectos', 520 * v, t, 0.5, 0.2); }
-      else if (e.efecto === 'veneno') { if (!grabacion('siseo', t, 0.4)) soplo('efectos', 6000, 3500, t, 0.3, 0.2, 'highpass'); }
-      else if (e.efecto === 'brecha') { soplo('efectos', 2500, 500, t, 0.1, 0.4); metal('efectos', 250, t, 0.12, 0.2); }
-      else if (e.efecto === 'aturdimiento') { tambor('efectos', t, 0.4, 140); metal('efectos', 200, t, 0.4, 0.12); }
-      else tambor('efectos', t, 0.3, 160);
+      // Por nombre y no por tipo: así un efecto nuevo de las reglas compila aquí aunque aún no tenga sonido, y cae en el tambor.
+      switch (e.efecto as string) {
+        case 'provocacion': gritar(id(e.a), t, true); break;
+        case 'egida': if (!grabacion('escudo', t, 0.6, 0.8)) metal('efectos', 520 * v, t, 0.5, 0.2); break;
+        case 'veneno': if (!grabacion('siseo', t, 0.4)) soplo('efectos', 6000, 3500, t, 0.3, 0.2, 'highpass'); break;
+        case 'brecha': soplo('efectos', 2500, 500, t, 0.1, 0.4); metal('efectos', 250, t, 0.12, 0.2); break;
+        case 'aturdimiento': tambor('efectos', t, 0.4, 140); metal('efectos', 200, t, 0.4, 0.12); break;
+        case 'furia': tambor('efectos', t, 0.6, 70); tambor('efectos', t + 0.12, 0.7, 70); break;
+        case 'marca': metal('efectos', 1500, t, 0.25, 0.15); break;
+        case 'sigilo': soplo('efectos', 900, 250, t, 0.4, 0.2, 'lowpass'); break;
+        default: tambor('efectos', t, 0.3, 160);
+      }
       break;
     case 'aturdido': tono('efectos', 300, 150, t, 0.4, 0.15, 0.05); break;
     case 'resiste': metal('efectos', 880, t, 1.2, 0.25); break;
