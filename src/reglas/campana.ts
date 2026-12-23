@@ -9,19 +9,19 @@ export interface BatallaDeCampana {
   nivel: number;
   /** Héroe que se une al jugador al ganar por primera vez. */
   premio?: string;
-  escenario: 'Mito' | 'Historia';
+  escenario: 'Mitología' | 'Historia';
 }
 
 export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'El paso de las Termópilas', enemigos: ['leonidas', 'cleopatra', 'juana'], nivel: 1, premio: 'leonidas', escenario: 'Historia' },
   { nombre: 'El sitio de Orleans', enemigos: ['juana', 'leonidas', 'gengis', 'cleopatra'], nivel: 2, premio: 'juana', escenario: 'Historia' },
-  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 3, premio: 'cleopatra', escenario: 'Mito' },
+  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 3, premio: 'cleopatra', escenario: 'Mitología' },
   { nombre: 'La estepa sin fin', enemigos: ['atenea', 'gengis', 'leonidas', 'medusa', 'juana'], nivel: 4, premio: 'gengis', escenario: 'Historia' },
-  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 4, premio: 'cesar', escenario: 'Mito' },
-  { nombre: 'Las legiones de César', enemigos: ['cesar', 'gengis', 'leonidas', 'cleopatra', 'juana'], nivel: 5, premio: 'legionario', escenario: 'Historia' },
-  { nombre: 'La fragua de Hefesto', enemigos: ['atenea', 'aquiles', 'hercules', 'hefesto', 'isis'], nivel: 5, premio: 'hefesto', escenario: 'Mito' },
-  { nombre: 'El muro de Adriano', enemigos: ['cesar', 'gengis', 'leonidas', 'adriano', 'legionario'], nivel: 5, premio: 'adriano', escenario: 'Historia' },
-  { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 5, premio: 'mirmidon', escenario: 'Mito' },
+  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 5, premio: 'cesar', escenario: 'Mitología' },
+  { nombre: 'Las legiones de César', enemigos: ['cesar', 'gengis', 'leonidas', 'cleopatra', 'juana'], nivel: 6, premio: 'legionario', escenario: 'Historia' },
+  { nombre: 'La fragua de Hefesto', enemigos: ['atenea', 'aquiles', 'hercules', 'hefesto', 'isis'], nivel: 7, premio: 'hefesto', escenario: 'Mitología' },
+  { nombre: 'El muro de Adriano', enemigos: ['cesar', 'gengis', 'leonidas', 'adriano', 'legionario'], nivel: 8, premio: 'adriano', escenario: 'Historia' },
+  { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 9, premio: 'mirmidon', escenario: 'Mitología' },
 ];
 
 export const TAM_EQUIPO = 5;
@@ -38,9 +38,13 @@ export interface Progreso {
 
 const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
 
+// Mientras se prueban las mecánicas, el jugador tiene todos los héroes desde el principio y los premios no entregan nada.
+// Para volver a ganarlos en la campaña, que devuelva solo los iniciales cuando `niveles` venga vacío.
+const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromEntries(Object.keys(HEROES).map((id) => [id, 1])), ...niveles } });
+
 export const progresoNuevo = (): Progreso => ({
   version: 1,
-  niveles: Object.fromEntries(INICIALES.map((id) => [id, 1])),
+  ...todos({}),
   ganadas: 0,
   equipo: [...INICIALES],
 });
@@ -80,7 +84,7 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!Number.isInteger(p.ganadas) || p.ganadas < 0 || p.ganadas > CAMPANA.length) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
     if (!p.equipo.every((id: unknown) => typeof id === 'string' && id in p.niveles)) return null;
-    return { version: 1, niveles: Object.fromEntries(ids.map((id) => [id, p.niveles[id]])), ganadas: p.ganadas, equipo: p.equipo };
+    return { version: 1, ...todos(Object.fromEntries(ids.map((id) => [id, p.niveles[id]]))), ganadas: p.ganadas, equipo: p.equipo };
   } catch {
     return null;
   }

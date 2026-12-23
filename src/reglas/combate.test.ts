@@ -59,6 +59,18 @@ test('la provocación obliga a atacar al que provoca y caduca', () => {
   assert.equal(objetivos(b, aquiles).length, 2);
 });
 
+test('el contragolpe vuelve contra quien golpeó, salvo que un compañero suyo provoque', () => {
+  // Con 0,4 fijo no hay críticos y el contragolpe (50 %) salta siempre.
+  const b = crearBatalla(eq('leonidas'), eq('aquiles hercules'), () => 0.4);
+  const [leonidas, aquiles, hercules] = b.unidades;
+  const golpes = (ev: ReturnType<typeof actuar>) => ev.flatMap((e) => (e.tipo === 'golpe' ? [[e.de, e.a]] : []));
+  b.activa = aquiles;
+  assert.deepEqual(golpes(actuar(b, false, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, aquiles.n]]);
+  hercules.efectos.provocacion = 2;
+  b.activa = aquiles;
+  assert.deepEqual(golpes(actuar(b, false, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, hercules.n]]);
+});
+
 test('un aturdido pierde el turno y el veneno quita el 5 % de la vida', () => {
   const b = crearBatalla(eq('medusa'), eq('hercules'), azar(4));
   const [medusa, hercules] = b.unidades;
@@ -138,14 +150,14 @@ test('las habilidades de protección la recuperan o la aumentan, y no hacen nada
   const ev = actuar(b, true, hercules).filter((e) => e.tipo === 'proteccion');
   assert.deepEqual(ev.map((e) => e.cantidad), [1, Math.round(aquiles.proteccionMax * 0.25)]);
   assert.equal(hefesto.proteccion, hefesto.proteccionMax);
-  // Adriano: sube el máximo un 15 % cada vez, pero nunca más allá del doble del que da el nivel.
+  // Adriano: sube el máximo un 15 % cada vez (un 25 % a los del Imperio Romano, como él), pero nunca más allá del doble del que da el nivel.
   b = crearBatalla(eq('adriano', 3), eq('hercules', 3), azar(9));
   const adriano = b.unidades[0];
   for (let i = 1; i <= 8; i++) {
     adriano.recarga = 0;
     b.activa = adriano;
     actuar(b, true, b.unidades[1]);
-    if (i === 1) assert.equal(adriano.proteccionMax, base('adriano') + Math.round(base('adriano') * 0.15));
+    if (i === 1) assert.equal(adriano.proteccionMax, base('adriano') + Math.round(base('adriano') * 0.25));
   }
   assert.equal(adriano.proteccionMax, Math.round(adriano.vidaMax * 0.15 * 2));
   assert.equal(adriano.proteccion, adriano.proteccionMax);
@@ -204,17 +216,17 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
   }
 });
 
-test('campaña: ganar sube de nivel, entrega el premio una vez y desbloquea la siguiente', () => {
+test('campaña: se empieza con todos los héroes, y ganar sube de nivel y desbloquea la siguiente', () => {
   const p = progresoNuevo();
-  assert.deepEqual(ganar(p, 0), { suben: p.equipo, premio: 'leonidas' });
+  assert.deepEqual(Object.keys(p.niveles).sort(), Object.keys(HEROES).sort());
+  assert.deepEqual(ganar(p, 0), { suben: p.equipo, premio: undefined });
   assert.equal(p.niveles.atenea, 2);
   assert.equal(p.niveles.leonidas, 1);
   assert.equal(p.ganadas, 1);
-  assert.equal(ganar(p, 0).premio, undefined);
   for (let i = 0; i < 10; i++) ganar(p, 0);
-  assert.equal(p.niveles.atenea, 5);
+  assert.equal(p.niveles.atenea, 10);
   assert.equal(p.ganadas, 1);
-  assert.equal(equipoDe(p)[0].nivel, 5);
+  assert.equal(equipoDe(p)[0].nivel, 10);
   assert.equal(enemigosDe(CAMPANA[5]).length, 5);
   for (const b of CAMPANA) for (const id of [...b.enemigos, ...(b.premio ? [b.premio] : [])]) assert.ok(id in HEROES, id);
 });
@@ -235,7 +247,68 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
     JSON.stringify({ ...p, niveles: { ...p.niveles, atenea: 99 } }),
     JSON.stringify({ ...p, niveles: { ...p.niveles, zeus: 1 } }),
     JSON.stringify({ ...p, equipo: ['atenea', 'atenea', 'isis', 'medusa', 'aquiles'] }),
-    JSON.stringify({ ...p, equipo: ['cesar', 'aquiles', 'isis', 'medusa', 'hercules'] }),
+    JSON.stringify({ ...p, equipo: ['zeus', 'aquiles', 'isis', 'medusa', 'hercules'] }),
     JSON.stringify({ ...p, ganadas: CAMPANA.length + 1 })];
   for (const m of malos) assert.equal(leerProgreso(m), null, String(m));
+});
+
+test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los aliados que las comparten', () => {
+  for (const h of Object.values(HEROES)) assert.ok(h.etiquetas.length, h.id);
+  assert.deepEqual(HEROES.leonidas.etiquetas, ['Antigüedad', 'Grecia']);
+  assert.deepEqual(HEROES.juana.etiquetas, ['Edad Media']);
+
+  // Isis cura más a Egipto; Leónidas da Égida solo a los demás de Grecia.
+  let b = crearBatalla(eq('isis cleopatra leonidas aquiles'), eq('hercules'), azar(20));
+  const [isis, cleopatra, leonidas, aquiles] = b.unidades;
+  for (const u of [isis, cleopatra, leonidas]) u.vida = 1;
+  b.activa = isis;
+  actuar(b, true, isis);
+  assert.equal(cleopatra.vida, 1 + Math.round(950 * 0.25));
+  assert.equal(leonidas.vida, 1 + Math.round(1500 * 0.15));
+  b.activa = leonidas;
+  actuar(b, true, leonidas);
+  assert.equal(aquiles.efectos.egida, 1);
+  assert.equal(cleopatra.efectos.egida, undefined);
+
+  // Imperio Romano: Testudo devuelve protección a Adriano y no a Gengis. Edad Media: Estandarte cura también a Gengis.
+  b = crearBatalla(eq('legionario adriano gengis juana', 5), eq('hercules', 5), azar(21));
+  const [legionario, adriano, gengis, juana] = b.unidades;
+  for (const u of [legionario, adriano, gengis]) u.proteccion = 0;
+  b.activa = legionario;
+  actuar(b, true, legionario);
+  assert.equal(adriano.proteccion, Math.round(adriano.proteccionMax * 0.2));
+  assert.equal(gengis.proteccion, 0);
+  legionario.vida = gengis.vida = 1;
+  b.activa = juana;
+  actuar(b, true, juana);
+  assert.ok(legionario.vida > 1 && gengis.vida > 1);
+  assert.equal(adriano.vida, adriano.vidaMax);
+
+  // Edad Media: cada enemigo derrotado da 10 de velocidad a Gengis, 5 a Juana y nada a los demás.
+  b = crearBatalla(eq('gengis juana cesar'), eq('isis'), azar(24));
+  b.unidades[3].vida = 1;
+  b.unidades[3].unaVez = false;
+  b.activa = b.unidades[0];
+  actuar(b, false, b.unidades[3]);
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.velocidad), [140, 115, 125]);
+
+  // Grecia: la Égida de Atenea devuelve además protección a los suyos.
+  b = crearBatalla(eq('atenea aquiles juana', 5), eq('hercules', 5), azar(23));
+  for (const u of b.unidades) u.proteccion = 0;
+  b.activa = b.unidades[0];
+  actuar(b, true, b.unidades[0]);
+  assert.equal(b.unidades[1].proteccion, Math.round(b.unidades[1].proteccionMax * 0.15));
+  assert.equal(b.unidades[2].proteccion, 0);
+});
+
+test('nivel 10: la protección sigue creciendo y un progreso guardado antiguo sigue valiendo y recibe los héroes que le faltan', () => {
+  const [u] = crearBatalla(eq('hercules', 10), eq('aquiles', 10), azar(22)).unidades;
+  assert.equal(u.vidaMax, Math.round(1500 * 1.72));
+  assert.equal(u.proteccionMax, Math.round(u.vidaMax * 1.2));
+  const viejo = { version: 1, niveles: { atenea: 5, aquiles: 5, hercules: 5, medusa: 5, isis: 5, mirmidon: 5 }, ganadas: 9, equipo: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'] };
+  const p = leerProgreso(JSON.stringify(viejo))!;
+  assert.deepEqual(p, { ...viejo, niveles: { ...progresoNuevo().niveles, ...viejo.niveles } });
+  assert.equal(p.niveles.cesar, 1);
+  assert.equal(ganar(p, 8).suben.length, 5);
+  assert.equal(p.niveles.atenea, 6);
 });

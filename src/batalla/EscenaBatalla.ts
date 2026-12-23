@@ -8,12 +8,13 @@ import {
 import { HEROES } from '../reglas/heroes.ts';
 import { medallonUrl } from '../arte/medallon.ts';
 import { iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
+import { controlesSonido, sonar } from '../sonido.ts';
 
 export interface DatosBatalla {
   nombre: string;
   aliados: Miembro[];
   enemigos: Miembro[];
-  escenario: 'Mito' | 'Historia';
+  escenario: 'Mitología' | 'Historia';
   hud: HTMLElement;
   alTerminar: (victoria: boolean) => void;
 }
@@ -254,6 +255,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private async reproducir(eventos: Evento[]) {
     for (const e of eventos) {
+      if (e.tipo !== 'golpe') sonar(e); // el golpe suena al llegar el impacto
       switch (e.tipo) {
         case 'turno': {
           const v = this.vistas[e.u];
@@ -329,6 +331,7 @@ export class EscenaBatalla extends Phaser.Scene {
     const de = this.vistas[e.de], a = this.vistas[e.a];
     de.caja.setDepth(10);
     await this.tween({ targets: de.caja, x: de.x + (a.x - de.x) * 0.7, y: de.y + (a.y - de.y) * 0.7, duration: 170, ease: 'Quad.easeIn' });
+    sonar(e);
     this.ponerVida(a, e.vida, e.proteccion);
     this.flotar(a, e.critico ? `¡Crítico! −${e.cantidad}` : `−${e.cantidad}`, e.critico ? ORO : ROJO, e.critico ? 34 : 26);
     this.decir(`${de.u.heroe.nombre} golpea a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
@@ -446,7 +449,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private fondo() {
     const g = this.add.graphics();
-    const mito = this.datos.escenario === 'Mito';
+    const mito = this.datos.escenario === 'Mitología';
     g.fillGradientStyle(0x0b1030, 0x0b1030, mito ? 0x2a3a7a : 0x5a2a3a, mito ? 0x2a3a7a : 0x5a2a3a).fillRect(0, 0, ANCHO, 720);
     g.fillStyle(0xf1ead8, 0.9).fillCircle(mito ? 1010 : 250, 120, 44);
     for (let i = 0; i < 40; i++) g.fillStyle(0xffffff, 0.5).fillCircle((i * 397) % ANCHO, (i * 151) % 300, i % 3 === 0 ? 2 : 1.2);
@@ -494,6 +497,7 @@ export class EscenaBatalla extends Phaser.Scene {
       <p class="solo-lectores" aria-live="polite"></p>
       <div class="hud-pausa" role="dialog" aria-label="Pausa" hidden>
         <h2>Pausa</h2>
+        ${controlesSonido()}
         <button data-a="seguir">Continuar</button>
         <button data-a="rendirse">Rendirse</button>
       </div>`;

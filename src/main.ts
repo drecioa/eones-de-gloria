@@ -3,7 +3,8 @@ import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { iconoPasiva } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
-import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './reglas/heroes.ts';
+import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Etiqueta, type Heroe } from './reglas/heroes.ts';
+import { controlesSonido, fanfarria, musica } from './sonido.ts';
 import { CAMPANA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
 
 const CLAVE = 'eones-de-gloria';
@@ -32,6 +33,7 @@ const juego = new Phaser.Game({
   height: 720,
   backgroundColor: '#101426',
   scale: { mode: Phaser.Scale.FIT },
+  audio: { noAudio: true }, // el sonido lo lleva sonido.ts con su propio contexto
   scene: [],
 });
 juego.scene.add('batalla', EscenaBatalla, false);
@@ -41,6 +43,7 @@ const nombres = (ids: string[]) => ids.map((id) => HEROES[id].nombre).join(', ')
 
 /** Cambia de pantalla. Todo el HTML sale de datos del propio juego, nunca de texto del jugador. */
 function pintar(clase: string, html: string, acciones: Record<string, (boton: HTMLElement) => void>) {
+  musica('menu');
   pantalla.className = clase;
   pantalla.innerHTML = html;
   pantalla.onclick = (e) => {
@@ -58,6 +61,7 @@ function inicio() {
     <div class="fila">${['atenea', 'aquiles', 'cesar', 'cleopatra'].map((id) => medallon(HEROES[id])).join('')}</div>
     <button class="principal" data-a="jugar" data-foco>${progreso.ganadas ? 'Continuar' : 'Jugar'}</button>
     ${progreso.ganadas ? '<button data-a="borrar">Borrar el progreso</button>' : ''}
+    ${controlesSonido()}
     <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>`, {
     jugar: campana,
     borrar: (boton) => {
@@ -82,7 +86,7 @@ function campana() {
         <small>Batalla ${i + 1} · ${ganada ? 'Ganada' : abierta ? 'Disponible' : 'Bloqueada'}</small>
         <b>${b.nombre}</b>
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id])).join('')}</span>
-        <small>Enemigos de nivel ${b.nivel}: ${nombres(b.enemigos)}.${b.premio && !ganada ? ` Premio: ${HEROES[b.premio].nombre}.` : ''}</small>
+        <small>Enemigos de nivel ${b.nivel}: ${nombres(b.enemigos)}.${b.premio && !(b.premio in progreso.niveles) ? ` Premio: ${HEROES[b.premio].nombre}.` : ''}</small>
       </button></li>`;
     }).join('')}</ol>
     <div class="fila fin"><button data-a="inicio">Inicio</button></div>`,
@@ -112,6 +116,7 @@ function equipo(i: number) {
     const datos = { Vida: vida, Protección: Math.round(vida * parteProteccion(nivel)), Ataque: Math.round(h.ataque * factorAtaque(nivel)), Defensa: h.defensa, Velocidad: h.velocidad };
     return `<h2>${h.nombre}</h2>
       <small>${h.bando} · ${h.papel} · Nivel ${nivel}${nivel === NIVEL_MAX ? ' (máximo)' : ''}</small>
+      <small class="etiquetas">${h.etiquetas.join(' · ')}</small>
       <dl>${Object.entries(datos).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <p><b>${h.especial.nombre}</b> (recarga ${h.especial.recarga}): ${h.especial.texto}</p>
       <p><b>${h.talento.nombre}</b>: ${h.talento.texto}</p>`;
@@ -144,8 +149,8 @@ function equipo(i: number) {
       <section class="lateral" aria-label="Tus personajes">
         <div class="cuenta-equipo"><span>Equipo</span><b>${cuantos} de ${TAM_EQUIPO}</b></div>
         <div class="lider">${panelLider()}</div>
-        <select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', mios.map((h) => h.bando))}${opciones('Papel', mios.map((h) => h.papel))}</select>
-        <ul class="plantel">${mios.filter((h) => !filtro || h.bando === filtro || h.papel === filtro).map((h) => {
+        <select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', mios.map((h) => h.bando))}${opciones('Papel', mios.map((h) => h.papel))}${opciones('Etiqueta', mios.flatMap((h) => h.etiquetas))}</select>
+        <ul class="plantel">${mios.filter((h) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta)).map((h) => {
           const n = elegidos.indexOf(h.id);
           return `<li><button class="heroe" data-a="heroe" data-id="${h.id}" aria-pressed="${n >= 0}">
             ${medallon(h)}<span>${h.nombre}</span><small>Nivel ${progreso.niveles[h.id]}</small>
@@ -208,6 +213,7 @@ function equipo(i: number) {
 
 function luchar(i: number) {
   const b = CAMPANA[i];
+  musica('batalla');
   pantalla.className = 'hud';
   pantalla.onclick = null;
   pantalla.replaceChildren();
@@ -226,6 +232,7 @@ function resultado(i: number, victoria: boolean) {
   const cambios = victoria ? ganar(progreso, i) : null;
   if (cambios) guardar();
   const ultima = i === CAMPANA.length - 1;
+  fanfarria(victoria);
   pintar('centro', `
     <h1>${victoria ? 'Victoria' : 'Derrota'}</h1>
     ${cambios?.premio ? `${medallon(HEROES[cambios.premio])}<p><b>${HEROES[cambios.premio].nombre}</b> se une a tu equipo.</p>` : ''}
