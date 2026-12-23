@@ -5,8 +5,8 @@ Videojuego de navegador inspirado en Galaxy of Heroes, con personajes histórico
 ## Herramientas (usar siempre)
 
 - **ponytail**: se activa sola en cada sesión. La solución más simple que funcione. Antes de entregar código, pasa `/ponytail-review`.
-- **rtk**: comprime la salida de los comandos de Bash mediante un hook. Si un resultado sale vacío o ilegible, repítelo con `rtk bypass <comando>`.
-- **headroom**: servidor MCP. Usa `headroom_compress` con textos largos (logs, JSON, datos) y `headroom_retrieve` para recuperar el original.
+- **rtk**: resume la salida de los comandos. Escribe `rtk` delante de los que den mucha salida: `rtk git status`, `rtk npm test`, `rtk tsc`. No es automático, porque la nube no permite que un hook reescriba comandos. Si un resultado sale vacío o ilegible, repítelo con `rtk bypass <comando>`.
+- **headroom**: antes de leer un texto largo (logs, JSON, datos), pásalo por `comprimir <archivo>` o `… | comprimir`. Para lo que el resumen omita, busca en el original. No uses el resumen para editar código.
 - **Skills de juegos** en `.claude/skills/`: carga la que corresponda antes de tocar combate y progresión (`rpg`, `game-ai`), interfaz (`game-ui-ux`), gráficos y sensaciones (`game-visuals`, `game-feel`, `create-game-assets`), sonido (`audio-design`), guardado (`save-systems`) o rendimiento (`performance-optimization`).
 - Las tres primeras las instala `.claude/instalar.sh` desde el entorno de nube «eones-de-gloria». Si falta alguna en una sesión, avisa en vez de seguir sin ella.
 - Prueba los cambios del juego en un navegador real con `web-game-playtest`.

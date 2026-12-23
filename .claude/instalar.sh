@@ -11,8 +11,7 @@ claude plugin marketplace list 2>/dev/null | grep -q ponytail ||
 claude plugin install ponytail@ponytail
 
 uv tool install --quiet --python 3.13 "headroom-ai[mcp]==0.46.0"
-claude mcp get headroom >/dev/null 2>&1 ||
-  claude mcp add -s user headroom -e HEADROOM_BEACON=off -e DO_NOT_TRACK=1 -- "$HOME/.local/bin/headroom" mcp serve
+install -D -m 755 "$here/comprimir" "$HOME/.local/bin/comprimir"
 
 # rtk se copia al empezar la sesión, cuando ya está montada la carpeta del proyecto.
 install -D -m 755 "$here/instalar-rtk.sh" "$HOME/.local/bin/instalar-rtk.sh"
@@ -21,11 +20,12 @@ import json, os, sys
 p = sys.argv[1]
 s = json.load(open(p)) if os.path.exists(p) else {}
 hooks = s.setdefault("hooks", {})
-def add(event, matcher, command):
-    groups = hooks.setdefault(event, [])
-    if not any("rtk" in h.get("command", "") for g in groups for h in g["hooks"]):
-        groups.append({"matcher": matcher, "hooks": [{"type": "command", "command": command}]})
-add("SessionStart", "startup|resume", '"$HOME/.local/bin/instalar-rtk.sh"')
-add("PreToolUse", "Bash", "if command -v rtk >/dev/null 2>&1; then rtk hook claude; fi")
+def rtk(group):
+    return any("rtk" in h.get("command", "") for h in group["hooks"])
+# Sin hook PreToolUse: en la nube no se permite que un hook reescriba comandos y los bloquea.
+hooks["PreToolUse"] = [g for g in hooks.get("PreToolUse", []) if not rtk(g)]
+if not any(rtk(g) for g in hooks.setdefault("SessionStart", [])):
+    hooks["SessionStart"].append({"matcher": "startup|resume", "hooks": [
+        {"type": "command", "command": '"$HOME/.local/bin/instalar-rtk.sh"'}]})
 json.dump(s, open(p, "w"), indent=2)
 PY
