@@ -255,7 +255,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private async reproducir(eventos: Evento[]) {
     for (const e of eventos) {
-      if (e.tipo !== 'golpe') sonar(e); // el golpe suena al llegar el impacto
+      sonar(e, this.batalla.unidades);
       switch (e.tipo) {
         case 'turno': {
           const v = this.vistas[e.u];
@@ -331,7 +331,6 @@ export class EscenaBatalla extends Phaser.Scene {
     const de = this.vistas[e.de], a = this.vistas[e.a];
     de.caja.setDepth(10);
     await this.tween({ targets: de.caja, x: de.x + (a.x - de.x) * 0.7, y: de.y + (a.y - de.y) * 0.7, duration: 170, ease: 'Quad.easeIn' });
-    sonar(e);
     this.ponerVida(a, e.vida, e.proteccion);
     this.flotar(a, e.critico ? `¡Crítico! −${e.cantidad}` : `−${e.cantidad}`, e.critico ? ORO : ROJO, e.critico ? 34 : 26);
     this.decir(`${de.u.heroe.nombre} golpea a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
