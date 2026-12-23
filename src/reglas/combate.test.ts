@@ -312,3 +312,84 @@ test('nivel 10: la protección sigue creciendo y un progreso guardado antiguo si
   assert.equal(ganar(p, 8).suben.length, 5);
   assert.equal(p.niveles.atenea, 6);
 });
+
+test('Egipto y Edad Media: los ocho personajes nuevos hacen lo que dice su texto', () => {
+  // Líderes de etiqueta: Ramsés acelera a Egipto y Arturo endurece a la Edad Media, sin tocar al resto.
+  let b = crearBatalla(eq('ramses momia aquiles'), eq('arturo cid hercules'), azar(30));
+  assert.deepEqual(b.unidades.map((u) => u.velocidad), [132, 105, 120, 115, 100, 100]);
+  assert.deepEqual(b.unidades.slice(3).map((u) => u.defensa), [50, 85, 70]);
+
+  // La Momia envenena a quien la golpea, y Anubis aturde al envenenado y le abre Brecha.
+  b = crearBatalla(eq('momia anubis'), eq('hercules aquiles'), azar(31));
+  const [momia, anubis, hercules, aquiles] = b.unidades;
+  b.activa = hercules;
+  actuar(b, false, momia);
+  assert.equal(hercules.efectos.veneno, 2); // puesto con 3: ya ha gastado el turno del golpe
+  b.activa = anubis;
+  actuar(b, true, aquiles);
+  assert.ok(aquiles.efectos.brecha && !aquiles.efectos.aturdimiento);
+  anubis.recarga = 0;
+  b.activa = anubis;
+  actuar(b, true, hercules);
+  assert.ok(hercules.efectos.brecha && hercules.efectos.aturdimiento);
+
+  // Guía de almas: al caer un enemigo, Anubis cura a los de Egipto y no a los demás.
+  b = crearBatalla(eq('anubis cleopatra aquiles'), eq('medusa hercules'), azar(32));
+  for (const u of b.unidades.slice(0, 4)) u.vida = 1;
+  b.activa = b.unidades[2];
+  actuar(b, false, b.unidades[3]);
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.vida), [96, 96, 1]);
+
+  // Carga de Qadesh y Lluvia de flechas alcanzan a todos; el Arquero pega más al que tiene Brecha.
+  b = crearBatalla(eq('ramses arquero'), eq('hercules leonidas legionario'), azar(33));
+  b.activa = b.unidades[0];
+  let ev = actuar(b, true, b.unidades[2]);
+  assert.deepEqual(ev.filter((e) => e.tipo === 'golpe').map((e) => e.tipo === 'golpe' && e.a), [2, 3, 4]);
+  const dano = (semilla: number, brecha: boolean) => {
+    const x = crearBatalla(eq('arquero'), eq('hercules'), azar(semilla));
+    if (brecha) x.unidades[1].efectos.brecha = 2;
+    x.activa = x.unidades[0];
+    const g = actuar(x, true, x.unidades[1]).find((e) => e.tipo === 'golpe');
+    return g?.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  // Brecha deja la defensa de 70 en 35, y Punto débil añade un 25 %.
+  assert.ok(Math.abs(dano(34, true) / dano(34, false) - 1.25 * 170 / 135) < 0.02);
+
+  // El Cid golpea y provoca; al caer adelanta a los suyos y da Égida a la Edad Media.
+  b = crearBatalla(eq('cid juana aquiles'), eq('hercules'), azar(35));
+  const [cid, juana, aq] = b.unidades;
+  b.activa = cid;
+  actuar(b, true, b.unidades[3]);
+  assert.equal(cid.efectos.provocacion, 2);
+  cid.vida = 1;
+  juana.barra = aq.barra = 0;
+  b.activa = b.unidades[3];
+  actuar(b, false, cid);
+  assert.deepEqual([juana.barra, aq.barra, juana.efectos.egida, aq.efectos.egida], [20, 20, 2, undefined]);
+
+  // Templario: 8 % más de daño por compañero de la Edad Media, y Égida si tiene alguno. Arturo la reparte con Excalibur.
+  b = crearBatalla(eq('templario gengis arturo aquiles'), eq('hercules'), azar(36));
+  b.activa = b.unidades[0];
+  actuar(b, true, b.unidades[4]);
+  assert.equal(b.unidades[0].efectos.egida, 2);
+  b.activa = b.unidades[2];
+  actuar(b, true, b.unidades[4]);
+  assert.deepEqual(b.unidades.slice(0, 4).map((u) => u.efectos.egida), [2, 1, 1, undefined]);
+  const fijo = () => 0.5; // sin azar: los dos golpes solo difieren en los compañeros
+  const solo = crearBatalla(eq('templario'), eq('hercules'), fijo), conDos = crearBatalla(eq('templario gengis juana'), eq('hercules'), fijo);
+  for (const x of [solo, conDos]) x.activa = x.unidades[0];
+  const golpe = (x: typeof solo) => { const g = actuar(x, false, x.unidades.at(-1)!)[0]; return g.tipo === 'golpe' ? g.cantidad : 0; };
+  assert.ok(Math.abs(golpe(conDos) / golpe(solo) - 1.16) < 0.02);
+  assert.equal(solo.unidades[0].efectos.egida, undefined);
+
+  // Jinete mongol: su básico le adelanta la barra y su especial retrasa la del enemigo.
+  b = crearBatalla(eq('jinete'), eq('hercules'), azar(38));
+  b.activa = b.unidades[0];
+  b.unidades[0].barra = 0;
+  actuar(b, false, b.unidades[1]);
+  assert.equal(b.unidades[0].barra, 15);
+  b.unidades[1].barra = 50;
+  b.activa = b.unidades[0];
+  actuar(b, true, b.unidades[1]);
+  assert.equal(b.unidades[1].barra, 20);
+});

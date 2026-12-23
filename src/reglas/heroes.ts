@@ -74,15 +74,40 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('legionario', 'Legionario', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
     ['Testudo', 4, 'Provoca 2 turnos y recupera el 50 % de su protección. Los demás aliados del Imperio Romano recuperan el 20 %.', false],
     ['Scutum', 'Recupera el 10 % de su protección al empezar su turno.']),
+  // Egipto y la Edad Media: cuatro famosos y cuatro tropas.
+  h('anubis', 'Anubis', 'Mitología', 'Control', 950, 230, 35, 115, 0.9,
+    ['Peso del corazón', 4, '130 % de daño y Brecha 2 turnos. Si el enemigo está envenenado, además lo aturde 1 turno.', true],
+    ['Guía de almas', 'Cada vez que cae un enemigo, los aliados de Egipto recuperan el 10 % de su vida.']),
+  h('ramses', 'Ramsés II', 'Historia', 'Atacante', 880, 300, 28, 122, 1,
+    ['Carga de Qadesh', 3, '140 % de daño a un enemigo y 40 % a los demás.', true],
+    ['Faraón guerrero', 'Líder: los aliados de Egipto ganan 10 de velocidad.', true]),
+  h('arturo', 'Rey Arturo', 'Mitología', 'Atacante', 950, 290, 35, 115, 1,
+    ['Excalibur', 3, '150 % de daño a un enemigo. Los aliados de la Edad Media ganan Égida 1 turno.', true],
+    ['Mesa Redonda', 'Líder: los aliados de la Edad Media ganan 15 de defensa.', true]),
+  h('cid', 'El Cid', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
+    ['Tizona', 4, '100 % de daño a un enemigo y provoca 2 turnos.', true],
+    ['Victoria póstuma', 'Al caer, los demás aliados ganan un 20 % de barra de turno, y los de la Edad Media, Égida 2 turnos.']),
+  h('momia', 'Momia', 'Mitología', 'Tanque', 1400, 190, 60, 95, 1,
+    ['Vendas eternas', 4, 'Provoca y gana Égida 2 turnos.', false],
+    ['Maldición de la tumba', 'Quien la golpea queda envenenado 2 turnos.']),
+  h('arquero', 'Arquero egipcio', 'Historia', 'Atacante', 850, 245, 28, 122, 1,
+    ['Lluvia de flechas', 3, '65 % de daño a todos los enemigos.', false],
+    ['Punto débil', 'Hace un 25 % más de daño a los enemigos con Brecha.']),
+  h('templario', 'Templario', 'Historia', 'Atacante', 1000, 240, 45, 110, 1,
+    ['Deus vult', 3, '160 % de daño a un enemigo. Con otro aliado de la Edad Media, gana Égida 2 turnos.', true],
+    ['Orden militar', 'Hace un 8 % más de daño por cada otro aliado de la Edad Media.']),
+  h('jinete', 'Jinete mongol', 'Historia', 'Control', 850, 230, 25, 128, 0.9,
+    ['Flecha silbante', 3, '130 % de daño y quita al enemigo un 30 % de barra de turno.', true],
+    ['Hostigador', 'Tras su ataque básico gana un 15 % de barra de turno.']),
 ].map((x) => [x.id, x]));
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {
-  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario',
+  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero',
   'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon',
   'Imperio Romano': 'cesar adriano legionario',
-  'Egipto': 'isis cleopatra',
-  'Edad Media': 'gengis juana',
+  'Egipto': 'isis cleopatra anubis ramses momia arquero',
+  'Edad Media': 'gengis juana arturo cid templario jinete',
 };
 for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
 

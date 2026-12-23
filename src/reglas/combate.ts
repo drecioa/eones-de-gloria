@@ -78,6 +78,8 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
     const lider = unidades.find((x) => x.bando === u.bando && x.lider)!;
     if (lider.heroe.id === 'atenea' && u.heroe.bando === 'Mitología') u.velocidad += 10;
     if (lider.heroe.id === 'cesar' && u.heroe.bando === 'Historia') u.ataque *= 1.16;
+    if (lider.heroe.id === 'ramses' && es(u, 'Egipto')) u.velocidad += 10;
+    if (lider.heroe.id === 'arturo' && es(u, 'Edad Media')) u.defensa += 15;
   }
   for (const u of unidades) {
     if (u.heroe.id === 'hefesto') for (const x of vivos(bat, u.bando)) x.proteccion = x.proteccionMax = Math.round(x.proteccionMax * 1.2);
@@ -118,7 +120,8 @@ export function decidir(b: Batalla, u: Unidad): { especial: boolean; objetivo: U
 
 function poner(ev: Evento[], a: Unidad, efecto: Efecto, turnos: number) {
   if (a.vida <= 0) return;
-  a.efectos[efecto] = turnos;
+  // Un efecto repetido no acorta el que ya había.
+  a.efectos[efecto] = Math.max(a.efectos[efecto] ?? 0, turnos);
   ev.push({ tipo: 'efecto', a: a.n, efecto });
 }
 
@@ -166,18 +169,23 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   }
   const contrarios = vivos(b, rival(a));
   for (const g of contrarios) {
-    if (g.heroe.id !== 'gengis') continue;
-    for (const x of contrarios) if (x === g) x.velocidad += 10; else if (es(x, 'Edad Media')) x.velocidad += 5;
+    if (g.heroe.id === 'gengis') for (const x of contrarios) if (x === g) x.velocidad += 10; else if (es(x, 'Edad Media')) x.velocidad += 5;
+    if (g.heroe.id === 'anubis') for (const x of contrarios) if (es(x, 'Egipto')) curar(b, ev, x, 0.1);
   }
+  if (a.heroe.id === 'cid') for (const x of vivos(b, a.bando)) { x.barra += 20; if (es(x, 'Edad Media')) poner(ev, x, 'egida', 2); }
 }
 
 function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, esContragolpe = false) {
   const critico = b.rnd() < (de.heroe.id === 'aquiles' ? 0.3 + 0.03 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Grecia')).length : 0.1);
   const cantidad = Math.max(1, Math.round(
     de.ataque * mult * (critico ? 1.5 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a))
-      * (de.heroe.id === 'mirmidon' && de.proteccion > 0 ? 1.2 : 1) * (a.heroe.id === 'adriano' && a.proteccion > 0 ? 0.8 : 1),
+      * (de.heroe.id === 'mirmidon' && de.proteccion > 0 ? 1.2 : 1) * (a.heroe.id === 'adriano' && a.proteccion > 0 ? 0.8 : 1)
+      * (de.heroe.id === 'arquero' && a.efectos.brecha ? 1.25 : 1)
+      * (de.heroe.id === 'templario' ? 1 + 0.08 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Edad Media')).length : 1),
   ));
   herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0, proteccion: 0 });
+  // +1 si golpeó en su propio turno: los efectos se descuentan al acabarlo.
+  if (a.heroe.id === 'momia') poner(ev, de, 'veneno', de === b.activa ? 3 : 2);
   if (a.vida > 0 && a.heroe.id === 'leonidas' && !esContragolpe && de.vida > 0 && b.rnd() < 0.5) {
     ev.push({ tipo: 'habilidad', u: a.n, nombre: a.heroe.talento.nombre });
     // Vuelve contra quien golpeó, salvo que un compañero suyo provoque.
@@ -242,6 +250,7 @@ export function actuar(b: Batalla, especial: boolean, objetivo: Unidad): Evento[
   if (!especial) {
     golpear(b, ev, u, objetivo, u.heroe.basico);
     if (u.heroe.id === 'medusa') poner(ev, objetivo, 'veneno', 2);
+    if (u.heroe.id === 'jinete') u.barra += 15;
   } else {
     ev.push({ tipo: 'habilidad', u: u.n, nombre: u.heroe.especial.nombre });
     // +1: la recarga y los efectos propios se descuentan al acabar este mismo turno.
@@ -273,6 +282,29 @@ export function actuar(b: Batalla, especial: boolean, objetivo: Unidad): Evento[
         poner(ev, u, 'provocacion', 3);
         for (const x of aliados) if (x === u) proteger(b, ev, x, 0.5); else if (es(x, 'Imperio Romano')) proteger(b, ev, x, 0.2);
         break;
+      case 'anubis': {
+        const envenenado = !!objetivo.efectos.veneno;
+        golpear(b, ev, u, objetivo, 1.3);
+        poner(ev, objetivo, 'brecha', 2);
+        if (envenenado) poner(ev, objetivo, 'aturdimiento', 1);
+        break;
+      }
+      case 'ramses':
+        golpear(b, ev, u, objetivo, 1.4);
+        for (const e of enemigos) if (e !== objetivo && u.vida > 0) golpear(b, ev, u, e, 0.4);
+        break;
+      case 'arturo':
+        golpear(b, ev, u, objetivo, 1.5);
+        for (const x of aliados) if (es(x, 'Edad Media')) poner(ev, x, 'egida', x === u ? 2 : 1);
+        break;
+      case 'cid': golpear(b, ev, u, objetivo, 1); poner(ev, u, 'provocacion', 3); break;
+      case 'momia': poner(ev, u, 'provocacion', 3); poner(ev, u, 'egida', 3); break;
+      case 'arquero': for (const e of enemigos) if (u.vida > 0) golpear(b, ev, u, e, 0.65); break;
+      case 'templario':
+        golpear(b, ev, u, objetivo, 1.6);
+        if (aliados.some((x) => x !== u && es(x, 'Edad Media'))) poner(ev, u, 'egida', 3);
+        break;
+      case 'jinete': golpear(b, ev, u, objetivo, 1.3); if (objetivo.vida > 0) objetivo.barra -= 30; break;
       case 'juana': {
         const herido = aliados.reduce((m, x) => (x.vida / x.vidaMax < m.vida / m.vidaMax ? x : m));
         curar(b, ev, herido, 0.35);

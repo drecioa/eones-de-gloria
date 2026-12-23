@@ -52,6 +52,16 @@ const GLIFO_HABILIDAD: Record<string, string> = {
   adriano: `<path d="M14 84V40H28V52H40V40H60V52H72V40H86V84Z" fill="${BLANCO}"/>` + trazo('M14 68H86M36 68V84M64 68V84M50 52V68', TINTA, 3),
   legionario: `<rect x="28" y="14" width="44" height="72" rx="8" fill="#b3312b" stroke="${BLANCO}" stroke-width="5"/>` +
     `<circle cx="50" cy="50" r="9" fill="${ORO}"/>` + trazo('M50 22V38M50 62V78', ORO, 4),
+  anubis: trazo('M50 16V82M24 28H76M34 84H66', ORO, 7) + `<path d="M12 56H36L24 30ZM64 56H88L76 30Z" fill="${BLANCO}"/>`,
+  ramses: `<circle cx="50" cy="50" r="30" fill="none" stroke="${BLANCO}" stroke-width="8"/>` +
+    trazo('M50 22V78M22 50H78M30 30L70 70M70 30L30 70', ORO, 4) + `<circle cx="50" cy="50" r="7" fill="${ORO}"/>`,
+  arturo: `<path d="M45 10H55V58H45Z" fill="${BLANCO}"/>` + trazo('M32 60H68M50 62V76', ORO, 8) + `<path d="M24 76H76L84 92H16Z" fill="#9aa7b8"/>`,
+  cid: trazo('M22 18L68 64M78 18L32 64', BLANCO, 8) + trazo('M58 74L78 54M42 74L22 54M70 66L80 76M30 66L20 76', ORO, 7),
+  momia: `<path d="M50 10Q72 14 72 36L64 90H36L28 36Q28 14 50 10Z" fill="#d9cfb0"/>` + trazo('M30 42L70 34M32 58L68 50M34 74L66 66', TINTA, 4) +
+    `<circle cx="42" cy="27" r="4" fill="${TINTA}"/><circle cx="58" cy="27" r="4" fill="${TINTA}"/>`,
+  arquero: `<g transform="rotate(62 50 50)">${[26, 50, 74].map((y) => trazo(`M14 ${y}H64`, BLANCO, 5) + `<path d="M62 ${y - 9}L86 ${y}L62 ${y + 9}Z" fill="${ORO}"/>`).join('')}</g>`,
+  templario: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + trazo('M50 32V70M35 47H65', '#c8402f', 10),
+  jinete: trazo('M30 12Q84 50 30 88', ORO, 7) + trazo('M30 12V88', BLANCO, 3) + trazo('M14 50H68', BLANCO, 5) + `<path d="M66 40L90 50L66 60Z" fill="${BLANCO}"/>`,
   juana: trazo('M28 14V88', ORO, 7) + `<path d="M32 18H82L70 35L82 52H32Z" fill="${BLANCO}"/><circle cx="50" cy="35" r="7" fill="${ORO}"/>`,
 };
 
@@ -76,6 +86,15 @@ const GLIFO_PASIVA: Record<string, string> = {
   mirmidon: [24, 50, 76].map((x) => `<circle cx="${x}" cy="50" r="12" fill="${BLANCO}"/>`).join(''),
   adriano: blanco('M30 88V42H24V18H36V28H44V18H56V28H64V18H76V42H70V88Z'),
   legionario: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + trazo('M50 36V64M36 50H64', AZUL, 8),
+  anubis: blanco('M30 8L42 36H58L70 8L76 46L58 88H42L24 46Z') + `<circle cx="41" cy="50" r="5" fill="${AZUL}"/><circle cx="59" cy="50" r="5" fill="${AZUL}"/>`,
+  ramses: blanco('M50 14L90 84H10Z') + trazo('M34 46H66M24 64H76', AZUL, 4),
+  arturo: blanco('M26 14H74Q74 46 56 52V72H70V86H30V72H44V52Q26 46 26 14Z'),
+  cid: `<circle cx="50" cy="42" r="28" fill="${BLANCO}"/>` + blanco('M36 58H64V84H36Z') +
+    `<circle cx="39" cy="42" r="8" fill="${AZUL}"/><circle cx="61" cy="42" r="8" fill="${AZUL}"/>` + trazo('M44 72V84M50 72V84M56 72V84', AZUL, 3),
+  momia: blanco('M50 12Q78 50 78 62A28 28 0 0 1 22 62Q22 50 50 12Z') + trazo('M40 56L60 72M60 56L40 72', AZUL, 6),
+  arquero: `<circle cx="50" cy="50" r="24" fill="none" stroke="${BLANCO}" stroke-width="8"/>` + trazo('M50 8V36M50 64V92M8 50H36M64 50H92', BLANCO, 8),
+  templario: blanco('M38 12H62L55 45L88 38V62L55 55L62 88H38L45 55L12 62V38L45 45Z'),
+  jinete: trazo('M30 84V44Q30 18 50 18Q70 18 70 44V84', BLANCO, 13),
   juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((g) => {
     const r = (g * Math.PI) / 180, c = Math.cos(r), d = Math.sin(r);
     return trazo(`M${(50 + 24 * c).toFixed(1)} ${(50 + 24 * d).toFixed(1)}L${(50 + 36 * c).toFixed(1)} ${(50 + 36 * d).toFixed(1)}`, BLANCO, 7);
