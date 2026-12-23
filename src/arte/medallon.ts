@@ -107,6 +107,56 @@ const BUSTOS: Record<string, Busto> = {
     delante: p('M33 42Q33 22 50 22Q67 22 67 42Z', '#aab4c4') + p('M30 39L70 39L70 44L30 44Z', BRONCE) +
       p('M33 44L39 44L40 62L34 56Z', '#aab4c4') + p('M67 44L61 44L60 62L66 56Z', '#aab4c4'),
   },
+  anubis: {
+    piel: '#3d3850', ropa: ORO, ojos: ORO,
+    atras: p('M38 34L33 4L48 27Z', '#3d3850') + p('M62 34L67 4L52 27Z', '#3d3850'),
+    delante: p('M43 53Q50 50 57 53L54 69Q50 73 46 69Z', '#3d3850') + p('M47.5 66Q50 64 52.5 66L50 70Z', TINTA) + collar('#2f7fb8'),
+    sinBoca: true,
+  },
+  ramses: {
+    piel: '#c98d5e', ropa: LINO,
+    atras: p('M31 44Q28 21 50 21Q72 21 69 44L74 77L60 77L60 56L40 56L40 77L26 77Z', ORO) +
+      p('M29 56L40 59M28 64L40 67M27 72L40 75M71 56L60 59M72 64L60 67M73 72L60 75', 'none', 'stroke="#2f7fb8" stroke-width="3"'),
+    delante: p('M34 41Q50 31 66 41L66 33Q50 21 34 33Z', '#2f7fb8') + p('M50 34Q45 27 50 21Q55 27 50 34Z', ORO) +
+      p('M47.5 63L52.5 63L51.5 75L48.5 75Z', '#2f7fb8') + collar(ORO),
+  },
+  arturo: {
+    piel: '#ecc4a0', ropa: '#2f5f8f',
+    atras: p('M33 46Q32 26 50 26Q68 26 67 46L67 61L33 61Z', '#8a5a2a'),
+    delante: barba('#8a5a2a') + peloCorto('#8a5a2a') + p('M35 35L33 17L42 26L50 13L58 26L67 17L65 35Q50 30 35 35Z', ORO) +
+      `<circle cx="50" cy="26" r="2.6" fill="${ROJO}"/>` + p('M41 73L50 85L59 73', 'none', `stroke="${ORO}" stroke-width="3.2"`),
+    sinBoca: true,
+  },
+  cid: {
+    piel: '#d9a273', ropa: '#8794a8',
+    delante: p('M35 52Q36 76 50 80Q64 76 65 52Q57 59 50 59Q43 59 35 52Z', '#2e2620') +
+      p('M33 42Q33 20 50 20Q67 20 67 42Z', '#aab4c4') + p('M31 39L69 39L69 44L31 44Z', '#8794a8') + p('M47.5 44L52.5 44L52 56L48 56Z', '#aab4c4'),
+    sinBoca: true,
+  },
+  momia: {
+    piel: '#d9cfb0', ropa: '#c9bf9e', ojos: '#7fe0a0',
+    delante: p('M36 37L64 33M35 42L41 41M59 40L65 39M35 53L65 56M37 60L63 63M41 31L59 28M22 84L78 80M19 93L81 89', 'none', 'stroke-width="1.6"') +
+      p('M62 62L68 60L70 74L65 72Z', '#d9cfb0'),
+    sinBoca: true,
+  },
+  arquero: {
+    piel: '#b87a4c', ropa: LINO,
+    atras: [72, 78, 84].map((x) => p(`M${x} 80L${x + 3} 46`, 'none') + p(`M${x} 46L${x + 3.5} 36L${x + 6.5} 47Z`, '#aab4c4')).join('') + peluca(60),
+    delante: flequillo(NEGRO) + p('M34 37Q50 28 66 37L66 41Q50 32 34 41Z', LINO) + p('M12 100L62 74L70 79L24 100Z', '#7a4a2a'),
+  },
+  templario: {
+    piel: '#e3b089', ropa: LINO,
+    delante: p('M33 27Q50 19 67 27L66 68Q50 74 34 68Z', '#aab4c4') + p('M37 44L63 44L63 49L37 49Z', TINTA) +
+      p('M48 30L52 30L52 68L48 68Z', ORO) + p('M41 56L43 62M57 56L59 62M45 58L45 63M55 58L55 63', 'none', 'stroke-width="1.6"') +
+      p('M46 78L54 78L54 101L46 101Z', ROJO) + p('M36 85L64 85L64 92L36 92Z', ROJO),
+    sinBoca: true,
+  },
+  jinete: {
+    piel: '#d9a273', ropa: '#7a4a2a',
+    atras: p('M30 40L26 66L36 62ZM70 40L74 66L64 62Z', '#6b4a32'),
+    delante: p('M34 38Q33 16 50 14Q67 16 66 38Z', '#6b4a32') + p('M29 34Q50 27 71 34L71 43Q50 36 29 43Z', '#d9cfb0') +
+      p('M43 56Q50 53 57 56', 'none', 'stroke-width="2.6"') + p('M41 73L50 85L59 73', 'none', `stroke="${LINO}" stroke-width="3.2"`),
+  },
   juana: {
     piel: '#ecc4a0', ropa: '#aab4c4',
     atras: p('M33 46Q32 26 50 26Q68 26 67 46L67 61L33 61Z', '#7a4a2a'),

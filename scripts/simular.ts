@@ -1,7 +1,7 @@
 // Simulación de equilibrio: `npm run simular`. Usa las reglas reales con los dos equipos en automático.
 import { batallaAutomatica, crearBatalla, type Miembro } from '../src/reglas/combate.ts';
 import { CAMPANA, enemigosDe } from '../src/reglas/campana.ts';
-import { NIVEL_MAX } from '../src/reglas/heroes.ts';
+import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
 
 const N = 5000;
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
@@ -49,4 +49,31 @@ for (let nivel = 1; nivel <= NIVEL_MAX; nivel++) {
   const mejor = (xs: number[], nombres: string[]) => { const i = xs.indexOf(Math.max(...xs)); return `${nombres[i]} (${xs[i].toFixed(0)} %)`; };
   console.log(`Nivel ${nivel}: clásicos ${tasa(eq(MITO, nivel), eq(HISTORIA, nivel), N).toFixed(1)} %, media ${media(deMito).toFixed(1)} %`);
   console.log(`  mejor de Mitología: ${mejor(deMito, DE_MITO)}; mejor de Historia: ${mejor(deHistoria, DE_HISTORIA)}`);
+}
+
+// Cada personaje por separado: equipos al azar de toda la plantilla (el primero hace de líder) y cuánto gana el equipo que lo lleva.
+// Lejos del 50 % es que sobra o falta fuerza; un líder puntúa bajo aquí porque casi nunca le toca mandar ni tiene a los suyos.
+console.log('\nVictorias del equipo que lleva a cada personaje, en equipos al azar');
+const TODOS = Object.keys(HEROES), AL_AZAR = 20000;
+for (const nivel of [1, 5, NIVEL_MAX]) {
+  const cuenta = Object.fromEntries(TODOS.map((id) => [id, [0, 0]]));
+  for (let i = 0; i < AL_AZAR; i++) {
+    const baraja = [...TODOS];
+    for (let j = 0; j < 10; j++) { const k = j + Math.floor(Math.random() * (baraja.length - j)); [baraja[j], baraja[k]] = [baraja[k], baraja[j]]; }
+    const gana = batallaAutomatica(crearBatalla(eq(baraja.slice(0, 5).join(' '), nivel), eq(baraja.slice(5, 10).join(' '), nivel))).ganador;
+    baraja.slice(0, 10).forEach((id, j) => { cuenta[id][1]++; if ((j < 5 ? 0 : 1) === gana) cuenta[id][0]++; });
+  }
+  console.log(`Nivel ${nivel}: ` + TODOS.map((id) => [id, 100 * cuenta[id][0] / cuenta[id][1]] as const).sort((a, b) => b[1] - a[1])
+    .map(([id, t]) => `${id} ${t.toFixed(0)}`).join(', '));
+}
+
+// Los equipos de etiqueta nuevos contra los clásicos.
+console.log('\nEquipos de Egipto y de la Edad Media, nivel 1 y nivel máximo');
+const EGIPTO = 'ramses cleopatra isis anubis momia', MEDIEVO = 'arturo gengis cid juana templario';
+for (const nivel of [1, NIVEL_MAX]) {
+  medir(`Egipto contra Mitología (${nivel})`, eq(EGIPTO, nivel), eq(MITO, nivel));
+  medir(`Egipto contra Historia (${nivel})`, eq(EGIPTO, nivel), eq(HISTORIA, nivel));
+  medir(`Edad Media contra Mitología (${nivel})`, eq(MEDIEVO, nivel), eq(MITO, nivel));
+  medir(`Edad Media contra Historia (${nivel})`, eq(MEDIEVO, nivel), eq(HISTORIA, nivel));
+  medir(`Egipto contra Edad Media (${nivel})`, eq(EGIPTO, nivel), eq(MEDIEVO, nivel));
 }

@@ -1,0 +1,32 @@
+{
+  "viewport": [1280, 720],
+  "steps": [
+    {"click": "[data-a=jugar]"},
+    {"click": "[data-a=b0]"},
+    {"click": "[data-n='0']"},
+    {"click": "[data-id=ramses]"},
+    {"expectText": [".lider b", "Faraón guerrero"]},
+    {"click": "[data-n='1']"},
+    {"click": "[data-id=momia]"},
+    {"click": "[data-n='2']"},
+    {"click": "[data-id=anubis]"},
+    {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto"]},
+    {"click": "[data-n='3']"},
+    {"click": "[data-id=cid]"},
+    {"expectText": [".ficha .etiquetas", "Edad Media"]},
+    {"click": "[data-n='4']"},
+    {"click": "[data-id=jinete]"},
+    {"expectText": [".cuenta-equipo b", "5 de 5"]},
+    {"capture": "equipo-nuevo"},
+    {"click": "[data-a=luchar]"},
+    {"visible": "[data-a=basico][aria-disabled=false]"},
+    {"capture": "batalla-nuevos"},
+    {"press": "2"},
+    {"visible": "[data-a=basico][aria-disabled=true]"},
+    {"capture": "especial-nueva"},
+    {"click": "[data-a=rapido]"},
+    {"click": "[data-a=auto]"},
+    {"expectText": ["#pantalla h1", "Victoria"]},
+    {"capture": "victoria"}
+  ]
+}

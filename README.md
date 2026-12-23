@@ -1,6 +1,6 @@
 # Eones de Gloria
 
-Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 9 batallas de 5 contra 5 con 14 héroes y tropas.
+Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 9 batallas de 5 contra 5 con 22 héroes y tropas.
 
 ## Cómo se juega
 
