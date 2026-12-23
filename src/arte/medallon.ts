@@ -324,9 +324,11 @@ export const medallonSvg = (h: Heroe) => svg(
   `<circle cx="50" cy="50" r="42" fill="${FONDO[h.bando]}" stroke="${TINTA}" stroke-width="2"/>` +
   `<g clip-path="url(#c)">${busto(h)}</g><circle cx="50" cy="50" r="42" fill="none" stroke="${TINTA}" stroke-width="2"/>`);
 
-// Retratos pintados (public/retratos/CREDITOS.md). Los héroes que aún no tienen usan el busto dibujado.
+// Retratos pintados (public/retratos/CREDITOS.md). Ya lo tienen todos: el busto dibujado queda para un héroe nuevo que aún no lo tenga.
 const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
-  'viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina').split(' '));
+  'viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina ' +
+  'adriano amaterasu arquero arturo atenea cesar cid escudera gengis hefesto hercules isis jinete juana legionario leonidas loki ' +
+  'mirmidon momia musashi ninja ragnar ramses samurai templario thor valquiria').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */
