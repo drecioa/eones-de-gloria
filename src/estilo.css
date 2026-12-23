@@ -39,17 +39,53 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .batallas b { font-family: Georgia, serif; font-size: 1.2em; }
 .ganada { border-color: #58b98a; }
 
-/* Equipo */
-.equipo-cuerpo { display: grid; grid-template-columns: 1.5fr 1fr; gap: 1.5em; flex: 1; min-height: 0; }
-.plantel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.6em; align-content: start; }
-.heroe { width: 100%; padding: 0.5em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.15em; position: relative; }
-.heroe[aria-pressed='true'] { border-color: var(--oro); background: #2a3260; }
-.heroe .puesto { position: absolute; top: 0.3em; right: 0.3em; background: var(--oro); color: #1c1a26; border-radius: 1em; padding: 0 0.5em; font-size: 0.8em; font-weight: 700; }
-.ficha { background: var(--panel); border-radius: 0.8em; padding: 1em; display: flex; flex-direction: column; gap: 0.6em; overflow: auto; }
-.ficha dl { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; text-align: center; }
+/* Selección de equipo: cabecera, columna de personajes y tablero de 3 x 2 con los botones debajo. */
+.seleccion { --cian: #4fc3e8; --rojo-rival: #d0453a; }
+#pantalla.seleccion { display: grid; grid-template: auto minmax(0, 1fr) / 17em minmax(0, 1fr); gap: 0.8em; padding: 1em; overflow: hidden; background: radial-gradient(ellipse at 60% 40%, #1d3a5c, #0a1020 75%); }
+.seleccion header { grid-column: 1 / -1; display: flex; align-items: center; gap: 1em; min-height: 4.4em; line-height: 1.2; }
+.seleccion button { touch-action: manipulation; }
+.seleccion h1 { font-size: 1.5em; color: var(--claro); }
+.seleccion header p { color: var(--cian); }
+.redondo { flex: none; width: 3.2em; height: 3.2em; min-height: 0; padding: 0.6em; border-radius: 50%; border-color: var(--cian); }
+.redondo svg { display: block; width: 100%; height: 100%; }
+.rivales { flex: none; margin-left: auto; display: flex; align-items: center; gap: 0.5em; }
+.rivales > div { text-align: right; white-space: nowrap; }
+.rivales > b { font-size: 1.3em; margin: 0 0.3em; }
+.rivales small { display: block; }
+.rivales figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.rivales .medallon { width: 3em; height: 3em; border-radius: 50%; box-shadow: 0 0 0 0.15em var(--rojo-rival); }
+.rivales .nivel { background: var(--rojo-rival); color: #fff; }
+
+.lateral { display: flex; flex-direction: column; gap: 0.6em; min-height: 0; }
+.cuenta-equipo { display: flex; justify-content: space-between; padding: 0.35em 0.7em; background: #0d1a30; border: 0.12em solid var(--cian); }
+.lider { display: flex; align-items: center; gap: 0.6em; min-height: 3.6em; padding: 0.4em 0.7em; background: #ffffff14; }
+.lider img { width: 2.4em; height: 2.4em; flex: none; }
+.lider small { display: block; line-height: 1.2; }
+.lateral select { font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.5em; cursor: pointer; }
+.lateral select:focus-visible, .ficha:focus-visible { outline: 0.2em solid #fff; outline-offset: -0.1em; }
+.plantel { list-style: none; margin: 0; padding: 0.2em; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4em; align-content: start; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }
+.heroe { width: 100%; padding: 0.4em 0.2em; display: flex; flex-direction: column; align-items: center; position: relative; background: none; border-color: transparent; line-height: 1.25; }
+.heroe[aria-pressed='true'] { background: #4fc3e826; border-color: #4fc3e880; color: var(--claro); }
+.puesto { position: absolute; top: 0.3em; right: 0.3em; background: var(--oro); color: #1c1a26; border-radius: 1em; padding: 0 0.5em; font-size: 0.8em; font-weight: 700; }
+
+.tablero { display: grid; grid-template: repeat(2, minmax(0, 1fr)) auto / repeat(3, minmax(0, 1fr)); gap: 0.6em; min-height: 0; }
+.tablero > button:not(.casilla) { background: linear-gradient(#1f7a9c, #12465e); border-color: var(--cian); font-weight: 700; text-transform: uppercase; }
+.tablero > button.luchar { background: linear-gradient(#3f9a3a, #1f5c22); border-color: #8be070; }
+.casilla { position: relative; min-height: 0; padding: 0; overflow: hidden; border-color: #4fc3e8a0; border-radius: 0.4em; color: var(--claro); }
+.casilla.Mito { background: linear-gradient(#0b1430, #2c4a94); }
+.casilla.Historia { background: linear-gradient(#1d0c18, #7a3444); }
+.casilla.vacia { background: #0a142699; border-style: dashed; color: var(--cian); }
+.casilla[aria-pressed='true'] { color: var(--claro); border: 0.2em solid var(--oro); box-shadow: 0 0 0.9em #e2b23c90; }
+.casilla img { position: absolute; left: 50%; bottom: 0; height: 96%; transform: translateX(-50%); }
+.casilla .puesto { left: 0.5em; right: auto; top: 0.5em; }
+.casilla .datos { position: absolute; right: 0.6em; top: 0.4em; text-align: right; font-weight: 700; text-shadow: 0 0 0.3em #000; }
+.casilla .datos small { display: block; color: var(--claro); font-weight: 400; }
+.casilla > b { position: absolute; inset: auto 0 0; padding: 1em 0.6em 0.3em; text-align: right; font-size: 1.1em; background: linear-gradient(transparent, #000c); }
+.ficha { background: #0a1426cc; border: 0.12em solid var(--cian); border-radius: 0.4em; padding: 0.6em 0.8em; display: flex; flex-direction: column; gap: 0.35em; overflow: auto; font-size: 0.9em; line-height: 1.3; }
+.ficha h2 { font-size: 1.25em; }
+.ficha dl { display: flex; flex-wrap: wrap; gap: 0.2em 0.6em; justify-content: space-between; margin: 0; text-align: center; }
 .ficha dt { color: var(--tenue); font-size: 0.8em; }
 .ficha dd { margin: 0; font-weight: 700; }
-.rivales .medallon { width: 3em; height: 3em; }
 
 /* Batalla: los botones flotan sobre el lienzo y el resto deja pasar los toques. */
 #pantalla.hud { background: none; pointer-events: none; padding: 0; overflow: hidden; }
@@ -71,12 +107,6 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-objetivo img { width: 4em; height: 4em; display: block; }
 .nivel { margin-top: -0.6em; min-width: 1.7em; text-align: center; background: var(--oro); color: #1c1a26; border: 0.12em solid #15131f; border-radius: 1em; font-weight: 700; font-size: 0.9em; text-shadow: none; }
 [aria-pressed='true'] { border-color: var(--oro); background: #2a3260; }
-.heroe .puesto { position: absolute; top: 0.3em; right: 0.3em; background: var(--oro); color: #1c1a26; border-radius: 1em; padding: 0 0.5em; font-size: 0.8em; font-weight: 700; }
-.ficha { background: var(--panel); border-radius: 0.8em; padding: 1em; display: flex; flex-direction: column; gap: 0.6em; overflow: auto; }
-.ficha dl { display: grid; grid-template-columns: repeat(4, 1fr); margin: 0; text-align: center; }
-.ficha dt { color: var(--tenue); font-size: 0.8em; }
-.ficha dd { margin: 0; font-weight: 700; }
-.rivales .medallon { width: 3em; height: 3em; }
 
 /* Batalla: los botones flotan sobre el lienzo y el resto deja pasar los toques. */
 #pantalla.hud { background: none; pointer-events: none; padding: 0; overflow: hidden; }
@@ -85,7 +115,6 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-arriba button { pointer-events: auto; }
 .hud-izq { left: 1em; bottom: 1em; display: flex; gap: 0.6em; }
 [aria-pressed='true'] { background: var(--oro); color: #1c1a26; border-color: var(--oro); }
-.heroe[aria-pressed='true'] { color: var(--claro); }
 .hud-mio { left: 1em; bottom: 0.8em; display: flex; gap: 0.7em; align-items: center; pointer-events: none; text-shadow: 0 0 0.3em #000; }
 .hud-mio[hidden], .hud-panel[hidden], .hud-ayuda[hidden] { display: none; }
 .hud-mio figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
