@@ -2,7 +2,7 @@
 
 Ilustraciones de las habilidades activas. Las generó Diego con una herramienta de inteligencia artificial a partir de descripciones escritas para el proyecto, y `scripts/enmarcar.py` las redujo a 256 px y les puso el marco dorado.
 
-El archivo se llama como el héroe para su habilidad especial y `heroe-basico` para su ataque básico.
+El archivo se llama como el héroe para su habilidad especial y `heroe-basico` para su ataque básico. Si tiene una segunda especial, esta acaba en `1`.
 
 | Héroe | Archivos |
 | --- | --- |
@@ -28,3 +28,14 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Arquero egipcio | `arquero-basico`, `arquero` |
 | Templario | `templario-basico`, `templario` |
 | Jinete mongol | `jinete-basico`, `jinete` |
+| Odín | `odin-basico`, `odin`, `odin1` |
+| Thor | `thor-basico`, `thor`, `thor1` |
+| Loki | `loki-basico`, `loki` |
+| Valquiria | `valquiria-basico`, `valquiria` |
+| Ragnar Lodbrok | `ragnar-basico`, `ragnar`, `ragnar1` |
+| Escudera | `escudera-basico`, `escudera` |
+| Amaterasu | `amaterasu-basico`, `amaterasu`, `amaterasu1` |
+| Tomoe Gozen | `tomoe-basico`, `tomoe`, `tomoe1` |
+| Miyamoto Musashi | `musashi-basico`, `musashi` |
+| Samurái | `samurai-basico`, `samurai` |
+| Ninja | `ninja-basico`, `ninja` |
