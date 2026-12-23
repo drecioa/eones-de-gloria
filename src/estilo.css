@@ -131,37 +131,49 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-pausa { inset: 0; background: #06080fd9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
 .hud-pausa[hidden] { display: none; }
 
-/* Colección: cuadrícula de cartas, y detalle con el retrato a la izquierda y la ficha a la derecha. */
+/* Colección: pestañas de bando a la izquierda y cuadrícula de medallones. Detalle: habilidades, retrato y datos en tres columnas. */
 .coleccion, .detalle { --cian: #4fc3e8; }
-#pantalla.coleccion, #pantalla.detalle { padding: 1em; gap: 0.8em; overflow: hidden; background: radial-gradient(ellipse at 60% 40%, #1d3a5c, #0a1020 75%); }
-:is(.coleccion, .detalle) header { display: flex; align-items: center; gap: 1em; line-height: 1.2; }
+#pantalla.coleccion, #pantalla.detalle { display: grid; padding: 1em; gap: 0.8em; overflow: hidden; background: radial-gradient(ellipse at 60% 40%, #1d3a5c, #0a1020 75%); }
+:is(.coleccion, .detalle) header { grid-column: 1 / -1; display: flex; align-items: center; gap: 1em; line-height: 1.2; }
 :is(.coleccion, .detalle) header > div { margin-right: auto; }
 :is(.coleccion, .detalle) h1 { font-size: 1.5em; color: var(--claro); }
 :is(.coleccion, .detalle) header p { color: var(--cian); }
 :is(.coleccion, .detalle) button { touch-action: manipulation; }
-.coleccion select { font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
-.coleccion select:focus-visible { outline: 0.2em solid #fff; }
-.galeria { list-style: none; margin: 0; padding: 0.3em; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 0.7em; align-content: start; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }
-.carta { position: relative; width: 100%; aspect-ratio: 4 / 5; padding: 0; overflow: hidden; border-color: #4fc3e8a0; border-radius: 0.4em; display: flex; flex-direction: column; justify-content: flex-end; align-items: stretch; text-align: center; line-height: 1.2; }
 .Mitología { background: linear-gradient(#0b1430, #2c4a94); }
 .Historia { background: linear-gradient(#1d0c18, #7a3444); }
-.carta img { position: absolute; left: 50%; top: 4%; height: 80%; transform: translateX(-50%); }
-.carta .nivel { position: absolute; left: 0.4em; top: 0.4em; margin: 0; }
-.carta b, .carta small { position: relative; background: #000b; padding: 0 0.3em; }
-.carta b { padding-top: 0.25em; }
-.carta small { padding-bottom: 0.3em; color: var(--claro); }
 
-#pantalla.detalle { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 2fr) minmax(0, 3fr); }
-.detalle header { grid-column: 1 / -1; }
-.siguiente svg { transform: scaleX(-1); }
-.retrato { position: relative; margin: 0; overflow: hidden; border: 0.12em solid #4fc3e8a0; border-radius: 0.4em; }
-.retrato img { position: absolute; left: 50%; bottom: 0; height: 96%; transform: translateX(-50%); }
-.retrato figcaption { position: absolute; left: 0.5em; top: 0.5em; display: flex; flex-direction: column; align-items: flex-start; gap: 0.3em; }
-.retrato span { background: #000b; border: 0.1em solid var(--cian); border-radius: 1em; padding: 0.1em 0.7em; font-size: 0.9em; }
-.detalle .ficha { font-size: 1em; gap: 0.6em; padding: 0.8em 1em; }
-.detalle .ficha dl { justify-content: space-around; background: #ffffff14; padding: 0.5em; border-radius: 0.4em; }
-.detalle .ficha dd { font-size: 1.3em; }
-.habilidades { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6em; }
-.habilidades li { display: flex; gap: 0.8em; align-items: flex-start; }
+#pantalla.coleccion { grid-template: auto minmax(0, 1fr) / 13em minmax(0, 1fr); }
+.coleccion nav { display: flex; flex-direction: column; gap: 0.6em; }
+.coleccion nav button { text-align: left; font: 700 1.2em Georgia, serif; border-radius: 0.2em; border-color: #4fc3e860; background: #0d2440; color: var(--cian); }
+.coleccion nav [aria-pressed='true'] { background: linear-gradient(#1f7a9c, #12465e); color: #fff; border-color: var(--cian); border-bottom: 0.25em solid var(--oro); }
+.coleccion section { display: flex; flex-direction: column; gap: 0.6em; min-height: 0; }
+.coleccion select { align-self: flex-start; width: 16em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
+.coleccion select:focus-visible { outline: 0.2em solid #fff; }
+.galeria { list-style: none; margin: 0; padding: 0.3em; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 0.8em 0.4em; align-content: start; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }
+.carta { width: 100%; padding: 0.4em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.2em; background: none; border-color: transparent; line-height: 1.2; }
+.carta b { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.carta .medallon { width: 6em; height: 6em; }
+.carta .nivel { margin-top: -1em; }
+
+#pantalla.detalle { grid-template: auto minmax(0, 1fr) / 19em minmax(0, 1fr) 19em; }
+.chapas { display: flex; flex-wrap: wrap; gap: 0.4em; margin-top: 0.2em; }
+.chapas span { background: #0d2440; border-radius: 0.2em; padding: 0.05em 0.6em; color: var(--claro); font-weight: 700; }
+.chapas .papel { color: #7be08a; }
+.habilidades { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6em; overflow-y: auto; }
+.habilidades button { width: 100%; padding: 0.3em; display: flex; align-items: center; gap: 0.7em; text-align: left; line-height: 1.25; border-radius: 0.2em; border-color: #4fc3e860; background: linear-gradient(90deg, #12465e, #0d244000); }
+.habilidades [aria-pressed='true'] { background: linear-gradient(90deg, #1f7a9c, #12465e40); color: var(--claro); border-color: var(--oro); }
 .habilidades img { width: 3.6em; height: 3.6em; flex: none; }
-.habilidades small { margin-left: 0.6em; color: var(--cian); }
+.habilidades b, .habilidades small { display: block; }
+.habilidades small { color: var(--cian); }
+.retrato { position: relative; margin: 0; background: none; }
+.retrato::before { content: ''; position: absolute; inset: 15% 10% 0; border-radius: 50% 50% 0 0; background: inherit; filter: blur(2em); opacity: 0.8; }
+.retrato.Mitología::before { background: #2c4a94; }
+.retrato.Historia::before { background: #7a3444; }
+.retrato img { position: absolute; left: 50%; bottom: 0; height: 100%; max-width: 100%; transform: translateX(-50%); }
+.retrato figcaption { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 1.5em; padding: 1.5em 0 0.3em; background: linear-gradient(transparent, #0a1020 60%); font-size: 1.1em; text-transform: uppercase; }
+.siguiente svg { transform: scaleX(-1); }
+.detalle .ficha { font-size: 1em; gap: 0.8em; padding: 0.8em 1em; }
+.detalle .ficha dl { flex-direction: column; flex-wrap: nowrap; gap: 0.3em; }
+.detalle .ficha dl div { display: flex; justify-content: space-between; border-bottom: 0.08em solid #4fc3e840; }
+.detalle .ficha dt { font-size: 1em; }
+.detalle .ficha small { color: var(--cian); }
