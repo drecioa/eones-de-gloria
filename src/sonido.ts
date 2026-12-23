@@ -43,67 +43,171 @@ for (const gesto of ['pointerdown', 'keydown']) addEventListener(gesto, abrir, {
 document.addEventListener('visibilitychange', () => void (document.hidden ? ctx?.suspend() : ctx?.resume()));
 
 const hz = (midi: number) => 440 * 2 ** ((midi - 69) / 12);
+const huella = (texto: string) => [...texto].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
 
-/** Una nota: ataque rápido y caída exponencial. `hasta` desliza el tono. */
-function nota(canal: Canal, onda: OscillatorType, tono: number, cuando: number, dura: number, vol: number, hasta = tono) {
-  const o = ctx!.createOscillator();
-  o.type = onda;
-  o.frequency.setValueAtTime(tono, cuando);
-  o.frequency.exponentialRampToValueAtTime(hasta, cuando + dura);
-  o.connect(envolvente(canal, cuando, dura, vol));
-  o.start(cuando);
-  o.stop(cuando + dura);
-}
+// ---- Instrumentos ----
+// Imitan cosas de verdad (metal, cuerda, voz, tambor, trompa) en vez de pitidos, para que el juego no suene a máquina recreativa.
 
-/** Un soplo de ruido filtrado alrededor de `tono`: golpes y tambores. */
-function ruido(canal: Canal, tono: number, cuando: number, dura: number, vol: number) {
-  const f = ctx!.createBufferSource(), filtro = ctx!.createBiquadFilter();
-  f.buffer = ruidoBlanco;
-  filtro.type = 'bandpass';
-  filtro.frequency.value = tono;
-  f.connect(filtro).connect(envolvente(canal, cuando, dura, vol));
-  f.start(cuando, Math.random() * 0.5, dura);
-}
-
-function envolvente(canal: Canal, cuando: number, dura: number, vol: number) {
+function envolvente(canal: Canal, cuando: number, dura: number, vol: number, ataque = 0.01) {
   const g = ctx!.createGain();
   g.gain.setValueAtTime(0, cuando);
-  g.gain.linearRampToValueAtTime(vol, cuando + 0.01);
+  g.gain.linearRampToValueAtTime(vol, cuando + ataque);
   g.gain.exponentialRampToValueAtTime(0.001, cuando + dura);
   g.connect(buses[canal]);
   return g;
 }
 
+/** Un tono puro que se desliza de `tono` a `hasta`: el cuerpo de tambores y golpes, o una flauta si el ataque es lento. */
+function tono(canal: Canal, desde: number, hasta: number, cuando: number, dura: number, vol: number, ataque?: number) {
+  const o = ctx!.createOscillator();
+  o.frequency.setValueAtTime(desde, cuando);
+  o.frequency.exponentialRampToValueAtTime(hasta, cuando + dura);
+  o.connect(envolvente(canal, cuando, dura, vol, ataque));
+  o.start(cuando);
+  o.stop(cuando + dura);
+}
+
+/** Ruido filtrado que barre de `desde` a `hasta`: el silbido de un arma, un siseo o el parche de un tambor. */
+function soplo(canal: Canal, desde: number, hasta: number, cuando: number, dura: number, vol: number, filtro: BiquadFilterType = 'bandpass') {
+  const f = ctx!.createBufferSource(), paso = ctx!.createBiquadFilter();
+  f.buffer = ruidoBlanco;
+  paso.type = filtro;
+  paso.frequency.setValueAtTime(desde, cuando);
+  paso.frequency.exponentialRampToValueAtTime(hasta, cuando + dura);
+  f.connect(paso).connect(envolvente(canal, cuando, dura, vol, Math.min(0.03, dura / 3)));
+  f.start(cuando, Math.random() * 0.5, dura);
+}
+
+/** Metal golpeado: parciales que no guardan proporción entre sí, y los agudos se apagan antes. */
+function metal(canal: Canal, base: number, cuando: number, dura: number, vol: number) {
+  [1, 2.32, 3.85, 5.1, 6.7].forEach((parcial, i) => tono(canal, base * parcial, base * parcial, cuando, dura / (1 + i * 0.6), vol / (1 + i), 0.002));
+}
+
+const cuerdas = new Map<number, AudioBuffer>();
+/** Cuerda pulsada (Karplus-Strong): un chasquido de ruido que da vueltas por un retardo y se va suavizando. Lira y arpa. */
+function cuerda(canal: Canal, midi: number, cuando: number, vol: number) {
+  let buffer = cuerdas.get(midi);
+  if (!buffer) {
+    const n = Math.round(ctx!.sampleRate / hz(midi)), datos = new Float32Array(ctx!.sampleRate * 1.5);
+    for (let i = 0; i < n; i++) datos[i] = Math.random() * 2 - 1;
+    for (let i = n; i < datos.length; i++) datos[i] = (datos[i - n] + datos[i - n + 1]) * 0.497;
+    buffer = ctx!.createBuffer(1, datos.length, ctx!.sampleRate);
+    buffer.copyToChannel(datos, 0);
+    cuerdas.set(midi, buffer);
+  }
+  const f = ctx!.createBufferSource(), g = ctx!.createGain();
+  f.buffer = buffer;
+  g.gain.value = vol;
+  f.connect(g).connect(buses[canal]);
+  f.start(cuando);
+}
+
+/** Voz que grita «¡ah!»: dos dientes de sierra algo desafinados pasan por los tres formantes de la vocal. `cae` es cuánto baja el tono al final. */
+function voz(canal: Canal, altura: number, cuando: number, dura: number, vol: number, aguda: boolean, cae = 0.75) {
+  const salida = envolvente(canal, cuando, dura, vol, 0.04);
+  const formantes = [[750, 1], [1150, 0.6], [2700, 0.3]].map(([f, peso]) => {
+    const paso = ctx!.createBiquadFilter(), g = ctx!.createGain();
+    paso.type = 'bandpass';
+    paso.frequency.value = f * (aguda ? 1.2 : 1);
+    paso.Q.value = 6;
+    g.gain.value = peso;
+    paso.connect(g).connect(salida);
+    return paso;
+  });
+  for (const desafino of [1, 1.012]) {
+    const o = ctx!.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(altura * 0.8 * desafino, cuando);
+    o.frequency.linearRampToValueAtTime(altura * desafino, cuando + dura * 0.25);
+    o.frequency.linearRampToValueAtTime(altura * cae * desafino, cuando + dura);
+    for (const paso of formantes) o.connect(paso);
+    o.start(cuando);
+    o.stop(cuando + dura);
+  }
+  soplo(canal, 1500, 1500, cuando, dura, vol * 0.15);
+}
+
+/** Trompa o cuerno: diente de sierra apagado con un filtro y de ataque lento. */
+function trompa(canal: Canal, midi: number, cuando: number, dura: number, vol: number) {
+  const paso = ctx!.createBiquadFilter();
+  paso.frequency.value = 900;
+  paso.connect(envolvente(canal, cuando, dura, vol, 0.06));
+  for (const desafino of [1, 1.006]) {
+    const o = ctx!.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.value = hz(midi) * desafino;
+    o.connect(paso);
+    o.start(cuando);
+    o.stop(cuando + dura);
+  }
+}
+
+function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
+  tono(canal, grave, grave / 2, cuando, 0.25, vol, 0.003);
+  soplo(canal, 500, 200, cuando, 0.12, vol * 0.6, 'lowpass');
+}
+
 // ---- Efectos ----
 
-const PENTATONICA = [0, 3, 5, 7, 10, 12, 15];
-const huella = (texto: string) => [...texto].reduce((n, c) => (n * 31 + c.charCodeAt(0)) >>> 0, 7);
+// Cómo suena el arma de cada tipo: `t` es el momento en que sale el golpe y `g` el del impacto. `v` desafina un poco cada golpe.
+const ARMAS = {
+  espada(t: number, g: number, v: number) { soplo('efectos', 600, 2500, t, 0.15, 0.25); metal('efectos', 1100 * v, g, 0.4, 0.22); soplo('efectos', 2000, 600, g, 0.08, 0.4); },
+  lanza(t: number, g: number, v: number) { soplo('efectos', 400, 1500, t, 0.15, 0.25); soplo('efectos', 700, 150, g, 0.15, 0.6, 'lowpass'); metal('efectos', 700 * v, g, 0.12, 0.12); },
+  maza(t: number, g: number, v: number) { soplo('efectos', 200, 600, t, 0.15, 0.3); tambor('efectos', g, 0.7, 80 * v); },
+  martillo(t: number, g: number, v: number) { soplo('efectos', 200, 600, t, 0.15, 0.3); tambor('efectos', g, 0.5, 80); metal('efectos', 480 * v, g, 0.7, 0.25); },
+  arco(t: number, g: number, v: number) { cuerda('efectos', 40, t, 0.4); soplo('efectos', 2500, 4500, t, 0.15, 0.12, 'highpass'); soplo('efectos', 900 * v, 200, g, 0.1, 0.5, 'lowpass'); },
+  magia(t: number, g: number, v: number) { tono('efectos', 500 * v, 1300 * v, t, 0.25, 0.12, 0.08); metal('efectos', 1900 * v, g, 0.5, 0.08); soplo('efectos', 3500, 400, g, 0.3, 0.3); },
+  siseo(t: number, g: number, v: number) { soplo('efectos', 6000 * v, 4000, t, 0.35, 0.25, 'highpass'); soplo('efectos', 800, 200, g, 0.1, 0.4, 'lowpass'); },
+};
+type Arma = keyof typeof ARMAS;
+// Arma de cada personaje. Quien no esté aquí suena por su papel: magia si es de control o sanador, y espada el resto.
+const ARMA_DE: Record<string, Arma> = {
+  atenea: 'lanza', aquiles: 'espada', hercules: 'maza', medusa: 'siseo', isis: 'magia', cesar: 'espada', gengis: 'arco',
+  leonidas: 'lanza', cleopatra: 'siseo', juana: 'espada', hefesto: 'martillo', mirmidon: 'lanza', adriano: 'espada', legionario: 'espada',
+  anubis: 'maza', ramses: 'arco', momia: 'maza', arquero: 'arco', jinete: 'arco',
+};
+// Personajes de voz aguda. El resto grita con voz grave.
+const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana']);
+
+interface Quien { heroe: { id: string; papel: string } }
+/** Altura de la voz de un personaje: sale de su id, así cada uno tiene la suya. */
+const alturaDe = (id: string) => (VOZ_AGUDA.has(id) ? 290 : 140) * (1 + (huella(id) % 30) / 100);
+const gritar = (id: string, t: number, dura: number, vol: number, cae?: number) => voz('efectos', alturaDe(id), t, dura, vol, VOZ_AGUDA.has(id), cae);
 
 /** Suena un evento de la batalla. Los tipos de evento sin sonido propio quedan en silencio. */
-export function sonar(e: Evento) {
+export function sonar(e: Evento, unidades: Quien[]) {
   if (!ctx) return;
   const t = ctx.currentTime, v = 0.94 + Math.random() * 0.12; // pequeña variación para que los golpes seguidos no suenen idénticos
-  const fx = (onda: OscillatorType, tono: number, tras: number, dura: number, vol: number, hasta?: number) => nota('efectos', onda, tono, t + tras, dura, vol, hasta);
+  const id = (n: number) => unidades[n].heroe.id;
+  const arpa = (notas: number[]) => notas.forEach((m, i) => cuerda('efectos', m, t + i * 0.06, 0.3));
   switch (e.tipo) {
-    case 'habilidad': {
-      // Motivo de tres notas propio de cada habilidad, sacado de su nombre.
-      let n = huella(e.nombre);
-      for (let i = 0; i < 3; i++, n = Math.floor(n / 7)) fx('triangle', hz(62 + PENTATONICA[n % 7]), i * 0.09, 0.4, 0.25);
+    case 'habilidad': // un grito corto de quien la usa y un golpe de tambor
+      gritar(id(e.u), t, 0.3, 0.5);
+      tambor('efectos', t, 0.5);
+      break;
+    case 'golpe': {
+      // shortcut: el impacto se da por hecho 0,15 s después de salir el golpe, lo que tarda el héroe en llegar; a doble velocidad suena unas centésimas tarde.
+      const g = t + 0.15, h = unidades[e.de].heroe;
+      ARMAS[ARMA_DE[h.id] ?? (h.papel === 'Control' || h.papel === 'Sanadora' ? 'magia' : 'espada')](t, g, v);
+      if (e.proteccion > 0) metal('efectos', 340 * v, g, 0.15, 0.15); // la protección para el golpe: suena a escudo
+      if (e.critico) { tono('efectos', 70, 30, g, 0.45, 0.7); soplo('efectos', 3000, 300, g, 0.3, 0.4); }
       break;
     }
-    case 'golpe':
-      ruido('efectos', (e.critico ? 2400 : 1200) * v, t, 0.2, 0.6);
-      fx('sine', 150 * v, 0, 0.2, 0.5, 50);
-      if (e.critico) fx('square', 880 * v, 0, 0.35, 0.1);
+    case 'veneno': soplo('efectos', 5000 * v, 3000, t, 0.3, 0.2, 'highpass'); tono('efectos', 220 * v, 110, t, 0.25, 0.12); break;
+    case 'cura': arpa([69, 74, 78, 81]); break;
+    case 'proteccion': metal('efectos', 420 * v, t, 0.3, 0.2); metal('efectos', 630 * v, t + 0.05, 0.25, 0.12); break;
+    case 'efecto':
+      if (e.efecto === 'provocacion') [1, 1.06, 0.94].forEach((k, i) => voz('efectos', alturaDe(id(e.a)) * k, t + i * 0.04, 0.8, 0.45, VOZ_AGUDA.has(id(e.a)))); // grito de guerra a varias voces
+      else if (e.efecto === 'egida') metal('efectos', 520 * v, t, 0.5, 0.2);
+      else if (e.efecto === 'veneno') soplo('efectos', 6000, 3500, t, 0.3, 0.2, 'highpass');
+      else if (e.efecto === 'brecha') { soplo('efectos', 2500, 500, t, 0.1, 0.4); metal('efectos', 250, t, 0.12, 0.2); }
+      else if (e.efecto === 'aturdimiento') { tambor('efectos', t, 0.4, 140); metal('efectos', 200, t, 0.4, 0.12); }
+      else tambor('efectos', t, 0.3, 160);
       break;
-    case 'veneno': fx('sawtooth', 300 * v, 0, 0.3, 0.1, 120); break;
-    case 'cura': fx('sine', hz(72), 0, 0.3, 0.2); fx('sine', hz(79), 0.1, 0.45, 0.2); break;
-    case 'proteccion': fx('triangle', 1400 * v, 0, 0.15, 0.2); fx('triangle', 2100 * v, 0.04, 0.3, 0.12); break;
-    case 'efecto': fx('square', hz(57 + PENTATONICA[huella(e.efecto) % 7]), 0, 0.15, 0.07); break;
-    case 'aturdido': fx('sine', 500, 0, 0.5, 0.2, 200); break;
-    case 'resiste': fx('triangle', hz(81), 0, 0.5, 0.22); fx('triangle', hz(88), 0.08, 0.6, 0.22); break;
-    case 'derrota': fx('sawtooth', 200, 0, 0.6, 0.15, 50); ruido('efectos', 400, t, 0.4, 0.4); break;
-    case 'revive': [62, 69, 74, 81].forEach((m, i) => fx('triangle', hz(m), i * 0.08, 0.5, 0.2)); break;
+    case 'aturdido': tono('efectos', 300, 150, t, 0.4, 0.15, 0.05); break;
+    case 'resiste': metal('efectos', 880, t, 1.2, 0.25); break;
+    case 'derrota': gritar(id(e.a), t, 0.5, 0.4, 0.45); tambor('efectos', t + 0.35, 0.6, 70); break;
+    case 'revive': arpa([62, 69, 74, 78, 81, 86]); metal('efectos', 1320, t + 0.3, 1, 0.12); break;
   }
 }
 
@@ -112,13 +216,16 @@ export function fanfarria(victoria: boolean) {
   musica('menu');
   if (!ctx) return;
   const t = ctx.currentTime;
-  siguiente = t + 2.4;
-  (victoria ? [62, 66, 69, 74, 78, 81] : [62, 60, 57, 53, 50]).forEach((m, i, todas) =>
-    nota('efectos', 'triangle', hz(m), t + i * (victoria ? 0.13 : 0.3), i === todas.length - 1 ? 1.4 : 0.5, 0.25));
+  siguiente = t + 2.6;
+  // Victoria: llamada de trompas hacia arriba. Derrota: trompas que bajan sobre un tambor lento.
+  const notas = victoria ? [[62, 0, 0.25], [62, 0.2, 0.25], [69, 0.4, 0.4], [74, 0.8, 1.6], [66, 0.8, 1.6]] : [[57, 0, 0.7], [53, 0.6, 0.7], [50, 1.2, 1.4]];
+  for (const [m, tras, dura] of notas) trompa('efectos', m, t + tras, dura, 0.22);
+  for (const tras of victoria ? [0, 0.4, 0.8] : [0, 0.6, 1.2]) tambor('efectos', t + tras, 0.5);
 }
 
 addEventListener('click', (e) => {
-  if (ctx && (e.target as Element).closest?.('button:not([aria-disabled=true])')) nota('efectos', 'triangle', 660, ctx.currentTime, 0.06, 0.1);
+  // Un toque seco, como de madera.
+  if (ctx && (e.target as Element).closest?.('button:not([aria-disabled=true])')) soplo('efectos', 1200, 500, ctx.currentTime, 0.05, 0.3, 'lowpass');
 });
 
 // ---- Música ----
@@ -126,10 +233,10 @@ addEventListener('click', (e) => {
 // sobre el reloj del audio, que no se atrasa como los temporizadores.
 
 const ARPEGIO = [0, 7, 12, 15, 19, 15, 12, 7];
-// Menú: arpegios de lira sobre re menor, do, sol y la menor (fundamental y si la tercera es mayor), con una nota larga encima.
+// Menú: arpegios de lira sobre re menor, do, sol y la menor (fundamental y si la tercera es mayor), con una flauta encima.
 const ACORDES_MENU = [[50, 0], [48, 1], [43, 1], [45, 0]];
 const CANTO_MENU = [77, 76, 74, 72, 81, 79, 74, 76];
-// Batalla: bajo al galope, tambores y melodía. 0 es silencio.
+// Batalla: trompas graves, tambores de guerra y melodía de lira. 0 es silencio.
 const BAJO_BATALLA = [38, 38, 36, 33, 38, 38, 41, 33];
 const CANTO_BATALLA = [
   74, 0, 77, 76, 74, 0, 69, 0, 72, 0, 74, 0, 76, 77, 76, 0,
@@ -142,17 +249,17 @@ const PISTAS: Record<Pista, { paso: number; toca: (p: number, t: number) => void
     paso: 0.4,
     toca(p, t) {
       const compas = p >> 3, [raiz, mayor] = ACORDES_MENU[compas % 4], n = ARPEGIO[p % 8];
-      nota('musica', 'triangle', hz(raiz + n + (n % 12 === 3 ? mayor : 0)), t, 1.2, 0.14);
-      if (p % 8 === 0) nota('musica', 'sine', hz(CANTO_MENU[compas]), t, 3.2, 0.1);
+      cuerda('musica', raiz + n + (n % 12 === 3 ? mayor : 0), t, 0.22);
+      if (p % 8 === 0) tono('musica', hz(CANTO_MENU[compas]), hz(CANTO_MENU[compas]), t, 3.2, 0.08, 0.4);
     },
   },
   batalla: {
     paso: 0.21,
     toca(p, t) {
-      nota('musica', 'triangle', hz(BAJO_BATALLA[p >> 3] + (p % 4 === 2 ? 12 : 0)), t, 0.2, 0.3);
-      if (p % 4 === 0) nota('musica', 'sine', 120, t, 0.15, 0.4, 40);
-      if (p % 8 === 4 || p % 16 === 15) ruido('musica', 1800, t, 0.12, 0.25);
-      if (CANTO_BATALLA[p]) nota('musica', 'triangle', hz(CANTO_BATALLA[p]), t, 0.35, 0.16);
+      if (p % 8 === 0) { trompa('musica', BAJO_BATALLA[p >> 3], t, 1.7, 0.16); trompa('musica', BAJO_BATALLA[p >> 3] + 7, t, 1.7, 0.08); }
+      if (p % 4 === 0) tambor('musica', t, 0.45);
+      if (p % 8 === 3 || p % 8 === 6 || p % 16 === 15) tambor('musica', t, 0.25, 150);
+      if (CANTO_BATALLA[p]) { cuerda('musica', CANTO_BATALLA[p], t, 0.25); cuerda('musica', CANTO_BATALLA[p] - 12, t, 0.15); }
     },
   },
 };
@@ -185,5 +292,5 @@ addEventListener('input', (e) => {
   } catch { /* sin guardado: el volumen vale hasta cerrar la pestaña */ }
   if (!ctx) return;
   buses[canal].gain.value = ganancia(canal);
-  if (canal === 'efectos') nota('efectos', 'triangle', 660, ctx.currentTime, 0.1, 0.2);
+  if (canal === 'efectos') metal('efectos', 1100, ctx.currentTime, 0.4, 0.22);
 });
