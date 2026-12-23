@@ -1,5 +1,6 @@
 // La campaña de la versión piloto y el progreso del jugador.
 import { HEROES, NIVEL_MAX } from './heroes.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, mejorasEnemigo, miembro, recompensa } from './progresion.ts';
 import type { Miembro } from './combate.ts';
 
 export interface BatallaDeCampana {
@@ -27,9 +28,19 @@ export const CAMPANA: BatallaDeCampana[] = [
 export const TAM_EQUIPO = 5;
 
 export interface Progreso {
-  version: 1;
+  version: 2;
   /** Nivel de cada héroe que el jugador tiene. */
   niveles: Record<string, number>;
+  /** Estrellas y grado de equipamiento de cada héroe. El que no aparece tiene 1. */
+  estrellas: Record<string, number>;
+  grados: Record<string, number>;
+  /** Fragmentos sin gastar de cada héroe. */
+  fragmentos: Record<string, number>;
+  /** Huecos del grado actual ya llenos, por tipo de pieza. */
+  puestas: Record<string, number[]>;
+  oro: number;
+  /** Piezas sin poner, por tipo (el orden de `PIEZAS`). */
+  piezas: number[];
   /** Número de batallas de la campaña ya ganadas. */
   ganadas: number;
   /** Último equipo elegido. El primero es el líder. */
@@ -42,15 +53,18 @@ const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
 // Para volver a ganarlos en la campaña, que devuelva solo los iniciales cuando `niveles` venga vacío.
 const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromEntries(Object.keys(HEROES).map((id) => [id, 1])), ...niveles } });
 
+const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: PIEZAS.map(() => 0) });
+
 export const progresoNuevo = (): Progreso => ({
-  version: 1,
+  version: 2,
   ...todos({}),
+  ...sinMejoras(),
   ganadas: 0,
   equipo: [...INICIALES],
 });
 
-export const equipoDe = (p: Progreso): Miembro[] => p.equipo.map((id) => ({ id, nivel: p.niveles[id] }));
-export const enemigosDe = (b: BatallaDeCampana): Miembro[] => b.enemigos.map((id) => ({ id, nivel: b.nivel }));
+export const equipoDe = (p: Progreso): Miembro[] => p.equipo.map((id) => miembro(p, id));
+export const enemigosDe = (b: BatallaDeCampana): Miembro[] => b.enemigos.map((id) => ({ id, nivel: b.nivel, ...mejorasEnemigo(b.nivel) }));
 
 /** Pone al héroe en una casilla del equipo. Si ya estaba en otra, los dos ocupantes se cambian el sitio. */
 export function colocar(equipo: (string | null)[], id: string, casilla: number): (string | null)[] {
@@ -60,31 +74,48 @@ export function colocar(equipo: (string | null)[], id: string, casilla: number):
   return nuevo;
 }
 
-/** Aplica una victoria en la batalla `i`. Devuelve qué ha cambiado, para la pantalla de resultado. */
-export function ganar(p: Progreso, i: number): { suben: string[]; premio?: string } {
-  const suben = p.equipo.filter((id) => p.niveles[id] < NIVEL_MAX);
-  for (const id of suben) p.niveles[id]++;
-  const b = CAMPANA[i];
+/** Aplica una victoria en la batalla `i`. Devuelve lo ganado, para la pantalla de resultado. */
+export function ganar(p: Progreso, i: number): ReturnType<typeof recompensa> & { premio?: string } {
+  const b = CAMPANA[i], r = recompensa(b, i);
+  p.oro += r.oro;
+  for (const id of r.fragmentos) p.fragmentos[id] = (p.fragmentos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
+  for (const tipo of r.piezas) p.piezas[tipo] += r.cantidad;
   let premio: string | undefined;
   // El premio llega con el nivel que tenía como enemigo, para que sirva desde el primer día.
   if (b.premio && !(b.premio in p.niveles)) { premio = b.premio; p.niveles[premio] = b.nivel; }
   p.ganadas = Math.max(p.ganadas, i + 1);
-  return { suben, premio };
+  return { ...r, premio };
 }
+
+const TOPE = 1e9;
+const entero = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
+/** Un dato por héroe de un guardado. Devuelve null si trae un héroe desconocido o un valor que `vale` rechaza. */
+function porHeroe<T>(o: unknown, vale: (v: unknown) => v is T): Record<string, T> | null {
+  if (typeof o !== 'object' || o === null) return null;
+  const pares = Object.entries(o);
+  return pares.every(([id, v]) => Object.hasOwn(HEROES, id) && vale(v)) ? Object.fromEntries(pares) : null;
+}
+const entre = (min: number, max: number) => (v: unknown): v is number => entero(v, min, max);
+const huecos = (v: unknown): v is number[] =>
+  Array.isArray(v) && v.length < PIEZAS.length && new Set(v).size === v.length && v.every((t) => entero(t, 0, PIEZAS.length - 1));
 
 /** Lee un progreso guardado. Devuelve null si no es válido: el jugador controla ese texto. */
 export function leerProgreso(texto: string | null): Progreso | null {
   if (!texto) return null;
   try {
-    const p = JSON.parse(texto);
-    if (p?.version !== 1 || typeof p.niveles !== 'object' || p.niveles === null) return null;
-    const ids = Object.keys(p.niveles);
-    const nivelOk = (id: string) => id in HEROES && Number.isInteger(p.niveles[id]) && p.niveles[id] >= 1 && p.niveles[id] <= NIVEL_MAX;
-    if (ids.length < TAM_EQUIPO || !ids.every(nivelOk)) return null;
-    if (!Number.isInteger(p.ganadas) || p.ganadas < 0 || p.ganadas > CAMPANA.length) return null;
+    let p = JSON.parse(texto);
+    // Versión 1: solo niveles, uno por victoria. Conserva lo que tenía y empieza sin mejoras.
+    if (p?.version === 1) p = { ...p, ...sinMejoras(), version: 2 };
+    if (p?.version !== 2) return null;
+    const niveles = porHeroe(p.niveles, entre(1, NIVEL_MAX));
+    const estrellas = porHeroe(p.estrellas, entre(1, ESTRELLAS_MAX)), grados = porHeroe(p.grados, entre(1, GRADO_MAX));
+    const fragmentos = porHeroe(p.fragmentos, entre(0, TOPE)), puestas = porHeroe(p.puestas, huecos);
+    if (!niveles || !estrellas || !grados || !fragmentos || !puestas || Object.keys(niveles).length < TAM_EQUIPO) return null;
+    if (!entero(p.oro, 0, TOPE) || !Array.isArray(p.piezas) || p.piezas.length !== PIEZAS.length || !p.piezas.every(entre(0, TOPE))) return null;
+    if (!entero(p.ganadas, 0, CAMPANA.length)) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
-    if (!p.equipo.every((id: unknown) => typeof id === 'string' && id in p.niveles)) return null;
-    return { version: 1, ...todos(Object.fromEntries(ids.map((id) => [id, p.niveles[id]]))), ganadas: p.ganadas, equipo: p.equipo };
+    if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
+    return { version: 2, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, piezas: p.piezas, ganadas: p.ganadas, equipo: p.equipo };
   } catch {
     return null;
   }

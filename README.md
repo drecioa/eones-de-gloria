@@ -9,7 +9,11 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
 - El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
 - Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
-- Los héroes suben hasta el nivel 10, uno por victoria. Los enemigos de la campaña van del nivel 1 al 9.
+- Cada victoria da oro, fragmentos de los enemigos vencidos y piezas de equipamiento, siempre lo mismo para cada batalla: no hay azar ni compras. Con eso se mejora a los personajes desde su detalle, en la Colección:
+  - **Nivel** (hasta el 10): se paga con oro, 20 por el nivel que tiene. Una victoria da 100 de oro por nivel de la batalla, lo justo para subir un nivel a cinco héroes de ese nivel.
+  - **Estrellas** (hasta 7): se pagan con fragmentos del propio personaje (5, 10, 15, 20, 30 y 40). Cada victoria da 5 de cada enemigo. Cada estrella añade un 8 % de vida y de ataque.
+  - **Equipamiento** (grados I a VI): seis huecos, uno por tipo de pieza (arma, casco, coraza, escudo, sandalias y amuleto). Cada hueco pide tantas piezas como el grado. Al llenar los seis se pasa al grado siguiente sin perder lo que daban. Cada batalla da dos tipos de pieza.
+- Los enemigos de la campaña van del nivel 1 al 9, y ganan una estrella y un grado cada tres niveles.
 - Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto y Edad Media. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos.
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
@@ -25,7 +29,7 @@ Hace falta Node 22.18 o posterior.
 | --- | --- |
 | `npm install` | Instala las dependencias |
 | `npm run dev` | Abre el juego en local con recarga automática |
-| `npm test` | Prueba las reglas del combate, la campaña y el guardado |
+| `npm test` | Prueba las reglas del combate, la progresión, la campaña y el guardado |
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
