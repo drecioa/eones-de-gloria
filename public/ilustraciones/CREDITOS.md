@@ -18,3 +18,13 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Leónidas | `leonidas-basico`, `leonidas` |
 | Cleopatra | `cleopatra-basico`, `cleopatra` |
 | Juana de Arco | `juana-basico`, `juana` |
+| Hefesto | `hefesto-basico`, `hefesto` |
+| Mirmidón | `mirmidon-basico`, `mirmidon` |
+| Adriano | `adriano-basico`, `adriano` |
+| Legionario | `legionario-basico`, `legionario` |
+| Anubis | `anubis-basico`, `anubis` |
+| Rey Arturo | `arturo-basico`, `arturo` |
+| El Cid | `cid-basico`, `cid` |
+| Arquero egipcio | `arquero-basico`, `arquero` |
+| Templario | `templario-basico`, `templario` |
+| Jinete mongol | `jinete-basico`, `jinete` |
