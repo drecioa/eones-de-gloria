@@ -33,7 +33,7 @@ Hace falta Node 22.18 o posterior.
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
-Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML `src/arte/` los medallones en SVG y `src/sonido.ts` la música y los efectos, con la música sintetizada con Web Audio y las armas y voces grabadas, de Freesound con licencia CC0 o Atribución (créditos en `public/sonidos/CREDITOS.md`). Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra. El arma con la que suena cada personaje y su voz están en `ARMA_DE` y `VOZ_AGUDA`, en ese mismo archivo.
+Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML `src/arte/` los medallones en SVG y `src/sonido.ts` la música y los efectos, con la música sintetizada con Web Audio y las armas y voces grabadas, de Freesound con licencia CC0 o Atribución (créditos en `public/sonidos/CREDITOS.md`). Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra. En ese mismo archivo, `ARMA_DE` dice con qué arma suena el ataque básico de cada personaje, `VOZ_AGUDA` y `VOZ_DE` cómo es su voz, y `HABILIDADES` el sonido propio de cada habilidad por su nombre: para dárselo a una nueva basta una línea ahí.
 
 `pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
 
