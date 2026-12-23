@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro } from './combate.ts';
+import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro, type Unidad } from './combate.ts';
 import { CAMPANA, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
 import { HEROES } from './heroes.ts';
 
@@ -44,16 +44,16 @@ test('la provocación obliga a atacar al que provoca y caduca', () => {
   const b = crearBatalla(eq('hercules isis'), eq('aquiles'), azar(3));
   const [hercules, isis, aquiles] = b.unidades;
   isis.barra = -1e6; // fuera de juego: solo se turnan Hércules y Aquiles
-  while (empezarTurno(b), b.activa !== hercules) actuar(b, false, isis);
-  actuar(b, true, aquiles);
+  while (empezarTurno(b), b.activa !== hercules) actuar(b, 0, isis);
+  actuar(b, 1, aquiles);
   let turnosDeHercules = 0;
   for (empezarTurno(b); hercules.efectos.provocacion; empezarTurno(b)) {
     if (b.activa === hercules) turnosDeHercules++;
     else {
       assert.deepEqual(objetivos(b, aquiles), [hercules]);
-      assert.throws(() => actuar(b, false, isis), /Objetivo no válido/);
+      assert.throws(() => actuar(b, 0, isis), /Objetivo no válido/);
     }
-    actuar(b, false, b.activa === hercules ? aquiles : hercules);
+    actuar(b, 0, b.activa === hercules ? aquiles : hercules);
   }
   assert.equal(turnosDeHercules, 2);
   assert.equal(objetivos(b, aquiles).length, 2);
@@ -65,10 +65,10 @@ test('el contragolpe vuelve contra quien golpeó, salvo que un compañero suyo p
   const [leonidas, aquiles, hercules] = b.unidades;
   const golpes = (ev: ReturnType<typeof actuar>) => ev.flatMap((e) => (e.tipo === 'golpe' ? [[e.de, e.a]] : []));
   b.activa = aquiles;
-  assert.deepEqual(golpes(actuar(b, false, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, aquiles.n]]);
+  assert.deepEqual(golpes(actuar(b, 0, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, aquiles.n]]);
   hercules.efectos.provocacion = 2;
   b.activa = aquiles;
-  assert.deepEqual(golpes(actuar(b, false, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, hercules.n]]);
+  assert.deepEqual(golpes(actuar(b, 0, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, hercules.n]]);
 });
 
 test('un aturdido pierde el turno y el veneno quita el 5 % de la vida', () => {
@@ -76,10 +76,10 @@ test('un aturdido pierde el turno y el veneno quita el 5 % de la vida', () => {
   const [medusa, hercules] = b.unidades;
   hercules.barra = -1000; // Medusa actúa varias veces antes
   empezarTurno(b);
-  actuar(b, true, hercules);
+  actuar(b, 1, hercules);
   assert.equal(hercules.efectos.aturdimiento, 1);
   empezarTurno(b);
-  actuar(b, false, hercules);
+  actuar(b, 0, hercules);
   assert.equal(hercules.efectos.veneno, 2);
   hercules.barra = 1000;
   const ev = empezarTurno(b);
@@ -95,13 +95,13 @@ test('Isis devuelve a un aliado una sola vez y Juana resiste un golpe mortal', (
   juana.vida = 1;
   aquiles.barra = 99;
   empezarTurno(b);
-  const ev = actuar(b, false, hercules);
+  const ev = actuar(b, 0, hercules);
   assert.ok(ev.some((e) => e.tipo === 'revive'));
   assert.equal(hercules.vida, 375);
   assert.equal(isis.unaVez, false);
   isis.barra = 99;
   empezarTurno(b);
-  assert.ok(actuar(b, false, juana).some((e) => e.tipo === 'resiste'));
+  assert.ok(actuar(b, 0, juana).some((e) => e.tipo === 'resiste'));
   assert.equal(juana.vida, 1);
 });
 
@@ -112,17 +112,17 @@ test('la protección aparece en el nivel 3, recibe el daño antes que la vida y 
   const [aquiles, hercules] = b.unidades;
   hercules.proteccion = 10;
   b.activa = aquiles;
-  const golpe = actuar(b, false, hercules).find((e) => e.tipo === 'golpe')!;
+  const golpe = actuar(b, 0, hercules).find((e) => e.tipo === 'golpe')!;
   assert.equal(golpe.proteccion, 0);
   assert.equal(hercules.proteccion, 0);
   assert.equal(hercules.vida, hercules.vidaMax - (golpe.cantidad - 10));
   b.activa = hercules;
-  assert.ok(actuar(b, true, aquiles).some((e) => e.tipo === 'cura'));
+  assert.ok(actuar(b, 1, aquiles).some((e) => e.tipo === 'cura'));
   assert.equal(hercules.proteccion, 0);
   hercules.vida = hercules.vidaMax - 1;
-  hercules.recarga = 0;
+  hercules.recargas[0] = 0;
   b.activa = hercules;
-  actuar(b, true, aquiles);
+  actuar(b, 1, aquiles);
   assert.equal(hercules.vida, hercules.vidaMax);
   assert.equal(hercules.proteccion, 0);
 });
@@ -133,7 +133,7 @@ test('la decisión automática usa la especial disponible contra el rival con me
   b.unidades[2].vida = 10;
   empezarTurno(b);
   const d = decidir(b, b.activa!);
-  assert.equal(d.especial, true);
+  assert.equal(d.habilidad, 1);
   assert.equal(d.objetivo, b.unidades[2]);
 });
 
@@ -147,16 +147,16 @@ test('las habilidades de protección la recuperan o la aumentan, y no hacen nada
   aquiles.proteccion = 0;
   hefesto.proteccion -= 1;
   b.activa = hefesto;
-  const ev = actuar(b, true, hercules).filter((e) => e.tipo === 'proteccion');
+  const ev = actuar(b, 1, hercules).filter((e) => e.tipo === 'proteccion');
   assert.deepEqual(ev.map((e) => e.cantidad), [1, Math.round(aquiles.proteccionMax * 0.25)]);
   assert.equal(hefesto.proteccion, hefesto.proteccionMax);
   // Adriano: sube el máximo un 15 % cada vez (un 25 % a los del Imperio Romano, como él), pero nunca más allá del doble del que da el nivel.
   b = crearBatalla(eq('adriano', 3), eq('hercules', 3), azar(9));
   const adriano = b.unidades[0];
   for (let i = 1; i <= 8; i++) {
-    adriano.recarga = 0;
+    adriano.recargas[0] = 0;
     b.activa = adriano;
-    actuar(b, true, b.unidades[1]);
+    actuar(b, 1, b.unidades[1]);
     if (i === 1) assert.equal(adriano.proteccionMax, base('adriano') + Math.round(base('adriano') * 0.25));
   }
   assert.equal(adriano.proteccionMax, Math.round(adriano.vidaMax * 0.15 * 2));
@@ -169,7 +169,7 @@ test('las habilidades de protección la recuperan o la aumentan, y no hacen nada
   assert.ok(empezarTurno(b).some((e) => e.tipo === 'proteccion' && e.a === 0));
   assert.equal(legionario.proteccion, Math.round(legionario.proteccionMax * 0.1));
   b.activa = mirmidon;
-  actuar(b, true, legionario);
+  actuar(b, 1, legionario);
   assert.equal(mirmidon.proteccion, Math.round(mirmidon.proteccionMax * 0.3));
   // En el nivel 1 nadie tiene protección y estas habilidades no la crean.
   b = batallaAutomatica(crearBatalla(eq('hefesto mirmidon'), eq('adriano legionario'), azar(11)));
@@ -183,7 +183,7 @@ test('la protección cambia el daño del Mirmidón y de Adriano, y Testudo provo
     atacante.proteccion = protDe;
     defensor.proteccion = protA;
     b.activa = atacante;
-    return actuar(b, false, defensor).find((e) => e.tipo === 'golpe')!.cantidad;
+    return actuar(b, 0, defensor).find((e) => e.tipo === 'golpe')!.cantidad;
   };
   const casi = (real: number, esperado: number) => assert.ok(Math.abs(real - esperado) <= 1, `${real}, se esperaba ${esperado}`);
   casi(dano('mirmidon', 'hercules', 1, 0), dano('mirmidon', 'hercules', 0, 0) * 1.2);
@@ -192,7 +192,7 @@ test('la protección cambia el daño del Mirmidón y de Adriano, y Testudo provo
   const [legionario, aquiles] = b.unidades;
   legionario.proteccion = 0;
   b.activa = legionario;
-  actuar(b, true, aquiles);
+  actuar(b, 1, aquiles);
   assert.equal(legionario.proteccion, Math.round(legionario.proteccionMax * 0.5));
   assert.equal(legionario.efectos.provocacion, 2);
 });
@@ -262,11 +262,11 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   const [isis, cleopatra, leonidas, aquiles] = b.unidades;
   for (const u of [isis, cleopatra, leonidas]) u.vida = 1;
   b.activa = isis;
-  actuar(b, true, isis);
+  actuar(b, 1, isis);
   assert.equal(cleopatra.vida, 1 + Math.round(950 * 0.25));
   assert.equal(leonidas.vida, 1 + Math.round(1500 * 0.15));
   b.activa = leonidas;
-  actuar(b, true, leonidas);
+  actuar(b, 1, leonidas);
   assert.equal(aquiles.efectos.egida, 1);
   assert.equal(cleopatra.efectos.egida, undefined);
 
@@ -275,12 +275,12 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   const [legionario, adriano, gengis, juana] = b.unidades;
   for (const u of [legionario, adriano, gengis]) u.proteccion = 0;
   b.activa = legionario;
-  actuar(b, true, legionario);
+  actuar(b, 1, legionario);
   assert.equal(adriano.proteccion, Math.round(adriano.proteccionMax * 0.2));
   assert.equal(gengis.proteccion, 0);
   legionario.vida = gengis.vida = 1;
   b.activa = juana;
-  actuar(b, true, juana);
+  actuar(b, 1, juana);
   assert.ok(legionario.vida > 1 && gengis.vida > 1);
   assert.equal(adriano.vida, adriano.vidaMax);
 
@@ -289,14 +289,14 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   b.unidades[3].vida = 1;
   b.unidades[3].unaVez = false;
   b.activa = b.unidades[0];
-  actuar(b, false, b.unidades[3]);
+  actuar(b, 0, b.unidades[3]);
   assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.velocidad), [140, 115, 125]);
 
   // Grecia: la Égida de Atenea devuelve además protección a los suyos.
   b = crearBatalla(eq('atenea aquiles juana', 5), eq('hercules', 5), azar(23));
   for (const u of b.unidades) u.proteccion = 0;
   b.activa = b.unidades[0];
-  actuar(b, true, b.unidades[0]);
+  actuar(b, 1, b.unidades[0]);
   assert.equal(b.unidades[1].proteccion, Math.round(b.unidades[1].proteccionMax * 0.15));
   assert.equal(b.unidades[2].proteccion, 0);
 });
@@ -339,39 +339,39 @@ test('Egipto y Edad Media: los ocho personajes nuevos hacen lo que dice su texto
   // Líderes de etiqueta: Ramsés acelera a Egipto y Arturo endurece a la Edad Media, sin tocar al resto.
   let b = crearBatalla(eq('ramses momia aquiles'), eq('arturo cid hercules'), azar(30));
   assert.deepEqual(b.unidades.map((u) => u.velocidad), [132, 105, 120, 115, 100, 100]);
-  assert.deepEqual(b.unidades.slice(3).map((u) => u.defensa), [50, 85, 70]);
+  assert.deepEqual(b.unidades.slice(3).map((u) => u.defensa), [45, 80, 70]);
 
   // La Momia envenena a quien la golpea, y Anubis aturde al envenenado y le abre Brecha.
   b = crearBatalla(eq('momia anubis'), eq('hercules aquiles'), azar(31));
   const [momia, anubis, hercules, aquiles] = b.unidades;
   b.activa = hercules;
-  actuar(b, false, momia);
+  actuar(b, 0, momia);
   assert.equal(hercules.efectos.veneno, 2); // puesto con 3: ya ha gastado el turno del golpe
   b.activa = anubis;
-  actuar(b, true, aquiles);
+  actuar(b, 1, aquiles);
   assert.ok(aquiles.efectos.brecha && !aquiles.efectos.aturdimiento);
-  anubis.recarga = 0;
+  anubis.recargas[0] = 0;
   b.activa = anubis;
-  actuar(b, true, hercules);
+  actuar(b, 1, hercules);
   assert.ok(hercules.efectos.brecha && hercules.efectos.aturdimiento);
 
   // Guía de almas: al caer un enemigo, Anubis cura a los de Egipto y no a los demás.
   b = crearBatalla(eq('anubis cleopatra aquiles'), eq('medusa hercules'), azar(32));
   for (const u of b.unidades.slice(0, 4)) u.vida = 1;
   b.activa = b.unidades[2];
-  actuar(b, false, b.unidades[3]);
+  actuar(b, 0, b.unidades[3]);
   assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.vida), [96, 96, 1]);
 
   // Carga de Qadesh y Lluvia de flechas alcanzan a todos; el Arquero pega más al que tiene Brecha.
   b = crearBatalla(eq('ramses arquero'), eq('hercules leonidas legionario'), azar(33));
   b.activa = b.unidades[0];
-  let ev = actuar(b, true, b.unidades[2]);
+  let ev = actuar(b, 1, b.unidades[2]);
   assert.deepEqual(ev.filter((e) => e.tipo === 'golpe').map((e) => e.tipo === 'golpe' && e.a), [2, 3, 4]);
   const dano = (semilla: number, brecha: boolean) => {
     const x = crearBatalla(eq('arquero'), eq('hercules'), azar(semilla));
     if (brecha) x.unidades[1].efectos.brecha = 2;
     x.activa = x.unidades[0];
-    const g = actuar(x, true, x.unidades[1]).find((e) => e.tipo === 'golpe');
+    const g = actuar(x, 1, x.unidades[1]).find((e) => e.tipo === 'golpe');
     return g?.tipo === 'golpe' ? g.cantidad : 0;
   };
   // Brecha deja la defensa de 70 en 35, y Punto débil añade un 25 %.
@@ -381,26 +381,26 @@ test('Egipto y Edad Media: los ocho personajes nuevos hacen lo que dice su texto
   b = crearBatalla(eq('cid juana aquiles'), eq('hercules'), azar(35));
   const [cid, juana, aq] = b.unidades;
   b.activa = cid;
-  actuar(b, true, b.unidades[3]);
+  actuar(b, 1, b.unidades[3]);
   assert.equal(cid.efectos.provocacion, 2);
   cid.vida = 1;
   juana.barra = aq.barra = 0;
   b.activa = b.unidades[3];
-  actuar(b, false, cid);
+  actuar(b, 0, cid);
   assert.deepEqual([juana.barra, aq.barra, juana.efectos.egida, aq.efectos.egida], [20, 20, 2, undefined]);
 
   // Templario: 8 % más de daño por compañero de la Edad Media, y Égida si tiene alguno. Arturo la reparte con Excalibur.
   b = crearBatalla(eq('templario gengis arturo aquiles'), eq('hercules'), azar(36));
   b.activa = b.unidades[0];
-  actuar(b, true, b.unidades[4]);
+  actuar(b, 1, b.unidades[4]);
   assert.equal(b.unidades[0].efectos.egida, 2);
   b.activa = b.unidades[2];
-  actuar(b, true, b.unidades[4]);
+  actuar(b, 1, b.unidades[4]);
   assert.deepEqual(b.unidades.slice(0, 4).map((u) => u.efectos.egida), [2, 1, 1, undefined]);
   const fijo = () => 0.5; // sin azar: los dos golpes solo difieren en los compañeros
   const solo = crearBatalla(eq('templario'), eq('hercules'), fijo), conDos = crearBatalla(eq('templario gengis juana'), eq('hercules'), fijo);
   for (const x of [solo, conDos]) x.activa = x.unidades[0];
-  const golpe = (x: typeof solo) => { const g = actuar(x, false, x.unidades.at(-1)!)[0]; return g.tipo === 'golpe' ? g.cantidad : 0; };
+  const golpe = (x: typeof solo) => { const g = actuar(x, 0, x.unidades.at(-1)!)[0]; return g.tipo === 'golpe' ? g.cantidad : 0; };
   assert.ok(Math.abs(golpe(conDos) / golpe(solo) - 1.16) < 0.02);
   assert.equal(solo.unidades[0].efectos.egida, undefined);
 
@@ -408,10 +408,146 @@ test('Egipto y Edad Media: los ocho personajes nuevos hacen lo que dice su texto
   b = crearBatalla(eq('jinete'), eq('hercules'), azar(38));
   b.activa = b.unidades[0];
   b.unidades[0].barra = 0;
-  actuar(b, false, b.unidades[1]);
+  actuar(b, 0, b.unidades[1]);
   assert.equal(b.unidades[0].barra, 15);
   b.unidades[1].barra = 50;
   b.activa = b.unidades[0];
-  actuar(b, true, b.unidades[1]);
+  actuar(b, 1, b.unidades[1]);
   assert.equal(b.unidades[1].barra, 20);
+});
+
+test('varias habilidades: cada especial tiene su recarga y la decisión automática usa la última disponible', () => {
+  for (const h of Object.values(HEROES)) assert.ok(h.especiales.length && h.talentos.length, h.id);
+  const b = crearBatalla(eq('thor'), eq('hercules medusa'), azar(40));
+  const [thor, hercules, medusa] = b.unidades;
+  b.activa = thor;
+  assert.equal(decidir(b, thor).habilidad, 2);
+  const ev = actuar(b, 2, hercules);
+  assert.deepEqual(ev.filter((e) => e.tipo === 'golpe').map((e) => e.tipo === 'golpe' && e.a), [1, 2]);
+  assert.ok(hercules.efectos.brecha && medusa.efectos.brecha);
+  assert.deepEqual(thor.recargas, [0, 5]);
+  b.activa = thor;
+  assert.equal(decidir(b, thor).habilidad, 1);
+  assert.throws(() => actuar(b, 2, hercules), /recarga/);
+  assert.throws(() => actuar(b, 3, hercules), /desconocida/);
+  actuar(b, 1, hercules);
+  assert.deepEqual(thor.recargas, [3, 4]);
+  b.activa = thor;
+  assert.equal(decidir(b, thor).habilidad, 0);
+});
+
+test('Furia, Marca y Sigilo cambian el daño y a quién se puede atacar', () => {
+  const fijo = () => 0.5;
+  const dano = (prepara: (de: Unidad, a: Unidad) => void) => {
+    const x = crearBatalla(eq('aquiles'), eq('hercules'), fijo);
+    prepara(x.unidades[0], x.unidades[1]);
+    x.activa = x.unidades[0];
+    const g = actuar(x, 0, x.unidades[1])[0];
+    return g.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  const base = dano(() => {});
+  assert.ok(Math.abs(dano((de) => { de.efectos.furia = 2; }) / base - 1.3) < 0.02);
+  assert.ok(Math.abs(dano((_, a) => { a.efectos.marca = 2; }) / base - 1.25) < 0.02);
+
+  // Loki empieza en Sigilo: no se le puede elegir mientras Thor esté a la vista, pero sí cuando se queda solo o alguien provoca.
+  const b = crearBatalla(eq('loki thor'), eq('aquiles'), azar(41));
+  const [loki, thor, aquiles] = b.unidades;
+  assert.deepEqual(objetivos(b, aquiles), [thor]);
+  b.activa = aquiles;
+  assert.throws(() => actuar(b, 0, loki), /Objetivo no válido/);
+  thor.vida = 0;
+  assert.deepEqual(objetivos(b, aquiles), [loki]);
+
+  // Engaño quita los efectos positivos del enemigo y Amanecer los negativos de los aliados.
+  aquiles.efectos = { egida: 2, furia: 2, veneno: 2 };
+  b.activa = loki;
+  actuar(b, 1, aquiles);
+  assert.deepEqual(aquiles.efectos, { veneno: 2 });
+  assert.equal(loki.efectos.sigilo, 2);
+  const c = crearBatalla(eq('amaterasu tomoe'), eq('hercules'), azar(42));
+  c.unidades[1].efectos = { marca: 2, veneno: 2, furia: 2 };
+  c.unidades[1].vida = 1;
+  c.activa = c.unidades[0];
+  actuar(c, 1, c.unidades[2]);
+  assert.deepEqual(c.unidades[1].efectos, { furia: 2 });
+  assert.equal(c.unidades[1].vida, 1 + Math.round(900 * 0.12));
+  assert.equal(c.unidades[1].critico, 0.18);
+});
+
+test('Nórdicos y Japón: los personajes nuevos hacen lo que dice su texto', () => {
+  // Odín manda: más ataque para los Nórdicos y él empieza con media barra. La Escudera marca a quien la golpea y Thor aturde al marcado.
+  let b = crearBatalla(eq('odin thor escudera aquiles'), eq('hercules'), () => 0);
+  const [odin, thor, escudera, aquiles, hercules] = b.unidades;
+  assert.deepEqual([odin, thor, aquiles].map((u) => Math.round(u.ataque)), [Math.round(215 * 1.12), Math.round(290 * 1.12), 330]);
+  assert.deepEqual([odin.barra, thor.barra], [50, 0]);
+  b.activa = hercules;
+  actuar(b, 0, escudera);
+  assert.equal(hercules.efectos.marca, 1);
+  b.activa = thor;
+  actuar(b, 1, hercules);
+  assert.equal(hercules.efectos.aturdimiento, 1);
+  // Llamada del Valhalla: Furia a todos y barra solo a los Nórdicos.
+  thor.barra = aquiles.barra = 0;
+  b.activa = odin;
+  actuar(b, 2, hercules);
+  assert.deepEqual([thor.efectos.furia, aquiles.efectos.furia, thor.barra, aquiles.barra], [2, 2, 15, 0]);
+
+  // Ragnar vuelve a actuar si su Incursión derrota al enemigo, y su Foso envenena a todos.
+  b = crearBatalla(eq('ragnar valquiria escudera'), eq('hercules medusa'), azar(43));
+  const ragnar = b.unidades[0];
+  b.unidades[4].vida = 1;
+  b.activa = ragnar;
+  actuar(b, 1, b.unidades[4]);
+  assert.equal(ragnar.barra, 100);
+  assert.equal(empezarTurno(b).find((e) => e.tipo === 'turno')?.u, 0);
+  actuar(b, 2, b.unidades[3]);
+  assert.equal(b.unidades[3].efectos.veneno, 2);
+  // Camino al Valhalla: al caer un Nórdico con la Valquiria en pie, los demás ganan Furia.
+  b.unidades[2].vida = 1;
+  b.activa = b.unidades[3];
+  actuar(b, 0, b.unidades[2]);
+  assert.deepEqual([ragnar.efectos.furia, b.unidades[1].efectos.furia], [2, 2]);
+
+  // Musashi golpea dos veces con el básico y adelanta su recarga; Corte del vacío pega más a quien está por debajo de la mitad.
+  b = crearBatalla(eq('musashi'), eq('hercules'), azar(44));
+  const [musashi, her] = b.unidades;
+  musashi.recargas[0] = 3;
+  b.activa = musashi;
+  assert.equal(actuar(b, 0, her).filter((e) => e.tipo === 'golpe').length, 2);
+  assert.equal(musashi.recargas[0], 1);
+  const corte = (vida: number) => {
+    const x = crearBatalla(eq('musashi'), eq('hercules'), () => 0.5);
+    x.unidades[1].vida = vida;
+    x.activa = x.unidades[0];
+    const g = actuar(x, 1, x.unidades[1])[1];
+    return g.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  assert.ok(Math.abs(corte(700) / corte(1500) - 2.5 / 1.7) < 0.02);
+
+  // Tomoe golpea dos veces y marca con su flecha; el Ninja pega más al marcado y se esconde.
+  b = crearBatalla(eq('tomoe ninja'), eq('hercules'), () => 0.5);
+  const [tomoe, ninja, h3] = b.unidades;
+  b.activa = tomoe;
+  assert.equal(actuar(b, 1, h3).filter((e) => e.tipo === 'golpe').length, 2);
+  b.activa = tomoe;
+  actuar(b, 2, h3);
+  assert.equal(h3.efectos.marca, 2);
+  b.activa = ninja;
+  const g = actuar(b, 1, h3)[1];
+  assert.equal(g.tipo === 'golpe' && g.cantidad, Math.round(235 * 1.2 * 100 / 170 * 1.25 * 1.35));
+  assert.ok(ninja.efectos.sigilo && h3.efectos.veneno);
+
+  // El Samurái solo devuelve golpes mientras provoca.
+  b = crearBatalla(eq('samurai'), eq('hercules'), () => 0);
+  b.activa = b.unidades[1];
+  assert.equal(actuar(b, 0, b.unidades[0]).filter((e) => e.tipo === 'golpe').length, 1);
+  b.activa = b.unidades[0];
+  actuar(b, 1, b.unidades[1]);
+  assert.ok(b.unidades[0].efectos.provocacion && b.unidades[0].efectos.furia);
+  b.activa = b.unidades[1];
+  assert.equal(actuar(b, 0, b.unidades[0]).filter((e) => e.tipo === 'golpe').length, 2);
+
+  // Todos los personajes salen como enemigos en alguna batalla de la campaña.
+  const enCampana = new Set(CAMPANA.flatMap((x) => x.enemigos));
+  assert.deepEqual(Object.keys(HEROES).filter((id) => !enCampana.has(id)), []);
 });

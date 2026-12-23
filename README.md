@@ -1,16 +1,17 @@
 # Eones de Gloria
 
-Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 9 batallas de 5 contra 5 con 22 héroes y tropas.
+Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 14 batallas de 5 contra 5 con 33 héroes y tropas.
 
 ## Cómo se juega
 
-- Cada héroe tiene una barra de turno que se llena según su velocidad. Cuando le toca a uno de los tuyos, elige un enemigo y usa el ataque básico o la habilidad especial.
+- Cada héroe tiene una barra de turno que se llena según su velocidad. Cuando le toca a uno de los tuyos, elige un enemigo y usa el ataque básico o una habilidad especial. Todos tienen al menos una especial y una pasiva, y algunos tienen dos.
 - Al elegir equipo, toca una casilla y después un personaje para ponerlo ahí; si ya estaba en otra, se cambian el sitio. Tocar la casilla marcada la vacía. La primera es la del líder.
-- Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
+- Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico, y `2` y `3` para las especiales.
 - El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
 - Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
-- Los héroes suben hasta el nivel 10, uno por victoria. Los enemigos de la campaña van del nivel 1 al 9.
-- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto y Edad Media. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos.
+- Los héroes suben hasta el nivel 10, uno por victoria. Los enemigos de la campaña van del nivel 1 al 10.
+- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto, Edad Media, Nórdicos y Japón. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos.
+- Efectos de estado: Provoca, Égida, Furia (más daño) y Sigilo (no se le puede elegir mientras quede un compañero a la vista) ayudan a quien los lleva; Aturdido, Veneno, Brecha y Marca (recibe más daño) le perjudican.
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
 - El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en la pantalla de inicio y en la pausa.

@@ -2,7 +2,11 @@
 export type Bando = 'Mitología' | 'Historia';
 export type Papel = 'Apoyo' | 'Atacante' | 'Tanque' | 'Control' | 'Sanadora';
 /** Época o pueblo del héroe. Se suman al bando y un héroe puede tener varias. */
-export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media';
+export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media' | 'Nórdicos' | 'Japón';
+
+/** Habilidad que se pulsa. El `id` elige su icono y su regla en combate.ts: la primera lleva el del héroe y las demás añaden su número. */
+export interface Especial { id: string; nombre: string; recarga: number; texto: string; aEnemigo: boolean }
+export interface Talento { id: string; nombre: string; texto: string; lider?: true }
 
 export interface Heroe {
   id: string;
@@ -16,18 +20,25 @@ export interface Heroe {
   velocidad: number;
   /** Multiplicador del ataque básico. */
   basico: number;
-  especial: { nombre: string; recarga: number; texto: string; aEnemigo: boolean };
-  talento: { nombre: string; texto: string; lider?: true };
+  /** Habilidades con recarga, al menos una. Las últimas son las que la decisión automática usa antes. */
+  especiales: Especial[];
+  /** Pasivas, al menos una. */
+  talentos: Talento[];
 }
+
+type DatosEspecial = [string, number, string, boolean];
+type DatosTalento = [string, string, true?];
+// Casi todos tienen una especial y una pasiva: esos las dan sueltas, y los que tienen más, en una lista.
+const lista = <T extends unknown[]>(x: T | T[]): T[] => (Array.isArray(x[0]) ? x : [x]) as T[];
 
 const h = (
   id: string, nombre: string, bando: Bando, papel: Papel,
   vida: number, ataque: number, defensa: number, velocidad: number, basico: number,
-  especial: [string, number, string, boolean], talento: [string, string, true?],
+  especial: DatosEspecial | DatosEspecial[], talento: DatosTalento | DatosTalento[],
 ): Heroe => ({
   id, nombre, bando, papel, etiquetas: [], vida, ataque, defensa, velocidad, basico,
-  especial: { nombre: especial[0], recarga: especial[1], texto: especial[2], aEnemigo: especial[3] },
-  talento: { nombre: talento[0], texto: talento[1], ...(talento[2] && { lider: true as const }) },
+  especiales: lista(especial).map((e, i) => ({ id: id + (i || ''), nombre: e[0], recarga: e[1], texto: e[2], aEnemigo: e[3] })),
+  talentos: lista(talento).map((t, i) => ({ id: id + (i || ''), nombre: t[0], texto: t[1], ...(t[2] && { lider: true as const }) })),
 });
 
 export const HEROES: Record<string, Heroe> = Object.fromEntries([
@@ -83,7 +94,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Faraón guerrero', 'Líder: los aliados de Egipto ganan 10 de velocidad.', true]),
   h('arturo', 'Rey Arturo', 'Mitología', 'Atacante', 950, 290, 35, 115, 1,
     ['Excalibur', 3, '150 % de daño a un enemigo. Los aliados de la Edad Media ganan Égida 1 turno.', true],
-    ['Mesa Redonda', 'Líder: los aliados de la Edad Media ganan 15 de defensa.', true]),
+    ['Mesa Redonda', 'Líder: los aliados de la Edad Media ganan 10 de defensa.', true]),
   h('cid', 'El Cid', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
     ['Tizona', 4, '100 % de daño a un enemigo y provoca 2 turnos.', true],
     ['Victoria póstuma', 'Al caer, los demás aliados ganan un 20 % de barra de turno, y los de la Edad Media, Égida 2 turnos.']),
@@ -99,6 +110,48 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('jinete', 'Jinete mongol', 'Historia', 'Control', 850, 230, 25, 128, 0.9,
     ['Flecha silbante', 3, '130 % de daño y quita al enemigo un 30 % de barra de turno.', true],
     ['Hostigador', 'Tras su ataque básico gana un 15 % de barra de turno.']),
+  // Nórdicos y Japón. Varios tienen dos especiales o dos pasivas.
+  h('odin', 'Odín', 'Mitología', 'Apoyo', 1050, 215, 40, 118, 1,
+    [['Hugin y Munin', 3, '80 % de daño, Marca 2 turnos y quita al enemigo un 20 % de barra de turno.', true],
+      ['Llamada del Valhalla', 5, 'Todos los aliados ganan Furia 2 turnos. Los Nórdicos ganan además un 15 % de barra de turno.', false]],
+    [['Padre de todos', 'Líder: los aliados Nórdicos ganan un 12 % de ataque.', true],
+      ['Ojo de Mímir', 'Empieza la batalla con media barra de turno.']]),
+  h('thor', 'Thor', 'Mitología', 'Atacante', 950, 290, 32, 112, 1,
+    [['Mjölnir', 3, '160 % de daño a un enemigo. Si tiene Marca, lo aturde 1 turno.', true],
+      ['Tormenta', 5, '75 % de daño a todos los enemigos y Brecha 1 turno.', false]],
+    ['Dios del trueno', '25 % de probabilidad de crítico. Con cada crítico gana Furia 2 turnos.']),
+  h('loki', 'Loki', 'Mitología', 'Control', 900, 240, 30, 122, 0.9,
+    ['Engaño', 3, '110 % de daño, quita los efectos positivos del enemigo y gana Sigilo 2 turnos.', true],
+    [['Embaucador', 'Empieza la batalla con Sigilo 2 turnos.'],
+      ['Puñalada', 'Hace un 30 % más de daño mientras está en Sigilo.']]),
+  h('valquiria', 'Valquiria', 'Mitología', 'Sanadora', 1050, 185, 45, 112, 0.8,
+    ['Elegida de Odín', 3, 'Cura el 35 % de la vida al aliado más herido y le da Furia 2 turnos.', false],
+    ['Camino al Valhalla', 'Cuando cae un aliado Nórdico, los demás aliados ganan Furia 2 turnos.']),
+  h('ragnar', 'Ragnar Lodbrok', 'Historia', 'Atacante', 950, 300, 30, 118, 1,
+    [['Incursión', 3, '150 % de daño a un enemigo. Si lo derrota, vuelve a actuar enseguida.', true],
+      ['Foso de serpientes', 4, 'Veneno 2 turnos a todos los enemigos.', false]],
+    ['Sin miedo a la muerte', 'Hace hasta un 40 % más de daño cuanta menos vida le queda.']),
+  h('escudera', 'Escudera', 'Historia', 'Tanque', 1450, 195, 65, 102, 1,
+    ['Skjaldborg', 4, 'Provoca 2 turnos. Los demás aliados Nórdicos ganan Égida 1 turno.', false],
+    ['Ojo por ojo', 'Quien la golpea queda con Marca 1 turno.']),
+  h('amaterasu', 'Amaterasu', 'Mitología', 'Apoyo', 1000, 210, 40, 120, 1,
+    [['Amanecer', 4, 'Cura el 12 % de la vida a todos los aliados y les quita los efectos negativos.', false],
+      ['Luz cegadora', 4, '50 % de daño a todos los enemigos y les quita los efectos positivos.', false]],
+    ['Diosa del sol', 'Líder: los aliados de Japón ganan un 8 % de probabilidad de crítico.', true]),
+  h('tomoe', 'Tomoe Gozen', 'Historia', 'Atacante', 900, 280, 30, 122, 1,
+    [['Naginata', 3, 'Dos golpes del 80 % a un enemigo.', true],
+      ['Flecha a caballo', 4, '120 % de daño y Marca 2 turnos.', true]],
+    ['Onna-musha', 'Cada crítico le da un 20 % de barra de turno.']),
+  h('musashi', 'Miyamoto Musashi', 'Historia', 'Atacante', 950, 280, 35, 116, 0.55,
+    ['Corte del vacío', 4, '170 % de daño a un enemigo, o 250 % si le queda menos de la mitad de la vida.', true],
+    [['Dos cielos', 'Su ataque básico golpea dos veces.'],
+      ['Los cinco anillos', 'Cada ataque básico adelanta un turno la recarga de Corte del vacío.']]),
+  h('samurai', 'Samurái', 'Historia', 'Tanque', 1450, 190, 65, 100, 1,
+    ['Bushido', 4, 'Provoca y gana Furia 2 turnos.', false],
+    ['Honor', 'Mientras provoca, 50 % de probabilidad de devolver cada golpe con su básico.']),
+  h('ninja', 'Ninja', 'Historia', 'Control', 850, 235, 25, 126, 0.9,
+    ['Shuriken', 3, '120 % de daño, Veneno 2 turnos y gana Sigilo 2 turnos.', true],
+    ['Golpe certero', 'Hace un 35 % más de daño a los enemigos con Marca.']),
 ].map((x) => [x.id, x]));
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
@@ -107,7 +160,9 @@ const ETIQUETAS: Record<Etiqueta, string> = {
   'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon',
   'Imperio Romano': 'cesar adriano legionario',
   'Egipto': 'isis cleopatra anubis ramses momia arquero',
-  'Edad Media': 'gengis juana arturo cid templario jinete',
+  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera',
+  'Nórdicos': 'odin thor loki valquiria ragnar escudera',
+  'Japón': 'amaterasu tomoe musashi samurai ninja',
 };
 for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
 

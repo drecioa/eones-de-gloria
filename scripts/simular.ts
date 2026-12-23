@@ -29,7 +29,7 @@ medir('Mitología contra mixto', eq(MITO), eq(MIXTO_B));
 medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
 console.log('\nCampaña: los cinco héroes iniciales en automático, con un nivel por victoria y sin repetir batallas');
-CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, i + 1), enemigosDe(b)));
+CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, Math.min(i + 1, NIVEL_MAX)), enemigosDe(b)));
 
 // Con las tropas de protección: cada bando prueba todos los equipos de cinco que puede formar con su líder.
 const equipos = (lider: string, resto: string[]): string[] =>
@@ -67,13 +67,15 @@ for (const nivel of [1, 5, NIVEL_MAX]) {
     .map(([id, t]) => `${id} ${t.toFixed(0)}`).join(', '));
 }
 
-// Los equipos de etiqueta nuevos contra los clásicos.
-console.log('\nEquipos de Egipto y de la Edad Media, nivel 1 y nivel máximo');
-const EGIPTO = 'ramses cleopatra isis anubis momia', MEDIEVO = 'arturo gengis cid juana templario';
+// Los equipos de cada etiqueta contra los clásicos.
+console.log('\nEquipos de etiqueta contra los clásicos, nivel 1 y nivel máximo');
+const DE_ETIQUETA = {
+  Egipto: 'ramses cleopatra isis anubis momia', 'Edad Media': 'arturo gengis cid juana templario',
+  'Nórdicos': 'odin thor loki valquiria escudera', 'Japón': 'amaterasu tomoe musashi samurai ninja',
+};
 for (const nivel of [1, NIVEL_MAX]) {
-  medir(`Egipto contra Mitología (${nivel})`, eq(EGIPTO, nivel), eq(MITO, nivel));
-  medir(`Egipto contra Historia (${nivel})`, eq(EGIPTO, nivel), eq(HISTORIA, nivel));
-  medir(`Edad Media contra Mitología (${nivel})`, eq(MEDIEVO, nivel), eq(MITO, nivel));
-  medir(`Edad Media contra Historia (${nivel})`, eq(MEDIEVO, nivel), eq(HISTORIA, nivel));
-  medir(`Egipto contra Edad Media (${nivel})`, eq(EGIPTO, nivel), eq(MEDIEVO, nivel));
+  for (const [etiqueta, equipo] of Object.entries(DE_ETIQUETA)) {
+    medir(`${etiqueta} contra Mitología (${nivel})`, eq(equipo, nivel), eq(MITO, nivel));
+    medir(`${etiqueta} contra Historia (${nivel})`, eq(equipo, nivel), eq(HISTORIA, nivel));
+  }
 }

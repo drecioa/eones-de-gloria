@@ -14,7 +14,7 @@ const estrella = Array.from({ length: 10 }, (_, i) => {
 
 /** Los efectos que ayudan a quien los lleva van en verde; los que le perjudican, en rojo. */
 const EFECTO_POSITIVO: Record<Efecto, boolean> = {
-  egida: true, provocacion: true, aturdimiento: false, veneno: false, brecha: false,
+  egida: true, provocacion: true, aturdimiento: false, veneno: false, brecha: false, furia: true, marca: false, sigilo: true,
 };
 const VERDE = '#2e9e5b', ROJO = '#d0453a';
 const GLIFO_EFECTO: Record<Efecto, (fondo: string) => string> = {
@@ -22,6 +22,9 @@ const GLIFO_EFECTO: Record<Efecto, (fondo: string) => string> = {
   provocacion: () => `<circle cx="50" cy="50" r="25" fill="none" stroke="${BLANCO}" stroke-width="8"/><circle cx="50" cy="50" r="9" fill="${BLANCO}"/>`,
   aturdimiento: () => `<path d="M${estrella}Z" fill="${BLANCO}"/>`,
   veneno: () => `<path d="M50 18Q76 50 76 60A26 26 0 0 1 24 60Q24 50 50 18Z" fill="${BLANCO}"/>`,
+  furia: () => `<path d="M50 14Q70 38 66 54Q76 50 74 40Q88 62 70 78Q60 88 50 88Q30 88 26 66Q22 50 38 38Q38 50 46 52Q40 34 50 14Z" fill="${BLANCO}"/>`,
+  marca: () => `<circle cx="50" cy="50" r="20" fill="none" stroke="${BLANCO}" stroke-width="7"/>` + trazo('M50 16V38M50 62V84M16 50H38M62 50H84', BLANCO, 7),
+  sigilo: (fondo) => `<path d="M14 50Q50 20 86 50Q50 80 14 50Z" fill="${BLANCO}"/>` + trazo('M26 78L74 22', fondo, 9),
   brecha: (fondo) => `<path d="${ESCUDO}" fill="${BLANCO}"/>${trazo('M54 20L43 44L57 54L47 82', fondo, 7)}`,
 };
 
@@ -30,7 +33,13 @@ export function iconoEfecto(e: Efecto): string {
   return svg(`<circle cx="50" cy="50" r="45" fill="${fondo}" stroke="${TINTA}" stroke-width="7"/>${GLIFO_EFECTO[e](fondo)}`);
 }
 
-// Una imagen por habilidad: 'basico' y la especial de cada héroe, por su id.
+/** Ocho rayos alrededor del punto (50, `cy`), para soles y destellos. */
+const rayos = (cy: number, color: string) => [0, 45, 90, 135, 180, 225, 270, 315].map((g) => {
+  const r = (g * Math.PI) / 180, c = Math.cos(r), d = Math.sin(r);
+  return trazo(`M${(50 + 24 * c).toFixed(1)} ${(cy + 24 * d).toFixed(1)}L${(50 + 36 * c).toFixed(1)} ${(cy + 36 * d).toFixed(1)}`, color, 7);
+}).join('');
+
+// Una imagen por habilidad: 'basico' y cada especial por su id (la primera lleva el del héroe).
 const GLIFO_HABILIDAD: Record<string, string> = {
   basico: trazo('M76 20L40 60', BLANCO, 10) + trazo('M28 50L50 72', ORO, 8) + trazo('M36 64L22 78', ORO, 9),
   atenea: `<path d="${ESCUDO}" fill="${BLANCO}"/><circle cx="50" cy="48" r="11" fill="${ORO}"/>`,
@@ -62,6 +71,22 @@ const GLIFO_HABILIDAD: Record<string, string> = {
   arquero: `<g transform="rotate(62 50 50)">${[26, 50, 74].map((y) => trazo(`M14 ${y}H64`, BLANCO, 5) + `<path d="M62 ${y - 9}L86 ${y}L62 ${y + 9}Z" fill="${ORO}"/>`).join('')}</g>`,
   templario: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + trazo('M50 32V70M35 47H65', '#c8402f', 10),
   jinete: trazo('M30 12Q84 50 30 88', ORO, 7) + trazo('M30 12V88', BLANCO, 3) + trazo('M14 50H68', BLANCO, 5) + `<path d="M66 40L90 50L66 60Z" fill="${BLANCO}"/>`,
+  odin: trazo('M12 40Q26 22 40 38Q54 22 68 40', BLANCO, 7) + trazo('M38 72Q50 56 62 70Q74 56 88 72', ORO, 7),
+  odin1: `<path d="M12 28Q18 72 70 80L88 64Q42 60 32 20Z" fill="${ORO}"/>` + trazo('M70 80L88 64', BLANCO, 8),
+  thor: `<rect x="22" y="14" width="56" height="32" rx="6" fill="${BLANCO}"/>` + trazo('M50 46V88', ORO, 10),
+  thor1: `<path d="M20 44Q16 24 36 24Q44 10 60 18Q82 16 80 36Q90 44 80 52H26Q18 52 20 44Z" fill="${BLANCO}"/><path d="M52 50L38 72H50L44 92L66 64H54L60 50Z" fill="${ORO}"/>`,
+  loki: `<path d="M50 8L61 56H39Z" fill="${BLANCO}"/>` + trazo('M32 58H68M50 62V86', '#7fd08a', 8),
+  valquiria: `<path d="M14 74Q18 30 86 16Q72 32 78 40Q60 44 66 54Q48 56 52 66Q34 68 14 74Z" fill="${BLANCO}"/>`,
+  ragnar: trazo('M32 88L60 18', ORO, 8) + `<path d="M56 18Q90 20 86 58Q72 44 48 46Z" fill="${BLANCO}"/>`,
+  ragnar1: trazo('M18 78Q18 58 48 58Q80 58 80 42Q80 24 54 24', '#7fd08a', 10) + `<circle cx="50" cy="24" r="8" fill="#7fd08a"/>` + trazo('M42 24L30 19M42 24L30 29', '#ff8a7a', 3),
+  escudera: `<circle cx="50" cy="50" r="35" fill="#2f5f8f" stroke="${BLANCO}" stroke-width="6"/>` + trazo('M50 18V82M18 50H82', BLANCO, 5) + `<circle cx="50" cy="50" r="10" fill="${ORO}"/>`,
+  amaterasu: `<circle cx="50" cy="50" r="17" fill="${ORO}"/>` + rayos(50, ORO),
+  amaterasu1: `<circle cx="50" cy="42" r="27" fill="${BLANCO}" stroke="${ORO}" stroke-width="8"/>` + trazo('M50 74V92', ORO, 9) + trazo('M38 46L50 30', '#9aa7b8', 5),
+  tomoe: trazo('M18 88L64 32', ORO, 6) + `<path d="M58 36Q68 8 90 8Q86 32 70 46Z" fill="${BLANCO}"/>`,
+  tomoe1: trazo('M16 84L68 32', BLANCO, 6) + `<path d="M58 22L86 14L78 42Z" fill="${ORO}"/>` + trazo('M16 84L13 68M16 84L32 87', ORO, 5),
+  musashi: `<path d="M12 82Q52 60 90 12Q66 66 12 82Z" fill="${BLANCO}"/>`,
+  samurai: trazo('M14 28Q50 14 86 28', '#e0584a', 9) + trazo('M24 44H76', '#e0584a', 7) + trazo('M32 30V88M68 30V88', '#e0584a', 9),
+  ninja: `<path d="M50 8L60 40L92 50L60 60L50 92L40 60L8 50L40 40Z" fill="${BLANCO}"/><circle cx="50" cy="50" r="7" fill="${TINTA}"/>`,
   juana: trazo('M28 14V88', ORO, 7) + `<path d="M32 18H82L70 35L82 52H32Z" fill="${BLANCO}"/><circle cx="50" cy="35" r="7" fill="${ORO}"/>`,
 };
 
@@ -95,10 +120,21 @@ const GLIFO_PASIVA: Record<string, string> = {
   arquero: `<circle cx="50" cy="50" r="24" fill="none" stroke="${BLANCO}" stroke-width="8"/>` + trazo('M50 8V36M50 64V92M8 50H36M64 50H92', BLANCO, 8),
   templario: blanco('M38 12H62L55 45L88 38V62L55 55L62 88H38L45 55L12 62V38L45 45Z'),
   jinete: trazo('M30 84V44Q30 18 50 18Q70 18 70 44V84', BLANCO, 13),
-  juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((g) => {
-    const r = (g * Math.PI) / 180, c = Math.cos(r), d = Math.sin(r);
-    return trazo(`M${(50 + 24 * c).toFixed(1)} ${(50 + 24 * d).toFixed(1)}L${(50 + 36 * c).toFixed(1)} ${(50 + 36 * d).toFixed(1)}`, BLANCO, 7);
-  }).join(''),
+  odin: trazo('M50 14L86 78H14Z', BLANCO, 8) + trazo('M50 42L64 66H36Z', BLANCO, 6),
+  odin1: blanco('M8 50Q50 12 92 50Q50 88 8 50Z') + `<circle cx="50" cy="50" r="15" fill="${AZUL}"/>`,
+  thor: `<circle cx="50" cy="50" r="36" fill="none" stroke="${BLANCO}" stroke-width="6"/>` + blanco('M56 20L32 54H48L42 80L68 44H52Z'),
+  loki: blanco('M16 28Q50 44 84 28Q86 70 50 86Q14 70 16 28Z') + `<ellipse cx="36" cy="50" rx="9" ry="5" fill="${AZUL}"/><ellipse cx="64" cy="50" rx="9" ry="5" fill="${AZUL}"/>`,
+  loki1: blanco('M50 8L61 56H39Z') + trazo('M32 58H68M50 62V86', BLANCO, 8),
+  valquiria: blanco('M50 10L82 46H63V90H37V46H18Z'),
+  ragnar: blanco('M8 58H92Q82 82 50 82Q18 82 8 58Z') + trazo('M50 58V14', BLANCO, 6) + blanco('M55 16H84L78 48H55Z'),
+  escudera: trazo('M18 36H72M28 66H82', BLANCO, 8) + blanco('M66 20L92 36L66 52Z') + blanco('M34 50L8 66L34 82Z'),
+  amaterasu: blanco('M16 68A34 34 0 0 1 84 68Z') + trazo('M8 80H92M50 10V22M20 24L28 34M80 24L72 34', BLANCO, 7),
+  tomoe: blanco('M12 18L50 50L12 82V60L24 50L12 40Z') + blanco('M50 18L88 50L50 82V60L62 50L50 40Z'),
+  musashi: trazo('M36 12V68M64 12V68', BLANCO, 8) + trazo('M25 68H47M53 68H75', BLANCO, 6) + trazo('M36 72V90M64 72V90', BLANCO, 7),
+  musashi1: [[50, 24], [26, 44], [74, 44], [35, 74], [65, 74]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="13" fill="none" stroke="${BLANCO}" stroke-width="6"/>`).join(''),
+  samurai: trazo('M74 32A30 30 0 1 0 80 58', BLANCO, 9) + blanco('M60 18L90 28L70 52Z'),
+  ninja: blanco('M50 6L65 50L50 66L35 50Z') + trazo('M50 66V76', BLANCO, 6) + `<circle cx="50" cy="85" r="8" fill="none" stroke="${BLANCO}" stroke-width="5"/>`,
+  juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + rayos(50, BLANCO),
 };
 
 export const iconoPasiva = (id: string) =>
