@@ -191,9 +191,10 @@ const ARMA_DE: Record<string, Grabacion> = {
   anubis: 'maza', ramses: 'arco', momia: 'maza', arquero: 'arco', jinete: 'arco',
   odin: 'lanza', thor: 'martillo', loki: 'espada', valquiria: 'lanza', ragnar: 'hacha', escudera: 'hacha',
   amaterasu: 'magia', tomoe: 'lanza', musashi: 'espada', samurai: 'espada', ninja: 'shuriken',
+  dama: 'magia', isabel: 'magia', almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', lezo: 'espada',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
-const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe']);
+const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina']);
 
 // Voz propia de quien no grita como una persona.
 const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
@@ -213,6 +214,13 @@ const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = 
   Excalibur: { suena: ['desenvainar'] },
   'Deus vult': { suena: ['grito'] },
   'Flecha silbante': { suena: ['silbido'] },
+  'Optimus Princeps': { suena: ['cuerno'] },
+  'Desperta ferro': { suena: ['grito'] },
+  'Contra los gigantes': { suena: ['galope', 'relincho'] },
+  // A falta de una grabación de cañón, el trueno hace de disparo.
+  Andanada: { golpe: 'trueno' },
+  'Cañonazo': { golpe: 'trueno' },
+  Ceriñola: { suena: ['desenvainar'] },
   'Hugin y Munin': { suena: ['cuervo'], golpe: 'alas' },
   'Llamada del Valhalla': { suena: ['cuerno'] },
   Mjölnir: { suena: ['trueno'] },

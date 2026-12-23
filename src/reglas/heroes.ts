@@ -2,7 +2,7 @@
 export type Bando = 'Mitología' | 'Historia';
 export type Papel = 'Apoyo' | 'Atacante' | 'Tanque' | 'Control' | 'Sanadora';
 /** Época o pueblo del héroe. Se suman al bando y un héroe puede tener varias. */
-export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media' | 'Nórdicos' | 'Japón';
+export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media' | 'Nórdicos' | 'Japón' | 'Edad Moderna' | 'España';
 
 /** Habilidad que se pulsa. El `id` elige su icono y su regla en combate.ts: la primera lleva el del héroe y las demás añaden su número. */
 export interface Especial { id: string; nombre: string; recarga: number; texto: string; aEnemigo: boolean }
@@ -152,17 +152,56 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('ninja', 'Ninja', 'Historia', 'Control', 850, 235, 25, 126, 0.9,
     ['Shuriken', 3, '120 % de daño, Veneno 2 turnos y gana Sigilo 2 turnos.', true],
     ['Golpe certero', 'Hace un 35 % más de daño a los enemigos con Marca.']),
+  // España, de la Antigüedad a la Edad Moderna.
+  h('viriato', 'Viriato', 'Historia', 'Atacante', 900, 290, 30, 124, 1,
+    ['Emboscada', 3, '150 % de daño a un enemigo y gana Sigilo 2 turnos.', true],
+    ['Guerrillero', 'Hace un 25 % más de daño a los enemigos a los que les queda más parte de la vida que a él.']),
+  h('trajano', 'Trajano', 'Historia', 'Apoyo', 1050, 210, 42, 112, 1,
+    ['Optimus Princeps', 4, 'Todos los aliados ganan Furia 2 turnos. Los del Imperio Romano recuperan además el 20 % de su protección.', false],
+    ['Nacido en Hispania', 'Líder: los aliados de España y del Imperio Romano ganan un 15 % de vida.', true]),
+  h('dama', 'Dama de Elche', 'Mitología', 'Sanadora', 1050, 185, 45, 110, 0.8,
+    ['Ofrenda', 3, 'Cura el 30 % de la vida al aliado más herido. Si es de España, le quita además los efectos negativos.', false],
+    ['Misterio íbero', 'Al empezar su turno, el aliado de España más herido recupera el 5 % de su vida.']),
+  h('pelayo', 'Don Pelayo', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
+    ['Covadonga', 4, 'Provoca 2 turnos y aturde 1 turno al enemigo más rápido.', false],
+    ['Reconquista', 'Cada enemigo derrotado da un 10 % de barra de turno a los aliados de España.']),
+  h('isabel', 'Isabel la Católica', 'Historia', 'Apoyo', 1000, 215, 40, 122, 1,
+    [['Tanto monta', 4, 'El otro aliado con más ataque gana Furia 2 turnos y actúa enseguida.', false],
+      ['Santa Hermandad', 5, 'Marca 2 turnos a todos los enemigos.', false]],
+    ['Reina de Castilla', 'Líder: los aliados de España ganan un 10 % de ataque y 5 de velocidad.', true]),
+  h('almogavar', 'Almogávar', 'Historia', 'Atacante', 900, 250, 30, 120, 1,
+    ['Desperta ferro', 3, '150 % de daño a un enemigo y gana Furia 2 turnos.', true],
+    ['Azcona', 'Su ataque básico pone Brecha 1 turno.']),
+  h('capitan', 'El Gran Capitán', 'Historia', 'Atacante', 950, 285, 35, 116, 1,
+    [['Ceriñola', 3, '170 % de daño a un enemigo. Si tiene Brecha o Marca, lo aturde 1 turno.', true],
+      ['Las cuentas del Gran Capitán', 5, 'Los demás aliados adelantan un turno sus recargas, y los de España, dos.', false]],
+    ['Coronelías', 'Hace un 8 % más de daño por cada otro aliado de España.']),
+  h('quijote', 'Don Quijote', 'Mitología', 'Atacante', 1100, 260, 45, 105, 1,
+    ['Contra los gigantes', 4, '200 % de daño a un enemigo, o 260 % si está provocando.', true],
+    [['Loco o cuerdo', 'No se le puede aturdir.'],
+      ['Sancho Panza', 'Una vez por batalla, al bajar de la mitad de la vida recupera el 25 %.']]),
+  h('lezo', 'Blas de Lezo', 'Historia', 'Control', 950, 235, 38, 114, 0.9,
+    ['Andanada', 4, '70 % de daño a todos los enemigos y les quita un 15 % de barra de turno.', false],
+    ['Mediohombre', 'Recibe un 30 % menos de daño cuando le queda menos de la mitad de la vida.']),
+  h('tercio', 'Tercio', 'Historia', 'Tanque', 1450, 200, 68, 98, 1,
+    ['Cuadro de picas', 4, 'Provoca 2 turnos. Los demás aliados de la Edad Moderna ganan Égida 1 turno.', false],
+    ['Pica en Flandes', 'Mientras provoca recibe un 20 % menos de daño.']),
+  h('agustina', 'Agustina de Aragón', 'Historia', 'Atacante', 880, 290, 28, 118, 1,
+    ['Cañonazo', 3, '150 % de daño a un enemigo. Si lo deja por debajo de la mitad de la vida, lo aturde 1 turno.', true],
+    ['Sitio de Zaragoza', 'Cada vez que cae un aliado gana Furia 2 turnos.']),
 ].map((x) => [x.id, x]));
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {
-  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero',
+  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero viriato trajano dama',
   'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon',
-  'Imperio Romano': 'cesar adriano legionario',
+  'Imperio Romano': 'cesar adriano legionario trajano',
   'Egipto': 'isis cleopatra anubis ramses momia arquero',
-  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera',
+  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera pelayo isabel almogavar',
   'Nórdicos': 'odin thor loki valquiria ragnar escudera',
   'Japón': 'amaterasu tomoe musashi samurai ninja',
+  'Edad Moderna': 'musashi capitan quijote lezo tercio agustina',
+  'España': 'cid viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina',
 };
 for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
 

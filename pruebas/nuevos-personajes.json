@@ -13,7 +13,7 @@
     {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto"]},
     {"click": "[data-n='3']"},
     {"click": "[data-id=cid]"},
-    {"expectText": [".ficha .etiquetas", "Edad Media"]},
+    {"expectText": [".ficha .etiquetas", "Edad Media · España"]},
     {"click": "[data-n='4']"},
     {"click": "[data-id=jinete]"},
     {"expectText": [".cuenta-equipo b", "5 de 5"]},

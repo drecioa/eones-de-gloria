@@ -78,6 +78,7 @@ console.log('\nEquipos de etiqueta contra los clásicos, nivel 1 y nivel máximo
 const DE_ETIQUETA = {
   Egipto: 'ramses cleopatra isis anubis momia', 'Edad Media': 'arturo gengis cid juana templario',
   'Nórdicos': 'odin thor loki valquiria escudera', 'Japón': 'amaterasu tomoe musashi samurai ninja',
+  'España': 'isabel capitan viriato pelayo dama', 'Edad Moderna': 'isabel capitan quijote lezo tercio',
 };
 for (const nivel of [1, NIVEL_MAX]) {
   for (const [etiqueta, equipo] of Object.entries(DE_ETIQUETA)) {
