@@ -101,8 +101,7 @@ const LAMINAS: Record<string, Lamina> = {
     fondo: rayos(50, 50, 12, '#f0d8ff', 0.12),
     escena: figura('medusa', 50, 52, 2.1) +
       [37.4, 62.6].map((x) => `<circle cx="${x}" cy="52" r="10" fill="#fff6a0" opacity="0.45"/>` +
-        `<circle cx="${x}" cy="52" r="6.4" fill="#f4d23c" stroke="${TINTA}" stroke-width="1.6"/><ellipse cx="${x}" cy="52" rx="1.7" ry="5.4" fill="${TINTA}"/>` +
-        '').join('') +
+        `<circle cx="${x}" cy="52" r="6.4" fill="#f4d23c" stroke="${TINTA}" stroke-width="1.6"/><ellipse cx="${x}" cy="52" rx="1.7" ry="5.4" fill="${TINTA}"/>`).join('') +
       linea('M28 40L46 46M72 40L54 46', TINTA, 2.6) + `<ellipse cx="50" cy="73" rx="10" ry="5" fill="#9cc79a"/>` + linea('M43 75Q50 70 57 75', TINTA, 2.6) + linea('M0 52H24M76 52H100M4 40L24 47M96 40L76 47M4 64L24 57M96 64L76 57', '#fff6a0', 2, 'opacity="0.8"'),
   },
   // Disparo: Ramsés tensa el arco.
