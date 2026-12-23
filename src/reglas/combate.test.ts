@@ -164,6 +164,27 @@ test('las habilidades de protección la recuperan o la aumentan, y no hacen nada
   assert.ok(b.unidades.every((u) => u.proteccionMax === 0 && u.proteccion === 0));
 });
 
+test('la protección cambia el daño del Mirmidón y de Adriano, y Testudo provoca y la recupera', () => {
+  const dano = (de: string, a: string, protDe: number, protA: number) => {
+    const b = crearBatalla(eq(de, 3), eq(a, 3), () => 0.5); // sin críticos ni variación
+    const [atacante, defensor] = b.unidades;
+    atacante.proteccion = protDe;
+    defensor.proteccion = protA;
+    b.activa = atacante;
+    return actuar(b, false, defensor).find((e) => e.tipo === 'golpe')!.cantidad;
+  };
+  const casi = (real: number, esperado: number) => assert.ok(Math.abs(real - esperado) <= 1, `${real}, se esperaba ${esperado}`);
+  casi(dano('mirmidon', 'hercules', 1, 0), dano('mirmidon', 'hercules', 0, 0) * 1.2);
+  casi(dano('aquiles', 'adriano', 0, 1), dano('aquiles', 'adriano', 0, 0) * 0.8);
+  const b = crearBatalla(eq('legionario', 3), eq('aquiles', 3), azar(12));
+  const [legionario, aquiles] = b.unidades;
+  legionario.proteccion = 0;
+  b.activa = legionario;
+  actuar(b, true, aquiles);
+  assert.equal(legionario.proteccion, Math.round(legionario.proteccionMax * 0.5));
+  assert.equal(legionario.efectos.provocacion, 2);
+});
+
 // Bandas de equilibrio de la propuesta, con los dos equipos en automático.
 test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acciones de media', () => {
   const medir = (a: string, c: string, n = 1500) => {
