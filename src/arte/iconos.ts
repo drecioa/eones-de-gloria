@@ -195,3 +195,6 @@ const GLIFO_PIEZA = [
 
 export const iconoPieza = (tipo: number) =>
   svg(`<circle cx="50" cy="50" r="46" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${GLIFO_PIEZA[tipo]}`);
+
+/** Moneda de oro, para las recompensas. */
+export const iconoOro = svg(`<circle cx="50" cy="50" r="44" fill="${ORO}" stroke="#8a6412" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="none" stroke="#8a6412" stroke-width="4"/>` + trazo('M50 34V66M40 42H60M40 58H60', '#8a6412', 6));

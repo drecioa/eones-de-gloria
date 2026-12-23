@@ -34,6 +34,18 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .centro { align-items: center; justify-content: center; text-align: center; }
 .centro h1 { font-size: 5em; letter-spacing: 0.04em; text-shadow: 0 0.06em 0 #000; }
 .centro .medallon { width: 7em; height: 7em; }
+/* Victoria: las tres estrellas en arco sobre el título, con la del centro más alta, y el recuadro de recompensas. */
+.arco { display: flex; gap: 0.1em; font-size: 5em; line-height: 1; letter-spacing: 0; }
+.arco :first-child { transform: translateY(0.25em) rotate(-18deg); }
+.arco :last-child { transform: translateY(0.25em) rotate(18deg); }
+.recompensas { padding: 0.8em 1.2em; background: #0a1020c0; border: 0.12em solid var(--oro); border-radius: 0.8em; }
+.recompensas h2 { font-size: 1.1em; margin-bottom: 0.6em; }
+.recompensas ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.8em 1.2em; }
+.recompensas li { display: flex; flex-direction: column; align-items: center; width: 6.5em; }
+.recompensas img { width: 3.5em; height: 3.5em; border-radius: 50%; }
+.recompensas b { font-size: 1.2em; }
+.recompensas small { color: var(--tenue); }
+.recompensas small::first-letter { text-transform: uppercase; }
 
 /* Campaña */
 .batallas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; flex: 1; }

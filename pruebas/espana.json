@@ -32,7 +32,7 @@
     {"capture": "tras-la-especial"},
     {"click": "[data-a=rapido]"},
     {"click": "[data-a=auto]"},
-    {"expectText": ["#pantalla h1", "Victoria"]},
+    {"expectText": ["#pantalla .recompensas h2", "Recompensas"]},
     {"capture": "victoria"}
   ]
 }

@@ -1,7 +1,7 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { iconoBasico, iconoHabilidad, iconoPasiva, iconoPieza } from './arte/iconos.ts';
+import { iconoBasico, iconoHabilidad, iconoOro, iconoPasiva, iconoPieza } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
@@ -385,16 +385,23 @@ function luchar(i: number) {
   juego.scene.start('batalla', datos);
 }
 
+/** Una casilla del recuadro de recompensas: icono, cantidad y nombre. */
+const premiado = (icono: string, cuanto: number, nombre: string) => `<li><img src="${icono}" alt=""><b>${cuanto}</b><small>${nombre}</small></li>`;
+
 function resultado(i: number, victoria: boolean, bajas: number) {
   const cambios = victoria ? ganar(progreso, i, bajas) : null, n = estrellasPorBajas(bajas);
   if (cambios) guardar();
   const ultima = i === CAMPANA.length - 1;
   fanfarria(victoria);
   pintar('centro', `
-    <h1>${victoria ? 'Victoria' : 'Derrota'}</h1>
-    ${victoria ? `<p class="logro">${estrellas(n, ESTRELLAS_BATALLA)} <b>${VICTORIAS[n]}</b>: ${bajas ? `${bajas} ${bajas > 1 ? 'bajas' : 'baja'}` : 'sin bajas'}. ${progreso.estrellasBatalla[i] === ESTRELLAS_BATALLA ? 'Ya puedes simular esta batalla desde la campaña.' : 'Gánala sin bajas para poder simularla.'}</p>` : ''}
+    ${victoria ? `<div class="arco estrellas" role="img" aria-label="${n} de ${ESTRELLAS_BATALLA} estrellas">${[1, 2, 3].map((e) => (e <= n ? '<span>★</span>' : '<i>★</i>')).join('')}</div>` : ''}
+    <h1>${victoria ? `Victoria ${VICTORIAS[n].toLowerCase()}` : 'Derrota'}</h1>
     ${cambios?.premio ? `${medallon(HEROES[cambios.premio])}<p><b>${HEROES[cambios.premio].nombre}</b> se une a tu equipo.</p>` : ''}
-    ${cambios ? `<p class="botin">Ganas ${botin(cambios)}.</p><p class="fragmentos">${fragmentosGanados(cambios.fragmentos)}.</p>` : ''}
+    ${cambios ? `<section class="recompensas" aria-label="Recompensas"><h2>Recompensas</h2><ul>
+      ${premiado(iconoOro, cambios.oro, 'Oro')}
+      ${cambios.piezas.map((t) => premiado(iconoPieza(t), cambios.cantidad, PIEZAS[t].plural)).join('')}
+      ${cambios.fragmentos.map((id) => premiado(medallonUrl(HEROES[id]), FRAGMENTOS_POR_VICTORIA, `Fragmentos de ${HEROES[id].nombre}`)).join('')}
+    </ul></section>` : ''}
     ${victoria && ultima ? '<p>Has completado la campaña de la versión piloto. ¡Gracias por jugar!</p>' : ''}
     ${victoria ? '' : '<p>Prueba otro equipo u otro líder, o repite una batalla anterior para ganar oro, fragmentos y piezas con los que mejorar a tus personajes.</p>'}
     <div class="fila">
