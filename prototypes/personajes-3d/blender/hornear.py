@@ -1,0 +1,175 @@
+# Da el acabado (metal gastado, cuero, tela, piel) y lo hornea en texturas para el navegador.
+from taller import TALLER
+import bpy, sys, random
+bpy.ops.wm.open_mainfile(filepath=TALLER + '/w/armado.blend')
+sc = bpy.context.scene; TAM = 2048
+for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.objects.remove(o)
+rig, cuerpo = bpy.data.objects['Aquiles'], bpy.data.objects['Cuerpo']
+def activar(*os):
+    bpy.ops.object.select_all(action='DESELECT')
+    for o in os: o.select_set(True)
+    bpy.context.view_layer.objects.active = os[0]
+piezas = [bpy.data.objects[n] for n in sc['piezas']]
+crin = [o for o in piezas if o.name.startswith('crin')]; arm = [o for o in piezas if o not in crin]
+activar(*crin); bpy.ops.object.join(); crin = bpy.context.object; crin.name = 'Penacho'
+activar(*arm); bpy.ops.object.join(); arm = bpy.context.object; arm.name = 'Armadura'
+while arm.data.uv_layers: arm.data.uv_layers.remove(arm.data.uv_layers[0])
+arm.data.uv_layers.new(name='UVMap')
+bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.2, scale_to_bounds=False)
+bpy.ops.object.mode_set(mode='OBJECT')
+# penacho: color por vértice, oscuro en la raíz y distinto en cada cerda
+random.seed(3); ca = crin.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+for i, v in enumerate(crin.data.vertices):
+    k = (.35, .75, 1.15)[(i % 6) // 2] * random.Random(i // 6).uniform(.6, 1.2)
+    ca.data[i].color = (.36 * k, .022 * k, .018 * k, 1)
+
+class N:
+    """Atajo para montar nodos."""
+    def __init__(s, m): m.use_nodes = True; s.t = m.node_tree; s.m = m
+    def n(s, tipo, salida=0, **kw):
+        x = s.t.nodes.new('ShaderNode' + tipo)
+        for k, v in kw.items():
+            if k.startswith('i_'):
+                k = k[2:]; k = int(k) if k.isdigit() else k.replace('_', ' ')
+                if isinstance(v, bpy.types.NodeSocket): s.t.links.new(v, x.inputs[k])
+                else: x.inputs[k].default_value = v
+            else: setattr(x, k, v)
+        return x.outputs[salida]
+    def ruido(s, esc, det=6, asp=.55, coord=None): return s.n('TexNoise', 0, i_Vector=coord or s.obj, i_Scale=esc, i_Detail=det, i_Roughness=asp)
+    def rampa(s, x, a, b, c=0., d=1.): return s.n('MapRange', 0, i_0=x, i_1=a, i_2=b, i_3=c, i_4=d)
+    def op(s, o, a, b=0., c=0.): return s.n('Math', 0, operation=o, i_0=a, i_1=b, i_2=c)
+    def mez(s, f, a, b): 
+        x = s.t.nodes.new('ShaderNodeMix'); x.data_type = 'RGBA'
+        for i, v in ((0, f), (6, a), (7, b)):
+            if isinstance(v, bpy.types.NodeSocket): s.t.links.new(v, x.inputs[i])
+            else: x.inputs[i].default_value = v
+        return x.outputs[2]
+    @property
+    def obj(s): return s.n('TexCoord', 3)
+    def ao(s, dist, dentro=False): return s.n('AmbientOcclusion', 1, i_Distance=dist, inside=dentro, samples=8)
+def C(r, g, b): return (r, g, b, 1)
+
+def receta(nombre, s):
+    """Devuelve color, rugosidad, metal y altura de cada material."""
+    ao = s.ao(.10); hueco = s.rampa(ao, .35, .85, 1, 0); canto = s.rampa(s.ao(.006, True), .55, .9, 1, 0)
+    man = s.ruido(9, 8, .62); fino = s.ruido(60, 6, .6); gr = s.ruido(4, 5)
+    if nombre in ('bronce', 'acero'):
+        br = nombre == 'bronce'
+        rayas = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(260, 18, 60), i_Rotation=(.5, .3, .9)), i_Scale=1., i_Detail=3)
+        raya = s.rampa(rayas, .62, .72)
+        c = s.mez(s.rampa(man, .35, .68), C(.42, .215, .075) if br else C(.36, .37, .39), C(.66, .40, .15) if br else C(.58, .59, .61))
+        suc = s.op('MAXIMUM', s.op('MULTIPLY', hueco, .95), s.op('MULTIPLY', s.rampa(man, .58, .74), .35))
+        c = s.mez(suc, c, C(.075, .045, .022) if br else C(.08, .07, .065))
+        if br: c = s.mez(s.op('MULTIPLY', s.rampa(s.op('MULTIPLY', hueco, gr), .30, .50), .45), c, C(.10, .17, .12))  # pátina
+        c = s.mez(s.op('MULTIPLY', canto, .75), c, C(.86, .60, .30) if br else C(.8, .8, .8))
+        ru = s.op('ADD', s.rampa(fino, .3, .7, .22, .38), s.op('ADD', s.op('MULTIPLY', suc, .38), s.op('MULTIPLY', raya, .12)))
+        ru = s.op('SUBTRACT', ru, s.op('MULTIPLY', canto, .10))
+        me = s.op('SUBTRACT', 1., s.op('MULTIPLY', suc, .45))
+        golpes = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=42., feature='SMOOTH_F1')
+        al = s.op('ADD', s.op('MULTIPLY', golpes, .55), s.op('ADD', s.op('MULTIPLY', raya, -.25), s.op('MULTIPLY', fino, .25)))
+        return ao, c, ru, me, al, .0012
+    if nombre == 'cuero':
+        poro = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=330.)
+        c = s.mez(s.rampa(man, .3, .7), C(.045, .018, .009), C(.17, .072, .032))
+        c = s.mez(s.op('MULTIPLY', canto, .7), c, C(.36, .19, .10)); c = s.mez(s.op('MULTIPLY', hueco, .8), c, C(.012, .007, .005))
+        return ao, c, s.op('ADD', s.rampa(man, .3, .7, .50, .72), s.op('MULTIPLY', canto, .1)), 0., s.op('ADD', s.op('MULTIPLY', poro, .5), man), .0022
+    if nombre in ('tela', 'capa'):
+        hilo = s.op('MULTIPLY', s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='X'), s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='Z'))
+        a, b = (C(.17, .010, .012), C(.33, .024, .022)) if nombre == 'capa' else (C(.22, .016, .014), C(.40, .035, .028))
+        c = s.mez(s.rampa(gr, .3, .7), a, b); c = s.mez(s.op('MULTIPLY', s.rampa(fino, .45, .75), .35), c, C(.10, .012, .012))
+        c = s.mez(s.op('MULTIPLY', hueco, .75), c, C(.03, .004, .005))
+        if nombre == 'capa':  # polvo del camino en el bajo
+            z = s.n('SeparateXYZ', 2, i_0=s.obj); c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', z, s.op('MULTIPLY', man, .25)), .85, .56), .55), c, C(.20, .13, .085))
+        return ao, c, .88, 0., s.op('ADD', hilo, s.op('MULTIPLY', fino, .8)), .0007
+    if nombre == 'madera':
+        v = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(60, 60, 5)), i_Scale=2.5, i_Detail=6)
+        return ao, s.mez(s.rampa(v, .3, .7), C(.10, .045, .018), C(.30, .165, .075)), .58, 0., v, .002
+    # esmalte del escudo: pintura roja saltada que deja ver bronce
+    salta = s.op('GREATER_THAN', s.op('ADD', man, s.op('MULTIPLY', fino, .25)), .735)
+    c = s.mez(s.rampa(gr, .3, .7), C(.17, .010, .010), C(.31, .022, .018)); c = s.mez(s.op('MULTIPLY', hueco, .8), c, C(.03, .006, .005))
+    c = s.mez(salta, c, C(.50, .29, .11))
+    return ao, c, s.op('ADD', s.rampa(fino, .3, .7, .42, .6), s.op('MULTIPLY', salta, -.08)), s.op('MULTIPLY', salta, .9), s.op('ADD', s.op('MULTIPLY', salta, -.8), s.op('MULTIPLY', fino, .3)), .0018
+
+def piel(s, img, labios):
+    ao = s.ao(.09); hueco = s.rampa(ao, .3, .85, 1, 0); t = s.n('TexImage', 0, image=img)
+    c = s.n('Gamma', 0, i_0=t, i_1=1.12);
+    c = s.n('HueSaturation', 0, i_Hue=.497, i_Saturation=1.12, i_Value=.74, i_Fac=1., i_Color=c)  # piel curtida al sol
+    x, y, z = [s.n('SeparateXYZ', k, i_0=s.obj) for k in range(3)]
+    pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
+    if not labios:  # barba corta: mandíbula, mentón y bigote
+        ZO = 1.7747; jaw = s.op('MULTIPLY', s.rampa(z, ZO - .052, ZO - .066), s.rampa(z, ZO - .150, ZO - .118)); jaw = s.op('MULTIPLY', jaw, s.rampa(y, -.03, -.055))
+        lat = s.op('MULTIPLY', s.op('MULTIPLY', s.rampa(s.op('ABSOLUTE', x), .046, .060), s.rampa(z, ZO - .018, ZO - .05)), s.op('MULTIPLY', s.rampa(z, ZO - .150, ZO - .118), s.rampa(y, -.02, -.045)))
+        zona = s.op('MAXIMUM', jaw, lat); den = s.op('MULTIPLY', zona, s.rampa(pelo, .36, .58, .45, 1.))
+        c = s.mez(s.op('MULTIPLY', den, .86), c, C(.055, .028, .015))
+    else: den = 0.
+    man = s.ruido(14, 6); mugre = s.op('MULTIPLY', s.rampa(man, .5, .75), .22)
+    c = s.mez(mugre, c, C(.16, .085, .05)); c = s.mez(s.op('MULTIPLY', hueco, .55), c, C(.085, .03, .018))
+    g = s.n('RGBToBW', 0, i_0=t); poro = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=520.)
+    al = s.op('ADD', s.op('MULTIPLY', g, 1.6), s.op('ADD', s.op('MULTIPLY', poro, .16), s.op('MULTIPLY', den, .5) if not labios else 0.))
+    return ao, c, .42 if labios else s.op('ADD', s.rampa(s.ruido(30), .3, .7, .46, .60), s.op('MULTIPLY', den, .2)), 0., al, .0016
+
+sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.render.bake.use_selected_to_active = False
+def hornear(o, nombre, tam, f):
+    imgs = {k: bpy.data.images.new(f'{nombre}_{k}', tam, tam, alpha=False) for k in ('color', 'orm', 'normal')}
+    for k in ('orm', 'normal'): imgs[k].colorspace_settings.name = 'Non-Color'
+    sal = []
+    for sl in o.material_slots:
+        if sl.material.users > 1: sl.material = sl.material.copy()
+        s = N(sl.material); img = next((n.image for n in s.t.nodes if n.type == 'TEX_IMAGE' and n.image), None)
+        s.t.nodes.clear(); s.img = img
+        ao, c, ru, me, al, fuerza = f(sl.material.name.split('.')[0] if nombre == 'armadura' else sl.material.name, s)
+        orm = s.t.nodes.new('ShaderNodeCombineColor')
+        for i, v in enumerate((ao, ru, me)):
+            if isinstance(v, bpy.types.NodeSocket): s.t.links.new(v, orm.inputs[i])
+            else: orm.inputs[i].default_value = v
+        em = s.t.nodes.new('ShaderNodeEmission'); pr = s.t.nodes.new('ShaderNodeBsdfPrincipled'); out = s.t.nodes.new('ShaderNodeOutputMaterial')
+        s.t.links.new(s.n('Bump', 0, i_Height=al, i_Distance=fuerza, i_Strength=.8), pr.inputs['Normal'])
+        ti = s.t.nodes.new('ShaderNodeTexImage'); s.t.nodes.active = ti; sal.append((s.t, em, pr, out, ti, {'color': c, 'orm': orm.outputs[0]}))
+    activar(o)
+    for k in ('color', 'orm', 'normal'):
+        for t, em, pr, out, ti, src in sal:
+            ti.image = imgs[k]
+            if k == 'normal': t.links.new(pr.outputs[0], out.inputs[0])
+            else: t.links.new(src[k], em.inputs[0]); t.links.new(em.outputs[0], out.inputs[0])
+        sc.cycles.samples = 4 if k != 'normal' else 2
+        sc.view_settings.view_transform = 'Standard'
+        bpy.ops.object.bake(type='NORMAL' if k == 'normal' else 'EMIT')
+        imgs[k].filepath_raw = f'{TALLER}/w/{nombre}_{k}.png'; imgs[k].file_format = 'PNG'; imgs[k].save()
+    m = bpy.data.materials.new(nombre); s = N(m); pr = s.t.nodes['Principled BSDF']; m.use_backface_culling = nombre == 'cuerpo'
+    s.t.links.new(s.n('TexImage', 0, image=imgs['color']), pr.inputs['Base Color'])
+    sep = s.t.nodes.new('ShaderNodeSeparateColor'); s.t.links.new(s.n('TexImage', 0, image=imgs['orm']), sep.inputs[0])
+    s.t.links.new(sep.outputs[1], pr.inputs['Roughness']); s.t.links.new(sep.outputs[2], pr.inputs['Metallic'])
+    s.t.links.new(s.n('NormalMap', 0, i_Color=s.n('TexImage', 0, image=imgs['normal'])), pr.inputs['Normal'])
+    g = bpy.data.node_groups.get('glTF Material Output') or bpy.data.node_groups.new('glTF Material Output', 'ShaderNodeTree')
+    if not g.interface.items_tree: g.interface.new_socket('Occlusion', in_out='INPUT', socket_type='NodeSocketFloat')
+    gn = s.t.nodes.new('ShaderNodeGroup'); gn.node_tree = g; s.t.links.new(sep.outputs[0], gn.inputs[0])
+    o.data.materials.clear(); o.data.materials.append(m)
+    for p in o.data.polygons: p.material_index = 0
+import time; t = time.time()
+hornear(arm, 'armadura', TAM, receta); print('armadura', time.time() - t)
+hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips'))); print('cuerpo', time.time() - t)
+# materiales sencillos para lo pequeño
+def simple(o, rug, alfa, tinte=None):
+    m = o.data.materials[0]; img = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None); print(o.name, img and tuple(img.size))
+    m2 = bpy.data.materials.new(o.name.lower()); s = N(m2); pr = s.t.nodes['Principled BSDF']; pr.inputs['Roughness'].default_value = rug
+    if img:
+        if tinte:
+            px = [0.] * len(img.pixels); img.pixels.foreach_get(px)
+            for i in range(0, len(px), 4):
+                g = (px[i] + px[i + 1] + px[i + 2]) / 3
+                for k in range(3): px[i + k] = min(1, g * tinte[k])
+            img.pixels.foreach_set(px); img.pack()
+        if max(img.size) > 1024: img.scale(1024, 1024)
+        x = s.t.nodes.new('ShaderNodeTexImage'); x.image = img; s.t.links.new(x.outputs[0], pr.inputs['Base Color'])
+        if alfa: s.t.links.new(x.outputs[1], pr.inputs['Alpha'])
+    m2.use_backface_culling = False; o.data.materials.clear(); o.data.materials.append(m2)
+O = bpy.data.objects
+simple(O['Eyes'], .08, True); simple(O['Eyebrows'], .8, True); simple(O['Eyelashes'], .8, True); simple(O['Hair'], .6, True, (.95, .62, .40))
+m = bpy.data.materials.new('penacho'); s = N(m); pr = s.t.nodes['Principled BSDF']; pr.inputs['Roughness'].default_value = .7; m.use_backface_culling = False
+s.t.links.new(s.n('VertexColor', 0, layer_name='Color'), pr.inputs['Base Color']); crin.data.materials.clear(); crin.data.materials.append(m)
+bpy.ops.wm.save_as_mainfile(filepath=TALLER + '/w/horneado.blend')
+if '--ver' in sys.argv:
+    import ver
+    ver.render(TALLER + '/w/h1.png', (.7, -2.6, 1.3), (0, 0, 1.2), 700, 800, 55, 12)
+    ver.render(TALLER + '/w/h2.png', (.35, -1.1, 1.78), (0, 0, 1.62), 600, 800, 55, 12)

@@ -5,11 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <title>Prototipo de personajes 3D · Eones de Gloria</title>
-    <meta name="claude:search" content="Prototipo de personajes 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Muestra a Aquiles, Medusa, Julio César y Cleopatra enfrentados en una plaza con columnas; se elige uno para verlo atacar o celebrar y se gira la cámara arrastrando. Escena de three.js con figuras de formas simples sobre fondo azul noche." />
+    <meta name="claude:search" content="Prototipo de un personaje 3D realista de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Aquiles, con coraza de bronce, casco de penacho rojo, escudo y lanza, espera en un templo de columnas; se le ve atacar, recibir un golpe y celebrar, y se gira la cámara arrastrando." />
     <link rel="icon" href="data:," />
     <style>
       * { box-sizing: border-box; }
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #101426; color: #f1ead8; font: 16px/1.35 system-ui, sans-serif; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #191a22; color: #f1ead8; font: 16px/1.35 system-ui, sans-serif; }
       canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
       header, #medidas, footer { position: fixed; margin: 0; padding: 10px max(12px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 1px 3px #000; }
       header { top: 0; left: 0; max-width: 62%; }
@@ -18,25 +18,25 @@
       #medidas { top: 0; right: 0; font: 12px/1.4 ui-monospace, monospace; text-align: right; opacity: 0.85; }
       footer { bottom: 0; left: 0; right: 0; display: grid; gap: 8px; justify-items: center; padding-bottom: max(10px, env(safe-area-inset-bottom)); }
       footer div { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
-      button { pointer-events: auto; min-height: 44px; padding: 0 16px; border: 2px solid #e2b23c; border-radius: 10px; background: #1a2140e6; color: inherit; font: inherit; cursor: pointer; }
+      button { pointer-events: auto; min-height: 44px; padding: 0 16px; border: 2px solid #e2b23c; border-radius: 10px; background: #15131fd9; color: inherit; font: inherit; cursor: pointer; }
       button[aria-pressed="true"] { background: #e2b23c; color: #15131f; font-weight: 700; }
       button:disabled { opacity: 0.45; cursor: default; }
       button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
     </style>
   </head>
   <body>
-    <canvas id="c" role="img" aria-label="Escena 3D con cuatro personajes enfrentados"></canvas>
+    <canvas id="c" role="img" aria-label="Aquiles en 3D, con armadura de bronce, escudo y lanza"></canvas>
     <header>
-      <h1>Prototipo de personajes 3D</h1>
-      <p id="estado" aria-live="polite"></p>
-      <p><small>Toca a un personaje para elegirlo y arrastra para girar la cámara.</small></p>
+      <h1>Aquiles</h1>
+      <p id="estado" aria-live="polite">Cargando a Aquiles…</p>
+      <p><small>Prototipo. Arrastra para girar la cámara.</small></p>
     </header>
     <pre id="medidas" aria-hidden="true"></pre>
     <footer>
-      <div id="quien" role="group" aria-label="Personaje"></div>
       <div role="group" aria-label="Acciones">
-        <button data-a="ataque">Atacar</button>
-        <button data-a="victoria">Celebrar</button>
+        <button data-a="ataque" disabled>Atacar</button>
+        <button data-a="golpe" disabled>Recibir golpe</button>
+        <button data-a="victoria" disabled>Celebrar</button>
         <button data-a="camara" aria-pressed="false">Ver de cerca</button>
       </div>
     </footer>
