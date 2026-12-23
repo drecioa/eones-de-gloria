@@ -1,7 +1,7 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { iconoHabilidad, iconoPasiva } from './arte/iconos.ts';
+import { iconoBasico, iconoHabilidad, iconoPasiva } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { controlesSonido, fanfarria, musica } from './sonido.ts';
@@ -263,7 +263,7 @@ function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
 function detalle(id: string, ids: string[], volver: (id: string) => void, elegida = 1, foco = '[data-a=volver]') {
   const h = HEROES[id], n = ids.indexOf(id);
   const habilidades = [
-    [iconoHabilidad('basico'), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
+    [iconoBasico(h.id), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
     [iconoHabilidad(h.id), h.especial.nombre, `Especial · Recarga ${h.especial.recarga}`, h.especial.texto],
     [iconoPasiva(h.id), h.talento.nombre, h.talento.lider ? 'Líder' : 'Pasiva', h.talento.texto],
   ];
