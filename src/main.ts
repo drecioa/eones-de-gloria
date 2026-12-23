@@ -42,11 +42,11 @@ const medallon = (h: Heroe, alt = '') => `<img class="medallon" src="${medallonU
 const nombres = (ids: string[]) => ids.map((id) => HEROES[id].nombre).join(', ');
 const misHeroes = () => Object.keys(progreso.niveles).map((id) => HEROES[id]);
 const pasa = (h: Heroe, filtro: string) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta);
-/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. */
-function selectFiltro(heroes: Heroe[], filtro: string) {
+/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. La colección lleva el bando en pestañas aparte. */
+function selectFiltro(heroes: Heroe[], filtro: string, conBando = true) {
   const opciones = (nombre: string, valores: string[]) => `<optgroup label="${nombre}">${[...new Set(valores)]
     .map((v) => `<option ${v === filtro ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`;
-  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', heroes.map((h) => h.bando))}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
+  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${conBando ? opciones('Bando', heroes.map((h) => h.bando)) : ''}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
 }
 /** Estadísticas del héroe en el nivel que tiene el jugador, como lista de definiciones. */
 function estadisticas(h: Heroe) {
@@ -226,62 +226,73 @@ function equipo(i: number) {
 }
 
 /** Colección: todos los personajes del jugador. `volver` es la pantalla desde la que se abrió. */
-function coleccion(volver: () => void, filtro = '', foco = '') {
-  const mios = misHeroes(), vistos = mios.filter((h) => pasa(h, filtro));
+function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
+  const mios = misHeroes(), vistos = mios.filter((h) => pasa(h, bando) && pasa(h, filtro));
+  const pestana = (valor: string, texto: string) => `<button data-a="bando" data-v="${valor}" aria-pressed="${valor === bando}">${texto}</button>`;
   pintar('coleccion', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
-      <div><h1>Colección</h1><p aria-live="polite">${vistos.length === mios.length ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</p></div>
-      ${selectFiltro(mios, filtro)}
+      <div><h1>Colección</h1><p>Toca un personaje para ver su detalle</p></div>
+      <b aria-live="polite">${vistos.length === mios.length ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
+      <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
-    <ul class="galeria">${vistos.map((h, n) => `<li><button class="carta ${h.bando}" data-a="ver" data-id="${h.id}" ${h.id === foco || (!foco && !n) ? 'data-foco' : ''}>
-      <img src="${retratoUrl(h)}" alt="">
-      <span class="nivel">${progreso.niveles[h.id]}</span>
-      <b>${h.nombre}</b><small>${h.papel}</small>
-    </button></li>`).join('')}</ul>`, {
+    <nav aria-label="Bando">${pestana('', 'Todos')}${[...new Set(mios.map((h) => h.bando))].map((v) => pestana(v, v)).join('')}</nav>
+    <section aria-label="Personajes">
+      ${selectFiltro(mios, filtro, false)}
+      <ul class="galeria">${vistos.map((h, n) => `<li><button class="carta" data-a="ver" data-id="${h.id}" ${h.id === foco || (!foco && !n) ? 'data-foco' : ''}>
+        <b>${h.nombre}</b>${medallon(h)}<span class="nivel">${progreso.niveles[h.id]}</span><small>${h.papel}</small>
+      </button></li>`).join('') || '<li>Ningún personaje con ese filtro.</li>'}</ul>
+    </section>`, {
     volver,
-    ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, filtro, id)),
+    inicio,
+    bando: (boton) => {
+      coleccion(volver, boton.dataset.v, filtro);
+      pantalla.querySelector<HTMLElement>('nav [aria-pressed=true]')?.focus();
+    },
+    ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, bando, filtro, id)),
   });
   const lista = pantalla.querySelector('select')!;
   lista.onchange = () => {
-    coleccion(volver, lista.value);
+    coleccion(volver, bando, lista.value);
     pantalla.querySelector('select')!.focus();
   };
 }
 
 /** Detalle de un personaje. Las flechas recorren `ids`, la lista que se estaba viendo en la colección. */
-function detalle(id: string, ids: string[], volver: (id: string) => void) {
+function detalle(id: string, ids: string[], volver: (id: string) => void, elegida = 1, foco = '[data-a=volver]') {
   const h = HEROES[id], n = ids.indexOf(id);
-  const habilidad = (icono: string, nombre: string, tipo: string, texto: string) =>
-    `<li><img src="${icono}" alt=""><div><b>${nombre}</b><small>${tipo}</small><p>${texto}</p></div></li>`;
-  const ir = (paso: number, foco: string) => () => {
-    detalle(ids[(n + paso + ids.length) % ids.length], ids, volver);
-    pantalla.querySelector<HTMLElement>(`[data-a=${foco}]`)?.focus();
-  };
+  const habilidades = [
+    [iconoHabilidad('basico'), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
+    [iconoHabilidad(h.id), h.especial.nombre, `Especial · Recarga ${h.especial.recarga}`, h.especial.texto],
+    [iconoPasiva(h.id), h.talento.nombre, h.talento.lider ? 'Líder' : 'Pasiva', h.talento.texto],
+  ];
+  const ir = (paso: number, boton: string) => () => detalle(ids[(n + paso + ids.length) % ids.length], ids, volver, elegida, `[data-a=${boton}]`);
   pintar('detalle', `
     <header>
-      <button class="redondo" data-a="volver" aria-label="Volver a la colección" data-foco>${ICONO_VOLVER}</button>
-      <div><h1>${h.nombre}</h1><p>${h.bando} · ${h.papel} · ${textoNivel(h)}</p></div>
-      <button class="redondo" data-a="anterior" aria-label="Personaje anterior" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
-      <span>${n + 1} de ${ids.length}</span>
-      <button class="redondo siguiente" data-a="siguiente" aria-label="Personaje siguiente" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
+      <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
+      <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel">${h.papel}</span>${h.talento.lider ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
+      <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
+    <ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
+      <img src="${icono}" alt=""><span><b>${nombre}</b><small>${tipo}</small></span>
+    </button></li>`).join('')}</ul>
     <figure class="retrato ${h.bando}"><img src="${retratoUrl(h)}" alt="">
-      <figcaption>${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</figcaption></figure>
-    <section class="ficha" tabindex="0" aria-label="Estadísticas y habilidades">
-      <h2>Estadísticas</h2>
+      <figcaption>
+        <button class="redondo" data-a="anterior" aria-label="Personaje anterior" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
+        <b>${textoNivel(h)}</b>
+        <button class="redondo siguiente" data-a="siguiente" aria-label="Personaje siguiente" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
+      </figcaption></figure>
+    <section class="ficha" aria-label="Estadísticas y habilidad elegida">
       ${estadisticas(h)}
-      <h2>Habilidades</h2>
-      <ul class="habilidades">
-        ${habilidad(iconoHabilidad('basico'), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`)}
-        ${habilidad(iconoHabilidad(h.id), h.especial.nombre, `Especial · Recarga ${h.especial.recarga}`, h.especial.texto)}
-        ${habilidad(iconoPasiva(h.id), h.talento.nombre, h.talento.lider ? 'Líder' : 'Pasiva', h.talento.texto)}
-      </ul>
+      <div aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p></div>
     </section>`, {
     volver: () => volver(id),
+    inicio,
+    habilidad: (boton) => detalle(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
   });
+  pantalla.querySelector<HTMLElement>(foco)?.focus();
 }
 
 function luchar(i: number) {
