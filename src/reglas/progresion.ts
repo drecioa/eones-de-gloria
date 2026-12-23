@@ -11,7 +11,7 @@ export const FRAGMENTOS_POR_VICTORIA = 5;
 const POR_ESTRELLA = 0.08;
 
 /** En el último grado ya no hay huecos que llenar. */
-export const GRADO_MAX = 6;
+export const GRADO_MAX = 10;
 /** Tipos de pieza, uno por hueco. Lo que da cada una: partes de ataque y de vida, y puntos de defensa y de velocidad. */
 export const PIEZAS = [
   { nombre: 'Arma', plural: 'armas', ataque: 0.04, vida: 0, defensa: 0, velocidad: 0, da: '+4 % de ataque' },

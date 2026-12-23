@@ -1,9 +1,9 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { iconoBasico, iconoHabilidad, iconoOro, iconoPasiva, iconoPieza } from './arte/iconos.ts';
-import { medallonUrl, retratoUrl } from './arte/medallon.ts';
-import { HEROES, NIVEL_MAX, type Etiqueta, type Heroe } from './reglas/heroes.ts';
+import { TEXTO_MARCA, iconoBasico, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
+import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
+import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica } from './sonido.ts';
 import { CAMPANA, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
@@ -39,7 +39,9 @@ const juego = new Phaser.Game({
 });
 juego.scene.add('batalla', EscenaBatalla, false);
 
-const medallon = (h: Heroe, alt = '') => `<img class="medallon" src="${medallonUrl(h)}" alt="${alt}" width="256" height="256">`;
+/** Medallón con el aro de su grado y la chapita de su papel. Sin grado, el que tiene el héroe del jugador. */
+const medallon = (h: Heroe, alt = '', grado = miembro(progreso, h.id).grado!) => `<span class="medallon"><img src="${medallonUrl(h)}" alt="${alt}" width="256" height="256">` +
+  `<img class="aro" src="${aroUrl(grado)}" alt=""><img class="papel" src="${iconoPapel(h.papel)}" alt="" title="${h.papel}"></span>`;
 const nombres = (ids: string[]) => ids.map((id) => HEROES[id].nombre).join(', ');
 const misHeroes = () => Object.keys(progreso.niveles).map((id) => HEROES[id]);
 const pasa = (h: Heroe, filtro: string) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta);
@@ -55,7 +57,7 @@ function estadisticas(h: Heroe) {
   const datos = { Vida: e.vida, Protección: e.proteccion, Ataque: Math.round(e.ataque), Defensa: e.defensa, Velocidad: e.velocidad };
   return `<dl>${Object.entries(datos).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
-const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+const ROMANOS = GRADOS.map((g) => g[0]);
 const lista = new Intl.ListFormat('es');
 const estrellas = (n: number, max = ESTRELLAS_MAX) => `<span class="estrellas" role="img" aria-label="${n} de ${max} estrellas">${'★'.repeat(n)}<i>${'★'.repeat(max - n)}</i></span>`;
 /** Cómo se llama una victoria según sus estrellas de batalla. */
@@ -127,7 +129,7 @@ function campana(aviso = '', foco = '') {
       return `<li><button data-a="b${i}" class="${ganada ? 'ganada' : ''}" ${abierta ? '' : 'disabled'} ${i === Math.min(progreso.ganadas, CAMPANA.length - 1) ? 'data-foco' : ''}>
         <small>Batalla ${i + 1} · ${ganada ? `${estrellas(n, ESTRELLAS_BATALLA)} ${VICTORIAS[n]}` : abierta ? 'Disponible' : 'Bloqueada'}</small>
         <b>${b.nombre}</b>
-        <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id])).join('')}</span>
+        <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id], '', mejorasEnemigo(b.nivel).grado)).join('')}</span>
         <small>Enemigos de ${fuerzaEnemiga(b.nivel)}: ${nombres(b.enemigos)}.</small>
         <small class="botin">Botín: ${botin(recompensa(b, i))}, y fragmentos de cada enemigo.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
       </button>${n === ESTRELLAS_BATALLA ? `<button class="simular" data-a="s${i}" aria-label="Simular la batalla ${i + 1}">Simular</button>` : ganada ? '<small>Gánala sin bajas para poder simularla.</small>' : ''}</li>`;
@@ -158,11 +160,17 @@ function equipo(i: number) {
   let visto = progreso.equipo[0];
   let filtro = '';
 
+  /** Marca de líder de un personaje: sin líder elegido, quién puede serlo; con él, cuánto de su habilidad recibe cada uno. */
+  const marca = (id: string) => {
+    const lider = elegidos[0] ? HEROES[elegidos[0]] : null, es = (h: Heroe) => h.talentos.some((t) => t.lider);
+    const m: MarcaLider | '' = !lider ? (es(HEROES[id]) ? 'lider' : '') : id === lider.id ? (es(lider) ? 'lider' : 'sin') : es(lider) ? afinidad(lider, HEROES[id]) : '';
+    return m && `<img class="marca" src="${iconoLider(m)}" alt="${TEXTO_MARCA[m]}." title="${TEXTO_MARCA[m]}">`;
+  };
   const tarjeta = (id: string | null, n: number) => {
     const h = id ? HEROES[id] : null;
     return `<button class="casilla ${h?.bando ?? 'vacia'}" data-a="casilla" data-n="${n}" aria-pressed="${n === casilla}">
       ${n === 0 ? '<span class="puesto">Líder</span>' : ''}
-      ${h ? `<img src="${retratoUrl(h)}" alt=""><span class="datos">Nivel ${progreso.niveles[h.id]}<small>${misMejoras(h.id)}</small><small>${h.papel}</small></span><b>${h.nombre}</b>` : '<span>Añadir personaje</span>'}
+      ${h ? `<img src="${retratoUrl(h)}" alt=""><span class="datos">Nivel ${progreso.niveles[h.id]}<small>${misMejoras(h.id)}</small><small>${h.papel}</small>${marca(h.id)}</span><b>${h.nombre}</b>` : '<span>Añadir personaje</span>'}
     </button>`;
   };
   const ficha = () => {
@@ -196,7 +204,7 @@ function equipo(i: number) {
         <button class="redondo" data-a="volver" aria-label="Volver a la campaña">${ICONO_VOLVER}</button>
         <div><h1>Elige tu equipo</h1><p aria-live="polite">${ayuda}</p></div>
         <div class="rivales"><div><b>${b.nombre}</b><small>Enemigos de ${fuerzaEnemiga(b.nivel)}</small></div><b>VS</b>
-          ${b.enemigos.map((id) => `<figure>${medallon(HEROES[id], HEROES[id].nombre)}<span class="nivel">${b.nivel}</span></figure>`).join('')}</div>
+          ${b.enemigos.map((id) => `<figure>${medallon(HEROES[id], HEROES[id].nombre, mejorasEnemigo(b.nivel).grado)}<span class="nivel">${b.nivel}</span></figure>`).join('')}</div>
         <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
       </header>
       <section class="lateral" aria-label="Tus personajes">
@@ -206,7 +214,7 @@ function equipo(i: number) {
         <ul class="plantel">${mios.filter((h) => pasa(h, filtro)).map((h) => {
           const n = elegidos.indexOf(h.id);
           return `<li><button class="heroe" data-a="heroe" data-id="${h.id}" aria-pressed="${n >= 0}">
-            ${medallon(h)}<span>${h.nombre}</span><small>Nivel ${progreso.niveles[h.id]} · ${ROMANOS[miembro(progreso, h.id).grado! - 1]}</small>${estrellas(miembro(progreso, h.id).estrellas!)}
+            ${medallon(h)}${marca(h.id)}<span>${h.nombre}</span><small>Nivel ${progreso.niveles[h.id]} · ${ROMANOS[miembro(progreso, h.id).grado! - 1]}</small>${estrellas(miembro(progreso, h.id).estrellas!)}
             ${n >= 0 ? `<span class="puesto">${n === 0 ? 'Líder' : n + 1}</span>` : ''}
           </button></li>`;
         }).join('')}</ul>
@@ -323,18 +331,19 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
   pintar('detalle', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
-      <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel">${h.papel}</span>${h.talentos.some((t) => t.lider) ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
+      <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel"><img src="${iconoPapel(h.papel)}" alt="">${h.papel}</span>${h.talentos.some((t) => t.lider) ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
       <b class="bolsa">${progreso.oro} de oro</b>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
-    <ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
+    <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
       <img src="${icono}" alt=""><span><b>${nombre}</b><small>${tipo}</small></span>
     </button></li>`).join('')}</ul>
+      <div class="elegida" aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p></div></div>
     <figure class="retrato ${h.bando}"><img src="${retratoUrl(h)}" alt="">
       <div class="cima">
         <button class="${pagaEstrella ? 'lista' : ''}" data-a="estrella">${estrellas(m.estrellas)}<small>${m.estrellas < ESTRELLAS_MAX ? `Fragmentos ${fragmentos}/${costeEstrella}` : 'Máximo'}</small></button>
-        <b>Equipamiento · Grado ${ROMANOS[m.grado - 1]}</b>
       </div>
+      <button class="dial" data-a="grado" aria-label="Equipo de grado ${ROMANOS[m.grado - 1]}, ${GRADOS[m.grado - 1][1]}"><img src="${aroUrl(m.grado)}" alt=""><b>${ROMANOS[m.grado - 1]}</b></button>
       ${m.grado < GRADO_MAX ? `<div class="huecos">${PIEZAS.map((_, t) => hueco(t)).join('')}</div>` : ''}
       <p class="aviso" aria-live="polite">${aviso}</p>
       <figcaption>
@@ -342,13 +351,15 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
         <button class="${pagaNivel ? 'lista' : ''}" data-a="nivel"><b>Nivel ${m.nivel}</b><small>${m.nivel < NIVEL_MAX ? `Subir: ${costeNivel(m.nivel)} de oro` : 'Máximo'}</small></button>
         <button class="redondo siguiente" data-a="siguiente" aria-label="Personaje siguiente" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
       </figcaption></figure>
-    <section class="ficha" aria-label="Estadísticas y habilidad elegida">
+    <section class="ficha" aria-label="Estadísticas y descripción">
       ${estadisticas(h)}
-      <div aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p></div>
+      <div class="historia"><h2>${h.nombre}</h2><p>${h.descripcion}</p></div>
     </section>`, {
     volver: () => volver(id),
     inicio,
     habilidad: (boton) => detalle(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
+    grado: () => detalle(id, ids, volver, elegida, '[data-a=grado]', `Equipo de grado ${ROMANOS[m.grado - 1]} (${GRADOS[m.grado - 1][1]}). ` +
+      (m.grado < GRADO_MAX ? `Lleva ${m.puestas.length} de ${PIEZAS.length} piezas: complétalas para subir al grado ${ROMANOS[m.grado]}.` : 'Es el grado máximo.')),
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
     nivel: () => mejorar('[data-a=nivel]', subirNivel(progreso, id) ? `${h.nombre} sube al nivel ${m.nivel + 1}.`
