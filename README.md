@@ -11,6 +11,7 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
+- El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en la pantalla de inicio y en la pausa.
 - El progreso se guarda en el navegador.
 
 ## Desarrollo
@@ -25,7 +26,7 @@ Hace falta Node 22.18 o posterior.
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
-Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML y `src/arte/` los medallones en SVG.
+Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML `src/arte/` los medallones en SVG y `src/sonido.ts` la música y los efectos, sintetizados con Web Audio sin archivos de sonido. Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra.
 
 `pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
 
