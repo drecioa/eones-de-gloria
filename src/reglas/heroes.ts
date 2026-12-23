@@ -54,7 +54,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Conquista', 'Gana 10 de velocidad por cada enemigo derrotado, y los demás aliados de la Edad Media ganan 5.']),
   h('leonidas', 'Leónidas', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
     ['Muro de escudos', 4, 'Provoca y gana Égida 2 turnos. Los demás aliados de Grecia ganan Égida 1 turno.', false],
-    ['Contragolpe', '50 % de probabilidad de devolver cada golpe con su básico. Si un enemigo provoca, lo recibe él.']),
+    ['Contragolpe', '50 % de probabilidad de devolver cada golpe con su básico.']),
   h('cleopatra', 'Cleopatra', 'Historia', 'Control', 950, 230, 35, 115, 0.9,
     ['Áspid', 3, '100 % de daño, Veneno 3 turnos y Brecha 2 turnos. Con otro aliado de Egipto, 130 % de daño.', true],
     ['Audiencia real', 'El enemigo más rápido empieza la batalla con medio turno de retraso.']),

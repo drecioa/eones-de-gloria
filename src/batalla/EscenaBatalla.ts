@@ -2,7 +2,7 @@
 // Las reglas viven en ../reglas/combate.ts; aquí solo se muestran sus eventos y se recogen decisiones.
 import Phaser from 'phaser';
 import {
-  actuar, crearBatalla, decidir, empezarTurno, objetivos, ordenDeTurnos,
+  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos,
   type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
@@ -44,6 +44,8 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
 };
 const EFECTOS = Object.keys(NOMBRE_EFECTO) as Efecto[];
 /** Todas las barras de vida usan el mismo código: verde, amarillo por debajo de la mitad y rojo por debajo de un cuarto. */
+/** Protección extra, la que pasa de la del nivel: se pinta detrás de la base y asoma por su derecha. */
+const MORADO = 0xb07cff;
 const colorVida = (parte: number) => (parte > 0.5 ? 0x6fcf6f : parte > 0.25 ? 0xe8c547 : 0xe0604f);
 /** Puntos de vida o de protección que vale cada segmento de las barras: más segmentos, más aguante. */
 const SEGMENTO = 250;
@@ -66,6 +68,7 @@ interface Vista {
   img: Phaser.GameObjects.Image;
   barra: Phaser.GameObjects.Rectangle;
   proteccion: Phaser.GameObjects.Rectangle;
+  extra: Phaser.GameObjects.Rectangle;
   /** Cortes de la barra de protección: se redibujan cuando una habilidad sube la protección máxima. */
   cortesProt: Phaser.GameObjects.Graphics;
   turno: Phaser.GameObjects.Rectangle;
@@ -80,6 +83,8 @@ export class EscenaBatalla extends Phaser.Scene {
   private batalla!: Batalla;
   private vistas: Vista[] = [];
   private objetivo: Unidad | null = null;
+  /** Enemigo que eligió el jugador: se le vuelve a ofrecer en cada turno mientras se le pueda atacar. */
+  private fijado: Unidad | null = null;
   /** Resuelve la decisión del jugador cuando le toca a uno de sus héroes. */
   private decision: ((d: { especial: boolean; objetivo: Unidad }) => void) | null = null;
   private auto = false;
@@ -103,7 +108,7 @@ export class EscenaBatalla extends Phaser.Scene {
     this.datos = datos;
     this.batalla = crearBatalla(datos.aliados, datos.enemigos);
     this.vistas = [];
-    this.objetivo = null;
+    this.objetivo = this.fijado = null;
     this.decision = null;
     this.auto = false;
     this.mio = null;
@@ -132,6 +137,7 @@ export class EscenaBatalla extends Phaser.Scene {
       // La protección solo se dibuja si el héroe la tiene por su nivel.
       const hayProt = u.proteccionMax > 0;
       const fondoProt = this.add.rectangle(0, yProt, BARRA + 4, 9, 0x15131f).setStrokeStyle(1, 0x000000).setVisible(hayProt);
+      const extra = this.add.rectangle(-BARRA / 2, yProt, BARRA, 5, MORADO).setOrigin(0, 0.5).setVisible(hayProt);
       const proteccion = this.add.rectangle(-BARRA / 2, yProt, BARRA, 5, 0xcfeaff).setOrigin(0, 0.5).setVisible(hayProt);
       const cortes = this.add.graphics().fillStyle(0x15131f);
       for (let p = SEGMENTO; p < u.vidaMax; p += SEGMENTO) cortes.fillRect(-BARRA / 2 + BARRA * p / u.vidaMax - 1, yVida - 4, 2, 8);
@@ -141,9 +147,10 @@ export class EscenaBatalla extends Phaser.Scene {
       turno.displayWidth = 0;
       const efectos = this.add.container(0, yProt - 23);
       // Los de más abajo están más cerca de la cámara y tapan a los de detrás.
-      const caja = this.add.container(x, y, [img, fondoProt, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
-      const v: Vista = { u, caja, img, barra, proteccion, cortesProt, turno, efectos, x, y, tam };
+      const caja = this.add.container(x, y, [img, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
+      const v: Vista = { u, caja, img, barra, proteccion, extra, cortesProt, turno, efectos, x, y, tam };
       this.cortarProteccion(v);
+      this.ponerProteccion(v, u.proteccion, u.proteccionMax, 0);
       this.vistas.push(v);
       img.setInteractive({ useHandCursor: u.bando === 1 });
       img.on('pointerdown', () => {
@@ -201,7 +208,7 @@ export class EscenaBatalla extends Phaser.Scene {
   }
 
   private pedirDecision(u: Unidad) {
-    this.objetivo = decidir(this.batalla, u).objetivo;
+    this.objetivo = objetivoInicial(this.batalla, u, this.fijado);
     this.marcarObjetivo();
     return new Promise<{ especial: boolean; objetivo: Unidad }>((resolver) => {
       this.decision = (d) => {
@@ -227,7 +234,7 @@ export class EscenaBatalla extends Phaser.Scene {
       this.flotar(this.vistas[validos[0].n], '¡Provoca!', ORO, 22);
       return;
     }
-    this.objetivo = v.u;
+    this.objetivo = this.fijado = v.u;
     this.marcarObjetivo();
     this.pintarHud();
   }
@@ -255,7 +262,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private async reproducir(eventos: Evento[]) {
     for (const e of eventos) {
-      if (e.tipo !== 'golpe') sonar(e); // el golpe suena al llegar el impacto
+      sonar(e, this.batalla.unidades);
       switch (e.tipo) {
         case 'turno': {
           const v = this.vistas[e.u];
@@ -289,8 +296,8 @@ export class EscenaBatalla extends Phaser.Scene {
           this.flotar(v, `+${e.cantidad}`, AZUL, 24);
           this.decir(`${v.u.heroe.nombre} gana ${e.cantidad} de protección.`);
           this.cortarProteccion(v, e.proteccionMax);
-          this.tweens.add({ targets: v.proteccion, displayWidth: BARRA * e.proteccion / e.proteccionMax, duration: 200 });
-          if (v.u === this.objetivo) this.pintarObjetivo(undefined, e.proteccion);
+          this.ponerProteccion(v, e.proteccion, e.proteccionMax);
+          if (v.u === this.objetivo) this.pintarObjetivo(undefined, e.proteccion, e.proteccionMax);
           await this.espera(300);
           break;
         }
@@ -331,7 +338,6 @@ export class EscenaBatalla extends Phaser.Scene {
     const de = this.vistas[e.de], a = this.vistas[e.a];
     de.caja.setDepth(10);
     await this.tween({ targets: de.caja, x: de.x + (a.x - de.x) * 0.7, y: de.y + (a.y - de.y) * 0.7, duration: 170, ease: 'Quad.easeIn' });
-    sonar(e);
     this.ponerVida(a, e.vida, e.proteccion);
     this.flotar(a, e.critico ? `¡Crítico! −${e.cantidad}` : `−${e.cantidad}`, e.critico ? ORO : ROJO, e.critico ? 34 : 26);
     this.decir(`${de.u.heroe.nombre} golpea a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
@@ -370,13 +376,17 @@ export class EscenaBatalla extends Phaser.Scene {
     for (let p = SEGMENTO; p < max; p += SEGMENTO) v.cortesProt.fillRect(-BARRA / 2 + BARRA * p / max - 1, v.proteccion.y - 2.5, 2, 5);
   }
 
+  private ponerProteccion(v: Vista, proteccion: number, max: number, ms = 200) {
+    if (!max) return;
+    this.tweens.add({ targets: v.extra, displayWidth: BARRA * proteccion / max, duration: ms });
+    this.tweens.add({ targets: v.proteccion, displayWidth: BARRA * Math.min(proteccion, v.u.proteccionBase) / max, duration: ms });
+  }
+
   /** Curar y revivir no cambian la protección, y por eso no la pasan. */
   private ponerVida(v: Vista, vida: number, proteccion?: number) {
     v.barra.setFillStyle(colorVida(vida / v.u.vidaMax));
     this.tweens.add({ targets: v.barra, displayWidth: BARRA * vida / v.u.vidaMax, duration: 200 });
-    if (proteccion !== undefined && v.u.proteccionMax) {
-      this.tweens.add({ targets: v.proteccion, displayWidth: BARRA * proteccion / v.u.proteccionMax, duration: 200 });
-    }
+    if (proteccion !== undefined) this.ponerProteccion(v, proteccion, v.u.proteccionMax);
     if (v.u === this.objetivo) this.pintarObjetivo(vida, proteccion);
   }
 
@@ -394,7 +404,7 @@ export class EscenaBatalla extends Phaser.Scene {
         }));
       });
       v.barra.setFillStyle(colorVida(v.u.vida / v.u.vidaMax)).displayWidth = BARRA * v.u.vida / v.u.vidaMax;
-      if (v.u.proteccionMax) v.proteccion.displayWidth = BARRA * v.u.proteccion / v.u.proteccionMax;
+      this.ponerProteccion(v, v.u.proteccion, v.u.proteccionMax, 0);
       this.cortarProteccion(v);
     }
     this.pintarTurnos(this.batalla.activa, 0);
@@ -480,7 +490,7 @@ export class EscenaBatalla extends Phaser.Scene {
         <button data-a="rapido" aria-pressed="false" aria-label="Doble velocidad" title="Doble velocidad">${icono('M3 5l9 7-9 7zM12 5l9 7-9 7z')}</button>
       </div>
       <section class="hud-objetivo" aria-label="Enemigo elegido" hidden>
-        <div><b></b><div class="prot"><i></i></div><div class="vida"><i></i></div><div class="minis"></div></div>
+        <div><b></b><div class="prot"><i class="extra"></i><i></i></div><div class="vida"><i></i></div><div class="minis"></div></div>
         <figure><img alt=""><figcaption class="nivel"></figcaption></figure>
       </section>
       <section class="hud-mio" aria-label="Tu héroe activo" hidden>
@@ -595,7 +605,7 @@ export class EscenaBatalla extends Phaser.Scene {
   }
 
   /** Panel del enemigo elegido: nombre, barra de vida, habilidades, imagen y nivel. */
-  private pintarObjetivo(vida = this.objetivo?.vida ?? 0, proteccion = this.objetivo?.proteccion ?? 0) {
+  private pintarObjetivo(vida = this.objetivo?.vida ?? 0, proteccion = this.objetivo?.proteccion ?? 0, max = this.objetivo?.proteccionMax ?? 0) {
     const panel = this.datos.hud.querySelector<HTMLElement>('.hud-objetivo'), o = this.objetivo;
     if (!panel || !o) return;
     panel.hidden = false;
@@ -607,9 +617,12 @@ export class EscenaBatalla extends Phaser.Scene {
     barra.style.background = `#${colorVida(vida / o.vidaMax).toString(16)}`;
     panel.querySelector('.vida')!.setAttribute('aria-label', `Vida: ${vida} de ${o.vidaMax}`);
     const prot = panel.querySelector<HTMLElement>('.prot')!;
-    prot.hidden = !o.proteccionMax;
-    prot.setAttribute('aria-label', `Protección: ${proteccion} de ${o.proteccionMax}`);
-    prot.querySelector('i')!.style.width = `${100 * proteccion / (o.proteccionMax || 1)}%`;
+    const extra = Math.max(0, proteccion - o.proteccionBase);
+    prot.hidden = !max;
+    prot.setAttribute('aria-label', `Protección: ${proteccion} de ${max}` + (extra ? `, ${extra} extra` : ''));
+    const [iExtra, iBase] = prot.children as unknown as HTMLElement[];
+    iExtra.style.width = `${100 * extra / (max || 1)}%`;
+    iBase.style.width = `${100 * (proteccion - extra) / (max || 1)}%`;
     const minis = panel.querySelector<HTMLElement>('.minis')!;
     if (!minis.childElementCount) {
       // Pasiva a la izquierda y, a su derecha, el básico y la especial.

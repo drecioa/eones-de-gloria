@@ -1,0 +1,20 @@
+{
+  "viewport": [844, 390],
+  "touch": true,
+  "steps": [
+    {"tap": "[data-a=coleccion]"},
+    {"expectText": ["#pantalla h1", "Colección"]},
+    {"capture": "coleccion"},
+    {"tap": "[data-id=leonidas]"},
+    {"expectText": ["#pantalla h1", "Leónidas"]},
+    {"expectText": [".habilidades li:nth-child(2) b", "Muro de escudos"]},
+    {"capture": "detalle"},
+    {"tap": "[data-a=siguiente]"},
+    {"expectText": ["#pantalla h1", "Cleopatra"]},
+    {"tap": "[data-a=volver]"},
+    {"visible": "[data-id=cleopatra]"},
+    {"tap": "[data-a=volver]"},
+    {"expectText": ["#pantalla h1", "Eones de Gloria"]},
+    {"capture": "inicio"}
+  ]
+}
