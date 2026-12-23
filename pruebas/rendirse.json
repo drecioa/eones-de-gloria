@@ -18,7 +18,7 @@
     {"press": "2"},
     {"visible": "[data-a=basico]:disabled"},
     {"visible": "[data-a=basico]:not(:disabled)"},
-    {"expectText": [".hud-arriba strong", "Batalla 1: El paso de las Termópilas"]},
+    {"expectText": [".hud-objetivo .nivel", "1"]},
     {"capture": "segunda-vez"}
   ]
 }

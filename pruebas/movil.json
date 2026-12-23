@@ -13,7 +13,7 @@
     {"tap": "[data-a=luchar]"},
     {"visible": "[data-a=basico]:not(:disabled)"},
     {"tap": ["canvas", 0.82, 0.25]},
-    {"visible": ".hud-quien:has-text('Objetivo: Juana de Arco')"},
+    {"expectText": [".hud-objetivo b", "Juana de Arco"]},
     {"capture": "mi-turno"},
     {"tap": "[data-a=especial]"},
     {"visible": "[data-a=basico]:disabled"},

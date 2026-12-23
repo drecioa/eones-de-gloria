@@ -18,7 +18,7 @@
     {"visible": "[data-a=basico]:not(:disabled)"},
     {"capture": "mi-turno"},
     {"click": ["canvas", 0.82, 0.25]},
-    {"visible": ".hud-quien:has-text('Objetivo: Juana de Arco')"},
+    {"expectText": [".hud-objetivo b", "Juana de Arco"]},
     {"capture": "objetivo-cambiado"},
     {"press": "1"},
     {"visible": "[data-a=basico]:disabled"},
