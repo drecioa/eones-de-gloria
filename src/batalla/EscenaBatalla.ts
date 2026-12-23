@@ -7,7 +7,7 @@ import {
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
 import { medallonUrl } from '../arte/medallon.ts';
-import { iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
+import { iconoBasico, iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido, sonar } from '../sonido.ts';
 
 export interface DatosBatalla {
@@ -597,7 +597,7 @@ export class EscenaBatalla extends Phaser.Scene {
       boton.dataset.ayuda = texto;
       boton.setAttribute('aria-label', texto);
     };
-    poner(basico, iconoHabilidad('basico'), `Ataque básico: ${Math.round(h.basico * 100)} % de daño al objetivo.`);
+    poner(basico, iconoBasico(h.id), `Ataque básico: ${Math.round(h.basico * 100)} % de daño al objetivo.`);
     poner(especial, iconoHabilidad(h.id), `${h.especial.nombre}: ${h.especial.texto}` +
       (u.recarga > 0 ? ` En recarga: ${turnos(u.recarga)}.` : ` Recarga: ${turnos(h.especial.recarga)}.`));
     especial.querySelector('.cuenta')!.textContent = u.recarga > 0 ? String(u.recarga) : '';
