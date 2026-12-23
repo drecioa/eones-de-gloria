@@ -232,7 +232,7 @@ const BUSTOS: Record<string, Busto> = {
 };
 
 /** Busto del héroe, sin marco, en un lienzo de 100 × 100. */
-export function busto(h: Heroe): string {
+function busto(h: Heroe): string {
   const b = BUSTOS[h.id];
   const ojo = (x: number) => (b.ojos ? `<circle cx="${x}" cy="47" r="3" fill="${b.ojos}"/>` : '') +
     `<circle cx="${x}" cy="47" r="${b.ojos ? 1 : 1.7}" fill="${TINTA}" stroke="none"/>`;
