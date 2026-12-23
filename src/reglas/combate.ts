@@ -1,5 +1,6 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
-import { HEROES, factorAtaque, factorNivel, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
+import { HEROES, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
+import { estadisticas } from './progresion.ts';
 
 // Furia: hace un 30 % más de daño. Marca: recibe un 25 % más. Sigilo: no se le puede elegir mientras quede un compañero a la vista.
 export type Efecto = 'provocacion' | 'aturdimiento' | 'veneno' | 'brecha' | 'egida' | 'furia' | 'marca' | 'sigilo';
@@ -59,7 +60,16 @@ export interface Batalla {
   rnd: () => number;
 }
 
-export interface Miembro { id: string; nivel: number }
+export interface Miembro {
+  id: string;
+  nivel: number;
+  /** De 1 a 7. Sin dato, 1. */
+  estrellas?: number;
+  /** Grado de equipamiento, desde 1. Sin dato, 1. */
+  grado?: number;
+  /** Huecos del grado actual ya llenos, por tipo de pieza. */
+  puestas?: number[];
+}
 
 // Las curaciones valen la mitad desde la acción 50 y nada desde la 80, para que dos sanadores no eternicen la batalla.
 const FATIGA_MEDIA = 50, FATIGA_TOTAL = 80;
@@ -70,11 +80,11 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
     equipo.forEach((m, i) => {
       const heroe = HEROES[m.id];
       if (!heroe) throw new Error(`Héroe desconocido: ${m.id}`);
-      const f = factorNivel(m.nivel);
-      const vida = Math.round(heroe.vida * f), proteccion = Math.round(vida * parteProteccion(m.nivel));
+      const e = estadisticas(heroe, m);
       unidades.push({
         n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, lider: i === 0,
-        vida, vidaMax: vida, proteccion, proteccionMax: proteccion, proteccionBase: proteccion, ataque: heroe.ataque * factorAtaque(m.nivel), defensa: heroe.defensa, velocidad: heroe.velocidad,
+        vida: e.vida, vidaMax: e.vida, proteccion: e.proteccion, proteccionMax: e.proteccion, proteccionBase: e.proteccion,
+        ataque: e.ataque, defensa: e.defensa, velocidad: e.velocidad,
         barra: rnd() * 10, recargas: heroe.especiales.map(() => 0), critico: heroe.id === 'thor' ? 0.25 : 0.1, efectos: {}, unaVez: true,
       });
     });

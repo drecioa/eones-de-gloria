@@ -179,3 +179,25 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .detalle .ficha dl div { display: flex; justify-content: space-between; border-bottom: 0.08em solid #4fc3e840; }
 .detalle .ficha dt { font-size: 1em; }
 .detalle .ficha small { color: var(--cian); }
+
+/* Progresión: estrellas en todas las listas y, en el detalle, las mejoras alrededor del retrato. */
+.estrellas { color: var(--oro); letter-spacing: 0.05em; white-space: nowrap; text-shadow: 0 0 0.2em #000; }
+.estrellas i { font-style: normal; color: #ffffff38; }
+.bolsa { flex: none; padding: 0.2em 0.8em; background: #0d1a30; border: 0.12em solid var(--oro); border-radius: 1em; color: var(--oro); }
+.carta { position: relative; }
+.carta .puesto { top: 1.7em; right: 0.6em; }
+.carta .estrellas { font-size: 0.85em; }
+.heroe .estrellas { font-size: 0.75em; }
+.lista { border-color: var(--oro); box-shadow: 0 0 0.7em #e2b23ca0; }
+.cima { position: absolute; inset: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 0.2em; text-shadow: 0 0 0.3em #000; }
+.cima button, .retrato figcaption button:not(.redondo) { min-height: 0; padding: 0.25em 0.9em; background: #0a1020d9; line-height: 1.2; text-transform: none; white-space: nowrap; }
+.cima .estrellas { font-size: 1.3em; }
+.cima small, .retrato figcaption small { display: block; color: var(--cian); }
+.huecos { position: absolute; inset: 22% 0 28%; display: grid; grid-template-rows: repeat(3, 1fr); grid-auto-flow: column; justify-content: space-between; align-items: center; }
+.hueco { position: relative; width: 3.6em; height: 3.6em; min-height: 0; padding: 0; border-radius: 50%; background: #0a1020; }
+.hueco img { display: block; width: 100%; height: 100%; opacity: 0.35; }
+.hueco.lista img { opacity: 0.75; }
+.hueco[aria-pressed='true'] img { opacity: 1; }
+.hueco small { position: absolute; inset: auto 0 -0.3em; text-align: center; color: #fff; font-weight: 700; text-shadow: 0 0 0.2em #000, 0 0 0.2em #000; }
+.aviso { position: absolute; inset: auto 14% 26%; padding: 0.3em 0.6em; text-align: center; background: #06080fe6; border: 0.12em solid var(--oro); border-radius: 0.6em; pointer-events: none; }
+.aviso:empty { display: none; }

@@ -2,6 +2,7 @@
 import { batallaAutomatica, crearBatalla, type Miembro } from '../src/reglas/combate.ts';
 import { CAMPANA, enemigosDe } from '../src/reglas/campana.ts';
 import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
+import { mejorasEnemigo } from '../src/reglas/progresion.ts';
 
 const N = 5000;
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
@@ -28,8 +29,13 @@ medir('Mixto contra mixto', eq(MIXTO_A), eq(MIXTO_B));
 medir('Mitología contra mixto', eq(MITO), eq(MIXTO_B));
 medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
-console.log('\nCampaña: los cinco héroes iniciales en automático, con un nivel por victoria y sin repetir batallas');
-CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, Math.min(i + 1, NIVEL_MAX)), enemigosDe(b)));
+// Desde el nivel 4 los enemigos traen estrellas y grado. La primera columna es el jugador que solo ha subido de nivel;
+// la segunda, el que además ha igualado esas mejoras.
+console.log('\nCampaña: los cinco héroes iniciales en automático, al nivel de la batalla. Sin mejoras y con las mismas que el enemigo');
+CAMPANA.forEach((b, i) => {
+  medir(`${i + 1}. ${b.nombre}`, eq(MITO, b.nivel), enemigosDe(b));
+  medir('   con las mejoras del enemigo', eq(MITO, b.nivel).map((m) => ({ ...m, ...mejorasEnemigo(b.nivel) })), enemigosDe(b));
+});
 
 // Con las tropas de protección: cada bando prueba todos los equipos de cinco que puede formar con su líder.
 const equipos = (lider: string, resto: string[]): string[] =>
