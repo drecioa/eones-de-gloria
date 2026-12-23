@@ -93,6 +93,28 @@ test('Isis devuelve a un aliado una sola vez y Juana resiste un golpe mortal', (
   assert.equal(juana.vida, 1);
 });
 
+test('la protección aparece en el nivel 3, recibe el daño antes que la vida y las curaciones no la reponen', () => {
+  assert.deepEqual([1, 2, 3, 5].map((n) => crearBatalla(eq('hercules', n), eq('aquiles')).unidades[0].proteccionMax),
+    [0, 0, Math.round(1500 * 1.16 * 0.15), Math.round(1500 * 1.32 * 0.45)]);
+  const b = crearBatalla(eq('aquiles', 3), eq('hercules', 3), azar(4));
+  const [aquiles, hercules] = b.unidades;
+  hercules.proteccion = 10;
+  b.activa = aquiles;
+  const golpe = actuar(b, false, hercules).find((e) => e.tipo === 'golpe')!;
+  assert.equal(golpe.proteccion, 0);
+  assert.equal(hercules.proteccion, 0);
+  assert.equal(hercules.vida, hercules.vidaMax - (golpe.cantidad - 10));
+  b.activa = hercules;
+  assert.ok(actuar(b, true, aquiles).some((e) => e.tipo === 'cura'));
+  assert.equal(hercules.proteccion, 0);
+  hercules.vida = hercules.vidaMax - 1;
+  hercules.recarga = 0;
+  b.activa = hercules;
+  actuar(b, true, aquiles);
+  assert.equal(hercules.vida, hercules.vidaMax);
+  assert.equal(hercules.proteccion, 0);
+});
+
 test('la decisión automática usa la especial disponible contra el rival con menos vida', () => {
   const b = crearBatalla(eq('aquiles'), eq('hercules isis'), azar(6));
   b.unidades[0].barra = 99;

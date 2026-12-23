@@ -63,3 +63,8 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
 export const NIVEL_MAX = 5;
 /** Cada nivel añade un 8 % de vida y de ataque. */
 export const factorNivel = (nivel: number) => 1 + 0.08 * (nivel - 1);
+/** Protección como parte de la vida máxima: nada en los niveles 1 y 2, y un 15 % más por nivel desde el 3. */
+export const parteProteccion = (nivel: number) => 0.15 * Math.max(0, nivel - 2);
+// El ataque crece lo mismo que el aguante (vida más protección). Así las batallas entre niveles iguales
+// duran lo mismo y los golpes que deciden un duelo lo siguen decidiendo en cualquier nivel.
+export const factorAtaque = (nivel: number) => factorNivel(nivel) * (1 + parteProteccion(nivel));
