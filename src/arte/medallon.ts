@@ -14,6 +14,10 @@ const peluca = (largo: number) =>
   p(`M32 44Q30 24 50 24Q70 24 68 44L69 ${largo}L59 ${largo}L59 56L41 56L41 ${largo}L31 ${largo}Z`, NEGRO);
 const flequillo = (color: string) => p('M35 40Q50 30 65 40L65 34Q50 24 35 34Z', color);
 const collar = (color: string) => p('M30 78Q50 92 70 78Q50 70 30 78Z', color);
+const barba = (color: string) => p('M36 52Q38 69 50 70Q62 69 64 52Q57 59 50 59Q43 59 36 52Z', color);
+const casco = (color: string) => p('M33 54L33 40Q33 22 50 22Q67 22 67 40L67 54L61 56L60 43Q50 39 40 43L39 56Z', color);
+const penacho = (color: string) => p('M43 26Q42 3 50 3Q58 3 57 26Z', color);
+const peloCorto = (color: string) => p('M35 44Q34 27 50 27Q66 27 65 44Q58 35 50 35Q42 35 35 44Z', color);
 const serpiente = (d: string) =>
   `<path d="${d}" fill="none" stroke="${TINTA}" stroke-width="7.5" stroke-linecap="round"/>` +
   `<path d="${d}" fill="none" stroke="#4f9a5d" stroke-width="4" stroke-linecap="round"/>`;
@@ -30,14 +34,14 @@ const BUSTOS: Record<string, Busto> = {
   },
   aquiles: {
     piel: '#e2ab80', ropa: '#b9772e',
-    atras: p('M43 26Q42 3 50 3Q58 3 57 26Z', ROJO),
-    delante: p('M33 54L33 40Q33 22 50 22Q67 22 67 40L67 54L61 56L60 43Q50 39 40 43L39 56Z', BRONCE),
+    atras: penacho(ROJO),
+    delante: casco(BRONCE),
   },
   hercules: {
     piel: '#d99a6c', ropa: '#c9973f',
     atras: `<circle cx="33" cy="25" r="6" fill="#c9973f"/><circle cx="67" cy="25" r="6" fill="#c9973f"/>` +
       p('M28 50Q26 22 50 20Q74 22 72 50Q72 64 64 72L36 72Q28 64 28 50Z', '#c9973f'),
-    delante: p('M36 52Q38 69 50 70Q62 69 64 52Q57 59 50 59Q43 59 36 52Z', '#5a3a22') +
+    delante: barba('#5a3a22') +
       p('M41 30L44.5 38L48 30Z', LINO) + p('M52 30L55.5 38L59 30Z', LINO),
     sinBoca: true,
   },
@@ -55,7 +59,7 @@ const BUSTOS: Record<string, Busto> = {
   },
   cesar: {
     piel: '#e3b089', ropa: LINO,
-    delante: p('M35 44Q34 27 50 27Q66 27 65 44Q58 35 50 35Q42 35 35 44Z', '#6b5a48') + laurel +
+    delante: peloCorto('#6b5a48') + laurel +
       p('M50 72Q72 76 86 100L64 100Q60 84 42 75Z', '#b3312b'),
   },
   gengis: {
@@ -82,18 +86,18 @@ const BUSTOS: Record<string, Busto> = {
   hefesto: {
     piel: '#d99a6c', ropa: '#6b4a32',
     atras: p('M77 30L82 30L82 74L77 74Z', '#5a3a22') + p('M68 16L91 16L91 32L68 32Z', '#9aa7b8'),
-    delante: p('M36 52Q38 69 50 70Q62 69 64 52Q57 59 50 59Q43 59 36 52Z', '#3a2a22') +
+    delante: barba('#3a2a22') +
       p('M34 41Q35 18 50 16Q65 18 66 41Q50 33 34 41Z', '#8a5a3a'),
     sinBoca: true,
   },
   mirmidon: {
     piel: '#e2ab80', ropa: '#3a3d4a',
-    atras: p('M43 26Q42 3 50 3Q58 3 57 26Z', LINO),
-    delante: p('M33 54L33 40Q33 22 50 22Q67 22 67 40L67 54L61 56L60 43Q50 39 40 43L39 56Z', '#4a4e5e'),
+    atras: penacho(LINO),
+    delante: casco('#4a4e5e'),
   },
   adriano: {
     piel: '#e3b089', ropa: '#6a3a8a',
-    delante: p('M35 44Q34 27 50 27Q66 27 65 44Q58 35 50 35Q42 35 35 44Z', '#5a4636') +
+    delante: peloCorto('#5a4636') +
       p('M36 52Q38 68 50 69Q62 68 64 52Q57 58 50 58Q43 58 36 52Z', '#5a4636') + laurel,
     sinBoca: true,
   },
