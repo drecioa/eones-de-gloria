@@ -51,3 +51,26 @@ const GLIFO_HABILIDAD: Record<string, string> = {
 
 export const iconoHabilidad = (id: string) =>
   svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${GLIFO_HABILIDAD[id]}`);
+
+// Los talentos pasivos van en blanco sobre azul, para distinguirlos de las habilidades que se pulsan.
+const AZUL = '#2f6fd0';
+const blanco = (d: string) => `<path d="${d}" fill="${BLANCO}"/>`;
+const GLIFO_PASIVA: Record<string, string> = {
+  atenea: blanco('M24 32L29 12L44 27ZM76 32L71 12L56 27Z') + `<circle cx="50" cy="54" r="30" fill="${BLANCO}"/>` +
+    `<circle cx="39" cy="48" r="9" fill="${AZUL}"/><circle cx="61" cy="48" r="9" fill="${AZUL}"/><path d="M45 62L50 73L55 62Z" fill="${AZUL}"/>`,
+  aquiles: blanco('M58 10L26 56H47L40 90L76 42H55Z'),
+  hercules: blanco('M50 84L20 52Q8 32 26 22Q42 16 50 34Q58 16 74 22Q92 32 80 52Z'),
+  medusa: blanco('M24 20H48L36 72ZM52 20H76L64 72Z') + `<circle cx="64" cy="84" r="5" fill="${BLANCO}"/>`,
+  isis: `<circle cx="50" cy="50" r="32" fill="none" stroke="${BLANCO}" stroke-width="8"/>` + trazo('M50 34V66M34 50H66', BLANCO, 10),
+  cesar: blanco('M18 76L12 30L34 50L50 20L66 50L88 30L82 76Z'),
+  gengis: trazo('M34 12Q78 50 34 88', BLANCO, 8) + trazo('M34 12V88', BLANCO, 4) + trazo('M20 50H72', BLANCO, 6) + blanco('M68 39L90 50L68 61Z'),
+  leonidas: trazo('M72 84V46Q72 24 52 24Q32 24 32 46V56', BLANCO, 11) + blanco('M14 52L32 78L50 52Z'),
+  cleopatra: blanco('M26 12H74V24L57 50L74 76V88H26V76L43 50L26 24Z'),
+  juana: `<circle cx="50" cy="50" r="15" fill="${BLANCO}"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((g) => {
+    const r = (g * Math.PI) / 180, c = Math.cos(r), d = Math.sin(r);
+    return trazo(`M${(50 + 24 * c).toFixed(1)} ${(50 + 24 * d).toFixed(1)}L${(50 + 36 * c).toFixed(1)} ${(50 + 36 * d).toFixed(1)}`, BLANCO, 7);
+  }).join(''),
+};
+
+export const iconoPasiva = (id: string) =>
+  svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="${AZUL}" stroke="${BLANCO}" stroke-width="4"/>${GLIFO_PASIVA[id]}`);

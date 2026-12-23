@@ -60,10 +60,10 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-izq svg { width: 100%; height: 100%; display: block; }
 .hud-objetivo { right: 1em; top: 0.8em; display: flex; gap: 0.7em; align-items: flex-start; pointer-events: none; text-shadow: 0 0 0.3em #000; }
 .hud-objetivo[hidden] { display: none; }
-.hud-objetivo > div { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; padding-top: 0.3em; }
+.hud-objetivo > div { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; padding-top: 0.3em; pointer-events: auto; }
 .hud-objetivo b { font-family: Georgia, serif; font-size: 1.15em; }
 .vida { width: 15em; height: 0.9em; background: #15131f; border: 0.12em solid #000; border-radius: 0.5em; overflow: hidden; display: flex; justify-content: flex-end; }
-.vida i { background: var(--rojo); transition: width 0.2s; }
+.vida i { transition: width 0.2s; }
 .hud-objetivo figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
 .hud-objetivo img { width: 4em; height: 4em; display: block; }
 .nivel { margin-top: -0.6em; min-width: 1.7em; text-align: center; background: var(--oro); color: #1c1a26; border: 0.12em solid #15131f; border-radius: 1em; font-weight: 700; font-size: 0.9em; text-shadow: none; }
@@ -83,14 +83,25 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-izq { left: 1em; bottom: 1em; display: flex; gap: 0.6em; }
 [aria-pressed='true'] { background: var(--oro); color: #1c1a26; border-color: var(--oro); }
 .heroe[aria-pressed='true'] { color: var(--claro); }
-.hud-panel { right: 1em; bottom: 0.8em; display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; }
-.hud-quien { font-family: Georgia, serif; font-size: 1.1em; color: var(--oro); text-shadow: 0 0 0.3em #000; }
+.hud-mio { left: 1em; bottom: 0.8em; display: flex; gap: 0.7em; align-items: center; pointer-events: none; text-shadow: 0 0 0.3em #000; }
+.hud-mio[hidden], .hud-panel[hidden], .hud-ayuda[hidden] { display: none; }
+.hud-mio figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.hud-mio img { width: 5em; height: 5em; display: block; }
+.hud-mio b { font-family: Georgia, serif; font-size: 1.3em; }
+.hud-panel { right: 1em; bottom: 0.8em; display: flex; flex-direction: column; align-items: flex-end; gap: 0.5em; }
+.hud button { touch-action: manipulation; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+.mini { position: relative; width: 2.2em; height: 2.2em; min-height: 0; padding: 0; border: 0; background: none; border-radius: 0.5em; cursor: help; }
+.hud-panel > .mini { width: 3.4em; height: 3.4em; }
+.minis { display: flex; gap: 0.35em; }
+.mini img, .hud-botones img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.mini .cuenta { font-size: 1.3em; }
+.apagada img { filter: grayscale(1) brightness(0.55); }
 .hud-botones { display: flex; gap: 0.6em; }
 .hud-botones button { position: relative; width: 6em; height: 6em; min-height: 0; padding: 0; border: 0; background: none; border-radius: 1em; }
-.hud-botones button:disabled { opacity: 1; }
-.hud-botones img { width: 100%; height: 100%; display: block; }
-.hud-botones button:disabled img { filter: grayscale(1) brightness(0.55); }
-.hud-botones button:hover:not(:disabled) img { filter: brightness(1.25); }
+.hud-botones [aria-disabled='true'] { cursor: default; }
+.hud-botones [aria-disabled='true'] img { filter: grayscale(1) brightness(0.55); }
+.hud-botones [aria-disabled='false']:hover img { filter: brightness(1.25); }
 .cuenta { position: absolute; inset: 0; display: grid; place-items: center; font: 700 3.2em Georgia, serif; color: #fff; text-shadow: 0 0 0.2em #000, 0 0.05em 0 #000; pointer-events: none; }
+.hud-ayuda { left: 50%; bottom: 1em; transform: translateX(-50%); width: max-content; max-width: 34em; margin: 0; padding: 0.6em 0.9em; background: #06080ff2; border: 0.12em solid var(--oro); border-radius: 0.6em; white-space: pre-line; pointer-events: none; z-index: 1; }
 .hud-pausa { inset: 0; background: #06080fd9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
 .hud-pausa[hidden] { display: none; }

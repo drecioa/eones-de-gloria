@@ -4,7 +4,7 @@
     {"click": "[data-a=jugar]"},
     {"click": "[data-a=b0]"},
     {"click": "[data-a=luchar]"},
-    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"visible": "[data-a=basico][aria-disabled=false]"},
     {"click": "[data-a=pausa]"},
     {"visible": ".hud-pausa"},
     {"capture": "pausa"},
@@ -13,11 +13,11 @@
     {"capture": "derrota"},
     {"click": "[data-a=repetir]"},
     {"click": "[data-a=luchar]"},
-    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"visible": "[data-a=basico][aria-disabled=false]"},
     {"press": "ArrowRight"},
     {"press": "2"},
-    {"visible": "[data-a=basico]:disabled"},
-    {"visible": "[data-a=basico]:not(:disabled)"},
+    {"visible": "[data-a=basico][aria-disabled=true]"},
+    {"visible": "[data-a=basico][aria-disabled=false]"},
     {"expectText": [".hud-objetivo .nivel", "1"]},
     {"capture": "segunda-vez"}
   ]
