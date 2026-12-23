@@ -21,6 +21,7 @@ export interface DatosBatalla {
 
 const NOMBRE_EFECTO: Record<Efecto, string> = {
   provocacion: 'Provoca', aturdimiento: 'Aturdido', veneno: 'Veneno', brecha: 'Brecha', egida: 'Égida',
+  furia: 'Furia', marca: 'Marca', sigilo: 'Sigilo',
 };
 // Disposición de Galaxy of Heroes: la cámara mira desde detrás del equipo propio, que queda abajo a la
 // izquierda y más grande; el enemigo, arriba a la derecha y más pequeño. Cada bando forma dos filas en
@@ -41,6 +42,9 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   veneno: 'pierde el 5 % de su vida y protección máximas al empezar su turno',
   brecha: 'su defensa baja a la mitad',
   egida: 'su defensa sube un 50 %',
+  furia: 'hace un 30 % más de daño',
+  marca: 'recibe un 25 % más de daño',
+  sigilo: 'no se le puede elegir como objetivo mientras quede un compañero a la vista',
 };
 const EFECTOS = Object.keys(NOMBRE_EFECTO) as Efecto[];
 /** Todas las barras de vida usan el mismo código: verde, amarillo por debajo de la mitad y rojo por debajo de un cuarto. */
@@ -86,7 +90,7 @@ export class EscenaBatalla extends Phaser.Scene {
   /** Enemigo que eligió el jugador: se le vuelve a ofrecer en cada turno mientras se le pueda atacar. */
   private fijado: Unidad | null = null;
   /** Resuelve la decisión del jugador cuando le toca a uno de sus héroes. */
-  private decision: ((d: { especial: boolean; objetivo: Unidad }) => void) | null = null;
+  private decision: ((d: { habilidad: number; objetivo: Unidad }) => void) | null = null;
   private auto = false;
   /** Último héroe del jugador al que le ha tocado: el que muestran sus paneles. */
   private mio: Unidad | null = null;
@@ -184,7 +188,7 @@ export class EscenaBatalla extends Phaser.Scene {
       await this.reproducir(empezarTurno(b));
       const u = b.activa;
       if (!u) break;
-      let d: { especial: boolean; objetivo: Unidad };
+      let d: { habilidad: number; objetivo: Unidad };
       if (u.bando === 1 || this.auto) {
         await this.espera(350);
         d = decidir(b, u);
@@ -192,7 +196,7 @@ export class EscenaBatalla extends Phaser.Scene {
         d = await this.pedirDecision(u);
       }
       this.anilloObjetivo.setVisible(false);
-      await this.reproducir(actuar(b, d.especial, d.objetivo));
+      await this.reproducir(actuar(b, d.habilidad, d.objetivo));
     }
     await this.espera(700);
     this.terminar(b.ganador === 0);
@@ -210,7 +214,7 @@ export class EscenaBatalla extends Phaser.Scene {
   private pedirDecision(u: Unidad) {
     this.objetivo = objetivoInicial(this.batalla, u, this.fijado);
     this.marcarObjetivo();
-    return new Promise<{ especial: boolean; objetivo: Unidad }>((resolver) => {
+    return new Promise<{ habilidad: number; objetivo: Unidad }>((resolver) => {
       this.decision = (d) => {
         this.decision = null;
         this.pintarHud();
@@ -220,10 +224,11 @@ export class EscenaBatalla extends Phaser.Scene {
     });
   }
 
-  private elegir(especial: boolean) {
+  /** 0 es el básico y 1 la primera especial, como en `actuar`. */
+  private elegir(habilidad: number) {
     const u = this.batalla.activa;
-    if (!this.decision || !u || !this.objetivo || (especial && u.recarga > 0)) return;
-    this.decision({ especial, objetivo: this.objetivo });
+    if (!this.decision || !u || !this.objetivo || (habilidad && u.recargas[habilidad - 1] !== 0)) return;
+    this.decision({ habilidad, objetivo: this.objetivo });
   }
 
   private apuntar(v: Vista) {
@@ -248,8 +253,8 @@ export class EscenaBatalla extends Phaser.Scene {
   private tecla(e: KeyboardEvent) {
     const u = this.batalla.activa;
     if (!this.decision || !u || this.scene.isPaused()) return;
-    if (e.key === '1') this.elegir(false);
-    else if (e.key === '2') this.elegir(true);
+    // 1 es el básico y del 2 en adelante, las especiales.
+    if (e.key >= '1' && e.key <= '9') this.elegir(Number(e.key) - 1);
     else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
       const validos = objetivos(this.batalla, u);
       const i = validos.indexOf(this.objetivo!) + (e.key === 'ArrowRight' ? 1 : validos.length - 1);
@@ -497,11 +502,8 @@ export class EscenaBatalla extends Phaser.Scene {
         <figure><img alt=""><figcaption class="nivel"></figcaption></figure><b></b>
       </section>
       <section class="hud-panel" aria-label="Habilidades">
-        <button class="mini" data-a="pasiva"><img alt=""></button>
-        <div class="hud-botones">
-          <button data-a="basico"><img alt=""><span class="cuenta"></span></button>
-          <button data-a="especial"><img alt=""><span class="cuenta"></span></button>
-        </div>
+        <div class="hud-pasivas"></div>
+        <div class="hud-botones"></div>
       </section>
       <p class="hud-ayuda" role="tooltip" hidden></p>
       <p class="solo-lectores" aria-live="polite"></p>
@@ -539,8 +541,8 @@ export class EscenaBatalla extends Phaser.Scene {
       // En pausa solo responde el diálogo: el teclado aún puede llegar a los botones de debajo.
       if (this.scene.isPaused() && !pausa.contains(boton)) return;
       switch (boton.dataset.a) {
-        case 'basico': this.elegir(false); break;
-        case 'especial': this.elegir(true); break;
+        case 'basico': this.elegir(0); break;
+        case 'especial': this.elegir(Number(boton.dataset.n)); break;
         case 'auto':
           this.auto = !this.auto;
           boton.setAttribute('aria-pressed', String(this.auto));
@@ -571,37 +573,45 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private pintarHud() {
     const hud = this.datos.hud;
-    const basico = hud.querySelector<HTMLButtonElement>('[data-a=basico]'), especial = hud.querySelector<HTMLButtonElement>('[data-a=especial]');
-    const pasiva = hud.querySelector<HTMLButtonElement>('[data-a=pasiva]'), panelMio = hud.querySelector<HTMLElement>('.hud-mio');
-    if (!basico || !especial || !pasiva || !panelMio) return;
+    const botones = hud.querySelector<HTMLElement>('.hud-botones'), pasivas = hud.querySelector<HTMLElement>('.hud-pasivas'), panelMio = hud.querySelector<HTMLElement>('.hud-mio');
+    if (!botones || !pasivas || !panelMio) return;
     const toca = !!this.decision && !!this.batalla.activa;
     if (toca) this.mio = this.batalla.activa;
     const m = this.mio;
     hud.querySelector<HTMLElement>('.hud-panel')!.hidden = panelMio.hidden = !m;
     if (!m) return;
-    // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
-    basico.setAttribute('aria-disabled', String(!toca));
-    especial.setAttribute('aria-disabled', String(!toca || m.recarga > 0));
     panelMio.querySelector('img')!.src = medallonUrl(m.heroe);
     panelMio.querySelector('.nivel')!.textContent = String(m.nivel);
     panelMio.querySelector('b')!.textContent = m.heroe.nombre;
-    this.ponerHabilidades(m, basico, especial, pasiva);
+    this.ponerHabilidades(m, pasivas, botones);
+    // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
+    [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && m.recargas[i - 1] > 0))));
     this.pintarObjetivo();
   }
 
-  /** Rellena los tres botones de un héroe: imagen, cuenta atrás y explicación. */
-  private ponerHabilidades(u: Unidad, basico: HTMLElement, especial: HTMLElement, pasiva: HTMLElement) {
+  /** Rellena los botones de un héroe: sus pasivas en `pasivas` y, en `botones`, el básico y sus especiales con imagen, cuenta atrás y explicación. */
+  private ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement, mini = false) {
     const h = u.heroe;
-    const poner = (boton: HTMLElement, src: string, texto: string) => {
+    // Los botones solo se rehacen al cambiar de héroe, para no quitarle el foco ni la explicación al que se está usando.
+    if (botones.dataset.heroe !== h.id) {
+      botones.dataset.heroe = h.id;
+      const boton = (a: string) => `<button ${mini ? 'class="mini"' : `data-a="${a}"`}><img alt=""><span class="cuenta"></span></button>`;
+      botones.innerHTML = boton('basico') + h.especiales.map((_, i) => boton(`especial" data-n="${i + 1}`)).join('');
+      pasivas.innerHTML = '<button class="mini" data-a="pasiva"><img alt=""></button>'.repeat(h.talentos.length);
+    }
+    const poner = (boton: Element, src: string, texto: string) => {
       boton.querySelector('img')!.src = src;
-      boton.dataset.ayuda = texto;
+      (boton as HTMLElement).dataset.ayuda = texto;
       boton.setAttribute('aria-label', texto);
     };
-    poner(basico, iconoBasico(h.id), `Ataque básico: ${Math.round(h.basico * 100)} % de daño al objetivo.`);
-    poner(especial, iconoHabilidad(h.id), `${h.especial.nombre}: ${h.especial.texto}` +
-      (u.recarga > 0 ? ` En recarga: ${turnos(u.recarga)}.` : ` Recarga: ${turnos(h.especial.recarga)}.`));
-    especial.querySelector('.cuenta')!.textContent = u.recarga > 0 ? String(u.recarga) : '';
-    poner(pasiva, iconoPasiva(h.id), `${h.talento.nombre} (pasiva): ${h.talento.texto}`);
+    poner(botones.children[0], iconoBasico(h.id), `Ataque básico: ${Math.round(h.basico * 100)} % de daño al objetivo.`);
+    h.especiales.forEach((e, i) => {
+      const boton = botones.children[i + 1], r = u.recargas[i];
+      poner(boton, iconoHabilidad(e.id), `${e.nombre}: ${e.texto}` + (r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));
+      boton.querySelector('.cuenta')!.textContent = r > 0 ? String(r) : '';
+      boton.classList.toggle('apagada', mini && r > 0);
+    });
+    h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${t.texto}`));
   }
 
   /** Panel del enemigo elegido: nombre, barra de vida, habilidades, imagen y nivel. */
@@ -624,13 +634,9 @@ export class EscenaBatalla extends Phaser.Scene {
     iExtra.style.width = `${100 * extra / (max || 1)}%`;
     iBase.style.width = `${100 * (proteccion - extra) / (max || 1)}%`;
     const minis = panel.querySelector<HTMLElement>('.minis')!;
-    if (!minis.childElementCount) {
-      // Pasiva a la izquierda y, a su derecha, el básico y la especial.
-      minis.innerHTML = '<button class="mini"><img alt=""></button>'.repeat(2) + '<button class="mini"><img alt=""><span class="cuenta"></span></button>';
-    }
-    const [pasiva, basico, especial] = minis.children as unknown as HTMLElement[];
-    this.ponerHabilidades(o, basico, especial, pasiva);
-    especial.classList.toggle('apagada', o.recarga > 0);
+    // Pasivas a la izquierda y, a su derecha, el básico y las especiales.
+    if (!minis.childElementCount) minis.innerHTML = '<div></div><div></div>';
+    this.ponerHabilidades(o, minis.children[0] as HTMLElement, minis.children[1] as HTMLElement, true);
   }
 
   private decir(texto: string) {

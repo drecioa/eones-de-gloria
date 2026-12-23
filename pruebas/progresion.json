@@ -34,7 +34,7 @@
     {"visible": "[data-t='0'][aria-pressed=true]"},
     {"expectText": [".aviso", "Arma puesta: +4 % de ataque."]},
     {"tap": "[data-t='4']"},
-    {"expectText": [".aviso", "Sandalias (+2 de velocidad): necesitas 1 y tienes 0. Lo dan las batallas 3, 6 y 9."]},
+    {"expectText": [".aviso", "Sandalias (+2 de velocidad): necesitas 1 y tienes 0. Lo dan las batallas 3, 6, 9 y 12."]},
     {"capture": "detalle-despues"},
     {"tap": "[data-a=volver]"},
     {"expectText": ["[data-id=leonidas] .nivel", "2"]},

@@ -156,14 +156,15 @@ function equipo(i: number) {
       <small>${misMejoras(h.id)}</small>
       <small class="etiquetas">${h.etiquetas.join(' · ')}</small>
       ${estadisticas(h)}
-      <p><b>${h.especial.nombre}</b> (recarga ${h.especial.recarga}): ${h.especial.texto}</p>
-      <p><b>${h.talento.nombre}</b>: ${h.talento.texto}</p>`;
+      ${h.especiales.map((e) => `<p><b>${e.nombre}</b> (recarga ${e.recarga}): ${e.texto}</p>`).join('')}
+      ${h.talentos.map((t) => `<p><b>${t.nombre}</b>: ${t.texto}</p>`).join('')}`;
   };
   const panelLider = () => {
     const h = elegidos[0] ? HEROES[elegidos[0]] : null;
     if (!h) return '<div><b>Habilidad de líder</b><small>Elige un líder</small></div>';
-    return h.talento.lider
-      ? `<img src="${iconoPasiva(h.id)}" alt=""><div><b>${h.talento.nombre}</b><small>${h.talento.texto}</small></div>`
+    const t = h.talentos.find((x) => x.lider);
+    return t
+      ? `<img src="${iconoPasiva(t.id)}" alt=""><div><b>${t.nombre}</b><small>${t.texto}</small></div>`
       : `<div><b>Habilidad de líder</b><small>${h.nombre} no tiene</small></div>`;
   };
 
@@ -299,14 +300,14 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
   };
   const habilidades = [
     [iconoBasico(h.id), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
-    [iconoHabilidad(h.id), h.especial.nombre, `Especial · Recarga ${h.especial.recarga}`, h.especial.texto],
-    [iconoPasiva(h.id), h.talento.nombre, h.talento.lider ? 'Líder' : 'Pasiva', h.talento.texto],
+    ...h.especiales.map((e) => [iconoHabilidad(e.id), e.nombre, `Especial · Recarga ${e.recarga}`, e.texto]),
+    ...h.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Pasiva', t.texto]),
   ];
   const ir = (paso: number, boton: string) => () => detalle(ids[(n + paso + ids.length) % ids.length], ids, volver, elegida, `[data-a=${boton}]`);
   pintar('detalle', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
-      <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel">${h.papel}</span>${h.talento.lider ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
+      <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel">${h.papel}</span>${h.talentos.some((t) => t.lider) ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
       <b class="bolsa">${progreso.oro} de oro</b>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
