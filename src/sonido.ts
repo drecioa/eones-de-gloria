@@ -154,10 +154,12 @@ function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
 
 // ---- Efectos ----
 
-const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'derrota', 'revive', 'escudo', 'cura', 'veneno'] as const;
+const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'derrota', 'revive', 'escudo', 'cura', 'veneno',
+  'galope', 'relincho', 'momia', 'dados', 'alas', 'piedra', 'silbido', 'desenvainar'] as const;
+type Grabacion = (typeof GRABACIONES)[number];
 const grabaciones = new Map<string, AudioBuffer>();
 /** Reproduce una grabación y dice si pudo: mientras carga, o si falló la descarga, quien llama pone el sonido sintetizado. `ritmo` la acelera o frena, y con ello la hace más aguda o grave. */
-function grabacion(nombre: (typeof GRABACIONES)[number], cuando: number, vol: number, ritmo = 1) {
+function grabacion(nombre: Grabacion, cuando: number, vol: number, ritmo = 1) {
   const buffer = grabaciones.get(nombre);
   if (!buffer) return false;
   const f = ctx!.createBufferSource(), g = ctx!.createGain();
@@ -180,16 +182,38 @@ const ARMAS = {
   siseo(t: number, g: number, v: number) { soplo('efectos', 6000 * v, 4000, t, 0.35, 0.25, 'highpass'); soplo('efectos', 800, 200, g, 0.1, 0.4, 'lowpass'); },
 };
 type Arma = keyof typeof ARMAS;
-// Grabaciones que son solo el golpe seco: empiezan en el impacto. Las demás incluyen el vuelo del arma y empiezan al salir.
-const EN_IMPACTO = new Set<Arma>(['lanza', 'maza', 'martillo']);
-// Arma de cada personaje. Quien no esté aquí suena por su papel: magia si es de control o sanador, y espada el resto.
+// Grabaciones que incluyen el vuelo del arma: empiezan al salir el golpe. Las demás son solo el golpe seco y empiezan en el impacto.
+const CON_VUELO = new Set<Grabacion>(['espada', 'arco', 'magia', 'siseo']);
+// Arma del ataque básico de cada personaje, y de las habilidades que no digan otra cosa en HABILIDADES. Quien no esté aquí suena por su papel: magia si es de control o sanador, y espada el resto.
 const ARMA_DE: Record<string, Arma> = {
   atenea: 'lanza', aquiles: 'espada', hercules: 'maza', medusa: 'siseo', isis: 'magia', cesar: 'espada', gengis: 'arco',
-  leonidas: 'lanza', cleopatra: 'siseo', juana: 'espada', hefesto: 'martillo', mirmidon: 'lanza', adriano: 'espada', legionario: 'espada',
+  leonidas: 'lanza', cleopatra: 'espada', juana: 'espada', hefesto: 'martillo', mirmidon: 'lanza', adriano: 'espada', legionario: 'espada',
   anubis: 'maza', ramses: 'arco', momia: 'maza', arquero: 'arco', jinete: 'arco',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
 const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana']);
+
+// Voz propia de quien no grita como una persona.
+const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
+
+// Sonido propio de cada habilidad, por su nombre. `suena` son las grabaciones que se oyen al usarla, en lugar del grito del personaje;
+// `golpe`, la grabación de sus golpes, en lugar del arma del ataque básico. La habilidad que no esté aquí suena con la voz y el arma del personaje.
+const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = {
+  'Carga de Qadesh': { suena: ['galope', 'relincho'], golpe: 'maza' }, // el carro arrolla: los golpes no son flechas
+  Horda: { suena: ['galope'] },
+  'Alea iacta est': { suena: ['dados'] },
+  'Alas protectoras': { suena: ['alas'] },
+  'Mirada pétrea': { golpe: 'piedra' },
+  Áspid: { golpe: 'siseo' },
+  'Forja divina': { suena: ['martillo'] },
+  'Muro de Adriano': { suena: ['piedra'] },
+  'Peso del corazón': { golpe: 'magia' },
+  Excalibur: { suena: ['desenvainar'] },
+  'Deus vult': { suena: ['grito'] },
+  'Flecha silbante': { suena: ['silbido'] },
+};
+/** Habilidad que se está usando y quién la usa: sus golpes suenan como diga HABILIDADES hasta el turno siguiente. */
+let enUso: { u: number; golpe?: Grabacion } | null = null;
 
 interface Quien { heroe: { id: string; papel: string } }
 /** Cada personaje tiene la voz algo más grave o más aguda que los demás: sale de su id. */
@@ -197,7 +221,7 @@ const timbre = (id: string) => 0.9 + (huella(id) % 21) / 100;
 /** Grito de un personaje: corto al usar una habilidad y de guerra, largo, al provocar. */
 function gritar(id: string, t: number, largo: boolean) {
   const aguda = VOZ_AGUDA.has(id);
-  const nombre = largo ? (aguda ? 'grito-agudo' : 'grito') : aguda ? 'voz-aguda' : 'voz';
+  const nombre = VOZ_DE[id] ?? (largo ? (aguda ? 'grito-agudo' : 'grito') : aguda ? 'voz-aguda' : 'voz');
   if (!grabacion(nombre, t, largo ? 0.8 : 0.5, timbre(id))) voz('efectos', (aguda ? 290 : 140) * timbre(id), t, largo ? 0.8 : 0.3, 0.5, aguda);
 }
 
@@ -208,15 +232,22 @@ export function sonar(e: Evento, unidades: Quien[]) {
   const id = (n: number) => unidades[n].heroe.id;
   const arpa = (notas: number[]) => notas.forEach((m, i) => cuerda('efectos', m, t + i * 0.06, 0.3));
   switch (e.tipo) {
-    case 'habilidad': // un grito corto de quien la usa y un golpe de tambor
-      gritar(id(e.u), t, false);
+    case 'turno': enUso = null; break;
+    case 'habilidad': { // el sonido propio de la habilidad o, si no tiene, un grito corto de quien la usa; y un golpe de tambor
+      const propia = HABILIDADES[e.nombre];
+      enUso = { u: e.u, golpe: propia?.golpe };
+      let sono = false;
+      for (const nombre of propia?.suena ?? []) sono = grabacion(nombre, t, 0.7) || sono;
+      if (!sono) gritar(id(e.u), t, false);
       tambor('efectos', t, 0.5);
       break;
+    }
     case 'golpe': {
       // shortcut: el impacto se da por hecho 0,15 s después de salir el golpe, lo que tarda el héroe en llegar; a doble velocidad suena unas centésimas tarde.
       const g = t + 0.15, h = unidades[e.de].heroe;
       const arma = ARMA_DE[h.id] ?? (h.papel === 'Control' || h.papel === 'Sanadora' ? 'magia' : 'espada');
-      if (!grabacion(arma, EN_IMPACTO.has(arma) ? g : t, 0.7, v)) ARMAS[arma](t, g, v);
+      const nombre = (enUso?.u === e.de && enUso.golpe) || arma;
+      if (!grabacion(nombre, CON_VUELO.has(nombre) ? t : g, 0.7, v)) ARMAS[arma](t, g, v);
       if (e.proteccion > 0 && !grabacion('escudo', g, 0.5, v)) metal('efectos', 340 * v, g, 0.15, 0.15); // la protección para el golpe: suena a escudo
       if (e.critico) { tono('efectos', 70, 30, g, 0.45, 0.7); soplo('efectos', 3000, 300, g, 0.3, 0.4); }
       break;
@@ -235,7 +266,7 @@ export function sonar(e: Evento, unidades: Quien[]) {
     case 'aturdido': tono('efectos', 300, 150, t, 0.4, 0.15, 0.05); break;
     case 'resiste': metal('efectos', 880, t, 1.2, 0.25); break;
     case 'derrota': // el mismo grito para todos: acelerado suena a voz de mujer
-      if (!grabacion('derrota', t, 0.8, timbre(id(e.a)) * (VOZ_AGUDA.has(id(e.a)) ? 1.4 : 1))) tambor('efectos', t, 0.6, 70);
+      if (!grabacion(VOZ_DE[id(e.a)] ?? 'derrota', t, 0.8, timbre(id(e.a)) * (VOZ_AGUDA.has(id(e.a)) ? 1.4 : 1))) tambor('efectos', t, 0.6, 70);
       break;
     case 'revive': if (!grabacion('revive', t, 0.6)) { arpa([62, 69, 74, 78, 81, 86]); metal('efectos', 1320, t + 0.3, 1, 0.12); } break;
   }
