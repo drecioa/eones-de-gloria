@@ -104,6 +104,7 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
     if (u.heroe.id === 'loki') u.efectos.sigilo = 2;
   }
   for (const u of unidades) {
+    if (u.heroe.id === 'adriano') for (const x of vivos(bat, u.bando)) x.efectos.egida = 2;
     if (u.heroe.id === 'hefesto') for (const x of vivos(bat, u.bando)) x.proteccion = x.proteccionMax = Math.round(x.proteccionMax * 1.2);
   }
   for (const u of unidades) {
@@ -202,7 +203,7 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   const contrarios = vivos(b, rival(a));
   for (const g of contrarios) {
     if (g.heroe.id === 'gengis') for (const x of contrarios) if (x === g) x.velocidad += 10; else if (es(x, 'Edad Media')) x.velocidad += 5;
-    if (g.heroe.id === 'anubis') for (const x of contrarios) if (es(x, 'Egipto')) curar(b, ev, x, 0.1);
+    if (g.heroe.id === 'anubis') for (const x of contrarios) if (es(x, 'Egipto')) curar(b, ev, x, 0.15);
   }
   if (es(a, 'Nórdicos') && vivos(b, a.bando).some((x) => x.heroe.id === 'valquiria')) for (const x of vivos(b, a.bando)) poner(ev, x, 'furia', 2);
   for (const g of contrarios) if (g.heroe.id === 'pelayo') for (const x of contrarios) if (es(x, 'España')) x.barra += 10;
@@ -216,6 +217,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
     de.ataque * mult * (critico ? 1.5 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a))
       * (de.heroe.id === 'mirmidon' && de.proteccion > 0 ? 1.2 : 1) * (a.heroe.id === 'adriano' && a.proteccion > 0 ? 0.8 : 1)
       * (de.heroe.id === 'arquero' && a.efectos.brecha ? 1.25 : 1)
+      * (critico && a.heroe.id === 'aquiles' ? 1.25 : 1) * (de.heroe.id === 'anubis' && a.vida < a.vidaMax / 2 ? 1.3 : 1)
       * (de.efectos.furia ? 1.3 : 1) * (a.efectos.marca ? 1.25 : 1)
       * (de.heroe.id === 'loki' && de.efectos.sigilo ? 1.3 : 1) * (de.heroe.id === 'ninja' && a.efectos.marca ? 1.35 : 1)
       * (de.heroe.id === 'ragnar' ? 1.4 - 0.4 * de.vida / de.vidaMax : 1)
@@ -312,10 +314,15 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       case 'atenea':
         for (const x of aliados) { poner(ev, x, 'egida', 2); if (es(x, 'Grecia')) proteger(b, ev, x, 0.15); }
         break;
-      case 'aquiles': golpear(b, ev, u, objetivo, 2.2); break;
+      case 'atenea1': golpear(b, ev, u, objetivo, 1); poner(ev, objetivo, 'marca', 1); break;
+      case 'aquiles': golpear(b, ev, u, objetivo, 2.1); break;
       case 'hercules': poner(ev, u, 'provocacion', 3); curar(b, ev, u, 0.15); break;
       case 'medusa': golpear(b, ev, u, objetivo, 1.2); poner(ev, objetivo, 'aturdimiento', 1); break;
       case 'isis': for (const x of aliados) curar(b, ev, x, es(x, 'Egipto') ? 0.25 : 0.15); break;
+      case 'isis1': for (const x of aliados) { quitar(x, NEGATIVOS); proteger(b, ev, x, 0.15); } break;
+      case 'cesar1': golpear(b, ev, u, objetivo, 1.2); poner(ev, objetivo, 'brecha', 2); for (const e of enemigos) quitar(e, POSITIVOS); break;
+      case 'juana1': for (const x of aliados) { curar(b, ev, x, 0.1); proteger(b, ev, x, 0.1); poner(ev, x, 'egida', x === u ? 2 : 1); } break;
+      case 'hefesto1': golpear(b, ev, u, objetivo, 1.4); poner(ev, objetivo, 'brecha', 2); break;
       case 'cesar': for (const x of aliados) if (x !== u) x.barra += 30; break;
       case 'gengis': for (const e of enemigos) if (u.vida > 0) golpear(b, ev, u, e, 1.1); break;
       case 'leonidas':
@@ -352,7 +359,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
         break;
       case 'cid': golpear(b, ev, u, objetivo, 1); poner(ev, u, 'provocacion', 3); break;
       case 'momia': poner(ev, u, 'provocacion', 3); poner(ev, u, 'egida', 3); break;
-      case 'arquero': for (const e of enemigos) if (u.vida > 0) golpear(b, ev, u, e, 0.65); break;
+      case 'arquero': for (const e of enemigos) if (u.vida > 0) golpear(b, ev, u, e, 0.75); break;
       case 'templario':
         golpear(b, ev, u, objetivo, 1.6);
         if (aliados.some((x) => x !== u && es(x, 'Edad Media'))) poner(ev, u, 'egida', 3);

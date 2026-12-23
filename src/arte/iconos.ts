@@ -67,6 +67,11 @@ export const iconoBasico = (id: string) => ilustracion(`${id}-basico`) ?? marco(
 // Cada especial por su id (la primera lleva el del héroe), para las que aún no tienen ilustración.
 const GLIFO_HABILIDAD: Record<string, string> = {
   atenea: `<path d="${ESCUDO}" fill="${BLANCO}"/><circle cx="50" cy="48" r="11" fill="${ORO}"/>`,
+  atenea1: trazo('M18 84L66 36', ORO, 7) + `<path d="M58 28L88 12L72 42Z" fill="${BLANCO}"/><circle cx="34" cy="34" r="12" fill="none" stroke="#e0584a" stroke-width="5"/>`,
+  isis1: `<ellipse cx="50" cy="26" rx="11" ry="14" fill="none" stroke="${ORO}" stroke-width="8"/>` + trazo('M50 40V88', ORO, 9) + trazo('M34 46Q28 66 36 80M66 46Q72 66 64 80', BLANCO, 8),
+  cesar1: `<path d="M14 22H44L36 50L44 78H14Z" fill="${BLANCO}"/><path d="M86 22H56L64 50L56 78H86Z" fill="${BLANCO}"/>` + trazo('M50 12V88', ORO, 6),
+  juana1: `<circle cx="50" cy="50" r="13" fill="${BLANCO}"/>` + rayos(50, ORO),
+  hefesto1: `<path d="M20 62H80Q76 74 62 74V84H38V74Q24 74 20 62Z" fill="#9aa7b8"/>` + trazo('M40 50L66 22', ORO, 7) + `<path d="M58 8L84 28L74 40L48 20Z" fill="${BLANCO}"/>`,
   hercules: `<path d="M30 78L20 68L56 24Q68 12 80 22Q90 34 78 44Z" fill="#c9973f" stroke="${BLANCO}" stroke-width="4" stroke-linejoin="round"/>` +
     `<circle cx="66" cy="30" r="4" fill="${TINTA}"/><circle cx="56" cy="46" r="3.5" fill="${TINTA}"/>`,
   isis: `<ellipse cx="50" cy="31" rx="13" ry="17" fill="none" stroke="${ORO}" stroke-width="10"/>` + trazo('M50 50V88M27 60H73', ORO, 10),
@@ -131,6 +136,7 @@ const GLIFO_PASIVA: Record<string, string> = {
   atenea: blanco('M24 32L29 12L44 27ZM76 32L71 12L56 27Z') + `<circle cx="50" cy="54" r="30" fill="${BLANCO}"/>` +
     `<circle cx="39" cy="48" r="9" fill="${AZUL}"/><circle cx="61" cy="48" r="9" fill="${AZUL}"/><path d="M45 62L50 73L55 62Z" fill="${AZUL}"/>`,
   aquiles: blanco('M58 10L26 56H47L40 90L76 42H55Z'),
+  aquiles1: blanco('M40 10H58V58Q58 68 70 70L88 74V88H34V62Q40 40 40 10Z') + trazo('M14 40L40 62', AZUL, 6) + trazo('M8 34L30 52', BLANCO, 6),
   hercules: blanco('M50 84L20 52Q8 32 26 22Q42 16 50 34Q58 16 74 22Q92 32 80 52Z'),
   medusa: blanco('M24 20H48L36 72ZM52 20H76L64 72Z') + `<circle cx="64" cy="84" r="5" fill="${BLANCO}"/>`,
   isis: `<circle cx="50" cy="50" r="32" fill="none" stroke="${BLANCO}" stroke-width="8"/>` + trazo('M50 34V66M34 50H66', BLANCO, 10),
@@ -141,8 +147,10 @@ const GLIFO_PASIVA: Record<string, string> = {
   hefesto: blanco('M28 14H72V36H57V88H43V36H28Z'),
   mirmidon: [24, 50, 76].map((x) => `<circle cx="${x}" cy="50" r="12" fill="${BLANCO}"/>`).join(''),
   adriano: blanco('M30 88V42H24V18H36V28H44V18H56V28H64V18H76V42H70V88Z'),
+  adriano1: blanco('M10 84V44H22V54H34V44H46V54H58V44H70V54H82V44H90V84Z') + trazo('M10 68H90M30 68V84M50 54V68M70 68V84', AZUL, 3),
   legionario: `<path d="${ESCUDO}" fill="${BLANCO}"/>` + trazo('M50 36V64M36 50H64', AZUL, 8),
   anubis: blanco('M30 8L42 36H58L70 8L76 46L58 88H42L24 46Z') + `<circle cx="41" cy="50" r="5" fill="${AZUL}"/><circle cx="59" cy="50" r="5" fill="${AZUL}"/>`,
+  anubis1: blanco('M22 14L38 70L50 40L62 70L78 14L70 84H30Z'),
   ramses: blanco('M50 14L90 84H10Z') + trazo('M34 46H66M24 64H76', AZUL, 4),
   arturo: blanco('M26 14H74Q74 46 56 52V72H70V86H30V72H44V52Q26 46 26 14Z'),
   cid: `<circle cx="50" cy="42" r="28" fill="${BLANCO}"/>` + blanco('M36 58H64V84H36Z') +
