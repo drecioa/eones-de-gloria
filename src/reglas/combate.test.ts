@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro, type Unidad } from './combate.ts';
-import { CAMPANA, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
-import { HEROES } from './heroes.ts';
+import { CAMPANA, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
+import { HEROES, afinidad } from './heroes.ts';
 import { FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
@@ -220,11 +220,11 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
 test('campaña: se empieza con todos los héroes, y ganar da oro, fragmentos y piezas y desbloquea la siguiente', () => {
   const p = progresoNuevo();
   assert.deepEqual(Object.keys(p.niveles).sort(), Object.keys(HEROES).sort());
-  assert.deepEqual(ganar(p, 0), { oro: 100, fragmentos: ['leonidas', 'cleopatra', 'juana'], piezas: [0, 1], cantidad: 2, premio: undefined });
+  assert.deepEqual(ganar(p, 0, 2), { oro: 100, fragmentos: ['leonidas', 'cleopatra', 'juana'], piezas: [0, 1], cantidad: 2, premio: undefined });
   assert.equal(p.niveles.atenea, 1);
   assert.deepEqual([p.oro, p.fragmentos.leonidas, p.piezas], [100, 5, [2, 2, 0, 0, 0, 0]]);
   assert.equal(p.ganadas, 1);
-  ganar(p, 0);
+  ganar(p, 0, 0);
   assert.equal(p.ganadas, 1);
   assert.equal(enemigosDe(CAMPANA[5]).length, 5);
   for (const b of CAMPANA) for (const id of [...b.enemigos, ...(b.premio ? [b.premio] : [])]) assert.ok(id in HEROES, id);
@@ -260,19 +260,19 @@ test('progresión: nivel, estrellas y piezas se pagan con lo ganado y no se pasa
   p.piezas = PIEZAS.map(() => 1);
   assert.equal(ponerPieza(p, 'atenea', 0), false, 'en el grado 2 cada hueco pide 2 piezas');
   p.piezas = PIEZAS.map(() => 1000);
-  for (let n = 0; n < 40; n++) ponerPieza(p, 'atenea', n % 6);
+  for (let n = 0; n < 60; n++) ponerPieza(p, 'atenea', n % 6);
   assert.deepEqual([p.grados.atenea, p.puestas.atenea], [GRADO_MAX, []]);
-  assert.equal(p.piezas[0], 1000 - (2 + 3 + 4 + 5));
+  assert.equal(p.piezas[0], 1000 - (2 + 3 + 4 + 5 + 6 + 7 + 8 + 9));
 
   const base = estadisticas(HEROES.atenea, { nivel: 10 }), tope = estadisticas(HEROES.atenea, miembro(p, 'atenea'));
   assert.ok(antes.ataque > base.ataque && antes.vida === Math.round(base.vida * 1.48));
-  assert.equal(tope.vida, Math.round(1000 * 1.72 * 1.48 * 1.4));
+  assert.equal(tope.vida, Math.round(1000 * 1.72 * 1.48 * 1.72));
   assert.equal(tope.proteccion, Math.round(tope.vida * 1.2));
-  assert.ok(Math.abs(tope.ataque / base.ataque - 1.48 * 1.3) < 1e-9);
-  assert.deepEqual([tope.defensa, tope.velocidad], [40 + 30, 125 + 10]);
+  assert.ok(Math.abs(tope.ataque / base.ataque - 1.48 * 1.54) < 1e-9);
+  assert.deepEqual([tope.defensa, tope.velocidad], [40 + 54, 125 + 18]);
   // La batalla usa esas mismas cifras, y un enemigo de nivel alto llega con estrellas y grado.
   const [u, e] = crearBatalla([miembro(p, 'hercules'), miembro(p, 'atenea')], enemigosDe(CAMPANA[8]), azar(3)).unidades.filter((x) => x.heroe.id === 'atenea');
-  assert.deepEqual([u.vidaMax, u.proteccionMax, u.defensa], [tope.vida, tope.proteccion, 70]);
+  assert.deepEqual([u.vidaMax, u.proteccionMax, u.defensa], [tope.vida, tope.proteccion, 94]);
   assert.equal(e.vidaMax, Math.round(1000 * 1.64 * 1.16 * 1.16));
 });
 
@@ -286,7 +286,7 @@ test('equipo: colocar llena un hueco, sustituye o intercambia, sin repetir héro
 
 test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', () => {
   const p = progresoNuevo();
-  ganar(p, 0);
+  ganar(p, 0, 0);
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
   p.estrellas.leonidas = 2;
   p.puestas.atenea = [0, 1];
@@ -302,7 +302,9 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
     JSON.stringify({ ...p, niveles: { ...p.niveles, zeus: 1 } }),
     JSON.stringify({ ...p, equipo: ['atenea', 'atenea', 'isis', 'medusa', 'aquiles'] }),
     JSON.stringify({ ...p, equipo: ['zeus', 'aquiles', 'isis', 'medusa', 'hercules'] }),
-    JSON.stringify({ ...p, ganadas: CAMPANA.length + 1 })];
+    JSON.stringify({ ...p, ganadas: CAMPANA.length + 1 }),
+    JSON.stringify({ ...p, estrellasBatalla: [4] }),
+    JSON.stringify({ ...p, estrellasBatalla: 'x' })];
   for (const m of malos) assert.equal(leerProgreso(m), null, String(m));
 });
 
@@ -361,9 +363,9 @@ test('nivel 10: la protección sigue creciendo y un progreso guardado antiguo si
   assert.equal(u.proteccionMax, Math.round(u.vidaMax * 1.2));
   const viejo = { version: 1, niveles: { atenea: 5, aquiles: 5, hercules: 5, medusa: 5, isis: 5, mirmidon: 5 }, ganadas: 9, equipo: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'] };
   const p = leerProgreso(JSON.stringify(viejo))!;
-  assert.deepEqual(p, { ...progresoNuevo(), ...viejo, version: 2, niveles: { ...progresoNuevo().niveles, ...viejo.niveles } });
+  assert.deepEqual(p, { ...progresoNuevo(), ...viejo, version: 2, estrellasBatalla: CAMPANA.map((_, i) => (i < 9 ? 1 : 0)), niveles: { ...progresoNuevo().niveles, ...viejo.niveles } });
   assert.equal(p.niveles.cesar, 1);
-  assert.equal(ganar(p, 8).oro, 900);
+  assert.equal(ganar(p, 8, 0).oro, 900);
   assert.equal(p.niveles.atenea, 5);
 });
 
@@ -776,4 +778,42 @@ test('rebalanceo de los originales: las habilidades nuevas hacen lo que dice su 
   assert.ok(Math.abs(golpe('hercules', 'aquiles') / golpe('hercules', 'loki') - 1.25) < 0.02);
   // Chacal: Anubis pega un 30 % más al que está por debajo de la mitad de la vida.
   assert.ok(Math.abs(golpe('anubis', 'hercules', 0.4) / golpe('anubis', 'hercules') - 1.3) < 0.02);
+});
+
+test('la afinidad con el líder dice quién recibe su habilidad, y todo héroe tiene descripción', () => {
+  assert.equal(afinidad(HEROES.isabel, HEROES.cid), 'toda');
+  assert.equal(afinidad(HEROES.isabel, HEROES.atenea), 'ninguna');
+  assert.equal(afinidad(HEROES.trajano, HEROES.legionario), 'toda', 'a Trajano le vale España o el Imperio Romano');
+  assert.equal(afinidad(HEROES.aquiles, HEROES.atenea), 'ninguna', 'sin habilidad de líder no hay afinidad');
+  for (const h of Object.values(HEROES)) {
+    assert.ok(h.descripcion, `${h.id} no tiene descripción`);
+    // Un líder sin condiciones no mejoraría a nadie, ni a sí mismo.
+    if (h.talentos.some((t) => t.lider)) assert.notEqual(afinidad(h, h), 'ninguna', `${h.id} no dice a quién mejora`);
+  }
+});
+
+test('una partida guardada con el antiguo grado máximo sigue valiendo y puede seguir subiendo', () => {
+  const p = progresoNuevo();
+  p.grados.atenea = 6;
+  const leida = leerProgreso(JSON.stringify(p))!;
+  assert.equal(leida.grados.atenea, 6);
+  leida.piezas = PIEZAS.map(() => 6);
+  assert.equal(ponerPieza(leida, 'atenea', 0), true);
+});
+
+test('estrellas de batalla: salen de las bajas, se guarda la mejor y solo con tres se puede simular', () => {
+  assert.deepEqual([0, 1, 2, 5].map(estrellasPorBajas), [3, 2, 1, 1]);
+  const p = progresoNuevo();
+  assert.equal(simular(p, 0), null);
+  ganar(p, 0, 1);
+  assert.equal(p.estrellasBatalla[0], 2);
+  assert.equal(simular(p, 0), null);
+  ganar(p, 0, 0);
+  ganar(p, 0, 3);
+  assert.equal(p.estrellasBatalla[0], 3);
+  const oro = p.oro;
+  assert.deepEqual(simular(p, 0), { oro: 100, fragmentos: ['leonidas', 'cleopatra', 'juana'], piezas: [0, 1], cantidad: 2, premio: undefined });
+  assert.deepEqual([p.oro, p.ganadas, p.estrellasBatalla[0], p.estrellasBatalla[1]], [oro + 100, 1, 3, 0]);
+  // Un guardado con menos batallas que la campaña actual se completa con ceros.
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, estrellasBatalla: [3] })), p);
 });

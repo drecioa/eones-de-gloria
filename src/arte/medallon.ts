@@ -1,7 +1,7 @@
 // Medallones de los héroes, dibujados como SVG. Arte original del proyecto.
 import type { Heroe, Papel } from '../reglas/heroes.ts';
 
-const COLOR_PAPEL: Record<Papel, string> = {
+export const COLOR_PAPEL: Record<Papel, string> = {
   Apoyo: '#4f8fe6', Atacante: '#e05a4f', Tanque: '#9aa7b8', Control: '#a070d8', Sanadora: '#58b98a',
 };
 const FONDO = { Mitología: '#22315e', Historia: '#5a2733' };
@@ -333,3 +333,20 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */
 export const retratoUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}.webp` : url(svg(busto(h))));
+
+/** Grados de equipamiento, del I al X: nombre y color del aro. El adorno cambia cada tres grados, para no depender solo del color. */
+export const GRADOS = [
+  ['I', 'Hierro', '#6f7a8c'], ['II', 'Cobre', '#c8703a'], ['III', 'Plata', '#e9eef5'],
+  ['IV', 'Turquesa', '#25c2c9'], ['V', 'Lapislázuli', '#2c47c4'], ['VI', 'Amatista', '#cfa3ff'],
+  ['VII', 'Púrpura', '#d8358c'], ['VIII', 'Oro', '#f6c42b'], ['IX', 'Oricalco', '#ff7a1a'], ['X', 'Olímpico', '#fff3cf'],
+];
+/** Aro del grado, para ponerlo encima del medallón: tapa justo su borde. Liso hasta el III, 4 remaches hasta el VI, 8 y filo hasta el IX, y rayos en el X. */
+export function aroUrl(grado: number) {
+  const aro = (color: string, ancho: number) => `<circle cx="50" cy="50" r="45.5" fill="none" stroke="${color}" stroke-width="${ancho}"/>`;
+  const remaches = grado > 9 ? 0 : grado > 6 ? 8 : grado > 3 ? 4 : 0;
+  return url(`<svg xmlns="http://www.w3.org/2000/svg" width="272" height="272" viewBox="-3 -3 106 106">${aro(TINTA, 9)}${aro(GRADOS[grado - 1][2], 6)}` +
+    (grado > 6 && grado < 10 ? aro(TINTA, 1.4) : '') +
+    Array.from({ length: remaches }, (_, i) => `<g transform="rotate(${(i + 0.5) * 360 / remaches} 50 50)"><circle cx="95.5" cy="50" r="4.6" fill="${TINTA}"/><circle cx="95.5" cy="50" r="3" fill="#fff"/></g>`).join('') +
+    (grado === 10 ? Array.from({ length: 12 }, (_, i) => `<path d="M50 -1L54.5 7.5H45.5Z" fill="#f6c42b" stroke="${TINTA}" stroke-width="1.2" stroke-linejoin="round" transform="rotate(${i * 30} 50 50)"/>`).join('') : '') +
+    '</svg>');
+}

@@ -2,11 +2,11 @@
 // Las reglas viven en ../reglas/combate.ts; aquí solo se muestran sus eventos y se recogen decisiones.
 import Phaser from 'phaser';
 import {
-  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos,
+  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, vivos,
   type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
-import { medallonUrl } from '../arte/medallon.ts';
+import { GRADOS, aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido, sonar } from '../sonido.ts';
 
@@ -16,7 +16,8 @@ export interface DatosBatalla {
   enemigos: Miembro[];
   escenario: 'Mitología' | 'Historia';
   hud: HTMLElement;
-  alTerminar: (victoria: boolean) => void;
+  /** `bajas`: aliados caídos al acabar. El que resucitó y sigue en pie no cuenta. */
+  alTerminar: (victoria: boolean, bajas: number) => void;
 }
 
 const NOMBRE_EFECTO: Record<Efecto, string> = {
@@ -58,6 +59,7 @@ const turnos = (n: number) => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 const PULSACION_LARGA = 350;
 const imagenes = Promise.all([
   ...Object.values(HEROES).map((h) => [h.id, medallonUrl(h)]),
+  ...GRADOS.map((_, i) => [`aro${i + 1}`, aroUrl(i + 1)]),
   ...EFECTOS.map((e) => [`efecto-${e}`, iconoEfecto(e)]),
 ].map(async ([clave, url]) => {
   const img = new Image();
@@ -134,6 +136,8 @@ export class EscenaBatalla extends Phaser.Scene {
       const [x, y] = PUESTOS[u.bando][porBando[u.bando]++];
       const tam = TAMS[u.bando];
       const img = this.add.image(0, 0, u.heroe.id).setDisplaySize(tam, tam);
+      // El aro del grado es un 6 % más ancho que el medallón, para tapar su borde.
+      const aro = this.add.image(0, 0, `aro${u.grado}`).setDisplaySize(tam * 1.06, tam * 1.06);
       // Sobre la cabeza, de arriba abajo: efectos, protección, vida y turno.
       const yTurno = -tam / 2 - 10, yVida = yTurno - 11, yProt = yVida - 10;
       const fondoBarra = this.add.rectangle(0, yVida, BARRA + 4, 12, 0x15131f).setStrokeStyle(1, 0x000000);
@@ -151,7 +155,7 @@ export class EscenaBatalla extends Phaser.Scene {
       turno.displayWidth = 0;
       const efectos = this.add.container(0, yProt - 23);
       // Los de más abajo están más cerca de la cámara y tapan a los de detrás.
-      const caja = this.add.container(x, y, [img, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
+      const caja = this.add.container(x, y, [img, aro, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
       const v: Vista = { u, caja, img, barra, proteccion, extra, cortesProt, turno, efectos, x, y, tam };
       this.cortarProteccion(v);
       this.ponerProteccion(v, u.proteccion, u.proteccionMax, 0);
@@ -208,7 +212,7 @@ export class EscenaBatalla extends Phaser.Scene {
     const hud = this.datos.hud;
     hud.onpointerdown = hud.onpointerup = hud.onpointercancel = hud.onpointerover = hud.oncontextmenu = null;
     this.escuchas.abort();
-    this.datos.alTerminar(victoria);
+    this.datos.alTerminar(victoria, this.datos.aliados.length - vivos(this.batalla, 0).length);
   }
 
   private pedirDecision(u: Unidad) {
@@ -458,6 +462,7 @@ export class EscenaBatalla extends Phaser.Scene {
       if (i === 1) x += 10;
       this.orden.add(this.add.circle(x, 0, tam / 2 + 2, u.bando === 0 ? 0x4f8fe6 : 0xe0604f));
       this.orden.add(this.add.image(x, 0, u.heroe.id).setDisplaySize(tam, tam));
+      this.orden.add(this.add.image(x, 0, `aro${u.grado}`).setDisplaySize(tam * 1.06, tam * 1.06));
       x += 34;
     });
   }
@@ -496,10 +501,10 @@ export class EscenaBatalla extends Phaser.Scene {
       </div>
       <section class="hud-objetivo" aria-label="Enemigo elegido" hidden>
         <div><b></b><div class="prot"><i class="extra"></i><i></i></div><div class="vida"><i></i></div><div class="minis"></div></div>
-        <figure><img alt=""><figcaption class="nivel"></figcaption></figure>
+        <figure><span class="medallon"><img alt=""><img class="aro" alt=""></span><figcaption class="nivel"></figcaption></figure>
       </section>
       <section class="hud-mio" aria-label="Tu héroe activo" hidden>
-        <figure><img alt=""><figcaption class="nivel"></figcaption></figure><b></b>
+        <figure><span class="medallon"><img alt=""><img class="aro" alt=""></span><figcaption class="nivel"></figcaption></figure><b></b>
       </section>
       <section class="hud-panel" aria-label="Habilidades">
         <div class="hud-pasivas"></div>
@@ -581,6 +586,7 @@ export class EscenaBatalla extends Phaser.Scene {
     hud.querySelector<HTMLElement>('.hud-panel')!.hidden = panelMio.hidden = !m;
     if (!m) return;
     panelMio.querySelector('img')!.src = medallonUrl(m.heroe);
+    panelMio.querySelector<HTMLImageElement>('.aro')!.src = aroUrl(m.grado);
     panelMio.querySelector('.nivel')!.textContent = String(m.nivel);
     panelMio.querySelector('b')!.textContent = m.heroe.nombre;
     this.ponerHabilidades(m, pasivas, botones);
@@ -621,6 +627,7 @@ export class EscenaBatalla extends Phaser.Scene {
     panel.hidden = false;
     panel.querySelector('b')!.textContent = o.heroe.nombre;
     panel.querySelector('figure img')!.setAttribute('src', medallonUrl(o.heroe));
+    panel.querySelector('.aro')!.setAttribute('src', aroUrl(o.grado));
     panel.querySelector('.nivel')!.textContent = String(o.nivel);
     const barra = panel.querySelector<HTMLElement>('.vida i')!;
     barra.style.width = `${100 * vida / o.vidaMax}%`;

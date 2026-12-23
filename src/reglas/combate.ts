@@ -1,5 +1,5 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
-import { HEROES, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
+import { HEROES, afinidad, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
 
 // Furia: hace un 30 % más de daño. Marca: recibe un 25 % más. Sigilo: no se le puede elegir mientras quede un compañero a la vista.
@@ -13,6 +13,8 @@ export interface Unidad {
   heroe: Heroe;
   bando: 0 | 1;
   nivel: number;
+  /** Grado de equipamiento: la pantalla pinta con él el aro. */
+  grado: number;
   lider: boolean;
   vida: number;
   vidaMax: number;
@@ -82,7 +84,7 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
       if (!heroe) throw new Error(`Héroe desconocido: ${m.id}`);
       const e = estadisticas(heroe, m);
       unidades.push({
-        n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, lider: i === 0,
+        n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, grado: m.grado ?? 1, lider: i === 0,
         vida: e.vida, vidaMax: e.vida, proteccion: e.proteccion, proteccionMax: e.proteccion, proteccionBase: e.proteccion,
         ataque: e.ataque, defensa: e.defensa, velocidad: e.velocidad,
         barra: rnd() * 10, recargas: heroe.especiales.map(() => 0), critico: heroe.id === 'thor' ? 0.25 : 0.1, efectos: {}, unaVez: true,
@@ -92,14 +94,17 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
   const bat: Batalla = { unidades, activa: null, ganador: null, acciones: 0, rnd };
   for (const u of unidades) {
     const lider = unidades.find((x) => x.bando === u.bando && x.lider)!;
-    if (lider.heroe.id === 'atenea' && u.heroe.bando === 'Mitología') u.velocidad += 10;
-    if (lider.heroe.id === 'cesar' && u.heroe.bando === 'Historia') u.ataque *= 1.16;
-    if (lider.heroe.id === 'ramses' && es(u, 'Egipto')) u.velocidad += 10;
-    if (lider.heroe.id === 'arturo' && es(u, 'Edad Media')) u.defensa += 10;
-    if (lider.heroe.id === 'odin' && es(u, 'Nórdicos')) u.ataque *= 1.12;
-    if (lider.heroe.id === 'amaterasu' && es(u, 'Japón')) u.critico += 0.08;
-    if (lider.heroe.id === 'isabel' && es(u, 'España')) { u.ataque *= 1.1; u.velocidad += 5; }
-    if (lider.heroe.id === 'trajano' && (es(u, 'España') || es(u, 'Imperio Romano'))) u.vida = u.vidaMax = Math.round(u.vidaMax * 1.15);
+    // La habilidad de líder solo llega a quien cumple todo lo que pide (heroes.ts).
+    if (afinidad(lider.heroe, u.heroe) === 'toda') {
+      if (lider.heroe.id === 'atenea') u.velocidad += 10;
+      if (lider.heroe.id === 'cesar') u.ataque *= 1.16;
+      if (lider.heroe.id === 'ramses') u.velocidad += 10;
+      if (lider.heroe.id === 'arturo') u.defensa += 10;
+      if (lider.heroe.id === 'odin') u.ataque *= 1.12;
+      if (lider.heroe.id === 'amaterasu') u.critico += 0.08;
+      if (lider.heroe.id === 'isabel') { u.ataque *= 1.1; u.velocidad += 5; }
+      if (lider.heroe.id === 'trajano') u.vida = u.vidaMax = Math.round(u.vidaMax * 1.15);
+    }
     if (u.heroe.id === 'odin') u.barra += 50;
     if (u.heroe.id === 'loki') u.efectos.sigilo = 2;
   }

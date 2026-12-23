@@ -1,0 +1,96 @@
+{
+ "viewport": [
+  844,
+  390
+ ],
+ "touch": true,
+ "steps": [
+  {
+   "tap": "[data-a=coleccion]"
+  },
+  {
+   "visible": "[data-id=aquiles] .medallon .aro"
+  },
+  {
+   "visible": "[data-id=aquiles] .medallon .papel"
+  },
+  {
+   "tap": "[data-id=aquiles]"
+  },
+  {
+   "expectText": [
+    ".dial b",
+    "I"
+   ]
+  },
+  {
+   "expectText": [
+    ".historia p",
+    "El mejor guerrero de los aqueos en la guerra de Troya. Hijo de la nereida Tetis, invulnerable salvo por el talón, y temible cuando se desata su cólera."
+   ]
+  },
+  {
+   "tap": "[data-a=grado]"
+  },
+  {
+   "expectText": [
+    ".aviso",
+    "Equipo de grado I (Hierro). Lleva 0 de 6 piezas: complétalas para subir al grado II."
+   ]
+  },
+  {
+   "capture": "detalle"
+  },
+  {
+   "tap": "[data-a=inicio]"
+  },
+  {
+   "tap": "[data-a=jugar]"
+  },
+  {
+   "tap": "[data-a=b0]"
+  },
+  {
+   "visible": "[data-n='0'] .marca[alt='Tiene habilidad de líder.']"
+  },
+  {
+   "visible": "[data-n='1'] .marca[alt='Recibe la habilidad del líder.']"
+  },
+  {
+   "capture": "lider-atenea"
+  },
+  {
+   "tap": "[data-a=vaciar]"
+  },
+  {
+   "visible": "[data-id=atenea] .marca[alt='Tiene habilidad de líder.']"
+  },
+  {
+   "tap": "[data-id=aquiles]"
+  },
+  {
+   "visible": "[data-n='0'] .marca[alt='No tiene habilidad de líder.']"
+  },
+  {
+   "tap": "[data-a=vaciar]"
+  },
+  {
+   "tap": "[data-id=cesar]"
+  },
+  {
+   "tap": "[data-id=aquiles]"
+  },
+  {
+   "visible": "[data-n='1'] .marca[alt='No recibe la habilidad del líder.']"
+  },
+  {
+   "expectText": [
+    ".lider b",
+    "Veni, vidi, vici"
+   ]
+  },
+  {
+   "capture": "lider-cesar"
+  }
+ ]
+}

@@ -5,7 +5,7 @@
     {"click": "[data-id=isabel]"},
     {"expectText": ["#pantalla h1", "Isabel la Católica"]},
     {"click": "[data-a=habilidad][data-n='2']"},
-    {"expectText": [".ficha h2", "Santa Hermandad"]},
+    {"expectText": [".elegida h2", "Santa Hermandad"]},
     {"capture": "detalle-isabel"},
     {"click": "[data-a=inicio]"},
     {"click": "[data-a=jugar]"},
@@ -32,7 +32,7 @@
     {"capture": "tras-la-especial"},
     {"click": "[data-a=rapido]"},
     {"click": "[data-a=auto]"},
-    {"expectText": ["#pantalla h1", "Victoria"]},
+    {"expectText": ["#pantalla .recompensas h2", "Recompensas"]},
     {"capture": "victoria"}
   ]
 }

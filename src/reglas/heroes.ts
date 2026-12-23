@@ -24,6 +24,8 @@ export interface Heroe {
   especiales: Especial[];
   /** Pasivas, al menos una. */
   talentos: Talento[];
+  /** Quién es, en un par de frases, para la pantalla de detalle. */
+  descripcion: string;
 }
 
 // El quinto dato fija el `id` cuando el orden de la lista no es el de llegada de las habilidades.
@@ -32,12 +34,60 @@ type DatosTalento = [string, string, true?];
 // Casi todos tienen una especial y una pasiva: esos las dan sueltas, y los que tienen más, en una lista.
 const lista = <T extends unknown[]>(x: T | T[]): T[] => (Array.isArray(x[0]) ? x : [x]) as T[];
 
+/** Quién es cada uno, para la pantalla de detalle. */
+const DESCRIPCIONES: Record<string, string> = {
+  atenea: 'Diosa griega de la sabiduría y de la guerra justa, nacida ya armada de la cabeza de Zeus. Protege a los héroes que piensan antes de golpear.',
+  aquiles: 'El mejor guerrero de los aqueos en la guerra de Troya. Hijo de la nereida Tetis, invulnerable salvo por el talón, y temible cuando se desata su cólera.',
+  hercules: 'Hijo de Zeus y el más fuerte de los héroes griegos. Superó los doce trabajos y viste la piel del león de Nemea, que ningún arma atraviesa.',
+  medusa: 'La gorgona de cabellos de serpiente, cuya mirada convierte en piedra a quien se cruza con ella. Maldita por los dioses y temida por los héroes.',
+  isis: 'Diosa egipcia de la magia y de la vida. Reunió el cuerpo de Osiris y lo devolvió a la vida, y desde entonces protege a los suyos de todo mal.',
+  cesar: 'General y dictador de Roma. Conquistó las Galias, cruzó el Rubicón y cambió la República para siempre. Sus legiones lo seguían a cualquier parte.',
+  gengis: 'Unió a las tribus de la estepa y fundó el Imperio mongol, el mayor imperio de tierras contiguas de la historia. Sus jinetes llegaron de China a Europa.',
+  leonidas: 'Rey de Esparta. Con trescientos de los suyos cerró el paso de las Termópilas al ejército persa y resistió hasta el último hombre.',
+  cleopatra: 'Última reina del Egipto de los Ptolomeos. Culta, astuta y políglota, se alió con César y con Marco Antonio para salvar su trono.',
+  juana: 'La Doncella de Orleans. Una campesina que, guiada por sus visiones, levantó el sitio de Orleans y devolvió la esperanza a Francia.',
+  hefesto: 'Dios griego del fuego y de la fragua. Cojo y despreciado en el Olimpo, forjó las armas de los dioses y la armadura de Aquiles.',
+  mirmidon: 'Soldado de la tropa de Aquiles en Troya. Los mirmidones, disciplinados y leales, luchaban hombro con hombro tras sus escudos.',
+  adriano: 'Emperador de Roma nacido en Hispania. Prefirió fortificar las fronteras a ensancharlas, y levantó en Britania el muro que lleva su nombre.',
+  legionario: 'El soldado de a pie de Roma. Con su escudo, su pilum y su gladius, y con una disciplina de hierro, conquistó el Mediterráneo.',
+  anubis: 'Dios egipcio con cabeza de chacal. Guía a los muertos y pesa su corazón contra una pluma para decidir si merecen la otra vida.',
+  ramses: 'Ramsés el Grande, faraón guerrero y constructor. Cargó con su carro en Qadesh contra los hititas y reinó Egipto durante sesenta y seis años.',
+  arturo: 'El rey legendario de Britania. Sacó la espada de la piedra, empuñó Excalibur y reunió a los mejores caballeros en torno a la Mesa Redonda.',
+  cid: 'Rodrigo Díaz de Vivar, el Campeador. Caballero castellano que conquistó Valencia y del que cuenta la leyenda que ganó una batalla después de muerto.',
+  momia: 'Un guardián del antiguo Egipto, embalsamado para la eternidad. Quien perturba su tumba carga con su maldición.',
+  arquero: 'Tirador de los ejércitos del faraón. Con su arco compuesto, a pie o desde el carro, castigaba al enemigo antes del choque.',
+  templario: 'Caballero de la Orden del Temple, monje y soldado a la vez. Juró proteger a los peregrinos y era de los últimos en abandonar el campo.',
+  jinete: 'Arquero a caballo de la estepa. Dispara al galope, hostiga sin descanso y se retira antes de que el enemigo pueda responder.',
+  odin: 'Padre de todos los dioses nórdicos. Dio un ojo a cambio de sabiduría y sus cuervos, Hugin y Munin, le cuentan cuanto ocurre en el mundo.',
+  thor: 'Dios nórdico del trueno y protector de los hombres. Su martillo Mjölnir nunca falla el golpe y vuelve siempre a su mano.',
+  loki: 'El embaucador de los dioses nórdicos. Cambia de forma, miente con gracia y sus enredos traen tanta ayuda como desgracias.',
+  valquiria: 'Doncella guerrera al servicio de Odín. Recorre el campo de batalla y elige a los caídos dignos de entrar en el Valhalla.',
+  ragnar: 'Rey vikingo de las sagas, azote de Francia e Inglaterra. Cuentan que murió riendo en un foso de serpientes.',
+  escudera: 'Guerrera de las sagas nórdicas. Lucha en primera línea del muro de escudos y devuelve cada golpe que recibe.',
+  amaterasu: 'Diosa japonesa del sol y antepasada de los emperadores. Cuando se escondió en una cueva, el mundo entero quedó a oscuras.',
+  tomoe: 'Samurái del siglo XII, célebre por su arco y su naginata. Las crónicas dicen que valía por mil guerreros.',
+  musashi: 'El espadachín más famoso de Japón. Invicto en más de sesenta duelos, creó el estilo de las dos espadas y escribió El libro de los cinco anillos.',
+  samurai: 'Guerrero de la nobleza japonesa. Vive según el bushido, el camino del guerrero, y antepone el honor a la propia vida.',
+  ninja: 'Espía y asesino del Japón feudal. Ataca desde las sombras con veneno y shuriken, y desaparece antes de ser visto.',
+  viriato: 'Pastor lusitano convertido en caudillo. Con emboscadas y guerrillas tuvo en jaque a Roma durante años, hasta que lo mataron a traición.',
+  trajano: 'El primer emperador nacido en Hispania. Con él Roma alcanzó su mayor extensión, y el Senado lo llamó el mejor de los príncipes.',
+  dama: 'El busto íbero más célebre, hallado en Elche. Nadie sabe si representa a una diosa, a una sacerdotisa o a una reina.',
+  pelayo: 'Noble astur que venció en Covadonga y fundó el reino de Asturias. La tradición ve en él el comienzo de la Reconquista.',
+  isabel: 'Reina de Castilla. Con Fernando de Aragón unió las coronas, terminó la conquista de Granada y pagó el viaje de Colón.',
+  almogavar: 'Infante ligero de la Corona de Aragón. Golpeaba su hierro contra las piedras al grito de «¡Desperta ferro!» antes de cargar.',
+  capitan: 'Gonzalo Fernández de Córdoba, el Gran Capitán. Venció en Ceriñola combinando picas y arcabuces y cambió la forma de hacer la guerra.',
+  quijote: 'El ingenioso hidalgo de La Mancha. Enloquecido por los libros de caballerías, sale con Sancho Panza a deshacer agravios y a pelear con gigantes.',
+  lezo: 'Almirante español, cojo, manco y tuerto. Defendió Cartagena de Indias en 1741 frente a una flota inglesa muy superior, y venció.',
+  tercio: 'Soldado de los tercios españoles. Picas, espadas y arcabuces en un mismo cuadro que dominó los campos de Europa durante siglo y medio.',
+  agustina: 'Heroína de los Sitios de Zaragoza. Disparó un cañón abandonado cuando la batería había caído y detuvo el asalto francés.',
+};
+
 const h = (
   id: string, nombre: string, bando: Bando, papel: Papel,
   vida: number, ataque: number, defensa: number, velocidad: number, basico: number,
   especial: DatosEspecial | DatosEspecial[], talento: DatosTalento | DatosTalento[],
 ): Heroe => ({
-  id, nombre, bando, papel, etiquetas: [], vida, ataque, defensa, velocidad, basico,
+  id, nombre, bando, papel, etiquetas: [], descripcion: DESCRIPCIONES[id], vida, ataque, defensa, velocidad, basico,
   especiales: lista(especial).map((e, i) => ({ id: e[4] ?? id + (i || ''), nombre: e[0], recarga: e[1], texto: e[2], aEnemigo: e[3] })),
   talentos: lista(talento).map((t, i) => ({ id: id + (i || ''), nombre: t[0], texto: t[1], ...(t[2] && { lider: true as const }) })),
 });
@@ -213,6 +263,18 @@ const ETIQUETAS: Record<Etiqueta, string> = {
   'España': 'cid viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina',
 };
 for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
+
+/** A quién mejora cada habilidad de líder. El aliado debe cumplir todas las condiciones, y en cada una vale cualquiera de sus opciones. */
+const PIDE_LIDER: Record<string, (Bando | Etiqueta)[][]> = {
+  atenea: [['Mitología']], cesar: [['Historia']], ramses: [['Egipto']], arturo: [['Edad Media']], odin: [['Nórdicos']],
+  amaterasu: [['Japón']], isabel: [['España']], trajano: [['España', 'Imperio Romano']],
+};
+/** Cuánto de la habilidad de líder recibe el héroe: toda, parte (cumple solo algunas condiciones) o ninguna. */
+export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {
+  const pide = PIDE_LIDER[lider.id] ?? [];
+  const cumple = pide.filter((opciones) => opciones.some((x) => x === h.bando || h.etiquetas.includes(x as Etiqueta))).length;
+  return cumple === 0 ? 'ninguna' : cumple === pide.length ? 'toda' : 'parte';
+}
 
 export const NIVEL_MAX = 10;
 /** Cada nivel añade un 8 % de vida y de ataque. */
