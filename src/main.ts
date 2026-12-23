@@ -4,6 +4,7 @@ import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { iconoPasiva } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Etiqueta, type Heroe } from './reglas/heroes.ts';
+import { controlesSonido, fanfarria, musica } from './sonido.ts';
 import { CAMPANA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
 
 const CLAVE = 'eones-de-gloria';
@@ -32,6 +33,7 @@ const juego = new Phaser.Game({
   height: 720,
   backgroundColor: '#101426',
   scale: { mode: Phaser.Scale.FIT },
+  audio: { noAudio: true }, // el sonido lo lleva sonido.ts con su propio contexto
   scene: [],
 });
 juego.scene.add('batalla', EscenaBatalla, false);
@@ -41,6 +43,7 @@ const nombres = (ids: string[]) => ids.map((id) => HEROES[id].nombre).join(', ')
 
 /** Cambia de pantalla. Todo el HTML sale de datos del propio juego, nunca de texto del jugador. */
 function pintar(clase: string, html: string, acciones: Record<string, (boton: HTMLElement) => void>) {
+  musica('menu');
   pantalla.className = clase;
   pantalla.innerHTML = html;
   pantalla.onclick = (e) => {
@@ -58,6 +61,7 @@ function inicio() {
     <div class="fila">${['atenea', 'aquiles', 'cesar', 'cleopatra'].map((id) => medallon(HEROES[id])).join('')}</div>
     <button class="principal" data-a="jugar" data-foco>${progreso.ganadas ? 'Continuar' : 'Jugar'}</button>
     ${progreso.ganadas ? '<button data-a="borrar">Borrar el progreso</button>' : ''}
+    ${controlesSonido()}
     <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>`, {
     jugar: campana,
     borrar: (boton) => {
@@ -209,6 +213,7 @@ function equipo(i: number) {
 
 function luchar(i: number) {
   const b = CAMPANA[i];
+  musica('batalla');
   pantalla.className = 'hud';
   pantalla.onclick = null;
   pantalla.replaceChildren();
@@ -227,6 +232,7 @@ function resultado(i: number, victoria: boolean) {
   const cambios = victoria ? ganar(progreso, i) : null;
   if (cambios) guardar();
   const ultima = i === CAMPANA.length - 1;
+  fanfarria(victoria);
   pintar('centro', `
     <h1>${victoria ? 'Victoria' : 'Derrota'}</h1>
     ${cambios?.premio ? `${medallon(HEROES[cambios.premio])}<p><b>${HEROES[cambios.premio].nombre}</b> se une a tu equipo.</p>` : ''}
