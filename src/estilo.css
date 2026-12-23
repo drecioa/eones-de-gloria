@@ -78,6 +78,8 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .casilla.vacia { background: #0a142699; border-style: dashed; color: var(--cian); }
 .casilla[aria-pressed='true'] { color: var(--claro); border: 0.2em solid var(--oro); box-shadow: 0 0 0.9em #e2b23c90; }
 .casilla img { position: absolute; left: 50%; bottom: 0; height: 96%; transform: translateX(-50%); }
+/* El retrato pintado llena la casilla, encuadrado en la cabeza. */
+.casilla img[src$='.webp'] { inset: 0; width: 100%; height: 100%; transform: none; object-fit: cover; object-position: 50% 12%; }
 .casilla .puesto { left: 0.5em; right: auto; top: 0.5em; }
 .casilla .datos { position: absolute; right: 0.6em; top: 0.4em; text-align: right; font-weight: 700; text-shadow: 0 0 0.3em #000; }
 .casilla .datos small { display: block; color: var(--claro); font-weight: 400; }
@@ -172,6 +174,8 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .retrato.Mitología::before { background: #2c4a94; }
 .retrato.Historia::before { background: #7a3444; }
 .retrato img { position: absolute; left: 50%; bottom: 0; height: 100%; max-width: 100%; transform: translateX(-50%); }
+/* Los retratos pintados traen fondo: se funde con la pantalla por los bordes. */
+.retrato img[src$='.webp'] { object-fit: cover; mask-image: radial-gradient(ellipse 50% 60% at 50% 45%, #000 70%, #0000); }
 .retrato figcaption { position: absolute; inset: auto 0 0; display: flex; align-items: center; justify-content: center; gap: 1.5em; padding: 1.5em 0 0.3em; background: linear-gradient(transparent, #0a1020 60%); font-size: 1.1em; text-transform: uppercase; }
 .siguiente svg { transform: scaleX(-1); }
 .detalle .ficha { font-size: 1em; gap: 0.8em; padding: 0.8em 1em; }
