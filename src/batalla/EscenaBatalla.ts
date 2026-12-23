@@ -13,7 +13,7 @@ export interface DatosBatalla {
   nombre: string;
   aliados: Miembro[];
   enemigos: Miembro[];
-  escenario: 'Mito' | 'Historia';
+  escenario: 'Mitología' | 'Historia';
   hud: HTMLElement;
   alTerminar: (victoria: boolean) => void;
 }
@@ -446,7 +446,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private fondo() {
     const g = this.add.graphics();
-    const mito = this.datos.escenario === 'Mito';
+    const mito = this.datos.escenario === 'Mitología';
     g.fillGradientStyle(0x0b1030, 0x0b1030, mito ? 0x2a3a7a : 0x5a2a3a, mito ? 0x2a3a7a : 0x5a2a3a).fillRect(0, 0, ANCHO, 720);
     g.fillStyle(0xf1ead8, 0.9).fillCircle(mito ? 1010 : 250, 120, 44);
     for (let i = 0; i < 40; i++) g.fillStyle(0xffffff, 0.5).fillCircle((i * 397) % ANCHO, (i * 151) % 300, i % 3 === 0 ? 2 : 1.2);

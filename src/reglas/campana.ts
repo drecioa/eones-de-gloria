@@ -9,19 +9,19 @@ export interface BatallaDeCampana {
   nivel: number;
   /** Héroe que se une al jugador al ganar por primera vez. */
   premio?: string;
-  escenario: 'Mito' | 'Historia';
+  escenario: 'Mitología' | 'Historia';
 }
 
 export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'El paso de las Termópilas', enemigos: ['leonidas', 'cleopatra', 'juana'], nivel: 1, premio: 'leonidas', escenario: 'Historia' },
   { nombre: 'El sitio de Orleans', enemigos: ['juana', 'leonidas', 'gengis', 'cleopatra'], nivel: 2, premio: 'juana', escenario: 'Historia' },
-  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 3, premio: 'cleopatra', escenario: 'Mito' },
+  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 3, premio: 'cleopatra', escenario: 'Mitología' },
   { nombre: 'La estepa sin fin', enemigos: ['atenea', 'gengis', 'leonidas', 'medusa', 'juana'], nivel: 4, premio: 'gengis', escenario: 'Historia' },
-  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 4, premio: 'cesar', escenario: 'Mito' },
+  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 4, premio: 'cesar', escenario: 'Mitología' },
   { nombre: 'Las legiones de César', enemigos: ['cesar', 'gengis', 'leonidas', 'cleopatra', 'juana'], nivel: 5, premio: 'legionario', escenario: 'Historia' },
-  { nombre: 'La fragua de Hefesto', enemigos: ['atenea', 'aquiles', 'hercules', 'hefesto', 'isis'], nivel: 5, premio: 'hefesto', escenario: 'Mito' },
+  { nombre: 'La fragua de Hefesto', enemigos: ['atenea', 'aquiles', 'hercules', 'hefesto', 'isis'], nivel: 5, premio: 'hefesto', escenario: 'Mitología' },
   { nombre: 'El muro de Adriano', enemigos: ['cesar', 'gengis', 'leonidas', 'adriano', 'legionario'], nivel: 5, premio: 'adriano', escenario: 'Historia' },
-  { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 5, premio: 'mirmidon', escenario: 'Mito' },
+  { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 5, premio: 'mirmidon', escenario: 'Mitología' },
 ];
 
 export const TAM_EQUIPO = 5;

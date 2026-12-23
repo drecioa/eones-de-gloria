@@ -4,7 +4,7 @@ import type { Heroe, Papel } from '../reglas/heroes.ts';
 const COLOR_PAPEL: Record<Papel, string> = {
   Apoyo: '#4f8fe6', Atacante: '#e05a4f', Tanque: '#9aa7b8', Control: '#a070d8', Sanadora: '#58b98a',
 };
-const FONDO = { Mito: '#22315e', Historia: '#5a2733' };
+const FONDO = { Mitología: '#22315e', Historia: '#5a2733' };
 const TINTA = '#15131f', ORO = '#e2b23c', ROJO = '#c8402f', BRONCE = '#c98a3a', NEGRO = '#1c1a26', LINO = '#f1ead8';
 
 interface Busto { piel: string; ropa: string; atras?: string; delante?: string; ojos?: string; sinBoca?: true }
