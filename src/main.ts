@@ -1,12 +1,12 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { iconoBasico, iconoHabilidad, iconoPasiva, iconoPieza } from './arte/iconos.ts';
+import { iconoBasico, iconoHabilidad, iconoOro, iconoPasiva, iconoPieza } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica } from './sonido.ts';
-import { CAMPANA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
+import { CAMPANA, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 
 const CLAVE = 'eones-de-gloria';
 const pantalla = document.querySelector<HTMLElement>('#pantalla')!;
@@ -57,7 +57,10 @@ function estadisticas(h: Heroe) {
 }
 const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
 const lista = new Intl.ListFormat('es');
-const estrellas = (n: number) => `<span class="estrellas" role="img" aria-label="${n} de ${ESTRELLAS_MAX} estrellas">${'★'.repeat(n)}<i>${'★'.repeat(ESTRELLAS_MAX - n)}</i></span>`;
+const estrellas = (n: number, max = ESTRELLAS_MAX) => `<span class="estrellas" role="img" aria-label="${n} de ${max} estrellas">${'★'.repeat(n)}<i>${'★'.repeat(max - n)}</i></span>`;
+/** Cómo se llama una victoria según sus estrellas de batalla. */
+const VICTORIAS = ['', 'Pírrica', 'Ajustada', 'Heroica'];
+const fragmentosGanados = (ids: string[]) => `${FRAGMENTOS_POR_VICTORIA} fragmentos de ${lista.format(ids.map((id) => HEROES[id].nombre))}`;
 const misMejoras = (id: string) => `${estrellas(miembro(progreso, id).estrellas!)} Grado ${ROMANOS[miembro(progreso, id).grado! - 1]}`;
 /** Nivel, estrellas y grado de los enemigos de una batalla, en una línea corta. */
 const fuerzaEnemiga = (nivel: number) => `nivel ${nivel} · ${mejorasEnemigo(nivel).estrellas} ★ · grado ${ROMANOS[mejorasEnemigo(nivel).grado - 1]}`;
@@ -99,7 +102,7 @@ function inicio() {
     ${controlesSonido()}
     <small><a href="sonidos/CREDITOS.md" target="_blank">Créditos de los sonidos</a></small>
     <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>`, {
-    jugar: campana,
+    jugar: () => campana(),
     coleccion: () => coleccion(inicio),
     borrar: (boton) => {
       if (!confirmado) {
@@ -114,21 +117,34 @@ function inicio() {
   });
 }
 
-function campana() {
+/** `aviso` cuenta lo que acaba de dar una simulación, y `foco` devuelve el foco a su botón. */
+function campana(aviso = '', foco = '') {
   pintar('', `
     <h1>Campaña</h1>
+    <p class="cobro" role="status">${aviso}</p>
     <ol class="batallas">${CAMPANA.map((b, i) => {
-      const ganada = i < progreso.ganadas, abierta = i <= progreso.ganadas;
+      const ganada = i < progreso.ganadas, abierta = i <= progreso.ganadas, n = progreso.estrellasBatalla[i];
       return `<li><button data-a="b${i}" class="${ganada ? 'ganada' : ''}" ${abierta ? '' : 'disabled'} ${i === Math.min(progreso.ganadas, CAMPANA.length - 1) ? 'data-foco' : ''}>
-        <small>Batalla ${i + 1} · ${ganada ? 'Ganada' : abierta ? 'Disponible' : 'Bloqueada'}</small>
+        <small>Batalla ${i + 1} · ${ganada ? `${estrellas(n, ESTRELLAS_BATALLA)} ${VICTORIAS[n]}` : abierta ? 'Disponible' : 'Bloqueada'}</small>
         <b>${b.nombre}</b>
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id])).join('')}</span>
         <small>Enemigos de ${fuerzaEnemiga(b.nivel)}: ${nombres(b.enemigos)}.</small>
         <small class="botin">Botín: ${botin(recompensa(b, i))}, y fragmentos de cada enemigo.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
-      </button></li>`;
+      </button>${n === ESTRELLAS_BATALLA ? `<button class="simular" data-a="s${i}" aria-label="Simular la batalla ${i + 1}">Simular</button>` : ganada ? '<small>Gánala sin bajas para poder simularla.</small>' : ''}</li>`;
     }).join('')}</ol>
     <div class="fila fin"><button data-a="inicio">Inicio</button><button data-a="coleccion">Colección</button></div>`,
-    { inicio, coleccion: () => coleccion(campana), ...Object.fromEntries(CAMPANA.map((_, i) => [`b${i}`, () => equipo(i)])) });
+    {
+      inicio,
+      coleccion: () => coleccion(campana),
+      ...Object.fromEntries(CAMPANA.map((_, i) => [`b${i}`, () => equipo(i)])),
+      ...Object.fromEntries(CAMPANA.map((b, i) => [`s${i}`, () => {
+        const r = simular(progreso, i);
+        if (!r) return;
+        guardar();
+        campana(`Simulación de «${b.nombre}»: ganas ${botin(r)}, y ${fragmentosGanados(r.fragmentos)}. Tienes ${progreso.oro} de oro.`, `[data-a=s${i}]`);
+      }])),
+    });
+  if (foco) pantalla.querySelector<HTMLElement>(foco)?.focus();
 }
 
 const ICONO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L6 12L15 20Z" fill="currentColor"/></svg>';
@@ -202,7 +218,7 @@ function equipo(i: number) {
         <button data-a="lider" ${elegidos.indexOf(visto) > 0 ? '' : 'disabled'}>Hacer líder</button>
         <button class="luchar" data-a="luchar" ${lleno ? '' : 'disabled'}>Luchar</button>
       </section>`, {
-      volver: campana,
+      volver: () => campana(),
       inicio,
       casilla: (boton) => {
         const n = Number(boton.dataset.n);
@@ -268,7 +284,7 @@ function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
         ${mejorable(h.id) ? '<span class="puesto">Mejora</span>' : ''}
       </button></li>`).join('') || '<li>Ningún personaje con ese filtro.</li>'}</ul>
     </section>`, {
-    volver,
+    volver: () => volver(),
     inicio,
     bando: (boton) => {
       coleccion(volver, boton.dataset.v, filtro);
@@ -364,20 +380,28 @@ function luchar(i: number) {
     enemigos: enemigosDe(b),
     escenario: b.escenario,
     hud: pantalla,
-    alTerminar: (victoria) => resultado(i, victoria),
+    alTerminar: (victoria, bajas) => resultado(i, victoria, bajas),
   };
   juego.scene.start('batalla', datos);
 }
 
-function resultado(i: number, victoria: boolean) {
-  const cambios = victoria ? ganar(progreso, i) : null;
+/** Una casilla del recuadro de recompensas: icono, cantidad y nombre. */
+const premiado = (icono: string, cuanto: number, nombre: string) => `<li><img src="${icono}" alt=""><b>${cuanto}</b><small>${nombre}</small></li>`;
+
+function resultado(i: number, victoria: boolean, bajas: number) {
+  const cambios = victoria ? ganar(progreso, i, bajas) : null, n = estrellasPorBajas(bajas);
   if (cambios) guardar();
   const ultima = i === CAMPANA.length - 1;
   fanfarria(victoria);
   pintar('centro', `
-    <h1>${victoria ? 'Victoria' : 'Derrota'}</h1>
+    ${victoria ? `<div class="arco estrellas" role="img" aria-label="${n} de ${ESTRELLAS_BATALLA} estrellas">${[1, 2, 3].map((e) => (e <= n ? '<span>★</span>' : '<i>★</i>')).join('')}</div>` : ''}
+    <h1>${victoria ? `Victoria ${VICTORIAS[n].toLowerCase()}` : 'Derrota'}</h1>
     ${cambios?.premio ? `${medallon(HEROES[cambios.premio])}<p><b>${HEROES[cambios.premio].nombre}</b> se une a tu equipo.</p>` : ''}
-    ${cambios ? `<p class="botin">Ganas ${botin(cambios)}.</p><p class="fragmentos">${FRAGMENTOS_POR_VICTORIA} fragmentos de ${lista.format(cambios.fragmentos.map((id) => HEROES[id].nombre))}.</p>` : ''}
+    ${cambios ? `<section class="recompensas" aria-label="Recompensas"><h2>Recompensas</h2><ul>
+      ${premiado(iconoOro, cambios.oro, 'Oro')}
+      ${cambios.piezas.map((t) => premiado(iconoPieza(t), cambios.cantidad, PIEZAS[t].plural)).join('')}
+      ${cambios.fragmentos.map((id) => premiado(medallonUrl(HEROES[id]), FRAGMENTOS_POR_VICTORIA, `Fragmentos de ${HEROES[id].nombre}`)).join('')}
+    </ul></section>` : ''}
     ${victoria && ultima ? '<p>Has completado la campaña de la versión piloto. ¡Gracias por jugar!</p>' : ''}
     ${victoria ? '' : '<p>Prueba otro equipo u otro líder, o repite una batalla anterior para ganar oro, fragmentos y piezas con los que mejorar a tus personajes.</p>'}
     <div class="fila">
@@ -389,7 +413,7 @@ function resultado(i: number, victoria: boolean) {
     coleccion: () => coleccion(campana),
     siguiente: () => equipo(i + 1),
     repetir: () => equipo(i),
-    campana,
+    campana: () => campana(),
   });
 }
 

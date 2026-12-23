@@ -19,7 +19,7 @@
     {"visible": "[data-a=basico][aria-disabled=true]"},
     {"tap": "[data-a=rapido]"},
     {"tap": "[data-a=auto]"},
-    {"expectText": ["#pantalla h1", "Victoria"]},
+    {"expectText": ["#pantalla .recompensas h2", "Recompensas"]},
     {"capture": "victoria"}
   ]
 }

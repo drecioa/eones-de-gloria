@@ -52,6 +52,8 @@ export interface Progreso {
   piezas: number[];
   /** Número de batallas de la campaña ya ganadas. */
   ganadas: number;
+  /** Estrellas de cada batalla, de 0 (sin ganar) a 3. Se guarda el mejor resultado. No son las de los héroes. */
+  estrellasBatalla: number[];
   /** Último equipo elegido. El primero es el líder. */
   equipo: string[];
 }
@@ -69,6 +71,7 @@ export const progresoNuevo = (): Progreso => ({
   ...todos({}),
   ...sinMejoras(),
   ganadas: 0,
+  estrellasBatalla: CAMPANA.map(() => 0),
   equipo: [...INICIALES],
 });
 
@@ -83,9 +86,14 @@ export function colocar(equipo: (string | null)[], id: string, casilla: number):
   return nuevo;
 }
 
-/** Aplica una victoria en la batalla `i`. Devuelve lo ganado, para la pantalla de resultado. */
-export function ganar(p: Progreso, i: number): ReturnType<typeof recompensa> & { premio?: string } {
+export const ESTRELLAS_BATALLA = 3;
+/** Estrellas de una victoria según los aliados caídos al acabar: 3 sin bajas (heroica), 2 con una (ajustada) y 1 con dos o más (pírrica). */
+export const estrellasPorBajas = (bajas: number) => Math.max(1, ESTRELLAS_BATALLA - bajas);
+
+/** Aplica una victoria en la batalla `i` con ese número de bajas. Devuelve lo ganado, para la pantalla de resultado. */
+export function ganar(p: Progreso, i: number, bajas: number): ReturnType<typeof recompensa> & { premio?: string } {
   const b = CAMPANA[i], r = recompensa(b, i);
+  p.estrellasBatalla[i] = Math.max(p.estrellasBatalla[i], estrellasPorBajas(bajas));
   p.oro += r.oro;
   for (const id of r.fragmentos) p.fragmentos[id] = (p.fragmentos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
   for (const tipo of r.piezas) p.piezas[tipo] += r.cantidad;
@@ -95,6 +103,9 @@ export function ganar(p: Progreso, i: number): ReturnType<typeof recompensa> & {
   p.ganadas = Math.max(p.ganadas, i + 1);
   return { ...r, premio };
 }
+
+/** Cobra la batalla `i` sin jugarla. Solo vale con tres estrellas, y entonces no se puede perder. Devuelve null si no se puede simular. */
+export const simular = (p: Progreso, i: number) => (p.estrellasBatalla[i] === ESTRELLAS_BATALLA ? ganar(p, i, 0) : null);
 
 const TOPE = 1e9;
 const entero = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
@@ -122,9 +133,12 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!niveles || !estrellas || !grados || !fragmentos || !puestas || Object.keys(niveles).length < TAM_EQUIPO) return null;
     if (!entero(p.oro, 0, TOPE) || !Array.isArray(p.piezas) || p.piezas.length !== PIEZAS.length || !p.piezas.every(entre(0, TOPE))) return null;
     if (!entero(p.ganadas, 0, CAMPANA.length)) return null;
+    // Los guardados anteriores a estas estrellas no dicen cuántas bajas hubo: sus batallas ganadas valen una.
+    const eb: unknown = p.estrellasBatalla ?? CAMPANA.map((_, i) => (i < p.ganadas ? 1 : 0));
+    if (!Array.isArray(eb) || eb.length > CAMPANA.length || !eb.every(entre(0, ESTRELLAS_BATALLA))) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
     if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 2, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, piezas: p.piezas, ganadas: p.ganadas, equipo: p.equipo };
+    return { version: 2, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
   } catch {
     return null;
   }
