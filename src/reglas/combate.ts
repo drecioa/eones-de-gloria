@@ -1,5 +1,5 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
-import { HEROES, factorNivel, type Heroe } from './heroes.ts';
+import { HEROES, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
 
 export type Efecto = 'provocacion' | 'aturdimiento' | 'veneno' | 'brecha' | 'egida';
 const NEGATIVOS: Efecto[] = ['aturdimiento', 'veneno', 'brecha'];
@@ -13,6 +13,9 @@ export interface Unidad {
   lider: boolean;
   vida: number;
   vidaMax: number;
+  /** Recibe el daño antes que la vida. Las curaciones la reponen cuando la vida ya está llena. */
+  proteccion: number;
+  proteccionMax: number;
   ataque: number;
   defensa: number;
   velocidad: number;
@@ -28,10 +31,10 @@ export interface Unidad {
 export type Evento =
   | { tipo: 'turno'; u: number }
   | { tipo: 'habilidad'; u: number; nombre: string }
-  // `vida` es la vida del afectado después del evento, para que la pantalla no tenga que recalcularla.
-  | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number }
-  | { tipo: 'veneno'; a: number; cantidad: number; vida: number }
-  | { tipo: 'cura'; a: number; cantidad: number; vida: number }
+  // `vida` y `proteccion` son las del afectado después del evento, para que la pantalla no tenga que recalcularlas.
+  | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number }
+  | { tipo: 'veneno'; a: number; cantidad: number; vida: number; proteccion: number }
+  | { tipo: 'cura'; a: number; cantidad: number; vida: number; proteccion: number }
   | { tipo: 'efecto'; a: number; efecto: Efecto }
   | { tipo: 'aturdido'; u: number }
   | { tipo: 'resiste'; a: number }
@@ -61,10 +64,10 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
       const heroe = HEROES[m.id];
       if (!heroe) throw new Error(`Héroe desconocido: ${m.id}`);
       const f = factorNivel(m.nivel);
-      const vida = Math.round(heroe.vida * f);
+      const vida = Math.round(heroe.vida * f), proteccion = Math.round(vida * parteProteccion(m.nivel));
       unidades.push({
         n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, lider: i === 0,
-        vida, vidaMax: vida, ataque: heroe.ataque * f, defensa: heroe.defensa, velocidad: heroe.velocidad,
+        vida, vidaMax: vida, proteccion, proteccionMax: proteccion, ataque: heroe.ataque * factorAtaque(m.nivel), defensa: heroe.defensa, velocidad: heroe.velocidad,
         barra: rnd() * 10, recarga: 0, efectos: {}, unaVez: true,
       });
     });
@@ -86,6 +89,8 @@ export const vivos = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.ba
 const masRapido = (us: Unidad[]) => us.reduce((m, u) => (u.velocidad > m.velocidad ? u : m));
 const menosVida = (us: Unidad[]) => us.reduce((m, u) => (u.vida < m.vida ? u : m));
 
+/** Curaciones y veneno se miden sobre vida más protección, para que pesen lo mismo en cualquier nivel. */
+const aguante = (u: Unidad) => u.vidaMax + u.proteccionMax;
 const defensaReal = (u: Unidad) => u.defensa * (u.efectos.egida ? 1.5 : 1) * (u.efectos.brecha ? 0.5 : 1);
 
 /** Enemigos a los que la unidad puede atacar: si alguno provoca, solo esos. */
@@ -114,15 +119,20 @@ function poner(ev: Evento[], a: Unidad, efecto: Efecto, turnos: number) {
 
 function curar(b: Batalla, ev: Evento[], a: Unidad, parte: number) {
   const fatiga = b.acciones >= FATIGA_TOTAL ? 0 : b.acciones >= FATIGA_MEDIA ? 0.5 : 1;
-  const cantidad = Math.min(a.vidaMax - a.vida, Math.round(a.vidaMax * parte * fatiga));
+  // Lo que sobra tras llenar la vida repone protección: si no, curar no serviría mientras ella aguanta los golpes.
+  const cantidad = Math.min(a.vidaMax - a.vida + a.proteccionMax - a.proteccion, Math.round(aguante(a) * parte * fatiga));
   if (cantidad <= 0) return;
-  a.vida += cantidad;
-  ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida });
+  const aVida = Math.min(a.vidaMax - a.vida, cantidad);
+  a.vida += aVida;
+  a.proteccion += cantidad - aVida;
+  ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida, proteccion: a.proteccion });
 }
 
 function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: 'golpe' | 'veneno' }>) {
   ev.push(e);
-  a.vida = e.vida = Math.max(0, a.vida - e.cantidad);
+  const absorbe = Math.min(a.proteccion, e.cantidad);
+  a.proteccion = e.proteccion = a.proteccion - absorbe;
+  a.vida = e.vida = Math.max(0, a.vida - (e.cantidad - absorbe));
   if (a.vida > 0) return;
   if (a.heroe.id === 'juana' && a.unaVez) {
     a.unaVez = false;
@@ -135,7 +145,7 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   const isis = vivos(b, a.bando).find((u) => u.heroe.id === 'isis' && u.unaVez);
   if (isis) {
     isis.unaVez = false;
-    a.vida = Math.round(a.vidaMax * 0.25);
+    a.vida = Math.min(a.vidaMax, Math.round(aguante(a) * 0.25));
     a.barra = 0;
     ev.push({ tipo: 'revive', a: a.n, por: isis.n, vida: a.vida });
     return;
@@ -148,7 +158,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   const cantidad = Math.max(1, Math.round(
     de.ataque * mult * (critico ? 1.5 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a)),
   ));
-  herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0 });
+  herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0, proteccion: 0 });
   if (a.vida > 0 && a.heroe.id === 'leonidas' && !esContragolpe && de.vida > 0 && b.rnd() < 0.5) {
     ev.push({ tipo: 'habilidad', u: a.n, nombre: a.heroe.talento.nombre });
     golpear(b, ev, a, de, a.heroe.basico, true);
@@ -188,7 +198,7 @@ export function empezarTurno(b: Batalla): Evento[] {
     ev.push({ tipo: 'turno', u: u.n });
     if (u.heroe.id === 'hercules') curar(b, ev, u, 0.03);
     if (u.efectos.veneno) {
-      herir(b, ev, u, { tipo: 'veneno', a: u.n, cantidad: Math.round(u.vidaMax * 0.05), vida: 0 });
+      herir(b, ev, u, { tipo: 'veneno', a: u.n, cantidad: Math.round(aguante(u) * 0.05), vida: 0, proteccion: 0 });
       comprobarFin(b, ev);
     }
     if (u.vida > 0 && u.efectos.aturdimiento) ev.push({ tipo: 'aturdido', u: u.n });

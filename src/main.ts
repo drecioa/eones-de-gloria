@@ -2,7 +2,7 @@
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { medallonUrl } from './arte/medallon.ts';
-import { HEROES, NIVEL_MAX, factorNivel, type Heroe } from './reglas/heroes.ts';
+import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './reglas/heroes.ts';
 import { CAMPANA, TAM_EQUIPO, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
 
 const CLAVE = 'eones-de-gloria';
@@ -106,7 +106,7 @@ function equipo(i: number, elegidos = [...progreso.equipo], visto = elegidos[0])
       <aside class="ficha" aria-live="polite">
         <h2>${h.nombre}</h2>
         <small>${h.bando} · ${h.papel} · Nivel ${nivel}${nivel === NIVEL_MAX ? ' (máximo)' : ''}</small>
-        <dl><div><dt>Vida</dt><dd>${Math.round(h.vida * f)}</dd></div><div><dt>Ataque</dt><dd>${Math.round(h.ataque * f)}</dd></div>
+        <dl><div><dt>Vida</dt><dd>${Math.round(h.vida * f)}</dd></div><div><dt>Protección</dt><dd>${Math.round(Math.round(h.vida * f) * parteProteccion(nivel))}</dd></div><div><dt>Ataque</dt><dd>${Math.round(h.ataque * factorAtaque(nivel))}</dd></div>
           <div><dt>Defensa</dt><dd>${h.defensa}</dd></div><div><dt>Velocidad</dt><dd>${h.velocidad}</dd></div></dl>
         <p><b>${h.especial.nombre}</b> (recarga ${h.especial.recarga}): ${h.especial.texto}</p>
         <p><b>${h.talento.nombre}</b>: ${h.talento.texto}</p>

@@ -60,10 +60,13 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-izq svg { width: 100%; height: 100%; display: block; }
 .hud-objetivo { right: 1em; top: 0.8em; display: flex; gap: 0.7em; align-items: flex-start; pointer-events: none; text-shadow: 0 0 0.3em #000; }
 .hud-objetivo[hidden] { display: none; }
-.hud-objetivo > div { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; padding-top: 0.3em; pointer-events: auto; }
+.hud-objetivo > div { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; padding-top: 0.1em; pointer-events: auto; }
 .hud-objetivo b { font-family: Georgia, serif; font-size: 1.15em; }
-.vida { width: 15em; height: 0.9em; background: #15131f; border: 0.12em solid #000; border-radius: 0.5em; overflow: hidden; display: flex; justify-content: flex-end; }
-.vida i { transition: width 0.2s; }
+.vida, .prot { width: 15em; height: 0.9em; background: #15131f; border: 0.12em solid #000; border-radius: 0.5em; overflow: hidden; display: flex; justify-content: flex-end; }
+.vida i, .prot i { transition: width 0.2s; }
+.prot { height: 0.5em; margin-bottom: -0.15em; }
+.prot i { background: #cfeaff; }
+.prot[hidden] { display: none; }
 .hud-objetivo figure { margin: 0; display: flex; flex-direction: column; align-items: center; }
 .hud-objetivo img { width: 4em; height: 4em; display: block; }
 .nivel { margin-top: -0.6em; min-width: 1.7em; text-align: center; background: var(--oro); color: #1c1a26; border: 0.12em solid #15131f; border-radius: 1em; font-weight: 700; font-size: 0.9em; text-shadow: none; }

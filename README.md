@@ -7,6 +7,7 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Cada héroe tiene una barra de turno que se llena según su velocidad. Cuando le toca a uno de los tuyos, elige un enemigo y usa el ataque básico o la habilidad especial.
 - Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
 - El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
+- Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
 - El progreso se guarda en el navegador.
 
