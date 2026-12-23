@@ -4,7 +4,7 @@ import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { TEXTO_MARCA, iconoBasico, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica } from './sonido.ts';
 import { CAMPANA, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 
@@ -70,14 +70,14 @@ const fuerzaEnemiga = (nivel: number) => `nivel ${nivel} · ${mejorasEnemigo(niv
 function mejorable(id: string) {
   const m = miembro(progreso, id);
   return (m.estrellas! < ESTRELLAS_MAX && (progreso.fragmentos[id] ?? 0) >= FRAGMENTOS[m.estrellas! - 1])
-    || (m.grado! < GRADO_MAX && PIEZAS.some((_, t) => !m.puestas!.includes(t) && progreso.piezas[t] >= costePieza(m.grado!)));
+    || PIEZAS.some((_, t) => !m.puestas!.includes(t) && progreso.piezas[indicePieza(m.grado!, t)] >= costePieza(m.grado!));
 }
 /** Dónde se consigue algo: las batallas que cumplen la condición, contadas desde 1. */
 function dondeSeGana(da: (i: number) => boolean) {
   const cuales = CAMPANA.flatMap((_, i) => (da(i) ? [String(i + 1)] : []));
   return cuales.length ? `${cuales.length > 1 ? 'Lo dan las batallas' : 'Lo da la batalla'} ${lista.format(cuales)}.` : 'Todavía no lo da ninguna batalla.';
 }
-const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${lista.format(r.piezas.map((t) => `${r.cantidad} ${PIEZAS[t].plural}`))}`;
+const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${r.cantidad} piezas de cada tipo de grado ${ROMANOS[r.grado - 1]} (${GRADOS[r.grado - 1][1]})`;
 const textoNivel = (h: Heroe) => `Nivel ${progreso.niveles[h.id]}${progreso.niveles[h.id] === NIVEL_MAX ? ' (máximo)' : ''}`;
 
 /** Cambia de pantalla. Todo el HTML sale de datos del propio juego, nunca de texto del jugador. */
@@ -131,7 +131,7 @@ function campana(aviso = '', foco = '') {
         <b>${b.nombre}</b>
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id], '', mejorasEnemigo(b.nivel).grado)).join('')}</span>
         <small>Enemigos de ${fuerzaEnemiga(b.nivel)}: ${nombres(b.enemigos)}.</small>
-        <small class="botin">Botín: ${botin(recompensa(b, i))}, y fragmentos de cada enemigo.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
+        <small class="botin">Botín: ${botin(recompensa(b, i, CAMPANA.length))}, y fragmentos de cada enemigo.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
       </button>${n === ESTRELLAS_BATALLA ? `<button class="simular" data-a="s${i}" aria-label="Simular la batalla ${i + 1}">Simular</button>` : ganada ? '<small>Gánala sin bajas para poder simularla.</small>' : ''}</li>`;
     }).join('')}</ol>
     <div class="fila fin"><button data-a="inicio">Inicio</button><button data-a="coleccion">Colección</button></div>`,
@@ -318,9 +318,9 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     detalle(id, ids, volver, elegida, boton, texto);
   };
   const hueco = (t: number) => {
-    const p = PIEZAS[t], puesta = m.puestas.includes(t), coste = costePieza(m.grado), paga = !puesta && progreso.piezas[t] >= coste;
-    return `<button class="hueco ${paga ? 'lista' : ''}" data-a="pieza" data-t="${t}" aria-pressed="${puesta}" aria-label="${p.nombre}: ${puesta ? 'puesta' : `tienes ${progreso.piezas[t]} de ${coste}`}">
-      <img src="${iconoPieza(t)}" alt="">${puesta ? '' : `<small>${progreso.piezas[t]}/${coste}</small>`}</button>`;
+    const p = PIEZAS[t], puesta = m.puestas.includes(t), coste = costePieza(m.grado), tengo = progreso.piezas[indicePieza(m.grado, t)], paga = !puesta && tengo >= coste;
+    return `<button class="hueco ${paga ? 'lista' : ''}" data-a="pieza" data-t="${t}" aria-pressed="${puesta}" aria-label="${p.nombre}, ${p.grados[m.grado - 1]}: ${puesta ? 'puesta' : `tienes ${tengo} de ${coste}`}">
+      <img src="${iconoPieza(t, m.grado)}" alt="">${puesta ? '' : `<small>${tengo}/${coste}</small>`}</button>`;
   };
   const habilidades = [
     [iconoBasico(h.id), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
@@ -344,7 +344,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
         <button class="${pagaEstrella ? 'lista' : ''}" data-a="estrella">${estrellas(m.estrellas)}<small>${m.estrellas < ESTRELLAS_MAX ? `Fragmentos ${fragmentos}/${costeEstrella}` : 'Máximo'}</small></button>
       </div>
       <button class="dial" data-a="grado" aria-label="Equipo de grado ${ROMANOS[m.grado - 1]}, ${GRADOS[m.grado - 1][1]}"><img src="${aroUrl(m.grado)}" alt=""><b>${ROMANOS[m.grado - 1]}</b></button>
-      ${m.grado < GRADO_MAX ? `<div class="huecos">${PIEZAS.map((_, t) => hueco(t)).join('')}</div>` : ''}
+      <div class="huecos">${PIEZAS.map((_, t) => hueco(t)).join('')}</div>
       <p class="aviso" aria-live="polite">${aviso}</p>
       <figcaption>
         <button class="redondo" data-a="anterior" aria-label="Personaje anterior" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
@@ -359,7 +359,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     inicio,
     habilidad: (boton) => detalle(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
     grado: () => detalle(id, ids, volver, elegida, '[data-a=grado]', `Equipo de grado ${ROMANOS[m.grado - 1]} (${GRADOS[m.grado - 1][1]}). ` +
-      (m.grado < GRADO_MAX ? `Lleva ${m.puestas.length} de ${PIEZAS.length} piezas: complétalas para subir al grado ${ROMANOS[m.grado]}.` : 'Es el grado máximo.')),
+      `Lleva ${m.puestas.length} de ${PIEZAS.length} piezas${m.grado < GRADO_MAX ? `: complétalas para subir al grado ${ROMANOS[m.grado]}.` : '. Es el grado máximo.'}`),
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
     nivel: () => mejorar('[data-a=nivel]', subirNivel(progreso, id) ? `${h.nombre} sube al nivel ${m.nivel + 1}.`
@@ -368,12 +368,11 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       : m.estrellas >= ESTRELLAS_MAX ? 'Ya tiene todas las estrellas.'
       : `Necesitas ${costeEstrella} fragmentos de ${h.nombre} y tienes ${fragmentos}. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(id))}`),
     pieza: (boton) => {
-      const t = Number(boton.dataset.t), p = PIEZAS[t];
-      const texto = m.puestas.includes(t) ? `${p.nombre} puesta: ${p.da}.`
-        : !ponerPieza(progreso, id, t) ? `${p.nombre} (${p.da}): necesitas ${costePieza(m.grado)} y tienes ${progreso.piezas[t]}. ${dondeSeGana((i) => recompensa(CAMPANA[i], i).piezas.includes(t))}`
-        : progreso.grados[id] > m.grado ? `Equipamiento completo: ${h.nombre} pasa al grado ${ROMANOS[m.grado]}.` : `${p.nombre} puesta: ${p.da}.`;
-      // Al subir de grado los huecos se vacían, y en el último desaparecen.
-      mejorar(progreso.grados[id] === GRADO_MAX ? '[data-a=nivel]' : `[data-t="${t}"]`, texto);
+      const t = Number(boton.dataset.t), p = PIEZAS[t], pieza = p.grados[m.grado - 1], puesta = `${pieza} (${p.nombre.toLowerCase()}): ${p.da}.`;
+      const texto = m.puestas.includes(t) ? `Lleva ${puesta}`
+        : !ponerPieza(progreso, id, t) ? `${pieza} (${p.nombre.toLowerCase()}, ${p.da}): necesitas ${costePieza(m.grado)} y tienes ${progreso.piezas[indicePieza(m.grado, t)]}. ${dondeSeGana((i) => recompensa(CAMPANA[i], i, CAMPANA.length).grado === m.grado)}`
+        : progreso.grados[id] > m.grado ? `Equipamiento completo: ${h.nombre} pasa al grado ${ROMANOS[m.grado]}.` : `Se pone ${puesta}`;
+      mejorar(`[data-t="${t}"]`, texto);
     },
   });
   pantalla.querySelector<HTMLElement>(foco)?.focus();
@@ -410,7 +409,7 @@ function resultado(i: number, victoria: boolean, bajas: number) {
     ${cambios?.premio ? `${medallon(HEROES[cambios.premio])}<p><b>${HEROES[cambios.premio].nombre}</b> se une a tu equipo.</p>` : ''}
     ${cambios ? `<section class="recompensas" aria-label="Recompensas"><h2>Recompensas</h2><ul>
       ${premiado(iconoOro, cambios.oro, 'Oro')}
-      ${cambios.piezas.map((t) => premiado(iconoPieza(t), cambios.cantidad, PIEZAS[t].plural)).join('')}
+      ${PIEZAS.map((p, t) => premiado(iconoPieza(t, cambios.grado), cambios.cantidad, p.grados[cambios.grado - 1])).join('')}
       ${cambios.fragmentos.map((id) => premiado(medallonUrl(HEROES[id]), FRAGMENTOS_POR_VICTORIA, `Fragmentos de ${HEROES[id].nombre}`)).join('')}
     </ul></section>` : ''}
     ${victoria && ultima ? '<p>Has completado la campaña de la versión piloto. ¡Gracias por jugar!</p>' : ''}

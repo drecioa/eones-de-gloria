@@ -10,17 +10,28 @@ export const FRAGMENTOS_POR_VICTORIA = 5;
 /** Cada estrella por encima de la primera añade un 8 % de vida y de ataque. */
 const POR_ESTRELLA = 0.08;
 
-/** En el último grado ya no hay huecos que llenar. */
+/** En el último grado los huecos también se llenan, pero ya no llevan a otro. */
 export const GRADO_MAX = 10;
-/** Tipos de pieza, uno por hueco. Lo que da cada una: partes de ataque y de vida, y puntos de defensa y de velocidad. */
+/**
+ * Tipos de pieza, uno por hueco. Lo que da cada una: partes de ataque y de vida, y puntos de defensa y de velocidad.
+ * `grados` nombra la pieza de ese tipo en cada grado, del I al X: son objetos distintos, y cada hueco pide la de su grado.
+ */
 export const PIEZAS = [
-  { nombre: 'Arma', plural: 'armas', ataque: 0.04, vida: 0, defensa: 0, velocidad: 0, da: '+4 % de ataque' },
-  { nombre: 'Casco', plural: 'cascos', ataque: 0, vida: 0.04, defensa: 0, velocidad: 0, da: '+4 % de vida' },
-  { nombre: 'Coraza', plural: 'corazas', ataque: 0, vida: 0, defensa: 4, velocidad: 0, da: '+4 de defensa' },
-  { nombre: 'Escudo', plural: 'escudos', ataque: 0, vida: 0.02, defensa: 2, velocidad: 0, da: '+2 % de vida y +2 de defensa' },
-  { nombre: 'Sandalias', plural: 'sandalias', ataque: 0, vida: 0, defensa: 0, velocidad: 2, da: '+2 de velocidad' },
-  { nombre: 'Amuleto', plural: 'amuletos', ataque: 0.02, vida: 0.02, defensa: 0, velocidad: 0, da: '+2 % de ataque y de vida' },
+  { nombre: 'Arma', ataque: 0.04, vida: 0, defensa: 0, velocidad: 0, da: '+4 % de ataque',
+    grados: ['Gladius de hierro', 'Jepesh de cobre', 'Falcata plateada', 'Macuahuitl de turquesa', 'Daga de Ur', 'Katana de empuñadura amatista', 'Spatha imperial', 'Joyosa de Carlomagno', 'Tridente atlante', 'Rayo de Zeus'] },
+  { nombre: 'Casco', ataque: 0, vida: 0.04, defensa: 0, velocidad: 0, da: '+4 % de vida',
+    grados: ['Yelmo de hierro con nasal', 'Yelmo corintio', 'Celada de plata', 'Diadema de turquesa', 'Nemes de lapislázuli', 'Kabuto amatista', 'Gálea de penacho púrpura', 'Máscara de Agamenón', 'Corona de los diez reyes', 'Yelmo de Hades'] },
+  { nombre: 'Coraza', ataque: 0, vida: 0, defensa: 4, velocidad: 0, da: '+4 de defensa',
+    grados: ['Cota de malla', 'Coraza musculada', 'Loriga de escamas de plata', 'Ichcahuipilli con turquesas', 'Pectoral del faraón', 'Brigantina amatista', 'Coraza del César', 'Vellocino de oro', 'Coraza de escamas de oricalco', 'Armadura de Hefesto'] },
+  { nombre: 'Escudo', ataque: 0, vida: 0.02, defensa: 2, velocidad: 0, da: '+2 % de vida y +2 de defensa',
+    grados: ['Rodela de hierro', 'Hoplón de cobre', 'Caetra de plata', 'Chimalli de turquesa', 'Escudo de Istar', 'Broquel de amatista', 'Clípeo imperial', 'Escudo de oro de Salomón', 'Escudo del templo de Poseidón', 'Égida de Atenea'] },
+  { nombre: 'Calzado', ataque: 0, vida: 0, defensa: 0, velocidad: 2, da: '+2 de velocidad',
+    grados: ['Cáligas claveteadas', 'Grebas de cobre', 'Espuelas de plata', 'Cactli de turquesa', 'Sandalias de cuentas azules', 'Babuchas de amatista', 'Botas púrpura del emperador', 'Sandalias de oro de Tutankamón', 'Grebas de oricalco', 'Sandalias aladas de Hermes'] },
+  { nombre: 'Amuleto', ataque: 0.02, vida: 0.02, defensa: 0, velocidad: 0, da: '+2 % de ataque y de vida',
+    grados: ['Martillo de Thor de hierro', 'Anj de cobre', 'Torques de plata', 'Serpiente bicéfala', 'Ojo de Horus', 'Amatista de Dioniso', 'Camafeo de pórfido', 'Bula de oro', 'Sello de la Atlántida', 'Ambrosía del Olimpo'] },
 ];
+/** Dónde guarda `Progreso.piezas` las de un grado y un tipo. */
+export const indicePieza = (grado: number, tipo: number) => (grado - 1) * PIEZAS.length + tipo;
 
 /** Estadísticas con las que un héroe empieza la batalla. La pantalla enseña estas mismas. */
 export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
@@ -50,12 +61,16 @@ export function mejorasEnemigo(nivel: number) {
 
 /** Oro que cuesta pasar del nivel dado al siguiente. Una victoria paga un nivel a cinco héroes del nivel de la batalla. */
 export const costeNivel = (nivel: number) => 20 * nivel;
-/** Piezas de un tipo que pide un hueco en ese grado. */
+/** Unidades de su pieza que pide un hueco en ese grado. */
 export const costePieza = (grado: number) => grado;
 
-/** Lo que da ganar la batalla `i`, siempre lo mismo: oro, fragmentos de cada enemigo y dos tipos de pieza. */
-export function recompensa(b: BatallaDeCampana, i: number) {
-  return { oro: 100 * b.nivel, fragmentos: [...new Set(b.enemigos)], piezas: [(i % 3) * 2, (i % 3) * 2 + 1], cantidad: 2 * b.nivel };
+/**
+ * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, fragmentos de cada enemigo y `cantidad` piezas de cada tipo de un grado.
+ * Los grados se reparten por la campaña, del I en las primeras batallas al X en la última.
+ */
+export function recompensa(b: BatallaDeCampana, i: number, total: number) {
+  // shortcut: los seis tipos en cada batalla, porque 17 batallas no dan para repartir 60 piezas de dos en dos; con unas 30 batallas, volver a dos tipos por batalla.
+  return { oro: 100 * b.nivel, fragmentos: [...new Set(b.enemigos)], grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * b.nivel };
 }
 
 // Las mejoras devuelven false, sin cambiar nada, si no se puede pagar o ya está al máximo.
@@ -75,13 +90,13 @@ export function subirEstrella(p: Progreso, id: string): boolean {
   return true;
 }
 
-/** Llena un hueco. Con el sexto, el héroe pasa al grado siguiente y los huecos se vacían. */
+/** Llena un hueco con la pieza de su grado. Con el sexto, el héroe pasa al grado siguiente y los huecos se vacían, salvo en el último grado. */
 export function ponerPieza(p: Progreso, id: string, tipo: number): boolean {
-  const grado = p.grados[id] ?? 1, puestas = p.puestas[id] ?? [];
-  if (grado >= GRADO_MAX || puestas.includes(tipo) || !(p.piezas[tipo] >= costePieza(grado))) return false;
-  p.piezas[tipo] -= costePieza(grado);
+  const grado = p.grados[id] ?? 1, puestas = p.puestas[id] ?? [], i = indicePieza(grado, tipo);
+  if (puestas.includes(tipo) || !(p.piezas[i] >= costePieza(grado))) return false;
+  p.piezas[i] -= costePieza(grado);
   p.puestas[id] = [...puestas, tipo];
-  if (p.puestas[id].length === PIEZAS.length) {
+  if (p.puestas[id].length === PIEZAS.length && grado < GRADO_MAX) {
     p.grados[id] = grado + 1;
     p.puestas[id] = [];
   }

@@ -2,7 +2,7 @@
 import type { Efecto } from '../reglas/combate.ts';
 import type { Papel } from '../reglas/heroes.ts';
 import { ilustracion } from './ilustraciones.ts';
-import { COLOR_PAPEL } from './medallon.ts';
+import { COLOR_PAPEL, GRADOS } from './medallon.ts';
 
 const TINTA = '#15131f', BLANCO = '#ffffff', ORO = '#e2b23c';
 const svg = (dentro: string) =>
@@ -185,7 +185,7 @@ const GLIFO_PASIVA: Record<string, string> = {
 export const iconoPasiva = (id: string) =>
   svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="${AZUL}" stroke="${BLANCO}" stroke-width="4"/>${GLIFO_PASIVA[id]}`);
 
-// Piezas de equipamiento, en el orden de `PIEZAS` (reglas/progresion.ts): arma, casco, coraza, escudo, sandalias y amuleto.
+// Piezas de equipamiento, en el orden de `PIEZAS` (reglas/progresion.ts): arma, casco, coraza, escudo, calzado y amuleto.
 const GLIFO_PIEZA = [
   GLIFO_ARMA.espada,
   blanco('M22 76V56Q22 26 50 26Q78 26 78 56V76H62V56H38V76Z') + trazo('M28 24Q50 4 72 24', ORO, 8),
@@ -195,8 +195,9 @@ const GLIFO_PIEZA = [
   trazo('M24 12Q50 62 76 12', BLANCO, 5) + `<circle cx="50" cy="64" r="18" fill="${ORO}"/><circle cx="50" cy="64" r="7" fill="${TINTA}"/>`,
 ];
 
-export const iconoPieza = (tipo: number) =>
-  svg(`<circle cx="50" cy="50" r="46" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${GLIFO_PIEZA[tipo]}`);
+// shortcut: una silueta por tipo con el aro del color del grado; cuando lleguen las 60 ilustraciones (`<tipo>-<grado>.png`), cargarlas aquí.
+export const iconoPieza = (tipo: number, grado: number) =>
+  svg(`<circle cx="50" cy="50" r="45" fill="#1f2750" stroke="${GRADOS[grado - 1][2]}" stroke-width="7"/>${GLIFO_PIEZA[tipo]}`);
 
 // Chapita del papel, con el color que antes llevaba el aro del medallón: espada, escudo, estandarte, ojo y cruz.
 const GLIFO_PAPEL: Record<Papel, string> = {
