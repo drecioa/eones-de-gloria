@@ -28,8 +28,8 @@ medir('Mixto contra mixto', eq(MIXTO_A), eq(MIXTO_B));
 medir('Mito contra mixto', eq(MITO), eq(MIXTO_B));
 medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
-console.log('\nCampaña: los cinco héroes iniciales en automático, con el nivel que tendrían al llegar');
-CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, Math.min(NIVEL_MAX, i + 1)), enemigosDe(b)));
+console.log('\nCampaña: los cinco héroes iniciales en automático, con un nivel por victoria y sin repetir batallas');
+CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, i + 1), enemigosDe(b)));
 
 // Con las tropas de protección: cada bando prueba todos los equipos de cinco que puede formar con su líder.
 const equipos = (lider: string, resto: string[]): string[] =>

@@ -3,7 +3,7 @@ import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { iconoPasiva } from './arte/iconos.ts';
 import { medallonUrl, retratoUrl } from './arte/medallon.ts';
-import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './reglas/heroes.ts';
+import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { CAMPANA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './reglas/campana.ts';
 
 const CLAVE = 'eones-de-gloria';
@@ -112,6 +112,7 @@ function equipo(i: number) {
     const datos = { Vida: vida, Protección: Math.round(vida * parteProteccion(nivel)), Ataque: Math.round(h.ataque * factorAtaque(nivel)), Defensa: h.defensa, Velocidad: h.velocidad };
     return `<h2>${h.nombre}</h2>
       <small>${h.bando} · ${h.papel} · Nivel ${nivel}${nivel === NIVEL_MAX ? ' (máximo)' : ''}</small>
+      <small class="etiquetas">${h.etiquetas.join(' · ')}</small>
       <dl>${Object.entries(datos).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>
       <p><b>${h.especial.nombre}</b> (recarga ${h.especial.recarga}): ${h.especial.texto}</p>
       <p><b>${h.talento.nombre}</b>: ${h.talento.texto}</p>`;
@@ -144,8 +145,8 @@ function equipo(i: number) {
       <section class="lateral" aria-label="Tus personajes">
         <div class="cuenta-equipo"><span>Equipo</span><b>${cuantos} de ${TAM_EQUIPO}</b></div>
         <div class="lider">${panelLider()}</div>
-        <select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', mios.map((h) => h.bando))}${opciones('Papel', mios.map((h) => h.papel))}</select>
-        <ul class="plantel">${mios.filter((h) => !filtro || h.bando === filtro || h.papel === filtro).map((h) => {
+        <select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', mios.map((h) => h.bando))}${opciones('Papel', mios.map((h) => h.papel))}${opciones('Etiqueta', mios.flatMap((h) => h.etiquetas))}</select>
+        <ul class="plantel">${mios.filter((h) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta)).map((h) => {
           const n = elegidos.indexOf(h.id);
           return `<li><button class="heroe" data-a="heroe" data-id="${h.id}" aria-pressed="${n >= 0}">
             ${medallon(h)}<span>${h.nombre}</span><small>Nivel ${progreso.niveles[h.id]}</small>

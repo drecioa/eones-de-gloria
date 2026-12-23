@@ -1,12 +1,15 @@
 // Datos de los héroes. Los efectos de cada habilidad están en combate.ts, por id de héroe.
 export type Bando = 'Mito' | 'Historia';
 export type Papel = 'Apoyo' | 'Atacante' | 'Tanque' | 'Control' | 'Sanadora';
+/** Época o pueblo del héroe. Se suman al bando y un héroe puede tener varias. */
+export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media';
 
 export interface Heroe {
   id: string;
   nombre: string;
   bando: Bando;
   papel: Papel;
+  etiquetas: Etiqueta[];
   vida: number;
   ataque: number;
   defensa: number;
@@ -22,18 +25,18 @@ const h = (
   vida: number, ataque: number, defensa: number, velocidad: number, basico: number,
   especial: [string, number, string, boolean], talento: [string, string, true?],
 ): Heroe => ({
-  id, nombre, bando, papel, vida, ataque, defensa, velocidad, basico,
+  id, nombre, bando, papel, etiquetas: [], vida, ataque, defensa, velocidad, basico,
   especial: { nombre: especial[0], recarga: especial[1], texto: especial[2], aEnemigo: especial[3] },
   talento: { nombre: talento[0], texto: talento[1], ...(talento[2] && { lider: true as const }) },
 });
 
 export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('atenea', 'Atenea', 'Mito', 'Apoyo', 1000, 220, 40, 125, 1,
-    ['Égida', 4, 'Todos los aliados ganan Égida 2 turnos.', false],
+    ['Égida', 4, 'Todos los aliados ganan Égida 2 turnos. Los de la Antigüedad, 3 turnos.', false],
     ['Estratega', 'Líder: los aliados de Mito ganan 10 de velocidad.', true]),
   h('aquiles', 'Aquiles', 'Mito', 'Atacante', 900, 330, 30, 120, 1,
     ['Cólera', 3, '220 % de daño a un enemigo.', true],
-    ['Hijo de Tetis', '30 % de probabilidad de crítico.']),
+    ['Hijo de Tetis', '30 % de probabilidad de crítico, y un 3 % más por cada otro aliado de Grecia.']),
   h('hercules', 'Hércules', 'Mito', 'Tanque', 1500, 200, 70, 100, 1,
     ['Duodécimo trabajo', 4, 'Provoca 2 turnos y recupera el 15 % de su vida.', false],
     ['Vigor', 'Recupera el 3 % de su vida al empezar su turno.']),
@@ -41,22 +44,22 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Mirada pétrea', 4, '120 % de daño y aturde 1 turno.', true],
     ['Serpientes', 'Su ataque básico envenena 2 turnos.']),
   h('isis', 'Isis', 'Mito', 'Sanadora', 1050, 185, 45, 110, 0.8,
-    ['Alas protectoras', 3, 'Cura el 15 % de la vida a todos los aliados.', false],
+    ['Alas protectoras', 3, 'Cura el 15 % de la vida a todos los aliados, y el 25 % a los de Egipto.', false],
     ['Aliento de vida', 'Una vez por batalla, el primer aliado caído vuelve con el 25 % de su vida.']),
   h('cesar', 'Julio César', 'Historia', 'Apoyo', 1000, 220, 40, 125, 1,
     ['La suerte está echada', 4, 'Los demás aliados ganan un 30 % de barra de turno.', false],
     ['Imperator', 'Líder: los aliados de Historia ganan un 16 % de ataque.', true]),
   h('gengis', 'Gengis Kan', 'Historia', 'Atacante', 850, 310, 25, 130, 0.9,
     ['Horda', 3, '110 % de daño a todos los enemigos.', false],
-    ['Conquista', 'Gana 10 de velocidad por cada enemigo derrotado.']),
+    ['Conquista', 'Gana 10 de velocidad por cada enemigo derrotado, y los demás aliados de la Edad Media ganan 5.']),
   h('leonidas', 'Leónidas', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
-    ['Muro de escudos', 4, 'Provoca y gana Égida 2 turnos.', false],
+    ['Muro de escudos', 4, 'Provoca y gana Égida 2 turnos. Los demás aliados de Grecia ganan Égida 1 turno.', false],
     ['Contragolpe', '50 % de probabilidad de devolver cada golpe con su básico.']),
   h('cleopatra', 'Cleopatra', 'Historia', 'Control', 950, 230, 35, 115, 0.9,
-    ['Áspid', 3, '100 % de daño, Veneno 3 turnos y Brecha 2 turnos.', true],
+    ['Áspid', 3, '100 % de daño, Veneno 3 turnos y Brecha 2 turnos. Con otro aliado de Egipto, 130 % de daño.', true],
     ['Audiencia real', 'El enemigo más rápido empieza la batalla con medio turno de retraso.']),
   h('juana', 'Juana de Arco', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
-    ['Estandarte', 3, 'Cura el 35 % de la vida al aliado más herido y le quita los efectos negativos.', false],
+    ['Estandarte', 3, 'Cura el 35 % de la vida al aliado más herido y le quita los efectos negativos. Los demás aliados de la Edad Media recuperan el 15 %.', false],
     ['Fe inquebrantable', 'Una vez por batalla sobrevive a un golpe mortal con 1 de vida.']),
   // Héroes y tropas centrados en la protección. No hacen nada con ella en los niveles 1 y 2, donde nadie la tiene.
   h('hefesto', 'Hefesto', 'Mito', 'Apoyo', 1100, 200, 45, 105, 1,
@@ -66,14 +69,24 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Carga de lanzas', 3, '160 % de daño a un enemigo y recupera el 30 % de su protección.', true],
     ['Filas cerradas', 'Hace un 20 % más de daño mientras le quede protección.']),
   h('adriano', 'Adriano', 'Historia', 'Apoyo', 1050, 200, 45, 108, 1,
-    ['Muro de Adriano', 4, 'Todos los aliados aumentan su protección máxima un 15 % y ganan esa cantidad.', false],
+    ['Muro de Adriano', 4, 'Todos los aliados aumentan su protección máxima un 15 % y ganan esa cantidad. Los del Imperio Romano, un 25 %.', false],
     ['Fortificación', 'Recibe un 20 % menos de daño mientras le quede protección.']),
   h('legionario', 'Legionario', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
-    ['Testudo', 4, 'Provoca 2 turnos y recupera el 50 % de su protección.', false],
+    ['Testudo', 4, 'Provoca 2 turnos y recupera el 50 % de su protección. Los demás aliados del Imperio Romano recuperan el 20 %.', false],
     ['Scutum', 'Recupera el 10 % de su protección al empezar su turno.']),
 ].map((x) => [x.id, x]));
 
-export const NIVEL_MAX = 5;
+// Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
+const ETIQUETAS: Record<Etiqueta, string> = {
+  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario',
+  'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon',
+  'Imperio Romano': 'cesar adriano legionario',
+  'Egipto': 'isis cleopatra',
+  'Edad Media': 'gengis juana',
+};
+for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
+
+export const NIVEL_MAX = 10;
 /** Cada nivel añade un 8 % de vida y de ataque. */
 export const factorNivel = (nivel: number) => 1 + 0.08 * (nivel - 1);
 /** Protección como parte de la vida máxima: nada en los niveles 1 y 2, y un 15 % más por nivel desde el 3. */
