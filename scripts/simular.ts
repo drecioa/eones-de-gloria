@@ -21,11 +21,11 @@ function medir(nombre: string, a: Miembro[], b: Miembro[]) {
 }
 
 console.log(`Equipos de nivel 1, ${N} batallas por fila`);
-medir('Mito contra Historia', eq(MITO), eq(HISTORIA));
-medir('Mito contra Mito', eq(MITO), eq(MITO));
+medir('Mitología contra Historia', eq(MITO), eq(HISTORIA));
+medir('Mitología contra Mitología', eq(MITO), eq(MITO));
 medir('Historia contra Historia', eq(HISTORIA), eq(HISTORIA));
 medir('Mixto contra mixto', eq(MIXTO_A), eq(MIXTO_B));
-medir('Mito contra mixto', eq(MITO), eq(MIXTO_B));
+medir('Mitología contra mixto', eq(MITO), eq(MIXTO_B));
 medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
 console.log('\nCampaña: los cinco héroes iniciales en automático, con un nivel por victoria y sin repetir batallas');
@@ -41,12 +41,12 @@ const tasa = (a: Miembro[], b: Miembro[], n: number) => {
   for (let i = 0; i < n; i++) gana += batallaAutomatica(crearBatalla(a, b)).ganador === 0 ? 1 : 0;
   return 100 * gana / n;
 };
-console.log('\nMito contra Historia por nivel: los equipos de siempre, la media de todos los equipos posibles y el mejor de cada bando');
+console.log('\nMitología contra Historia por nivel: los equipos de siempre, la media de todos los equipos posibles y el mejor de cada bando');
 for (let nivel = 1; nivel <= NIVEL_MAX; nivel++) {
   const filas = DE_MITO.map((m) => DE_HISTORIA.map((h) => tasa(eq(m, nivel), eq(h, nivel), 150)));
   const media = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
   const deMito = filas.map(media), deHistoria = DE_HISTORIA.map((_, j) => 100 - media(filas.map((f) => f[j])));
   const mejor = (xs: number[], nombres: string[]) => { const i = xs.indexOf(Math.max(...xs)); return `${nombres[i]} (${xs[i].toFixed(0)} %)`; };
   console.log(`Nivel ${nivel}: clásicos ${tasa(eq(MITO, nivel), eq(HISTORIA, nivel), N).toFixed(1)} %, media ${media(deMito).toFixed(1)} %`);
-  console.log(`  mejor de Mito: ${mejor(deMito, DE_MITO)}; mejor de Historia: ${mejor(deHistoria, DE_HISTORIA)}`);
+  console.log(`  mejor de Mitología: ${mejor(deMito, DE_MITO)}; mejor de Historia: ${mejor(deHistoria, DE_HISTORIA)}`);
 }

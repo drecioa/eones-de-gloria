@@ -59,6 +59,18 @@ test('la provocación obliga a atacar al que provoca y caduca', () => {
   assert.equal(objetivos(b, aquiles).length, 2);
 });
 
+test('el contragolpe vuelve contra quien golpeó, salvo que un compañero suyo provoque', () => {
+  // Con 0,4 fijo no hay críticos y el contragolpe (50 %) salta siempre.
+  const b = crearBatalla(eq('leonidas'), eq('aquiles hercules'), () => 0.4);
+  const [leonidas, aquiles, hercules] = b.unidades;
+  const golpes = (ev: ReturnType<typeof actuar>) => ev.flatMap((e) => (e.tipo === 'golpe' ? [[e.de, e.a]] : []));
+  b.activa = aquiles;
+  assert.deepEqual(golpes(actuar(b, false, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, aquiles.n]]);
+  hercules.efectos.provocacion = 2;
+  b.activa = aquiles;
+  assert.deepEqual(golpes(actuar(b, false, leonidas)), [[aquiles.n, leonidas.n], [leonidas.n, hercules.n]]);
+});
+
 test('un aturdido pierde el turno y el veneno quita el 5 % de la vida', () => {
   const b = crearBatalla(eq('medusa'), eq('hercules'), azar(4));
   const [medusa, hercules] = b.unidades;
@@ -271,6 +283,14 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   actuar(b, true, juana);
   assert.ok(legionario.vida > 1 && gengis.vida > 1);
   assert.equal(adriano.vida, adriano.vidaMax);
+
+  // Grecia: la Égida de Atenea devuelve además protección a los suyos.
+  b = crearBatalla(eq('atenea aquiles juana', 5), eq('hercules', 5), azar(23));
+  for (const u of b.unidades) u.proteccion = 0;
+  b.activa = b.unidades[0];
+  actuar(b, true, b.unidades[0]);
+  assert.equal(b.unidades[1].proteccion, Math.round(b.unidades[1].proteccionMax * 0.15));
+  assert.equal(b.unidades[2].proteccion, 0);
 });
 
 test('nivel 10: la protección sigue creciendo y un progreso guardado con el máximo antiguo sigue valiendo', () => {

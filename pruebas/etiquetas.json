@@ -1,0 +1,10 @@
+{
+  "viewport": [1280, 720],
+  "steps": [
+    {"click": "[data-a=jugar]"},
+    {"click": "[data-a=b0]"},
+    {"click": "[data-id=isis]"},
+    {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto"]},
+    {"capture": "ficha-con-etiquetas"}
+  ]
+}
