@@ -59,12 +59,14 @@ img.medallon { width: 4.5em; height: 4.5em; display: block; }
 .hud-izq { left: 1em; bottom: 1em; display: flex; gap: 0.6em; }
 [aria-pressed='true'] { background: var(--oro); color: #1c1a26; border-color: var(--oro); }
 .heroe[aria-pressed='true'] { color: var(--claro); }
-.hud-panel { right: 1em; bottom: 0.8em; width: 46em; display: flex; flex-direction: column; gap: 0.4em; }
-.hud-quien { font-size: 0.9em; text-shadow: 0 0 0.3em #000; min-height: 2.6em; }
-.hud-botones { display: grid; grid-template-columns: 1fr 1.4fr; gap: 0.6em; }
-.hud-botones button { display: flex; flex-direction: column; align-items: flex-start; text-align: left; padding: 0.5em 0.8em; min-height: 4.6em; }
-.hud-botones b { font-family: Georgia, serif; color: var(--oro); }
-.hud-botones span, .hud-botones em { font-size: 0.85em; }
-.hud-botones em { color: var(--rojo); }
+.hud-panel { left: 13em; right: 1em; bottom: 0.8em; display: flex; gap: 0.8em; align-items: flex-end; }
+.hud-quien { flex: 1; font-size: 0.85em; text-shadow: 0 0 0.3em #000; }
+.hud-botones { display: flex; gap: 0.6em; }
+.hud-botones button { position: relative; width: 6em; height: 6em; min-height: 0; padding: 0; border: 0; background: none; border-radius: 1em; }
+.hud-botones button:disabled { opacity: 1; }
+.hud-botones img { width: 100%; height: 100%; display: block; }
+.hud-botones button:disabled img { filter: grayscale(1) brightness(0.55); }
+.hud-botones button:hover:not(:disabled) img { filter: brightness(1.25); }
+.cuenta { position: absolute; inset: 0; display: grid; place-items: center; font: 700 3.2em Georgia, serif; color: #fff; text-shadow: 0 0 0.2em #000, 0 0.05em 0 #000; pointer-events: none; }
 .hud-pausa { inset: 0; background: #06080fd9; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1em; }
 .hud-pausa[hidden] { display: none; }

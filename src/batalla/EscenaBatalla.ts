@@ -7,6 +7,7 @@ import {
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
 import { medallonUrl } from '../arte/medallon.ts';
+import { iconoEfecto, iconoHabilidad } from '../arte/iconos.ts';
 
 export interface DatosBatalla {
   nombre: string;
@@ -25,11 +26,15 @@ const PUESTOS = [[420, 240], [420, 400], [230, 180], [230, 320], [230, 460]];
 const ANCHO = 1280, TAM = 112, BARRA = 100;
 const ORO = '#ffd75e', CLARO = '#f1ead8', VERDE = '#7fe08a', ROJO = '#ff8a7a';
 
-const imagenes = Promise.all(Object.values(HEROES).map(async (h) => {
+const EFECTOS = Object.keys(NOMBRE_EFECTO) as Efecto[];
+const imagenes = Promise.all([
+  ...Object.values(HEROES).map((h) => [h.id, medallonUrl(h)]),
+  ...EFECTOS.map((e) => [`efecto-${e}`, iconoEfecto(e)]),
+].map(async ([clave, url]) => {
   const img = new Image();
-  img.src = medallonUrl(h);
+  img.src = url;
   await img.decode();
-  return [h.id, img] as const;
+  return [clave, img] as const;
 }));
 
 interface Vista {
@@ -37,7 +42,7 @@ interface Vista {
   caja: Phaser.GameObjects.Container;
   img: Phaser.GameObjects.Image;
   barra: Phaser.GameObjects.Rectangle;
-  efectos: Phaser.GameObjects.Text;
+  efectos: Phaser.GameObjects.Container;
   x: number;
   y: number;
 }
@@ -87,8 +92,8 @@ export class EscenaBatalla extends Phaser.Scene {
       const img = this.add.image(0, 0, u.heroe.id).setDisplaySize(TAM, TAM);
       const fondoBarra = this.add.rectangle(0, 66, BARRA + 4, 12, 0x15131f).setStrokeStyle(1, 0x000000);
       const barra = this.add.rectangle(-BARRA / 2, 66, BARRA, 8, u.bando === 0 ? 0x6fcf6f : 0xe0604f).setOrigin(0, 0.5);
-      const efectos = this.add.text(0, 76, '', { fontFamily: 'system-ui, sans-serif', fontSize: '18px', fontStyle: 'bold', color: CLARO, stroke: '#15131f', strokeThickness: 4 }).setOrigin(0.5, 0);
-      const caja = this.add.container(x, y, [img, fondoBarra, barra, efectos]);
+      const efectos = this.add.container(0, -TAM / 2 + 2);
+      const caja = this.add.container(x, y, [img, fondoBarra, barra, efectos]).setDepth(1);
       const v: Vista = { u, caja, img, barra, efectos, x, y };
       this.vistas.push(v);
       if (u.bando === 1) {
@@ -269,7 +274,7 @@ export class EscenaBatalla extends Phaser.Scene {
       onComplete: () => a.caja.setX(a.x),
     });
     await this.tween({ targets: de.caja, x: de.x, y: de.y, duration: 220, ease: 'Quad.easeOut' });
-    de.caja.setDepth(0);
+    de.caja.setDepth(1);
     await this.espera(120);
   }
 
@@ -295,7 +300,16 @@ export class EscenaBatalla extends Phaser.Scene {
   /** Deja la pantalla igual que el estado real: efectos que caducan, vidas y caídos. */
   private sincronizar() {
     for (const v of this.vistas) {
-      v.efectos.setText(Object.entries(v.u.efectos).map(([k, n]) => `${NOMBRE_EFECTO[k as Efecto]} ${n}`).join(' · '));
+      // Iconos sobre el borde superior del medallón, con los turnos que le quedan a cada efecto.
+      v.efectos.removeAll(true);
+      const activos = EFECTOS.filter((e) => v.u.efectos[e]);
+      activos.forEach((e, i) => {
+        const x = (i - (activos.length - 1) / 2) * 36;
+        v.efectos.add(this.add.image(x, 0, `efecto-${e}`).setDisplaySize(34, 34));
+        v.efectos.add(this.add.text(x + 9, 4, String(v.u.efectos[e]), {
+          fontFamily: 'system-ui, sans-serif', fontSize: '16px', fontStyle: 'bold', color: CLARO, stroke: '#15131f', strokeThickness: 4,
+        }));
+      });
       v.barra.displayWidth = BARRA * v.u.vida / v.u.vidaMax;
     }
     if (this.batalla.ganador !== null) this.anilloActivo.setVisible(false);
@@ -347,7 +361,10 @@ export class EscenaBatalla extends Phaser.Scene {
       </div>
       <section class="hud-panel" aria-label="Habilidades">
         <p class="hud-quien"></p>
-        <div class="hud-botones"><button data-a="basico"></button><button data-a="especial"></button></div>
+        <div class="hud-botones">
+          <button data-a="basico"><img alt=""><span class="cuenta"></span></button>
+          <button data-a="especial"><img alt=""><span class="cuenta"></span></button>
+        </div>
       </section>
       <p class="solo-lectores" aria-live="polite"></p>
       <div class="hud-pausa" role="dialog" aria-label="Pausa" hidden>
@@ -405,14 +422,19 @@ export class EscenaBatalla extends Phaser.Scene {
     especial.disabled = !toca || u!.recarga > 0;
     if (!u) return;
     const h = u.heroe, o = this.objetivo;
-    const linea = (titulo: string, texto: string) => `<b>${titulo}</b><span>${texto}</span>`;
-    quien.innerHTML = !toca
-      ? `Turno de <b>${h.nombre}</b>`
-      : `<b>${h.nombre}</b> · ${h.talento.nombre}: ${h.talento.texto}` +
-        (o ? `<br>Objetivo: <b>${o.heroe.nombre}</b>, vida ${o.vida} de ${o.vidaMax}. Toca otro enemigo para cambiarlo.` : '');
-    basico.innerHTML = linea('Ataque básico', `${Math.round(h.basico * 100)} % de daño al objetivo.`);
-    especial.innerHTML = linea(h.especial.nombre, h.especial.texto) +
-      (u.recarga > 0 ? `<em>Recarga: ${u.recarga} ${u.recarga === 1 ? 'turno' : 'turnos'}</em>` : '');
+    const textoBasico = `${Math.round(h.basico * 100)} % de daño al objetivo.`;
+    quien.innerHTML = (toca ? `<b>${h.nombre}</b>` : `Turno de <b>${h.nombre}</b>`) +
+      (toca && o ? ` · Objetivo: <b>${o.heroe.nombre}</b>, vida ${o.vida} de ${o.vidaMax}. Toca otro enemigo para cambiarlo.` : '') +
+      `<br><b>Ataque básico</b>: ${textoBasico}<br><b>${h.especial.nombre}</b>: ${h.especial.texto}` +
+      `<br><b>${h.talento.nombre}</b>: ${h.talento.texto}`;
+    const poner = (boton: HTMLButtonElement, icono: string, nombre: string, texto: string, recarga: number) => {
+      boton.querySelector('img')!.src = iconoHabilidad(icono);
+      boton.querySelector('.cuenta')!.textContent = recarga > 0 ? String(recarga) : '';
+      boton.setAttribute('aria-label', `${nombre}. ${texto}${recarga > 0 ? ` En recarga: ${recarga} ${recarga === 1 ? 'turno' : 'turnos'}.` : ''}`);
+      boton.title = nombre;
+    };
+    poner(basico, 'basico', 'Ataque básico', textoBasico, 0);
+    poner(especial, h.id, h.especial.nombre, h.especial.texto, u.recarga);
   }
 
   private decir(texto: string) {
