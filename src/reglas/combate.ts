@@ -35,6 +35,7 @@ export type Evento =
   | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number }
   | { tipo: 'veneno'; a: number; cantidad: number; vida: number; proteccion: number }
   | { tipo: 'cura'; a: number; cantidad: number; vida: number }
+  | { tipo: 'proteccion'; a: number; cantidad: number; proteccion: number; proteccionMax: number }
   | { tipo: 'efecto'; a: number; efecto: Efecto }
   | { tipo: 'aturdido'; u: number }
   | { tipo: 'resiste'; a: number }
@@ -79,6 +80,9 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
     if (lider.heroe.id === 'cesar' && u.heroe.bando === 'Historia') u.ataque *= 1.16;
   }
   for (const u of unidades) {
+    if (u.heroe.id === 'hefesto') for (const x of vivos(bat, u.bando)) x.proteccion = x.proteccionMax = Math.round(x.proteccionMax * 1.2);
+  }
+  for (const u of unidades) {
     if (u.heroe.id === 'cleopatra') masRapido(vivos(bat, rival(u))).barra -= 50;
   }
   return bat;
@@ -117,12 +121,24 @@ function poner(ev: Evento[], a: Unidad, efecto: Efecto, turnos: number) {
   ev.push({ tipo: 'efecto', a: a.n, efecto });
 }
 
+const fatiga = (b: Batalla) => (b.acciones >= FATIGA_TOTAL ? 0 : b.acciones >= FATIGA_MEDIA ? 0.5 : 1);
+
 function curar(b: Batalla, ev: Evento[], a: Unidad, parte: number) {
-  const fatiga = b.acciones >= FATIGA_TOTAL ? 0 : b.acciones >= FATIGA_MEDIA ? 0.5 : 1;
-  const cantidad = Math.min(a.vidaMax - a.vida, Math.round(aguante(a) * parte * fatiga));
+  const cantidad = Math.min(a.vidaMax - a.vida, Math.round(aguante(a) * parte * fatiga(b)));
   if (cantidad <= 0) return;
   a.vida += cantidad;
   ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida });
+}
+
+/** Devuelve una parte de la protección máxima. Con `aumenta`, antes sube la máxima en esa cantidad, hasta el doble de la del nivel. */
+function proteger(b: Batalla, ev: Evento[], a: Unidad, parte: number, aumenta = false) {
+  if (a.vida <= 0) return;
+  const n = Math.round(a.proteccionMax * parte * fatiga(b));
+  if (aumenta) a.proteccionMax = Math.min(a.proteccionMax + n, Math.round(a.vidaMax * parteProteccion(a.nivel) * 2));
+  const cantidad = Math.min(a.proteccionMax - a.proteccion, n);
+  if (cantidad <= 0) return;
+  a.proteccion += cantidad;
+  ev.push({ tipo: 'proteccion', a: a.n, cantidad, proteccion: a.proteccion, proteccionMax: a.proteccionMax });
 }
 
 function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: 'golpe' | 'veneno' }>) {
@@ -153,7 +169,8 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
 function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, esContragolpe = false) {
   const critico = b.rnd() < (de.heroe.id === 'aquiles' ? 0.3 : 0.1);
   const cantidad = Math.max(1, Math.round(
-    de.ataque * mult * (critico ? 1.5 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a)),
+    de.ataque * mult * (critico ? 1.5 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a))
+      * (de.heroe.id === 'mirmidon' && de.proteccion > 0 ? 1.2 : 1) * (a.heroe.id === 'adriano' && a.proteccion > 0 ? 0.8 : 1),
   ));
   herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0, proteccion: 0 });
   if (a.vida > 0 && a.heroe.id === 'leonidas' && !esContragolpe && de.vida > 0 && b.rnd() < 0.5) {
@@ -194,6 +211,7 @@ export function empezarTurno(b: Batalla): Evento[] {
     b.acciones++;
     ev.push({ tipo: 'turno', u: u.n });
     if (u.heroe.id === 'hercules') curar(b, ev, u, 0.03);
+    if (u.heroe.id === 'legionario') proteger(b, ev, u, 0.1);
     if (u.efectos.veneno) {
       herir(b, ev, u, { tipo: 'veneno', a: u.n, cantidad: Math.round(aguante(u) * 0.05), vida: 0, proteccion: 0 });
       comprobarFin(b, ev);
@@ -237,6 +255,10 @@ export function actuar(b: Batalla, especial: boolean, objetivo: Unidad): Evento[
         poner(ev, objetivo, 'veneno', 3);
         poner(ev, objetivo, 'brecha', 2);
         break;
+      case 'hefesto': for (const x of aliados) proteger(b, ev, x, 0.25); break;
+      case 'mirmidon': golpear(b, ev, u, objetivo, 1.6); proteger(b, ev, u, 0.3); break;
+      case 'adriano': for (const x of aliados) proteger(b, ev, x, 0.15, true); break;
+      case 'legionario': poner(ev, u, 'provocacion', 3); proteger(b, ev, u, 0.5); break;
       case 'juana': {
         const herido = aliados.reduce((m, x) => (x.vida / x.vidaMax < m.vida / m.vidaMax ? x : m));
         curar(b, ev, herido, 0.35);
