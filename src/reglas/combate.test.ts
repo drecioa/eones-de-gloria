@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro, type Unidad } from './combate.ts';
 import { CAMPANA, colocar, enemigosDe, equipoDe, ganar, leerProgreso, progresoNuevo } from './campana.ts';
-import { HEROES } from './heroes.ts';
+import { HEROES, afinidad } from './heroes.ts';
 import { FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
@@ -260,19 +260,19 @@ test('progresión: nivel, estrellas y piezas se pagan con lo ganado y no se pasa
   p.piezas = PIEZAS.map(() => 1);
   assert.equal(ponerPieza(p, 'atenea', 0), false, 'en el grado 2 cada hueco pide 2 piezas');
   p.piezas = PIEZAS.map(() => 1000);
-  for (let n = 0; n < 40; n++) ponerPieza(p, 'atenea', n % 6);
+  for (let n = 0; n < 60; n++) ponerPieza(p, 'atenea', n % 6);
   assert.deepEqual([p.grados.atenea, p.puestas.atenea], [GRADO_MAX, []]);
-  assert.equal(p.piezas[0], 1000 - (2 + 3 + 4 + 5));
+  assert.equal(p.piezas[0], 1000 - (2 + 3 + 4 + 5 + 6 + 7 + 8 + 9));
 
   const base = estadisticas(HEROES.atenea, { nivel: 10 }), tope = estadisticas(HEROES.atenea, miembro(p, 'atenea'));
   assert.ok(antes.ataque > base.ataque && antes.vida === Math.round(base.vida * 1.48));
-  assert.equal(tope.vida, Math.round(1000 * 1.72 * 1.48 * 1.4));
+  assert.equal(tope.vida, Math.round(1000 * 1.72 * 1.48 * 1.72));
   assert.equal(tope.proteccion, Math.round(tope.vida * 1.2));
-  assert.ok(Math.abs(tope.ataque / base.ataque - 1.48 * 1.3) < 1e-9);
-  assert.deepEqual([tope.defensa, tope.velocidad], [40 + 30, 125 + 10]);
+  assert.ok(Math.abs(tope.ataque / base.ataque - 1.48 * 1.54) < 1e-9);
+  assert.deepEqual([tope.defensa, tope.velocidad], [40 + 54, 125 + 18]);
   // La batalla usa esas mismas cifras, y un enemigo de nivel alto llega con estrellas y grado.
   const [u, e] = crearBatalla([miembro(p, 'hercules'), miembro(p, 'atenea')], enemigosDe(CAMPANA[8]), azar(3)).unidades.filter((x) => x.heroe.id === 'atenea');
-  assert.deepEqual([u.vidaMax, u.proteccionMax, u.defensa], [tope.vida, tope.proteccion, 70]);
+  assert.deepEqual([u.vidaMax, u.proteccionMax, u.defensa], [tope.vida, tope.proteccion, 94]);
   assert.equal(e.vidaMax, Math.round(1000 * 1.64 * 1.16 * 1.16));
 });
 
@@ -728,4 +728,25 @@ test('España: los once personajes hacen lo que dice su texto', () => {
   b.activa = b.unidades[1];
   actuar(b, 1, b.unidades[4]);
   assert.deepEqual(b.unidades.slice(0, 4).map((u) => u.efectos.egida), [1, undefined, 1, undefined]);
+});
+
+test('la afinidad con el líder dice quién recibe su habilidad, y todo héroe tiene descripción', () => {
+  assert.equal(afinidad(HEROES.isabel, HEROES.cid), 'toda');
+  assert.equal(afinidad(HEROES.isabel, HEROES.atenea), 'ninguna');
+  assert.equal(afinidad(HEROES.trajano, HEROES.legionario), 'toda', 'a Trajano le vale España o el Imperio Romano');
+  assert.equal(afinidad(HEROES.aquiles, HEROES.atenea), 'ninguna', 'sin habilidad de líder no hay afinidad');
+  for (const h of Object.values(HEROES)) {
+    assert.ok(h.descripcion, `${h.id} no tiene descripción`);
+    // Un líder sin condiciones no mejoraría a nadie, ni a sí mismo.
+    if (h.talentos.some((t) => t.lider)) assert.notEqual(afinidad(h, h), 'ninguna', `${h.id} no dice a quién mejora`);
+  }
+});
+
+test('una partida guardada con el antiguo grado máximo sigue valiendo y puede seguir subiendo', () => {
+  const p = progresoNuevo();
+  p.grados.atenea = 6;
+  const leida = leerProgreso(JSON.stringify(p))!;
+  assert.equal(leida.grados.atenea, 6);
+  leida.piezas = PIEZAS.map(() => 6);
+  assert.equal(ponerPieza(leida, 'atenea', 0), true);
 });

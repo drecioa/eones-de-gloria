@@ -1,6 +1,8 @@
 // Iconos de los efectos de estado y de las habilidades, dibujados como SVG. Arte original del proyecto.
 import type { Efecto } from '../reglas/combate.ts';
+import type { Papel } from '../reglas/heroes.ts';
 import { ilustracion } from './ilustraciones.ts';
+import { COLOR_PAPEL } from './medallon.ts';
 
 const TINTA = '#15131f', BLANCO = '#ffffff', ORO = '#e2b23c';
 const svg = (dentro: string) =>
@@ -195,3 +197,28 @@ const GLIFO_PIEZA = [
 
 export const iconoPieza = (tipo: number) =>
   svg(`<circle cx="50" cy="50" r="46" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${GLIFO_PIEZA[tipo]}`);
+
+// Chapita del papel, con el color que antes llevaba el aro del medallón: espada, escudo, estandarte, ojo y cruz.
+const GLIFO_PAPEL: Record<Papel, string> = {
+  Atacante: `<path d="M26 74L62 38M54 18H82V46L46 82L38 74L30 82L18 70L26 62L18 54Z" fill="${BLANCO}"/>`,
+  Tanque: `<path d="${ESCUDO}" fill="${BLANCO}"/>`,
+  Apoyo: `<path d="M28 20H78L64 37L78 54H28Z" fill="${BLANCO}"/>` + trazo('M28 18V84', BLANCO, 8),
+  Control: `<circle cx="50" cy="50" r="27" fill="none" stroke="${BLANCO}" stroke-width="9"/><circle cx="50" cy="50" r="10" fill="${BLANCO}"/>`,
+  Sanadora: `<path d="M40 20H60V40H80V60H60V80H40V60H20V40H40Z" fill="${BLANCO}"/>`,
+};
+export const iconoPapel = (papel: Papel) =>
+  svg(`<circle cx="50" cy="50" r="46" fill="${COLOR_PAPEL[papel]}" stroke="${TINTA}" stroke-width="6"/>${GLIFO_PAPEL[papel]}`);
+
+/** Marca de líder de la selección de equipo. Encendida es verde claro; el aro dice cuánto de la habilidad del líder recibe el personaje. */
+export type MarcaLider = 'lider' | 'sin' | 'toda' | 'parte' | 'ninguna';
+export const TEXTO_MARCA: Record<MarcaLider, string> = {
+  lider: 'Tiene habilidad de líder', sin: 'No tiene habilidad de líder',
+  toda: 'Recibe la habilidad del líder', parte: 'Recibe parte de la habilidad del líder', ninguna: 'No recibe la habilidad del líder',
+};
+export function iconoLider(marca: MarcaLider) {
+  const color = marca === 'sin' || marca === 'ninguna' ? '#5d7a66' : '#8dff9c', conAro = marca !== 'lider' && marca !== 'sin';
+  const corona = `<g ${conAro ? 'transform="translate(50 50) scale(0.68) translate(-50 -50)"' : ''}><path d="M20 70L14 30L36 46L50 22L64 46L86 30L80 70Z" fill="${color}"/><path d="M20 76H80V86H20Z" fill="${color}"/></g>`;
+  // Media circunferencia de radio 40 mide 125,7: dos tramos con dos huecos.
+  const aro = conAro ? `<circle cx="50" cy="50" r="40" fill="none" stroke="${color}" stroke-width="8" ${marca === 'parte' ? 'stroke-dasharray="95.7 30" stroke-dashoffset="-15"' : ''}/>` : '';
+  return svg(`<circle cx="50" cy="50" r="48" fill="#0b2415" stroke="${TINTA}" stroke-width="4"/>${aro}${corona}`);
+}
