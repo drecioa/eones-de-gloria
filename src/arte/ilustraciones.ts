@@ -1,4 +1,4 @@
-// Ilustraciones de las habilidades (public/ilustraciones/CREDITOS.md). Los héroes que aún no tienen usan los glifos de iconos.ts.
+// Ilustraciones de las habilidades (public/ilustraciones/CREDITOS.md). Lo que aún no tenga usa un glifo genérico de iconos.ts.
 const CON_ILUSTRACION = new Set(('aquiles medusa ramses momia atenea hercules isis cesar gengis leonidas cleopatra juana ' +
   'hefesto mirmidon adriano legionario anubis arturo cid arquero templario jinete ' +
   'odin thor loki valquiria ragnar escudera amaterasu tomoe musashi samurai ninja ' +
