@@ -10,3 +10,11 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Medusa | `medusa-basico`, `medusa` |
 | Ramsés II | `ramses-basico`, `ramses` |
 | Momia | `momia-basico`, `momia` |
+| Atenea | `atenea-basico`, `atenea` |
+| Hércules | `hercules-basico`, `hercules` |
+| Isis | `isis-basico`, `isis` |
+| Julio César | `cesar-basico`, `cesar` |
+| Gengis Kan | `gengis-basico`, `gengis` |
+| Leónidas | `leonidas-basico`, `leonidas` |
+| Cleopatra | `cleopatra-basico`, `cleopatra` |
+| Juana de Arco | `juana-basico`, `juana` |
