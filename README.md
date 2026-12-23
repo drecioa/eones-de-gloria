@@ -23,6 +23,7 @@ Hace falta Node 22.18 o posterior.
 | `npm run dev` | Abre el juego en local con recarga automática |
 | `npm test` | Prueba las reglas del combate, la campaña y el guardado |
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
+| `npm run prototipo` | Abre el prototipo de personajes 3D de `prototypes/personajes-3d/` |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
 Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML y `src/arte/` los medallones en SVG.

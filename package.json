@@ -7,13 +7,16 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "node --test \"src/**/*.test.ts\"",
-    "simular": "node scripts/simular.ts"
+    "simular": "node scripts/simular.ts",
+    "prototipo": "vite prototypes/personajes-3d"
   },
   "dependencies": {
     "phaser": "^4.3.0"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/three": "^0.188.0",
+    "three": "^0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.5"
   }

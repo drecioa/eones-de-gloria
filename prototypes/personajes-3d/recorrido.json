@@ -1,0 +1,22 @@
+{
+  "viewport": [844, 390],
+  "touch": true,
+  "steps": [
+    {"expectText": ["#estado", "Aquiles espera órdenes."]},
+    {"capture": "reposo"},
+    {"tap": ["canvas", 0.377, 0.4]},
+    {"expectText": ["#estado", "Medusa espera órdenes."]},
+    {"tap": "[data-a=ataque]"},
+    {"expectText": ["#estado", "Medusa ataca a Cleopatra."]},
+    {"visible": "[data-a=ataque]:disabled"},
+    {"visible": "[data-a=ataque]:enabled"},
+    {"expectText": ["#estado", "Medusa espera órdenes."]},
+    {"tap": "[data-i='2']"},
+    {"tap": "[data-a=camara]"},
+    {"tap": "[data-a=victoria]"},
+    {"expectText": ["#estado", "Julio César celebra."]},
+    {"capture": "celebra"},
+    {"visible": "[data-a=victoria]:enabled"},
+    {"capture": "de-cerca"}
+  ]
+}
