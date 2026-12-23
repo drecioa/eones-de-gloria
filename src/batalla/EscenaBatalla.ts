@@ -2,7 +2,7 @@
 // Las reglas viven en ../reglas/combate.ts; aquí solo se muestran sus eventos y se recogen decisiones.
 import Phaser from 'phaser';
 import {
-  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos,
+  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, vivos,
   type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
@@ -16,7 +16,8 @@ export interface DatosBatalla {
   enemigos: Miembro[];
   escenario: 'Mitología' | 'Historia';
   hud: HTMLElement;
-  alTerminar: (victoria: boolean) => void;
+  /** `bajas`: aliados caídos al acabar. El que resucitó y sigue en pie no cuenta. */
+  alTerminar: (victoria: boolean, bajas: number) => void;
 }
 
 const NOMBRE_EFECTO: Record<Efecto, string> = {
@@ -211,7 +212,7 @@ export class EscenaBatalla extends Phaser.Scene {
     const hud = this.datos.hud;
     hud.onpointerdown = hud.onpointerup = hud.onpointercancel = hud.onpointerover = hud.oncontextmenu = null;
     this.escuchas.abort();
-    this.datos.alTerminar(victoria);
+    this.datos.alTerminar(victoria, this.datos.aliados.length - vivos(this.batalla, 0).length);
   }
 
   private pedirDecision(u: Unidad) {

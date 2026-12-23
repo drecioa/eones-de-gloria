@@ -39,13 +39,14 @@
     {"click": "[data-a=seguir]"},
     {"click": "[data-a=rapido]"},
     {"click": "[data-a=auto]"},
-    {"expectText": ["#pantalla h1", "Victoria"]},
+    {"expectText": ["#pantalla .recompensas h2", "Recompensas"]},
     {"capture": "victoria"},
     {"click": "[data-a=campana]"},
     {"reload": true},
     {"click": "[data-a=jugar]"},
     {"visible": "[data-a=b1]:not(:disabled)"},
-    {"expectText": ["[data-a=b0] small:first-child", "Batalla 1 · Ganada"]},
+    {"visible": "[data-a=b0].ganada .estrellas"},
+    {"expectText": ["[data-a=b0] b", "El paso de las Termópilas"]},
     {"capture": "guardado"}
   ]
 }

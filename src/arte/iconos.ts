@@ -222,3 +222,6 @@ export function iconoLider(marca: MarcaLider) {
   const aro = conAro ? `<circle cx="50" cy="50" r="40" fill="none" stroke="${color}" stroke-width="8" ${marca === 'parte' ? 'stroke-dasharray="95.7 30" stroke-dashoffset="-15"' : ''}/>` : '';
   return svg(`<circle cx="50" cy="50" r="48" fill="#0b2415" stroke="${TINTA}" stroke-width="4"/>${aro}${corona}`);
 }
+
+/** Moneda de oro, para las recompensas. */
+export const iconoOro = svg(`<circle cx="50" cy="50" r="44" fill="${ORO}" stroke="#8a6412" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="none" stroke="#8a6412" stroke-width="4"/>` + trazo('M50 34V66M40 42H60M40 58H60', '#8a6412', 6));
