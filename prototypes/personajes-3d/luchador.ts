@@ -2,12 +2,13 @@
 import * as THREE from 'three';
 import { iconoEfecto } from '../../src/arte/iconos.ts';
 import type { Efecto, Unidad } from '../../src/reglas/combate.ts';
+import { Capa } from './capa.ts';
 import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
 import { camera, lejos, renderer, scene } from './escenario.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
-const VELOCIDAD = 6.2; // metros por segundo al correr hacia el rival
+const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
 
 export interface Ficha {
   /** Sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
@@ -42,6 +43,8 @@ export class Luchador {
   proteccion: number;
   efectos: Partial<Record<Efecto, number>> = {};
   petrificado = false;
+  /** Lo que marcarán las barras cuando terminen de moverse. */
+  meta: { vida: number; proteccion: number };
   caido = false;
   private mezclador: THREE.AnimationMixer;
   private acciones: Record<string, THREE.AnimationAction>;
@@ -49,6 +52,7 @@ export class Luchador {
   private mallas: { o: THREE.Mesh; propio: THREE.MeshStandardMaterial; piedra?: THREE.MeshStandardMaterial }[] = [];
   private huesos: Record<string, THREE.Object3D> = {};
   private lienzo = document.createElement('canvas');
+  private capa: Capa | null;
   private textura = new THREE.CanvasTexture(this.lienzo);
   private barras = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textura, depthTest: false, fog: false, toneMapped: false }));
   private pintado = '';
@@ -62,6 +66,7 @@ export class Luchador {
     this.giro = u.bando ? -Math.PI / 2 : Math.PI / 2;
     this.vida = u.vida;
     this.proteccion = u.proteccion;
+    this.meta = { vida: u.vida, proteccion: u.proteccion };
     raiz.position.copy(this.casa);
     raiz.rotation.y = this.giro;
     raiz.traverse((o) => {
@@ -71,6 +76,7 @@ export class Luchador {
       o.frustumCulled = false; // la caja de reposo no cubre la estocada
       this.mallas.push({ o, propio: o.material });
     });
+    this.capa = Capa.de(raiz);
     this.mezclador = new THREE.AnimationMixer(raiz);
     this.acciones = Object.fromEntries(clips.map((c) => [c.name, this.mezclador.clipAction(c)]));
     for (const [n, a] of Object.entries(this.acciones)) if (!['reposo', 'carrera', 'aturdido', 'victoria'].includes(n)) a.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
@@ -86,10 +92,11 @@ export class Luchador {
 
   // ---- Movimiento ----
 
-  animar(nombre: string) {
+  /** `desde` son los segundos de la animación que se salta. */
+  animar(nombre: string, desde = 0) {
     const nueva = this.acciones[nombre], anterior = this.actual;
     if (nueva === anterior && nueva.loop === THREE.LoopRepeat) return;
-    nueva.reset().play();
+    nueva.reset().play().time = desde;
     if (nueva !== anterior) anterior.crossFadeTo(nueva, FUNDIDO, false);
     this.actual = nueva;
   }
@@ -101,8 +108,8 @@ export class Luchador {
   /** Sitio de un hueso en el mundo. `punta_r` y `punta_l` son las puntas de lo que lleva en cada mano. */
   hueso(nombre: string) { return this.huesos[nombre].getWorldPosition(v3()); }
   pecho(alto = 1.2) { return v3(this.raiz.position.x, alto, this.raiz.position.z); }
-  /** Oculta o devuelve el arma que lanza (solo Thor). */
-  soltarArma(fuera: boolean) { this.huesos.arma?.scale.setScalar(fuera ? 0.001 : 1); }
+  /** Tamaño del arma: casi 0 cuando vuela lejos de la mano (Thor y Zeus) y más de 1 cuando crece (Wukong). */
+  arma(escala: number) { this.huesos.arma?.scale.setScalar(escala); }
   private girar(angulo: number, dt: number) {
     const d = angulo - this.raiz.rotation.y;
     this.raiz.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-14 * dt));
@@ -192,15 +199,16 @@ export class Luchador {
     s.addEventListener('animationend', () => s.remove());
     capa.append(s);
   }
-  ponerVida(vida: number, proteccion = this.proteccion) {
-    const v = this.vida, p = this.proteccion;
-    void durante(0.25, (k) => { this.vida = v + (vida - v) * k; this.proteccion = p + (proteccion - p) * k; });
+  ponerVida(vida = this.meta.vida, proteccion = this.meta.proteccion) {
+    const v = this.vida, p = this.proteccion, meta = (this.meta = { vida, proteccion });
+    void durante(0.25, (k) => { if (meta === this.meta) { this.vida = v + (vida - v) * k; this.proteccion = p + (proteccion - p) * k; } });
   }
 
   // ---- Cada cuadro ----
 
   actualizar(dt: number, activo: boolean) {
     this.mezclador.update(dt);
+    if (!this.petrificado) this.capa?.actualizar(dt);
     this.barras.position.set(this.raiz.position.x, this.ficha.alto ?? 2.2, this.raiz.position.z);
     const ancho = 1.25 * lejos ** 0.35; // en vertical la cámara se aleja y las barras deben seguir leyéndose
     this.barras.scale.set(ancho, (ancho * 116) / 256, 1);
@@ -267,7 +275,7 @@ export class Luchador {
     this.petrificar(false);
     this.mezclador.stopAllAction();
     this.textura.dispose();
-    this.soltarArma(false);
+    this.arma(1);
     this.raiz.visible = true;
     for (const { o, propio } of this.mallas) { Object.assign(propio, { alphaHash: false, opacity: 1, needsUpdate: true }); propio.emissive.set(0); o.castShadow = true; }
     scene.remove(this.raiz, this.barras);

@@ -186,7 +186,6 @@ def cadena(nombre, puntos, padre):
     bpy.ops.object.mode_set(mode='OBJECT')
 def capa(arboles, cadera, dz=0, ex=1, vuelo=.085, mat='capa'):
     """Capa plisada con huesos propios. dz baja los hombros y ex estrecha respecto a los de Aquiles."""
-    cadena('capa', [V((0, .16, z + dz)) for z in (1.50, 1.24, .98, .72, .46)], 'spine_03')
     def espalda(x, z):
         h = [k[0].y for k in (a.ray_cast(V((x, .6, z)), V((0, -1, 0))) for a in arboles) if k[0] and k[0].y > -.12]
         return max(h) if h else -.02
@@ -197,13 +196,19 @@ def capa(arboles, cadera, dz=0, ex=1, vuelo=.085, mat='capa'):
         y = mezcla(y, max(y, cadera(math.pi) + vuelo), paso(0, .40, v)) + .02 * v
         pl = mezcla(.004, .030, paso(0, .6, v)); f = a * 15 + .9 * math.sin(a * 4 + 1) + .5 * v
         return V((x + pl * .35 * math.cos(f), y + pl * math.sin(f) - .05 * abs(a) ** 3 * v, z + dz + .010 * math.sin(a * 9) * v))
+    # tres filas de huesos: la física de capa.ts las mueve en la página
+    ZS = [1.50, 1.29, 1.08, .87, .66, .46]; col = lambda c, z: mezcla(.150, .215, (1.572 - z) / 1.112) * ex * (c - 2)
+    for c in (1, 2, 3): cadena(f'capa{c}', [V((col(c, z), tela(.5 + .5 * (c - 2) * .8, (1.54 - z) / 1.08).y, z + dz)) for z in ZS], 'spine_03')
     o = rejilla('capa', tela, 90, 34, mat)
     for _ in range(2):
         bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if not v.is_boundary], factor=.4, use_axis_x=True, use_axis_y=True, use_axis_z=True); bm.to_mesh(o.data); bm.free()
     def pc(p):
-        if p.z - dz > 1.46: return {'spine_03': 1}
-        k = (1.46 + dz - p.z) / .26; i = min(3, int(k)); f = paso(0, 1, min(1, k - i))
-        return {('spine_03' if i == 0 else f'capa_{i}'): 1 - f, f'capa_{i+1}': f}
+        if p.z - dz > 1.50: return {'spine_03': 1}
+        k = (1.50 + dz - p.z) / .208; i = min(4, int(k)); f = paso(0, 1, min(1, k - i)); w = {}
+        u = max(-1, min(1, p.x / col(3, p.z - dz)))
+        for c, s in ((2, 1 - abs(u)), (3 if u > 0 else 1, abs(u))):
+            for n, x in (('spine_03' if i == 0 else f'capa{c}_{i}', 1 - f), (f'capa{c}_{i+1}', f)): w[n] = w.get(n, 0) + s * x
+        return w
     pesar(o, pc)
 def agarre(l):
     """Centro del puño y eje del arma que sujeta, del meñique al índice."""
@@ -271,7 +276,7 @@ def largo(p):
     """Peso de faldas y túnicas: de la pelvis a los muslos y, bajo la rodilla, a las pantorrillas."""
     s = (.62 if TUNICA else .92) * paso(0, 1, (ZC + .02 - p.z) / (ZC * .27)); d = .5 + .5 * math.tanh(p.x / (.17 if TUNICA else .10)); c = (.55 if TUNICA else .85) * paso(ZR + .06, ZR - .22, p.z)
     return {'pelvis': 1 - s, 'thigh_l': s * d * (1 - c), 'thigh_r': s * (1 - d) * (1 - c), 'calf_l': s * d * c, 'calf_r': s * (1 - d) * c}
-TUNICA = PERSONAJE in ('cleopatra', 'merlin', 'medusa')  # sin piernas debajo: la falda larga puede caer más suelta
+TUNICA = PERSONAJE in ('cleopatra', 'merlin', 'medusa', 'zeus')  # sin piernas debajo: la falda larga puede caer más suelta
 tronco = lambda p: rigido(p) if p.z > ZC + .04 else largo(p)
 cabeza = lambda p: {'head': 1}
 def por_brazo(p):

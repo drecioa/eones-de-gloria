@@ -10,6 +10,7 @@ import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
 const IMPACTO = 0.7;
 const COLOR: Record<string, string> = {
   aquiles: '#ffb03a', juana: '#ffe9a8', cleopatra: '#5dff8a', thor: '#8cc4ff', merlin: '#6fa8ff', samurai: '#ff5a4a', jaguar: '#ffb24a', medusa: '#8dff4a', gengis: '#ffe0a0', anubis: '#b06cff',
+  zeus: '#ffd75a', cesar: '#ff6a4a', arturo: '#6fb0ff', valquiria: '#cfe4ff', barbanegra: '#ff7a2a', wukong: '#ffc23a',
 };
 const color = (l: Luchador) => COLOR[l.u.heroe.id];
 
@@ -78,7 +79,7 @@ export async function aplicar(evs: Evento[], quien?: Luchador) {
       }
       case 'proteccion': {
         const l = de(e.a);
-        l.ponerVida(l.vida, e.proteccion);
+        l.ponerVida(undefined, e.proteccion);
         l.flotar(`+${e.cantidad}`, '#bfe0ff', 'golpe');
         break;
       }
@@ -137,16 +138,29 @@ export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
 
 // ---- Ataques básicos ----
 
-const ARMA: Record<string, ['r' | 'l', number]> = { aquiles: ['r', 0.25], juana: ['r', 0.85], thor: ['r', 0.35], cleopatra: ['r', 0.7], samurai: ['r', 0.85], jaguar: ['r', 0.6], anubis: ['r', 0.35] };
+const ARMA: Record<string, ['r' | 'l', number]> = { aquiles: ['r', 0.25], juana: ['r', 0.85], thor: ['r', 0.35], cleopatra: ['r', 0.7], samurai: ['r', 0.85], jaguar: ['r', 0.6], anubis: ['r', 0.35], cesar: ['r', 0.8], arturo: ['r', 0.85], valquiria: ['r', 0.25], barbanegra: ['r', 0.8], wukong: ['r', 0.5] };
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   const { alcance } = l.ficha, id = l.u.heroe.id;
   if (alcance) await l.correr(a.raiz.position, alcance); else await l.mirar(a.raiz.position);
-  const inicio = mundo.t;
+  let inicio = mundo.t;
   l.animar('ataque');
   if (alcance) {
     const [mano, parte] = ARMA[id];
     void espera(IMPACTO - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
     await hasta(inicio, IMPACTO, evs);
+    const otra = id === 'wukong' ? evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe') : -1;
+    if (otra > 0) { // el segundo bastonazo de Wukong
+      await aplicar(evs.slice(0, otra), l);
+      evs = evs.slice(otra);
+      soltar(l.pecho(), { color: '#ffc23a', n: 20, fuerza: 2, vida: 0.6, tam: 0.14, radio: 0.5 });
+      inicio = mundo.t - 0.3;
+      l.animar('ataque', 0.3);
+      void l.blandir(mano, color(l), 0.5, parte);
+      await hasta(inicio, IMPACTO, evs);
+    }
+  } else if (id === 'zeus') {
+    await hasta(inicio, IMPACTO, evs);
+    void arrojarRayo(l, a, 0.28);
   } else {
     await espera(inicio + IMPACTO - mundo.t);
     adelantar(evs);
@@ -156,6 +170,17 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   }
   await aplicar(evs, l);
   await espera(inicio + l.duracion('ataque') * 0.82 - mundo.t);
+}
+
+/** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
+async function arrojarRayo(l: Luchador, a: Luchador, ancho: number) {
+  const mano = l.hueso('hand_r'), pecho = a.pecho();
+  l.arma(0.001);
+  void haz(() => mano, () => pecho, '#ffd75a', ancho, 0.32, 0.3);
+  void alAire('DESTELLO', mano, '#ffe9a0', 0.4, 1.6, 0.2);
+  await espera(0.75);
+  void alAire('DESTELLO', l.hueso('hand_r'), '#ffe9a0', 0.3, 1.2, 0.25);
+  l.arma(1);
 }
 
 /** El que contragolpea devuelve su básico: en el sitio si le tiene al lado, o corriendo hasta él. */
@@ -265,7 +290,7 @@ const PODERES: Record<string, Poder> = {
         soltar(martillo.position, { color: '#8cc4ff', n: 2, fuerza: 1, vida: 0.35, tam: 0.12 });
       });
     };
-    l.soltarArma(true);
+    l.arma(0.001);
     martillo.visible = true;
     void espera(0.32 - 0.15 * mundo.velocidad).then(() => adelantar(evs));
     await vuela(() => l.hueso('punta_r'), () => a.pecho(), 0.32);
@@ -273,7 +298,7 @@ const PODERES: Record<string, Poder> = {
     const efectos = aplicar(evs, l);
     await vuela(() => a.pecho(), () => l.hueso('punta_r'), Math.max(0.2, t + 1.38 - mundo.t));
     martillo.visible = false;
-    l.soltarArma(false);
+    l.arma(1);
     void alAire('DESTELLO', l.hueso('punta_r'), '#8cc4ff', 0.3, 1, 0.2);
     await efectos;
     await hasta(t, 1.95);
@@ -403,7 +428,175 @@ const PODERES: Record<string, Poder> = {
     soltar(palma(), { color: '#ff8ad0', n: 24, fuerza: 1.8, vida: 0.7, tam: 0.1 });
     await hasta(t, 2.1);
   },
+  // Rayo: lo arroja con todo el cuerpo y otro responde desde el cielo.
+  async zeus(l, a, evs) {
+    const t = mundo.t;
+    void l.mirar(suelo(a));
+    l.animar('zeus');
+    void atardecer(0.9, 0.8);
+    const carga = cadaCuadro(() => { soltar(l.hueso('hand_r'), { color: '#ffe28a', n: 3, fuerza: 2, vida: 0.3, tam: 0.11, radio: 0.3 }); return mundo.t > t + 0.65; });
+    await hasta(t, 0.74, evs);
+    await carga;
+    void arrojarRayo(l, a, 0.5);
+    relampago(a.pecho(), '#ffd75a', 0.7);
+    abrirGrietas(suelo(a), '#ffd75a', 2);
+    await aplicar(evs, l);
+    await hasta(t, 1.8);
+  },
+  // Cólera del Olimpo: se eleva, el cielo se cierra y cae un rayo sobre cada enemigo.
+  async zeus1(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('zeus1');
+    void atardecer(1.9);
+    await hasta(t, 0.7);
+    void enSuelo('RUNAS', suelo(l), '#ffd75a', 0.8, 3.4, 1.2, 0.12);
+    const manos = ['r', 'l'].map((m) => () => l.hueso(`hand_${m}`)), cielo = v3(suelo(l).x, 9, suelo(l).z - 1);
+    for (const mano of manos) void haz(() => cielo, mano, '#ffd75a', 0.35, 0.5, 0.6);
+    void fogonazo(l.pecho(2), '#ffd75a', 50, 0.7);
+    const carga = cadaCuadro(() => { for (const mano of manos) soltar(mano(), { color: '#ffe28a', n: 2, fuerza: 1.8, vida: 0.35, tam: 0.11 }); return mundo.t > t + 1.45; });
+    await hasta(t, 1.5, evs);
+    await carga;
+    void enSuelo('ONDA', suelo(l), '#ffd75a', 0.5, 9, 0.8);
+    polvo(suelo(l), 20, 3.5);
+    for (const g of porObjetivo(evs)) {
+      if (g[0].tipo === 'golpe') relampago(de(g[0].a).pecho(0.9), '#ffd75a', 0.6);
+      await aplicar(g, l);
+      await espera(0.16); // no más de tres fogonazos por segundo, por la fotosensibilidad
+    }
+    await hasta(t, 2.5);
+  },
+  // Alea iacta est: señala el frente y los suyos avanzan. Solo mueve los turnos, así que las reglas no mandan sucesos.
+  async cesar(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('cesar');
+    await hasta(t, 0.45);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#ffd98a', 0.4, 2.2, 0.35);
+    void fogonazo(l.hueso('punta_r'), '#ffb35a', 30, 0.5);
+    await hasta(t, 0.86);
+    void l.blandir('r', '#ff8a5a', 0.3, 0.8);
+    void enSuelo('ONDA', suelo(l), '#ff6a4a', 0.5, 9, 0.8, 0, 0.8);
+    for (const x of campo.luchadores.filter((y) => y !== l && y.u.bando === l.u.bando && !y.caido)) {
+      x.flotar('+30 % de turno', '#ffd98a', 'aviso');
+      x.bañar('#ff7a3a');
+      subir(suelo(x), '#ffb35a', 26, 0.5, 0.9, 0.11);
+      void enSuelo('ONDA', suelo(x), '#ffb35a', 1.8, 0.5, 0.5);
+      await espera(0.1);
+    }
+    await aplicar(evs, l);
+    await hasta(t, 1.8);
+  },
+  // Divide et impera: aparta la guardia de un revés y clava el gladio.
+  async cesar1(l, a, evs) {
+    await l.correr(suelo(a), 1.4);
+    const t = mundo.t;
+    l.animar('cesar1');
+    void espera(0.34).then(() => l.blandir('r', '#ff8a5a', 0.7, 0.8));
+    await hasta(t, 0.5);
+    soltar(a.pecho(1.3), { color: '#ffd9a0', n: 16, fuerza: 4, vida: 0.4, tam: 0.07, peso: 8 });
+    void alAire('DESTELLO', a.pecho(1.3), '#ffd9a0', 0.3, 1.1, 0.18);
+    await hasta(t, 0.88, evs);
+    void alAire('ONDA', a.pecho(), '#ff6a4a', 0.3, 2.2, 0.35);
+    void enSuelo('ONDA', suelo(a), '#ff6a4a', 0.5, 8, 0.8, 0, 0.6);
+    await aplicar(evs, l);
+    await hasta(t, 1.7);
+  },
+  // Excalibur: la hoja recoge la luz del cielo y la descarga en un tajo.
+  async arturo(l, a, evs) {
+    await l.correr(suelo(a), 1.75);
+    const t = mundo.t;
+    l.animar('arturo');
+    void atardecer(1, 0.8);
+    await hasta(t, 0.4);
+    void columna(suelo(l), '#8cc0ff', 0.5, 9, 0.9);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#d8ecff', 0.5, 2.8, 0.5);
+    void fogonazo(l.hueso('punta_r'), '#8cc0ff', 45, 0.7);
+    const hoja = cadaCuadro(() => { soltar(l.hueso('hand_r').lerp(l.hueso('punta_r'), 0.2 + 0.8 * Math.random()), { color: '#a8d0ff', n: 3, fuerza: 0.4, vida: 0.35, tam: 0.16 }); return mundo.t > t + 1.2; });
+    await hasta(t, 0.95);
+    void l.blandir('r', '#8cc0ff', 0.4, 0.9);
+    await hasta(t, 1.2, evs);
+    await hoja;
+    abrirGrietas(suelo(a), '#8cc0ff', 2.6);
+    void enSuelo('ONDA', suelo(a), '#8cc0ff', 0.5, 5, 0.6);
+    soltar(a.pecho(), { color: '#a8d0ff', n: 40, fuerza: 5, vida: 0.6, tam: 0.12, freno: 2 });
+    polvo(suelo(a), 14, 3);
+    await aplicar(evs, l);
+    await hasta(t, 1.95);
+  },
+  // Elegida de Odín: se eleva y una lluvia de plumas de luz baja sobre el elegido.
+  async valquiria(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('valquiria');
+    polvo(suelo(l), 10, 2);
+    await hasta(t, 0.66);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#e8f2ff', 0.5, 2.6, 0.5);
+    void fogonazo(l.hueso('punta_r'), '#cfe4ff', 35, 0.8);
+    void enSuelo('ONDA', suelo(l), '#cfe4ff', 0.5, 5, 0.7);
+    for (const g of porObjetivo(evs)) {
+      const quien = de((g[0] as { a: number }).a), p = suelo(quien);
+      void columna(p, '#dfeaff', 0.7, 9, 1.4);
+      const fin = mundo.t + 0.9;
+      void cadaCuadro(() => { soltar(v3(p.x, 3, p.z), { color: '#f4f8ff', n: 1, fuerza: 0.5, vida: 1.6, tam: 0.2, hasta: 0.08, peso: 0.9, radio: 1 }); return mundo.t > fin; });
+      await espera(0.35);
+      await aplicar(g, l);
+    }
+    await hasta(t, 2.2);
+  },
+  // Mechas encendidas: el humo de la barba lo envuelve y sale de él con dos tajos.
+  async barbanegra(l, a, evs) {
+    await l.correr(suelo(a), 1.4);
+    const t = mundo.t;
+    l.animar('barbanegra');
+    const cara = l.hueso('head');
+    soltar(cara, { color: '#ff8a2a', n: 40, fuerza: 2.2, sube: 1, vida: 0.7, tam: 0.1, radio: 0.3 });
+    soltar(cara, { color: '#2a2420', n: 26, fuerza: 1.8, vida: 1.5, tam: 0.35, hasta: 1.3, alfa: 0.5, humo: true, radio: 0.3 });
+    void fogonazo(cara, '#ff7a2a', 35, 0.6);
+    await hasta(t, 0.5);
+    void l.blandir('r', '#ff7a2a', 0.75, 0.85);
+    await hasta(t, 0.68);
+    soltar(a.pecho(1.1), { color: '#ffb35a', n: 16, fuerza: 4, vida: 0.4, tam: 0.08, peso: 8 });
+    a.encajar(false);
+    await hasta(t, 1, evs);
+    soltar(a.pecho(), { color: '#ff6a1a', n: 34, fuerza: 4, sube: 1.5, vida: 0.7, tam: 0.14 });
+    await aplicar(evs, l);
+    await hasta(t, 1.8);
+  },
+  // Ruyi Jingu Bang: salta, y el bastón crece mientras cae.
+  async wukong(l, a, evs) {
+    await l.correr(suelo(a), 2);
+    const t = mundo.t;
+    l.animar('wukong');
+    await hasta(t, 0.28);
+    polvo(suelo(l), 12, 2.4);
+    subir(suelo(l), '#ffc23a', 24, 0.6, 0.8, 0.12);
+    await hasta(t, 0.6);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#ffd98a', 0.4, 2.2, 0.35);
+    void l.blandir('r', '#ffc23a', 0.5, 0.6);
+    adelantar(evs);
+    await durante(0.42, (k) => l.arma(1 + 0.9 * k));
+    abrirGrietas(suelo(a), '#ffc23a', 3.2);
+    void enSuelo('ONDA', suelo(a), '#ffc23a', 0.5, 6, 0.6);
+    polvo(suelo(a), 24, 3.6);
+    await aplicar(evs, l);
+    await hasta(t, 1.5);
+    await durante(0.3, (k) => l.arma(1.9 - 0.9 * k));
+    await hasta(t, 1.95);
+  },
 };
+let proximo = 0;
+/** Lo que desprenden siempre algunos: humo y brasas de las mechas de Barbanegra, chispas del rayo de Zeus. */
+export function ambiente() {
+  if (mundo.t < proximo) return;
+  proximo = mundo.t + 0.14;
+  for (const l of campo.luchadores) {
+    if (l.caido || petrificados.has(l.u.n)) continue;
+    if (l.u.heroe.id === 'zeus') soltar(l.hueso('hand_r'), { color: '#ffe28a', n: 2, fuerza: 0.7, vida: 0.35, tam: 0.08, radio: 0.45 });
+    if (l.u.heroe.id === 'barbanegra') {
+      const c = l.hueso('head').add(v3(0, 0.1, 0));
+      soltar(c, { color: '#ff7a2a', n: 1, fuerza: 0.2, sube: 0.3, vida: 0.6, tam: 0.07, radio: 0.22 });
+      soltar(c, { color: '#6a625c', n: 1, fuerza: 0.1, sube: 0.5, vida: 1.6, tam: 0.1, hasta: 0.45, alfa: 0.2, humo: true, freno: 0.4, radio: 0.2 });
+    }
+  }
+}
 /** Representa una acción completa: el ataque o la habilidad, los contragolpes y la vuelta a su sitio. */
 export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
   const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = u.heroe.especiales[habilidad - 1];
