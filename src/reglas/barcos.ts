@@ -2,7 +2,7 @@
 import { HEROES, type Heroe, type Papel } from './heroes.ts';
 
 export interface Barco extends Heroe {
-  /** Héroe que lo manda. El barco se tiene si se tiene al capitán, y pelea con su nivel, sus estrellas y su grado. */
+  /** Héroe que lo manda. El barco se tiene si se tiene al capitán: pelea con su equipamiento y no pasa de su nivel. */
   capitan: string;
   /** Buque insignia: manda la flota, no se le puede atacar y su última especial es la definitiva. */
   insignia?: true;

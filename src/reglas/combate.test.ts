@@ -222,7 +222,7 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
 test('campaña: se empieza con todos los héroes, y ganar da oro, fragmentos y piezas y desbloquea la siguiente', () => {
   const p = progresoNuevo();
   assert.deepEqual(Object.keys(p.niveles).sort(), Object.keys(HEROES).sort());
-  assert.deepEqual(ganar(p, 0, 2, 0), { oro: 50, gemas: 55, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined, subidas: 1 });
+  assert.deepEqual(ganar(p, 0, 2, 0), { oro: 50, gemas: 55, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], planos: [], grado: 1, cantidad: 2, premio: undefined, subidas: 1 });
   assert.equal(p.niveles.atenea, 1);
   assert.deepEqual([p.oro, p.gemas, p.fragmentos.leonidas, p.piezas.slice(0, 7)], [50, 55, 2, [2, 2, 2, 2, 2, 2, 0]]);
   assert.equal(p.ganadas, 1);
@@ -853,7 +853,7 @@ test('estrellas de batalla: salen de las bajas, se guarda la mejor y solo con tr
   ganar(p, 0, 3, 0);
   assert.equal(p.estrellasBatalla[0], 3);
   const oro = p.oro;
-  assert.deepEqual(simular(p, 0, 0), { oro: 50, gemas: 10, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined, subidas: 0 });
+  assert.deepEqual(simular(p, 0, 0), { oro: 50, gemas: 10, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], planos: [], grado: 1, cantidad: 2, premio: undefined, subidas: 0 });
   assert.deepEqual([p.oro, p.ganadas, p.estrellasBatalla[0], p.estrellasBatalla[1]], [oro + 50, 1, 3, 0]);
   // Un guardado con menos batallas que la campaña actual se completa con ceros.
   assert.deepEqual(leerProgreso(JSON.stringify({ ...p, estrellasBatalla: [3] })), p);

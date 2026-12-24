@@ -483,8 +483,14 @@ const BUSTOS: Record<string, Busto> = {
 };
 
 /** Busto del héroe, sin marco, en un lienzo de 100 × 100. */
+// Provisional: lo que no tiene busto es un barco, y todos llevan el mismo dibujo hasta que tengan su pintura.
+const BARCO = `<g stroke="${TINTA}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">` +
+  p('M50 16V70', 'none') + p('M53 20Q76 40 53 62Z', LINO) + p('M47 28Q30 46 47 62Z', LINO) +
+  p('M18 70H82L72 86H28Z', BRONCE) + p('M10 92Q20 86 30 92T50 92T70 92T90 92', 'none', 'stroke="#8fc8ff"') + '</g>';
+
 function busto(h: Heroe): string {
   const b = BUSTOS[h.id];
+  if (!b) return BARCO;
   const ojo = (x: number) => (b.ojos ? `<circle cx="${x}" cy="47" r="3" fill="${b.ojos}"/>` : '') +
     `<circle cx="${x}" cy="47" r="${b.ojos ? 1 : 1.7}" fill="${TINTA}" stroke="none"/>`;
   return `<g stroke="${TINTA}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">` +

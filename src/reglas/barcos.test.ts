@@ -4,8 +4,8 @@ import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, ordenDeTurnos, reforzar, refuerzos, vivos, type Batalla, type Miembro, type Unidad } from './combate.ts';
 import { BARCOS, EN_LINEA, EN_RESERVA } from './barcos.ts';
 import { HEROES } from './heroes.ts';
-import { progresoNuevo } from './campana.ts';
-import { estadisticas, miembro, miembroBarco } from './progresion.ts';
+import { CAMPANA, ganar, leerProgreso, progresoNuevo } from './campana.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, costeNivel, estadisticas, miembroBarco, recompensa, subirEstrellaBarco, subirNivelBarco } from './progresion.ts';
 
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
 const SIN_SUERTE = () => 0.5;
@@ -36,13 +36,44 @@ test('los datos de los barcos están completos', () => {
   assert.equal(new Set(lista.map((x) => x.capitan)).size, lista.length);
 });
 
-test('el barco vale lo que su capitán', () => {
+test('el barco tiene nivel y estrellas propios, y lleva el equipamiento de su capitán', () => {
   const p = progresoNuevo();
-  p.niveles.barbanegra = 12; p.estrellas.barbanegra = 3; p.grados.barbanegra = 2;
-  assert.deepEqual(miembroBarco(p, 'venganza'), { ...miembro(p, 'barbanegra'), id: 'venganza' });
+  p.niveles.barbanegra = 3; p.estrellas.barbanegra = 4; p.grados.barbanegra = 2; p.puestas.barbanegra = [0];
+  assert.deepEqual(miembroBarco(p, 'venganza'), { id: 'venganza', nivel: 1, estrellas: 1, grado: 2, puestas: [0] });
+  // Sube con oro, sin pasar del nivel de su capitán.
+  p.oro = costeNivel(1) + costeNivel(2) + costeNivel(3);
+  assert.ok(subirNivelBarco(p, 'venganza') && subirNivelBarco(p, 'venganza'));
+  assert.ok(!subirNivelBarco(p, 'venganza'));
+  assert.deepEqual([p.nivelesBarco.venganza, p.oro], [3, costeNivel(3)]);
+  p.niveles.barbanegra = 4; p.oro = costeNivel(3) - 1;
+  assert.ok(!subirNivelBarco(p, 'venganza'));
+  // Las estrellas se pagan con planos, y los deja su capitán al caer en la campaña.
+  assert.ok(!subirEstrellaBarco(p, 'venganza'));
+  const i = CAMPANA.findIndex((b) => b.enemigos.includes('barbanegra'));
+  assert.deepEqual(recompensa(CAMPANA[i], i, CAMPANA.length).planos, ['juncorojo', 'venganza', 'clewbay']);
+  ganar(p, i, 0, 0);
+  assert.equal(p.planos.venganza, FRAGMENTOS_POR_VICTORIA);
+  p.planos.venganza = FRAGMENTOS[0];
+  assert.ok(subirEstrellaBarco(p, 'venganza'));
+  assert.deepEqual([p.estrellasBarco.venganza, p.planos.venganza], [2, 0]);
+  p.estrellasBarco.venganza = ESTRELLAS_MAX; p.planos.venganza = 999;
+  assert.ok(!subirEstrellaBarco(p, 'venganza'));
   const [, venganza] = crearBatalla([{ id: 'galicia', nivel: 1 }, miembroBarco(p, 'venganza'), ...eq('clewbay argo')], eq(B), SIN_SUERTE).unidades;
   // Con Lezo al mando, un 15 % más de vida.
-  assert.equal(venganza.vidaMax, Math.round(estadisticas(BARCOS.venganza, miembro(p, 'barbanegra')).vida * 1.15));
+  assert.equal(venganza.vidaMax, Math.round(estadisticas(BARCOS.venganza, miembroBarco(p, 'venganza')).vida * 1.15));
+  // Todos los capitanes salen de enemigos en alguna batalla: todos los planos se pueden ganar.
+  for (const x of Object.values(BARCOS)) assert.ok(CAMPANA.some((b) => b.enemigos.includes(x.capitan)), x.id);
+});
+
+test('el guardado conserva los barcos, admite los de antes y rechaza los falsos', () => {
+  const p = progresoNuevo();
+  p.nivelesBarco.argo = 1; p.estrellasBarco.argo = 3; p.planos.argo = 7;
+  assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  const { nivelesBarco, estrellasBarco, planos, ...antiguo } = p;
+  assert.deepEqual(leerProgreso(JSON.stringify(antiguo)), progresoNuevo());
+  for (const mal of [{ nivelesBarco: { atenea: 2 } }, { nivelesBarco: { argo: 31 } }, { estrellasBarco: { argo: 8 } }, { planos: { argo: -1 } }, { planos: [1] }]) {
+    assert.equal(leerProgreso(JSON.stringify({ ...p, ...mal })), null, JSON.stringify(mal));
+  }
 });
 
 test('la flota se coloca: insignia, línea y reserva', () => {
