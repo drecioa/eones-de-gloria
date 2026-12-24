@@ -1,0 +1,29 @@
+{
+  "viewport": [1280, 720],
+  "steps": [
+    {"expectText": ["#pantalla h1", "Eones de Gloria"]},
+    {"expectText": ["#pantalla header p", "Taberna española del siglo XVI"]},
+    {"capture": "taberna"},
+    {"click": ".sala"},
+    {"visible": "dialog[open] [data-id=taberna][aria-pressed=true]"},
+    {"capture": "ajustes"},
+    {"click": "[data-id=romano]"},
+    {"visible": "dialog[open] [data-id=romano][aria-pressed=true]"},
+    {"click": "[data-id=mongol]"},
+    {"click": "[data-a=cerrar]"},
+    {"expectText": ["#pantalla header p", "Campamento mongol"]},
+    {"capture": "mongol"},
+    {"reload": true},
+    {"expectText": ["#pantalla header p", "Campamento mongol"]},
+    {"click": ".sala"},
+    {"click": "[data-id=romano]"},
+    {"press": "Escape"},
+    {"capture": "romano"},
+    {"click": "[data-a=coleccion]"},
+    {"expectText": ["#pantalla h1", "Colección"]},
+    {"click": "[data-a=inicio]"},
+    {"click": "[data-a=jugar]"},
+    {"expectText": ["#pantalla h1", "Campaña"]},
+    {"capture": "campana"}
+  ]
+}
