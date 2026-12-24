@@ -72,11 +72,6 @@ y = -cinto(0) - .008
 ORO('hebilla', [V((x, y, z)) for x, z in [(-.026, .995), (-.026, 1.017), (-.026, 1.039), (0, 1.039), (.026, 1.039), (.026, 1.017), (.026, .995), (0, .995)]], .005, caida)
 
 # --- brazos y piernas
-def cupula(nombre, c, eje, radios, tope, mat, peso):
-    """Casquete elipsoidal: la punta mira hacia eje y se abre hasta el ángulo tope."""
-    q = Matrix.Translation(c) @ eje.normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
-    f = lambda u, v: q @ V((radios[0] * math.sin(tope * v) * math.cos(2 * math.pi * u), radios[1] * math.sin(tope * v) * math.sin(2 * math.pi * u), radios[2] * math.cos(tope * v)))
-    o = rejilla(nombre, f, 24, 8, mat, True); pesar(o, peso); return [f(i / 24, 1) for i in range(24)]
 for l, s in (('l', 1), ('r', -1)):
     h, c, m = H['upperarm_' + l], H['lowerarm_' + l], H['hand_' + l]; d = (c - h).normalized(); L = (c - h).length
     fuera = V((s * .75, 0, .66)); fuera = (fuera - d * fuera.dot(d)).normalized(); lado = d.cross(fuera)
@@ -107,17 +102,7 @@ for l, s in (('l', 1), ('r', -1)):
     bm = trozo(lambda p, s=s: p.x * s > 0 and .06 < p.z < .50, [lambda p, k=k: p.z - (k.z - .045), lambda p, t=t: t.z + .022 - p.z], .010, 6, lambda c, n: .006 * max(0, -n.y) ** 3)
     lz = bordes(bm); pesar(objeto('greba_' + l, bm, 'acero'), lambda p, l=l: {'calf_' + l: 1})
     for i, z in enumerate(lz): ORO(f'rg{l}{i}', z, .005, lambda p, l=l: {'calf_' + l: 1})
-    pie = [v.co for v in base.vertices if v.co.x * s > 0 and v.co.z < .13]; ya, yb = min(p.y for p in pie) - .022, max(p.y for p in pie) + .010
-    cor = []
-    for i in range(25):
-        yy = mezcla(ya + .02, yb - .02, i / 24); f = [p for p in pie if abs(p.y - yy) < .012]; b = [p for p in f if p.z < .05]
-        cor.append((sum((min(p.x for p in b), max(p.x for p in b))) / 2, (max(p.x for p in b) - min(p.x for p in b)) / 2 + .008, min(.105, max(p.z for p in f) + .010)))
-    for _ in range(3): cor = [tuple((cor[max(0, i - 1)][j] + 2 * cor[i][j] + cor[min(24, i + 1)][j]) / 4 for j in range(3)) for i in range(25)]
-    def escarpe(u, v):
-        cx, w, z = cor[round(v * 24)]; a = math.pi * (u * 1.24 - .12); cierre = min(1, (max(.0001, v) / .16)) ** .5 * min(1, ((1.0001 - v) / .10)) ** .5
-        r = 1 + .05 * (1 - (v * 11) % 1) * (v < .62)  # launas
-        return V((cx + w * math.cos(a) * cierre * r, mezcla(ya, yb, v), max(.0, math.sin(a)) * z * mezcla(.45, 1, cierre) * r + .002))
-    pesar(rejilla('escarpe_' + l, escarpe, 16, 24, 'acero'), lambda p, l=l, b=H['ball_' + l]: {'ball_' + l: 1 - paso(b.y - .02, b.y + .03, p.y), 'foot_' + l: paso(b.y - .02, b.y + .03, p.y)})
+    escarpe(l)
 
 # --- capa con broches
 capa([arbol, arbC], cadera, -.135, .86, .125)

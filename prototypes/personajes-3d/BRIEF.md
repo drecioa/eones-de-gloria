@@ -14,17 +14,21 @@ RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere u
             a la distancia de una batalla.
             2026-12-24, batalla de cinco contra cinco: keep. A Diego le gusta el aspecto y en
             su móvil va entre 58 y 61 cuadros por segundo. La cámara queda siempre fija.
-            2026-12-24, Juana de Arco como segundo personaje: provisional. Falta la opinión de Diego.
+            2026-12-24, Juana de Arco como segundo personaje: keep, a Diego le gusta.
+            2026-12-24, diez personajes distintos en una batalla completa: provisional. Falta la
+            opinión de Diego y los cuadros por segundo en su móvil.
 ```
 
 ## Qué hay
 
-- `modelos/`: Aquiles y Juana de Arco, cada uno con cuerpo, armadura, esqueleto y animaciones de
-  reposo, carrera, ataque y golpe. Unos 20.000 a 25.000 triángulos, para verse a distancia de batalla.
+- `modelos/`: diez personajes, cada uno con cuerpo, ropa, armas, esqueleto y animaciones propias de
+  reposo, carrera, ataque y golpe. Unos 15.000 a 25.000 triángulos, para verse a distancia de batalla.
+  Aquiles, Juana de Arco, Cleopatra, Thor y Merlín contra el Samurái, el Guerrero Jaguar, Medusa,
+  Gengis Kan y Anubis. Merlín, Medusa y Gengis Kan atacan de lejos; los demás corren hasta el rival.
 - `main.ts`: la escena de three.js, con los ajustes que se juzgan al principio.
 - `blender/`: los programas que construyen los modelos. `construir.sh` los rehace desde cero.
   `sastre.py` tiene lo común; para un personaje nuevo hacen falta su ficha en `cuerpo.py`, su
-  `armadura_<nombre>.py`, sus colores en `hornear.py` y sus posturas en `animar.py`.
+  `armadura_<nombre>.py` (forma y colores), sus posturas en `animar.py` y su línea en `main.ts`.
 
 `npm run prototipo` lo abre en local.
 
@@ -40,6 +44,4 @@ MPFB es GPL, pero solo se usa para construir: no se incluye aquí, y su licencia
 
 ## Qué no hay
 
-Reglas de combate (la barra de vida baja una cantidad fija y se rellena), sonido, habilidades
-especiales ni más personajes: cada equipo lleva tres Aquiles y dos Juanas. En el equipo rival solo
-Aquiles cambia la tela a azul.
+Reglas de combate (la barra de vida baja una cantidad fija y se rellena), sonido ni habilidades especiales.
