@@ -1,6 +1,6 @@
 # Eones de Gloria
 
-Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 17 batallas de 5 contra 5 con 44 héroes y tropas.
+Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 20 batallas de 5 contra 5 con 55 héroes y tropas.
 
 ## Cómo se juega
 
@@ -15,7 +15,8 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
   - **Equipamiento** (grados I a X; el aro del medallón lleva el color y el adorno del grado, y la chapita de su esquina, el papel): seis huecos, uno por tipo de pieza (arma, casco, coraza, escudo, calzado y amuleto). Cada tipo tiene una pieza distinta en cada grado, con el material y el color de ese grado (del Gladius de hierro al Rayo de Zeus), y cada hueco pide tantas unidades de la suya como el grado. Al llenar los seis se pasa al grado siguiente sin perder lo que daban; en el grado X también se llenan, pero ya no hay grado XI. Cada batalla da los seis tipos de pieza de un grado, del I en las primeras al X en la última.
 - Cada victoria de la campaña recibe de una a tres estrellas según los aliados caídos al acabar: tres si no cae ninguno (heroica), dos si cae uno (ajustada) y una si caen dos o más (pírrica). Un aliado que resucita y termina en pie no cuenta como baja. Se guarda el mejor resultado de cada batalla. Las batallas con tres estrellas se pueden simular desde la campaña: dan su botín al momento, sin elegir equipo ni jugar, y no se pueden perder. Las batallas ganadas antes de que existieran las estrellas valen una.
 - Los enemigos de la campaña van del nivel 1 al 10, y ganan una estrella y un grado cada tres niveles.
-- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto, Edad Media, Edad Moderna, Nórdicos, Japón y España. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos.
+- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto, Edad Media, Edad Moderna, Nórdicos, Japón, España, Horda de Oro y Aztecas. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos. La Horda de Oro juega con la velocidad y la barra de turno; los Aztecas sacrifican vida propia a cambio de poder y se rehacen con cada enemigo que cae.
+- Los dioses llevan además la etiqueta Deidad, sean del panteón que sean: Zeus los manda a todos, Quetzalcóatl y Hefesto los cuidan mejor que a los mortales, Huitzilopochtli les pega más y Tezcatlipoca gana turno cada vez que otro dios usa una habilidad.
 - Efectos de estado: Provoca, Égida, Furia (más daño) y Sigilo (no se le puede elegir mientras quede un compañero a la vista) ayudan a quien los lleva; Aturdido, Veneno, Brecha y Marca (recibe más daño) le perjudican.
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.

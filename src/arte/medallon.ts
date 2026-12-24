@@ -26,7 +26,82 @@ const laurel = [150, 175, 200, 225, 250, 290, 315, 340, 5, 30].map((g) => {
   return `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="2.4" fill="#4f9a4a" transform="rotate(${g + 90} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
 }).join('');
 
+// Plumas en abanico sobre la cabeza, para los tocados mexicas.
+const plumas = (color: string, n = 7) => Array.from({ length: n }, (_, i) => {
+  const g = -60 + (120 * i) / (n - 1);
+  return `<ellipse cx="50" cy="12" rx="4" ry="14" fill="${color}" transform="rotate(${g} 50 34)"/>`;
+}).join('');
+const TURQUESA = '#2fa8a0', JADE = '#3f9a62', PIEL_ESTEPA = '#d9a273', PIEL_MEXICA = '#b97a4e';
+
 const BUSTOS: Record<string, Busto> = {
+  // Bustos provisionales de los personajes que aún no tienen retrato pintado.
+  batu: {
+    piel: PIEL_ESTEPA, ropa: '#b8902f',
+    delante: p('M34 40Q34 15 50 13Q66 15 66 40Z', ORO) + p('M29 36Q50 29 71 36L71 44Q50 37 29 44Z', '#5a3a22') +
+      p('M43 55Q50 52 57 55L59 64M43 55L41 64', 'none') + collar('#a23a2a'),
+  },
+  subotai: {
+    piel: '#c9966a', ropa: '#4a5568',
+    atras: p('M31 42L28 68L39 62ZM69 42L72 68L61 62Z', '#6b7280'),
+    delante: `<circle cx="50" cy="12" r="3" fill="${ROJO}"/>` + casco('#8794a8') + barba('#9a9aa2'),
+    sinBoca: true,
+  },
+  khutulun: {
+    piel: PIEL_ESTEPA, ropa: '#a23a2a',
+    atras: p('M35 46L29 84L38 84L41 56ZM65 46L71 84L62 84L59 56Z', NEGRO),
+    delante: flequillo(NEGRO) + p('M33 36Q50 24 67 36L67 30Q50 16 33 30Z', '#2f5f8f') + `<circle cx="50" cy="27" r="3" fill="${ORO}"/>` +
+      p('M41 73L50 85L59 73', 'none', `stroke="${ORO}" stroke-width="3.2"`),
+  },
+  chamana: {
+    piel: PIEL_ESTEPA, ropa: '#5a3a6a',
+    atras: p('M33 46Q32 24 50 24Q68 24 67 46L70 78L30 78Z', '#8a8a92') + plumas('#d9cfb0', 5),
+    delante: p('M34 40Q50 30 66 40L66 33Q50 23 34 33Z', '#6b4a32') + p('M36 40L36 50M42 39L42 48M58 39L58 48M64 40L64 50', 'none', `stroke="${ORO}" stroke-width="1.8"`) +
+      collar('#d9cfb0'),
+  },
+  moctezuma: {
+    piel: PIEL_MEXICA, ropa: TURQUESA,
+    atras: plumas(JADE, 9),
+    delante: peloCorto(NEGRO) + p('M34 36Q50 28 66 36L66 30Q50 22 34 30Z', ORO) + p('M46 30L50 20L54 30Z', TURQUESA) + collar(ORO),
+  },
+  cuauhtemoc: {
+    piel: PIEL_MEXICA, ropa: '#8a5a2a',
+    atras: p('M33 46Q32 24 50 22Q68 24 67 46L66 60L34 60Z', '#7a5a3a') + plumas('#e8e0c8', 5),
+    delante: p('M35 40Q35 22 50 22Q65 22 65 40Q50 33 35 40Z', '#7a5a3a') + p('M46 33L50 44L54 33Z', ORO) +
+      p('M38 50L44 51M62 50L56 51', 'none', `stroke="${ROJO}" stroke-width="2.4"`),
+  },
+  jaguar: {
+    piel: PIEL_MEXICA, ropa: '#d9a23c',
+    atras: `<circle cx="34" cy="24" r="6" fill="#d9a23c"/><circle cx="66" cy="24" r="6" fill="#d9a23c"/>` +
+      p('M29 50Q27 22 50 20Q73 22 71 50Q71 64 64 72L36 72Q29 64 29 50Z', '#d9a23c'),
+    delante: p('M40 31L43.5 38L47 31Z', LINO) + p('M53 31L56.5 38L60 31Z', LINO) +
+      [[34, 44], [66, 44], [38, 62], [62, 62], [50, 25]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${NEGRO}" stroke="none"/>`).join(''),
+  },
+  huitzilopochtli: {
+    piel: '#4f8fd0', ropa: '#d9482f', ojos: ORO,
+    atras: `<circle cx="50" cy="38" r="34" fill="#f4a23c"/>` + plumas(TURQUESA, 7),
+    delante: p('M35 40Q35 22 50 22Q65 22 65 40Q50 33 35 40Z', JADE) + p('M48 33L50 45L52 33Z', ORO) +
+      p('M35 50L65 50', 'none', `stroke="${ORO}" stroke-width="3"`) + collar(ORO),
+  },
+  quetzalcoatl: {
+    piel: '#e8dcc0', ropa: JADE, ojos: '#3f9a62',
+    atras: plumas(JADE, 9) + p('M30 44Q26 60 34 74L40 70Q35 58 37 46ZM70 44Q74 60 66 74L60 70Q65 58 63 46Z', TURQUESA),
+    delante: p('M35 40Q35 22 50 22Q65 22 65 40Q50 33 35 40Z', TURQUESA) + barba('#f1ead8') + collar(ROJO),
+    sinBoca: true,
+  },
+  tezcatlipoca: {
+    piel: '#2a2630', ropa: '#3a2a4a', ojos: '#f4d23c',
+    atras: plumas('#5a4a6a', 7),
+    delante: p('M35 42L65 42L65 48L35 48Z', '#e8c53a') + p('M36 56L64 56', 'none', 'stroke="#e8c53a" stroke-width="3"') +
+      `<circle cx="50" cy="84" r="8" fill="#8a8a9a"/><circle cx="50" cy="84" r="4" fill="${TINTA}"/>`,
+    sinBoca: true,
+  },
+  zeus: {
+    piel: '#e3b089', ropa: LINO,
+    atras: p('M32 46Q30 22 50 22Q70 22 68 46L70 70L30 70Z', '#e8e8ee'),
+    delante: p('M34 52Q35 80 50 84Q65 80 66 52Q57 59 50 59Q43 59 34 52Z', '#e8e8ee') + p('M34 42Q34 24 50 24Q66 24 66 42Q58 33 50 36Q42 33 34 42Z', '#e8e8ee') + laurel +
+      p('M74 62L82 62L77 76L86 76L70 98L74 82L67 82Z', '#f4d23c'),
+    sinBoca: true,
+  },
   atenea: {
     piel: '#e8b98f', ropa: LINO,
     atras: p('M30 30Q50 0 70 30Q50 14 30 30Z', ROJO) + p('M33 46Q32 74 40 76L60 76Q68 74 67 46Z', '#5a3a22'),
@@ -324,7 +399,7 @@ export const medallonSvg = (h: Heroe) => svg(
   `<circle cx="50" cy="50" r="42" fill="${FONDO[h.bando]}" stroke="${TINTA}" stroke-width="2"/>` +
   `<g clip-path="url(#c)">${busto(h)}</g><circle cx="50" cy="50" r="42" fill="none" stroke="${TINTA}" stroke-width="2"/>`);
 
-// Retratos pintados (public/retratos/CREDITOS.md). Ya lo tienen todos: el busto dibujado queda para un héroe nuevo que aún no lo tenga.
+// Retratos pintados (public/retratos/CREDITOS.md). El busto dibujado queda para los héroes nuevos que aún no lo tienen.
 const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina ' +
   'adriano amaterasu arquero arturo atenea cesar cid escudera gengis hefesto hercules isis jinete juana legionario leonidas loki ' +
