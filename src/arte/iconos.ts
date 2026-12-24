@@ -108,3 +108,5 @@ export function iconoLider(marca: MarcaLider) {
 
 /** Moneda de oro, para las recompensas. */
 export const iconoOro = svg(`<circle cx="50" cy="50" r="44" fill="${ORO}" stroke="#8a6412" stroke-width="5"/><circle cx="50" cy="50" r="30" fill="none" stroke="#8a6412" stroke-width="4"/>` + trazo('M50 34V66M40 42H60M40 58H60', '#8a6412', 6));
+export const iconoGema = svg(`<path d="M30 16H70L92 42L50 90L8 42Z" fill="#4fc3e8" stroke="#12465e" stroke-width="5" stroke-linejoin="round"/>` + trazo('M8 42H92M30 16L38 42L50 90L62 42L70 16', '#12465e', 4));
+export const iconoExperiencia = svg(`<circle cx="50" cy="50" r="44" fill="#58b98a" stroke="#1d5c40" stroke-width="5"/><path d="M${estrella}Z" fill="${BLANCO}"/>`);
