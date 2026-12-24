@@ -12,8 +12,8 @@ KILL IF:    el aspecto no se acerca a lo que busca, o el móvil baja de 30 cuadr
 RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere un estilo realista.
             2026-12-23, Aquiles realista visto de cerca: Diego no necesita verlo tan de cerca, sino
             a la distancia de una batalla.
-            2026-12-24, batalla de cinco contra cinco: provisional. Falta la opinión de Diego y la
-            prueba en su teléfono.
+            2026-12-24, batalla de cinco contra cinco: keep. A Diego le gusta el aspecto y en
+            su móvil va entre 58 y 61 cuadros por segundo. La cámara queda siempre fija.
 ```
 
 ## Qué hay

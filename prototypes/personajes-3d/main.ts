@@ -1,6 +1,5 @@
 // Prototipo desechable: ¿convence una batalla de cinco contra cinco con personajes 3D realistas? Ver BRIEF.md.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -104,21 +103,15 @@ for (const a of [-0.85, -0.57, -0.29, 0, 0.29, 0.57, 0.85]) {
 }
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
-const controles = new OrbitControls(camera, lienzo);
-Object.assign(controles, { enableDamping: true, enablePan: false, minDistance: 6, maxPolarAngle: Math.PI * 0.47 });
-/** El jugador ha movido la cámara: no se le quita al cambiar el tamaño (en el móvil pasa al ocultarse la barra del navegador). */
-let camaraLibre = false;
-controles.addEventListener('start', () => (camaraLibre = true));
+const CENTRO = new THREE.Vector3(0.3, 0.75, -0.2); // punto al que mira la cámara, que siempre está fija
 function ajustar() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  if (camaraLibre) return;
   // Alta y algo detrás de los nuestros. En pantallas estrechas se aleja hasta que caben los dos equipos.
-  controles.target.set(0.3, 0.75, -0.2);
   const lejos = Math.max(1, 1.85 / camera.aspect);
-  camera.position.set(-2.8, 4.7, 12.6).multiplyScalar(lejos).add(controles.target);
-  controles.maxDistance = 20 * lejos;
+  camera.position.set(-2.8, 4.7, 12.6).multiplyScalar(lejos).add(CENTRO);
+  camera.lookAt(CENTRO);
   niebla.near = 13.7 * lejos + 3;
   niebla.far = 13.7 * lejos + 24;
 }
@@ -307,7 +300,6 @@ let cuadros = 0, lapso = 0;
 function cuadro(dt: number) {
   if (luchadores.length) avanzar(dt);
   for (const l of luchadores) l.mezclador.update(dt);
-  controles.update();
   renderer.render(scene, camera);
   cuadros++;
   lapso += dt;
