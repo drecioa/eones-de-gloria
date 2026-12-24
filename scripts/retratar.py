@@ -5,8 +5,15 @@ import sys, glob, os, re
 from PIL import Image, ImageDraw
 COLOR_PAPEL = {'Apoyo': '#4f8fe6', 'Atacante': '#e05a4f', 'Tanque': '#9aa7b8', 'Control': '#a070d8', 'Sanadora': '#58b98a'}
 TINTA = '#15131f'
-# Centro de la cara (x, y) y lado del recorte, en fracciones del ancho. Solo para quien no encaja en el recorte normal.
-RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (0.5, 0.37, 0.62), 'tomoe': (0.55, 0.36, 0.6),
+# Centro del recorte (x, y) y su lado, en fracciones del ancho: un poco por debajo de los ojos, para que entren el mentón y los hombros.
+# Solo para quien no encaja en el recorte normal.
+RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (0.5, 0.45, 0.62), 'tomoe': (0.52, 0.46, 0.62), 'atenea': (0.5, 0.46, 0.62),
+           'isis': (0.47, 0.43, 0.62), 'gengis': (0.5, 0.48, 0.62), 'leonidas': (0.5, 0.45, 0.62), 'juana': (0.5, 0.43, 0.62), 'hefesto': (0.47, 0.44, 0.62),
+           'mirmidon': (0.5, 0.44, 0.62), 'legionario': (0.5, 0.44, 0.62), 'cid': (0.5, 0.47, 0.62), 'momia': (0.52, 0.43, 0.62), 'arquero': (0.5, 0.42, 0.62),
+           'templario': (0.5, 0.38, 0.62), 'jinete': (0.5, 0.47, 0.62), 'thor': (0.52, 0.38, 0.62), 'loki': (0.55, 0.37, 0.62), 'valquiria': (0.5, 0.42, 0.62),
+           'ragnar': (0.47, 0.42, 0.62), 'amaterasu': (0.47, 0.5, 0.62), 'musashi': (0.52, 0.42, 0.62), 'samurai': (0.5, 0.5, 0.62), 'ninja': (0.5, 0.45, 0.62),
+           'isabel': (0.5, 0.4, 0.62), 'capitan': (0.45, 0.42, 0.62), 'quijote': (0.46, 0.44, 0.62), 'lezo': (0.5, 0.42, 0.62), 'tercio': (0.5, 0.45, 0.62),
+           'agustina': (0.52, 0.37, 0.62),
            # Los de tocado alto tienen la cara más abajo: con el recorte normal el medallón acababa en el mentón.
            'batu': (0.5, 0.44, 0.62), 'subotai': (0.52, 0.45, 0.62), 'khutulun': (0.5, 0.44, 0.62), 'chamana': (0.5, 0.54, 0.62),
            'moctezuma': (0.5, 0.53, 0.62), 'cuauhtemoc': (0.51, 0.53, 0.62), 'jaguar': (0.5, 0.53, 0.62), 'huitzilopochtli': (0.5, 0.53, 0.62),
