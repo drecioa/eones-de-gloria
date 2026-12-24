@@ -1,7 +1,9 @@
 // Simulación de equilibrio: `npm run simular`. Usa las reglas reales con los dos equipos en automático.
 import { batallaAutomatica, crearBatalla, type Miembro } from '../src/reglas/combate.ts';
-import { CAMPANA, enemigosDe } from '../src/reglas/campana.ts';
-import { NIVEL_MAX } from '../src/reglas/heroes.ts';
+import { CAMPANA, enemigosDe, progresoNuevo } from '../src/reglas/campana.ts';
+import { SOBRES, abrirSobre } from '../src/reglas/tienda.ts';
+import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
+import { mejorasEnemigo } from '../src/reglas/progresion.ts';
 
 const N = 5000;
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
@@ -28,8 +30,13 @@ medir('Mixto contra mixto', eq(MIXTO_A), eq(MIXTO_B));
 medir('Mitología contra mixto', eq(MITO), eq(MIXTO_B));
 medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
-console.log('\nCampaña: los cinco héroes iniciales en automático, con un nivel por victoria y sin repetir batallas');
-CAMPANA.forEach((b, i) => medir(`${i + 1}. ${b.nombre}`, eq(MITO, i + 1), enemigosDe(b)));
+// Desde el nivel 10 los enemigos traen estrellas y grado. La primera columna es el jugador que solo ha subido de nivel;
+// la segunda, el que además ha igualado esas mejoras.
+console.log('\nCampaña: los cinco héroes iniciales en automático, al nivel de la batalla. Sin mejoras y con las mismas que el enemigo');
+CAMPANA.forEach((b, i) => {
+  medir(`${i + 1}. ${b.nombre}`, eq(MITO, b.nivel), enemigosDe(b));
+  medir('   con las mejoras del enemigo', eq(MITO, b.nivel).map((m) => ({ ...m, ...mejorasEnemigo(b.nivel) })), enemigosDe(b));
+});
 
 // Con las tropas de protección: cada bando prueba todos los equipos de cinco que puede formar con su líder.
 const equipos = (lider: string, resto: string[]): string[] =>
@@ -42,11 +49,57 @@ const tasa = (a: Miembro[], b: Miembro[], n: number) => {
   return 100 * gana / n;
 };
 console.log('\nMitología contra Historia por nivel: los equipos de siempre, la media de todos los equipos posibles y el mejor de cada bando');
-for (let nivel = 1; nivel <= NIVEL_MAX; nivel++) {
+for (let nivel = 1; nivel <= NIVEL_MAX; nivel += 3) {
   const filas = DE_MITO.map((m) => DE_HISTORIA.map((h) => tasa(eq(m, nivel), eq(h, nivel), 150)));
   const media = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
   const deMito = filas.map(media), deHistoria = DE_HISTORIA.map((_, j) => 100 - media(filas.map((f) => f[j])));
   const mejor = (xs: number[], nombres: string[]) => { const i = xs.indexOf(Math.max(...xs)); return `${nombres[i]} (${xs[i].toFixed(0)} %)`; };
   console.log(`Nivel ${nivel}: clásicos ${tasa(eq(MITO, nivel), eq(HISTORIA, nivel), N).toFixed(1)} %, media ${media(deMito).toFixed(1)} %`);
   console.log(`  mejor de Mitología: ${mejor(deMito, DE_MITO)}; mejor de Historia: ${mejor(deHistoria, DE_HISTORIA)}`);
+}
+
+// Cada personaje por separado: equipos al azar de toda la plantilla (el primero hace de líder) y cuánto gana el equipo que lo lleva.
+// Lejos del 50 % es que sobra o falta fuerza; un líder puntúa bajo aquí porque casi nunca le toca mandar ni tiene a los suyos.
+console.log('\nVictorias del equipo que lleva a cada personaje, en equipos al azar');
+const TODOS = Object.keys(HEROES), AL_AZAR = 20000;
+for (const nivel of [1, 13, NIVEL_MAX]) {
+  const cuenta = Object.fromEntries(TODOS.map((id) => [id, [0, 0]]));
+  for (let i = 0; i < AL_AZAR; i++) {
+    const baraja = [...TODOS];
+    for (let j = 0; j < 10; j++) { const k = j + Math.floor(Math.random() * (baraja.length - j)); [baraja[j], baraja[k]] = [baraja[k], baraja[j]]; }
+    const gana = batallaAutomatica(crearBatalla(eq(baraja.slice(0, 5).join(' '), nivel), eq(baraja.slice(5, 10).join(' '), nivel))).ganador;
+    baraja.slice(0, 10).forEach((id, j) => { cuenta[id][1]++; if ((j < 5 ? 0 : 1) === gana) cuenta[id][0]++; });
+  }
+  console.log(`Nivel ${nivel}: ` + TODOS.map((id) => [id, 100 * cuenta[id][0] / cuenta[id][1]] as const).sort((a, b) => b[1] - a[1])
+    .map(([id, t]) => `${id} ${t.toFixed(0)}`).join(', '));
+}
+
+// Los equipos de cada etiqueta contra los clásicos.
+console.log('\nEquipos de etiqueta contra los clásicos, nivel 1 y nivel máximo');
+const DE_ETIQUETA = {
+  Egipto: 'ramses cleopatra isis anubis momia', 'Edad Media': 'arturo gengis cid juana templario',
+  'Nórdicos': 'odin thor loki valquiria escudera', 'Japón': 'amaterasu tomoe musashi samurai ninja',
+  'España': 'isabel capitan viriato pelayo dama', 'Edad Moderna': 'isabel capitan quijote lezo tercio',
+  'Horda de Oro': 'batu gengis subotai khutulun chamana', Aztecas: 'moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl',
+  Deidad: 'zeus thor loki isis amaterasu',
+  Persia: 'ciro jerjes artemisia inmortal anahita', China: 'suntzu guanyu mulan terracota nuwa',
+  Mesopotamia: 'gilgamesh enkidu hammurabi enheduanna marduk', Celtas: 'boudica vercingetorix cuchulainn morrigan druida',
+  Piratas: 'chingshih barbanegra bonny grace matasanos',
+};
+for (const nivel of [1, NIVEL_MAX]) {
+  for (const [etiqueta, equipo] of Object.entries(DE_ETIQUETA)) {
+    medir(`${etiqueta} contra Mitología (${nivel})`, eq(equipo, nivel), eq(MITO, nivel));
+    medir(`${etiqueta} contra Historia (${nivel})`, eq(equipo, nivel), eq(HISTORIA, nivel));
+  }
+}
+
+// Sobres: lo que trae de media cada uno a un jugador que empieza, para comparar precios.
+console.log(`\nSobres, media de ${N} aperturas`);
+for (const s of SOBRES) {
+  let fragmentos = 0, piezas = 0;
+  for (let i = 0; i < N; i++) {
+    const p = { ...progresoNuevo(), jugador: s.nivel, oro: s.precio, gemas: s.precio };
+    for (const c of abrirSobre(p, s, 0)!) 'heroe' in c ? (fragmentos += c.cantidad) : (piezas += c.cantidad);
+  }
+  console.log(`${s.nombre.padEnd(34)} ${s.precio} ${s.moneda.padEnd(6)} fragmentos ${(fragmentos / N).toFixed(1).padStart(5)}   piezas ${(piezas / N).toFixed(1).padStart(5)}`);
 }

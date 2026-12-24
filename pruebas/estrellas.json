@@ -1,0 +1,22 @@
+{
+  "viewport": [1280, 720],
+  "steps": [
+    {"click": "[data-a=jugar]"},
+    {"expectText": ["[data-a=b0] small:first-child", "Batalla 1 · Disponible"]},
+    {"click": "[data-a=b0]"},
+    {"click": "[data-a=luchar]"},
+    {"visible": "[data-a=basico][aria-disabled=false]"},
+    {"click": "[data-a=rapido]"},
+    {"click": "[data-a=auto]"},
+    {"expectText": ["#pantalla h1", "Victoria heroica"]},
+    {"capture": "victoria"},
+    {"click": "[data-a=campana]"},
+    {"expectText": ["[data-a=b0] small:first-child", "Batalla 1 · ★★★ Heroica"]},
+    {"click": "[data-a=s0]"},
+    {"expectText": [".cobro", "Simulación de «El paso de las Termópilas»: ganas 50 de oro, 10 gemas, 10 de experiencia, 2 piezas de cada tipo de grado I (Hierro), y 2 fragmentos de Leónidas, Cleopatra y Juana de Arco. Tienes 100 de oro."]},
+    {"capture": "simulada"},
+    {"click": "[data-a=s0]"},
+    {"expectText": [".cobro", "Simulación de «El paso de las Termópilas»: ganas 50 de oro, 30 gemas, 10 de experiencia, 2 piezas de cada tipo de grado I (Hierro), y 2 fragmentos de Leónidas, Cleopatra y Juana de Arco. Tienes 150 de oro. Subes al nivel de jugador 3."]},
+    {"capture": "simulada-otra-vez"}
+  ]
+}

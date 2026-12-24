@@ -1,0 +1,27 @@
+{
+  "viewport": [844, 390],
+  "touch": true,
+  "steps": [
+    {"tap": "[data-a=coleccion]"},
+    {"expectText": ["#pantalla h1", "Colección"]},
+    {"capture": "coleccion"},
+    {"tap": "[data-v=Historia]"},
+    {"visible": "[data-v=Historia][aria-pressed=true]"},
+    {"tap": "[data-id=leonidas]"},
+    {"expectText": ["#pantalla h1", "Leónidas"]},
+    {"expectText": [".elegida h2", "Muro de escudos"]},
+    {"tap": "[data-a=habilidad][data-n='2']"},
+    {"expectText": [".elegida h2", "Molon labe"]},
+    {"capture": "detalle"},
+    {"tap": "[data-a=habilidad][data-n='0']"},
+    {"expectText": [".elegida h2", "Lanzada espartana"]},
+    {"capture": "basico"},
+    {"tap": "[data-a=siguiente]"},
+    {"expectText": ["#pantalla h1", "Cleopatra"]},
+    {"tap": "[data-a=volver]"},
+    {"visible": "[data-id=cleopatra]"},
+    {"tap": "[data-a=volver]"},
+    {"expectText": ["#pantalla h1", "Eones de Gloria"]},
+    {"capture": "inicio"}
+  ]
+}

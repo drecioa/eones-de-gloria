@@ -1,19 +1,31 @@
 # Eones de Gloria
 
-Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 9 batallas de 5 contra 5 con 14 héroes y tropas.
+Juego de navegador de batallas por turnos entre héroes de la historia y de los mitos. Esta es la versión piloto: una campaña de 26 batallas de 5 contra 5 con 85 héroes y tropas.
 
 ## Cómo se juega
 
-- Cada héroe tiene una barra de turno que se llena según su velocidad. Cuando le toca a uno de los tuyos, elige un enemigo y usa el ataque básico o la habilidad especial.
+- Cada héroe tiene una barra de turno que se llena según su velocidad. Cuando le toca a uno de los tuyos, elige un enemigo y usa el ataque básico o una habilidad especial. Todos tienen al menos una especial y una pasiva, y algunos tienen dos.
 - Al elegir equipo, toca una casilla y después un personaje para ponerlo ahí; si ya estaba en otra, se cambian el sitio. Tocar la casilla marcada la vacía. La primera es la del líder.
-- Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico y `2` para la especial.
+- Teclado: flechas izquierda y derecha para cambiar de objetivo, `1` para el básico, y `2` y `3` para las especiales.
 - El botón Auto juega por ti con la misma regla que usa el enemigo, y x2 dobla la velocidad.
-- Desde el nivel 3 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
-- Los héroes suben hasta el nivel 10, uno por victoria. Los enemigos de la campaña van del nivel 1 al 9.
-- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto y Edad Media. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos.
+- Desde el nivel 5 los héroes tienen protección: una barra clara sobre la de vida que recibe el daño primero. Cada segmento de las barras vale 250 puntos.
+- Cada victoria da oro, gemas, experiencia, fragmentos de los enemigos vencidos y piezas de equipamiento, siempre lo mismo para cada batalla. El azar está en los sobres de la tienda. Con eso se mejora a los personajes desde su detalle, en la Colección:
+  - **Nivel** (hasta el 30, y nunca por encima del nivel de jugador): se paga con oro, 10 por el nivel que tiene. Una victoria da 50 de oro por nivel de la batalla, lo justo para subir un nivel a cinco héroes de ese nivel.
+  - **Estrellas** (hasta 7): se pagan con fragmentos del propio personaje (5, 10, 15, 20, 30 y 40). Cada victoria da 2 de cada enemigo, y el resto sale de los sobres. Cada estrella añade un 8 % de vida y de ataque.
+  - **Equipamiento** (grados I a X; el aro del medallón lleva el color y el adorno del grado, y la chapita de su esquina, el papel): seis huecos, uno por tipo de pieza (arma, casco, coraza, escudo, calzado y amuleto). Cada tipo tiene una pieza distinta en cada grado, con el material y el color de ese grado (del Gladius de hierro al Rayo de Zeus), y cada hueco pide tantas unidades de la suya como el grado. Al llenar los seis se pasa al grado siguiente sin perder lo que daban; en el grado X también se llenan, pero ya no hay grado XI. Cada batalla da los seis tipos de pieza de un grado, del I en las primeras al X en la última.
+- Cada victoria de la campaña recibe de una a tres estrellas según los aliados caídos al acabar: tres si no cae ninguno (heroica), dos si cae uno (ajustada) y una si caen dos o más (pírrica). Un aliado que resucita y termina en pie no cuenta como baja. Se guarda el mejor resultado de cada batalla. Las batallas con tres estrellas se pueden simular desde la campaña: dan su botín al momento, sin elegir equipo ni jugar, y no se pueden perder. Las batallas ganadas antes de que existieran las estrellas valen una.
+- Los enemigos de la campaña van del nivel 1 al 28, y ganan una estrella y un grado cada nueve niveles.
+- El nivel de jugador (hasta el 30) sube con la experiencia de las victorias: 10 por nivel de la batalla, y cada nivel pide 10 por el que se tiene. Es el tope de nivel de los personajes, cada batalla pide uno mínimo (hasta seis por debajo del de sus enemigos), y abre el sobre de plata en el 3 y el de oro en el 8. Cada subida da 20 gemas.
+- Cada batalla ganada o simulada cuesta 10 de energía, que vuelve sola: 1 cada 5 minutos hasta 120.
+- La Tienda vende tres sobres de cartas al azar, con fragmentos de un personaje o piezas de equipo, y enseña sus probabilidades. El de bronce se paga con oro y hay uno gratis al día; los de plata y oro, con gemas, que dan las victorias (10), cada estrella de batalla nueva (25) y cada nivel de jugador.
+- Además del bando, cada héroe tiene etiquetas de época o pueblo: Antigüedad, Grecia, Imperio Romano, Egipto, Edad Media, Edad Moderna, Nórdicos, Japón, España, Horda de Oro, Aztecas, Persia, China, Mesopotamia, Celtas y Piratas. Varias habilidades dan algo más a los aliados que comparten etiqueta, así que conviene juntarlos. La Horda de Oro juega con la velocidad y la barra de turno; los Aztecas sacrifican vida propia a cambio de poder y se rehacen con cada enemigo que cae.
+- Persia no se acaba: el Inmortal vuelve una vez, Anahita devuelve a la vida a un caído y Ciro los hace más fuertes cuantos más quedan en pie. En China los aliados se asisten: uno acompaña con su básico el ataque de otro. Mesopotamia aplica el ojo por ojo y devuelve el daño y los efectos negativos que recibe. Los Celtas acumulan Frenesí y pegan más cuanto más dura la batalla. Los Piratas saquean: roban vida, protección, barra de turno y efectos positivos.
+- Los dioses llevan además la etiqueta Deidad, sean del panteón que sean: Zeus los manda a todos, Quetzalcóatl y Hefesto los cuidan mejor que a los mortales, Huitzilopochtli les pega más y Tezcatlipoca gana turno cada vez que otro dios usa una habilidad.
+- Efectos de estado: Provoca, Égida, Furia (más daño) y Sigilo (no se le puede elegir mientras quede un compañero a la vista) ayudan a quien los lleva, igual que el Frenesí (un 6 % más de daño por cada uno, hasta 5; su número no son turnos, y ni caduca ni se puede quitar); Aturdido, Veneno, Brecha y Marca (recibe más daño) le perjudican.
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
-- El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en la pantalla de inicio y en la pausa.
+- El juego empieza en el lobby: una sala con un mueble por acceso, la mesa del mapa para la Campaña y el armero para la Colección. En Ajustes se elige la sala (taberna española del siglo XVI, acuartelamiento romano o campamento mongol); solo cambia el fondo, y la elección se guarda aparte del progreso.
+- El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en los Ajustes del lobby y en la pausa.
 - Mientras se prueban las mecánicas, todos los personajes están disponibles desde el principio, en nivel 1.
 - El progreso se guarda en el navegador.
 
@@ -25,12 +37,14 @@ Hace falta Node 22.18 o posterior.
 | --- | --- |
 | `npm install` | Instala las dependencias |
 | `npm run dev` | Abre el juego en local con recarga automática |
-| `npm test` | Prueba las reglas del combate, la campaña y el guardado |
+| `npm test` | Prueba las reglas del combate, la progresión, la campaña y el guardado |
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
 | `npm run prototipo` | Abre el prototipo del personaje 3D realista de `prototypes/personajes-3d/` |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
-Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML `src/arte/` los medallones en SVG y `src/sonido.ts` la música y los efectos, sintetizados con Web Audio sin archivos de sonido. Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra.
+Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML, `src/arte/lobby.ts` las salas del lobby (una sala nueva es una entrada en `TEMAS` y su pintura en `public/lobby/`), `src/arte/` los medallones en SVG, que se sustituyen por los retratos pintados de `public/retratos/` según llegan, y `src/sonido.ts` la música y los efectos, con la música sintetizada con Web Audio y las armas y voces grabadas, de Freesound con licencia CC0 o Atribución (créditos en `public/sonidos/CREDITOS.md`). Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra. En ese mismo archivo, `ARMA_DE` dice con qué arma suena el ataque básico de cada personaje, `VOZ_AGUDA` y `VOZ_DE` cómo es su voz, y `HABILIDADES` el sonido propio de cada habilidad por su nombre: para dárselo a una nueva basta una línea ahí.
+
+La energía, las gemas y el nivel de jugador están en `src/reglas/campana.ts`. La tienda de sobres está en `src/reglas/tienda.ts`, con sus precios, cartas y probabilidades en `SOBRES`; `npm run simular` imprime lo que trae de media cada uno.
 
 `pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
 
