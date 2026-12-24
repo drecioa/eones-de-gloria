@@ -4,7 +4,7 @@
 /** Cuerpo a cuerpo: el personaje se acerca y el arma deja su trazo. */
 const CUERPO = ['tajo', 'estocada', 'contundente', 'zarpazo', 'carga', 'sableYPistola'] as const;
 /** A distancia: el personaje no se mueve y algo viaja hasta el objetivo. */
-const DISTANCIA = ['flecha', 'arrojadiza', 'giratoria', 'polvora', 'canon', 'conjuro', 'rayo', 'ave', 'roca', 'haz'] as const;
+const DISTANCIA = ['flecha', 'lanza', 'dardo', 'kunai', 'shuriken', 'martillo', 'polvora', 'canon', 'conjuro', 'rayo', 'cuervo', 'aguila', 'toro', 'roca', 'haz'] as const;
 /** Área: una sola animación para todo el bando enemigo al usar la habilidad; sus golpes son solo el impacto. */
 const AREA = ['lluvia', 'andanada', 'barrido', 'estampida'] as const;
 export type Forma = (typeof CUERPO)[number] | (typeof DISTANCIA)[number] | (typeof AREA)[number];
@@ -27,8 +27,9 @@ const BASICOS: Partial<Record<Forma, string>> = {
   carga: 'quijote',
   sableYPistola: 'bonny',
   flecha: 'gengis ramses arquero jinete subotai ishtar',
-  arrojadiza: 'odin valquiria almogavar huitzilopochtli',
-  giratoria: 'ninja',
+  lanza: 'odin valquiria',
+  dardo: 'almogavar huitzilopochtli',
+  kunai: 'ninja',
   polvora: 'lezo drake baronrojo',
   conjuro: 'isis amaterasu dama isabel chamana quetzalcoatl zeus anahita nuwa enheduanna merlin hildegarda ana catalina rasputin',
 };
@@ -36,7 +37,7 @@ export const BASICO: Record<string, Forma> = {};
 for (const [forma, ids] of Object.entries(BASICOS)) for (const id of ids.split(' ')) BASICO[id] = forma as Forma;
 
 const BLANCO = 0xffffff;
-// Color de los conjuros de cada personaje. Las armas dejan el trazo blanco.
+// Color de los conjuros de cada personaje. El color tiñe la imagen: las blancas lo toman entero y las pintadas se quedan como son con el blanco.
 const COLOR: Record<string, number> = {
   isis: 0x7fc8ff, amaterasu: 0xffd75e, dama: 0xf1ead8, isabel: 0xffd75e, chamana: 0xb9a0ff, quetzalcoatl: 0x5fd08a, zeus: 0xbfe4ff,
   anahita: 0x4fb4e6, nuwa: 0xb08050, enheduanna: 0xffb8e0, merlin: 0x6f8cff,
@@ -44,24 +45,27 @@ const COLOR: Record<string, number> = {
 };
 
 type Datos = [Forma, number?, true?];
+/** La piedra de Covadonga, que no hace daño: cae sobre el aturdido. */
+export const ROCA: Ataque = { forma: 'roca', color: BLANCO };
+
 /** Habilidades que hacen daño, por su nombre. La que no esté aquí se anima como el ataque básico de quien la usa. */
 export const HABILIDAD: Record<string, Datos> = {
-  'Lanza de Palas': ['arrojadiza'], Cólera: ['tajo', 0xff5a4a], 'Mirada pétrea': ['haz', 0x9be27a], 'Divide et impera': ['estocada'],
+  'Lanza de Palas': ['lanza'], Cólera: ['tajo', 0xff5a4a], 'Mirada pétrea': ['haz', 0x9be27a], 'Divide et impera': ['estocada'],
   Horda: ['estampida'], Áspid: ['estocada', 0x9be27a], 'Martillo y yunque': ['contundente', 0xffb24a], 'Carga de lanzas': ['carga'],
   'Peso del corazón': ['conjuro', 0x8a6cd0], 'Carga de Qadesh': ['carga', BLANCO, true], Excalibur: ['tajo', 0xfff3b0], Tizona: ['tajo'],
   'Lluvia de flechas': ['lluvia'], 'Deus vult': ['tajo', 0xfff3b0], 'Flecha silbante': ['flecha'],
-  'Hugin y Munin': ['ave', 0x2a2a3a], Mjölnir: ['giratoria', 0x9fd0ff], Tormenta: ['barrido', 0x9fd0ff], Engaño: ['estocada', 0x7fe08a],
+  'Hugin y Munin': ['cuervo'], Mjölnir: ['martillo'], Tormenta: ['barrido', 0x9fd0ff], Engaño: ['estocada', 0x7fe08a],
   Incursión: ['tajo'], 'Luz cegadora': ['barrido', 0xfff3b0], Naginata: ['tajo'], 'Flecha a caballo': ['flecha'],
-  'Corte del vacío': ['tajo', 0xbfe4ff], Shuriken: ['giratoria'], Emboscada: ['tajo'], 'Desperta ferro': ['estocada', 0xffb24a],
+  'Corte del vacío': ['tajo', 0xbfe4ff], Shuriken: ['shuriken'], Emboscada: ['tajo'], 'Desperta ferro': ['estocada', 0xffb24a],
   Ceriñola: ['polvora'], 'Contra los gigantes': ['carga'], Andanada: ['andanada'], Cañonazo: ['canon'], Tenaza: ['lluvia'],
-  'Águila que desciende': ['ave', 0x8a5a2a], 'Serpiente de fuego': ['conjuro', 0xff7a2a], 'Espejo humeante': ['haz', 0x8a7fa8],
+  'Águila que desciende': ['aguila'], 'Serpiente de fuego': ['conjuro', 0xff7a2a], 'Espejo humeante': ['haz', 0x8a7fa8],
   Rayo: ['rayo', 0xfff07a], 'Cólera del Olimpo': ['barrido', 0xfff07a], 'Tierra y agua': ['conjuro', 0x6fb7c9], Espolón: ['carga'],
   'Maza de cabeza de toro': ['contundente'], 'Dragón Verde': ['tajo', 0x6fe08a], 'Por su padre': ['tajo'],
-  'Ruyi Jingu Bang': ['haz', 0xffd75e], 'Toro del Cielo': ['roca', 0xffd75e], 'Hechizo de Ishtar': ['haz', 0xff8ac8],
-  'Los siete vientos': ['barrido', 0xd8f0ff], 'Carro de guerra': ['carga'], 'Gáe Bulg': ['arrojadiza', 0xff5a4a],
-  'Cuervo de la batalla': ['ave', 0x2a2a3a], 'Mechas encendidas': ['tajo', 0xff7a2a], 'A degüello': ['tajo'], Brulotes: ['barrido', 0xff7a2a],
+  'Ruyi Jingu Bang': ['haz', 0xffd75e], 'Toro del Cielo': ['toro'], 'Hechizo de Ishtar': ['haz', 0xff8ac8],
+  'Los siete vientos': ['barrido', 0xd8f0ff], 'Carro de guerra': ['carga'], 'Gáe Bulg': ['lanza', 0xff8a7a],
+  'Cuervo de la batalla': ['cuervo'], 'Mechas encendidas': ['tajo', 0xff7a2a], 'A degüello': ['tajo'], Brulotes: ['barrido', 0xff7a2a],
   'Asalto a Jerusalén': ['tajo'], 'La hoguera': ['conjuro', 0xff7a2a], 'Carga de Arsuf': ['carga'], 'Los cañones de agosto': ['andanada'],
-  'Hierro y sangre': ['tajo', 0xff5a4a], 'Orden oblicuo': ['polvora', BLANCO, true], Picado: ['ave', 0xc8402f],
+  'Hierro y sangre': ['tajo', 0xff5a4a], 'Orden oblicuo': ['polvora', BLANCO, true], Picado: ['aguila'],
   'In hoc signo vinces': ['tajo', 0xfff3b0], Reconquista: ['carga'], 'Intriga palaciega': ['estocada', 0xc79bf0], 'Hacha danesa': ['tajo'],
   Opríchnina: ['estampida'], Poltava: ['canon'], 'Maza de cuarenta puds': ['contundente'],
 };
