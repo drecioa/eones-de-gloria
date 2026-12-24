@@ -17,7 +17,7 @@ const estrella = Array.from({ length: 10 }, (_, i) => {
 
 /** Los efectos que ayudan a quien los lleva van en verde; los que le perjudican, en rojo. */
 const EFECTO_POSITIVO: Record<Efecto, boolean> = {
-  egida: true, provocacion: true, aturdimiento: false, veneno: false, brecha: false, furia: true, marca: false, sigilo: true,
+  egida: true, provocacion: true, aturdimiento: false, veneno: false, brecha: false, furia: true, marca: false, sigilo: true, frenesi: true,
 };
 const VERDE = '#2e9e5b', ROJO = '#d0453a';
 const GLIFO_EFECTO: Record<Efecto, (fondo: string) => string> = {
@@ -28,6 +28,7 @@ const GLIFO_EFECTO: Record<Efecto, (fondo: string) => string> = {
   furia: () => `<path d="M50 14Q70 38 66 54Q76 50 74 40Q88 62 70 78Q60 88 50 88Q30 88 26 66Q22 50 38 38Q38 50 46 52Q40 34 50 14Z" fill="${BLANCO}"/>`,
   marca: () => `<circle cx="50" cy="50" r="20" fill="none" stroke="${BLANCO}" stroke-width="7"/>` + trazo('M50 16V38M50 62V84M16 50H38M62 50H84', BLANCO, 7),
   sigilo: (fondo) => `<path d="M14 50Q50 20 86 50Q50 80 14 50Z" fill="${BLANCO}"/>` + trazo('M26 78L74 22', fondo, 9),
+  frenesi: () => `<path d="M50 12C30 30 22 44 30 58C20 56 18 46 20 40C8 58 14 88 50 90C86 88 92 58 80 40C82 46 80 56 70 58C78 44 70 30 50 12Z" fill="${BLANCO}"/><circle cx="50" cy="66" r="11" fill="${ORO}"/>`,
   brecha: (fondo) => `<path d="${ESCUDO}" fill="${BLANCO}"/>${trazo('M54 20L43 44L57 54L47 82', fondo, 7)}`,
 };
 
@@ -61,6 +62,8 @@ const ARMA_DE: Record<string, keyof typeof GLIFO_ARMA> = {
   almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', dama: 'magia', isabel: 'cetro',
   ramses: 'arco', odin: 'lanza', valquiria: 'lanza', tomoe: 'lanza', thor: 'martillo', amaterasu: 'magia',
   subotai: 'arco', chamana: 'magia', moctezuma: 'cetro', cuauhtemoc: 'maza', jaguar: 'maza', huitzilopochtli: 'lanza', quetzalcoatl: 'magia', zeus: 'magia',
+  ciro: 'lanza', jerjes: 'cetro', inmortal: 'lanza', rostam: 'maza', anahita: 'magia', guanyu: 'lanza', wukong: 'maza', nuwa: 'magia', terracota: 'lanza',
+  enkidu: 'maza', hammurabi: 'cetro', enheduanna: 'magia', ishtar: 'arco', marduk: 'maza', boudica: 'lanza', cuchulainn: 'lanza', morrigan: 'magia', merlin: 'magia',
 };
 const marco = (glifo: string) => svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${glifo}`);
 

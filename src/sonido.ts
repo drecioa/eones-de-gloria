@@ -193,9 +193,13 @@ const ARMA_DE: Record<string, Grabacion> = {
   amaterasu: 'magia', tomoe: 'lanza', musashi: 'espada', samurai: 'espada', ninja: 'shuriken',
   dama: 'magia', isabel: 'magia', almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', lezo: 'mosquete',
   subotai: 'arco', khutulun: 'maza', cuauhtemoc: 'maza', jaguar: 'maza', huitzilopochtli: 'lanza', quetzalcoatl: 'magia', zeus: 'magia',
+  ciro: 'lanza', jerjes: 'maza', inmortal: 'lanza', rostam: 'maza', anahita: 'magia', guanyu: 'lanza', wukong: 'maza', nuwa: 'magia', terracota: 'lanza',
+  gilgamesh: 'hacha', enkidu: 'maza', hammurabi: 'maza', enheduanna: 'magia', ishtar: 'arco', marduk: 'maza', boudica: 'lanza', cuchulainn: 'lanza', morrigan: 'cuervo',
+  druida: 'magia', merlin: 'magia', bonny: 'mosquete', drake: 'mosquete',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
-const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina', 'khutulun', 'chamana']);
+const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina', 'khutulun', 'chamana',
+  'artemisia', 'mulan', 'nuwa', 'enheduanna', 'ishtar', 'boudica', 'morrigan', 'druida', 'chingshih', 'bonny', 'grace', 'anahita']);
 
 // Voz propia de quien no grita como una persona.
 const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };

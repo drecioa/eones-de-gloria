@@ -36,6 +36,12 @@ export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'La Horda de Oro', enemigos: ['batu', 'gengis', 'subotai', 'khutulun', 'chamana'], nivel: 28, escenario: 'Historia' },
   { nombre: 'La caída de Tenochtitlan', enemigos: ['moctezuma', 'cuauhtemoc', 'jaguar', 'huitzilopochtli', 'tezcatlipoca'], nivel: 28, escenario: 'Historia' },
   { nombre: 'La asamblea de los dioses', enemigos: ['zeus', 'quetzalcoatl', 'thor', 'isis', 'anubis'], nivel: 28, escenario: 'Mitología' },
+  { nombre: 'Las puertas de Persépolis', enemigos: ['ciro', 'jerjes', 'artemisia', 'inmortal', 'anahita'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La Gran Muralla', enemigos: ['suntzu', 'guanyu', 'mulan', 'terracota', 'nuwa'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Las murallas de Uruk', enemigos: ['gilgamesh', 'enkidu', 'hammurabi', 'enheduanna', 'ishtar'], nivel: 28, escenario: 'Mitología' },
+  { nombre: 'La rebelión de Boudica', enemigos: ['boudica', 'vercingetorix', 'cuchulainn', 'druida', 'merlin'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La Bandera Roja', enemigos: ['chingshih', 'barbanegra', 'bonny', 'grace', 'matasanos'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Leyendas de los confines', enemigos: ['rostam', 'wukong', 'marduk', 'morrigan', 'drake'], nivel: 28, escenario: 'Mitología' },
 ];
 
 export const TAM_EQUIPO = 5;

@@ -22,7 +22,7 @@ export interface DatosBatalla {
 
 const NOMBRE_EFECTO: Record<Efecto, string> = {
   provocacion: 'Provoca', aturdimiento: 'Aturdido', veneno: 'Veneno', brecha: 'Brecha', egida: 'Égida',
-  furia: 'Furia', marca: 'Marca', sigilo: 'Sigilo',
+  furia: 'Furia', marca: 'Marca', sigilo: 'Sigilo', frenesi: 'Frenesí',
 };
 // Disposición de Galaxy of Heroes: la cámara mira desde detrás del equipo propio, que queda abajo a la
 // izquierda y más grande; el enemigo, arriba a la derecha y más pequeño. Cada bando forma dos filas en
@@ -46,6 +46,7 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   furia: 'hace un 30 % más de daño',
   marca: 'recibe un 25 % más de daño',
   sigilo: 'no se le puede elegir como objetivo mientras quede un compañero a la vista',
+  frenesi: 'hace un 6 % más de daño por cada uno; no caduca ni se puede quitar',
 };
 const EFECTOS = Object.keys(NOMBRE_EFECTO) as Efecto[];
 /** Todas las barras de vida usan el mismo código: verde, amarillo por debajo de la mitad y rojo por debajo de un cuarto. */
@@ -454,7 +455,7 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private ayudaDe(v: Vista) {
     const efectos = EFECTOS.filter((e) => v.u.efectos[e])
-      .map((e) => `${NOMBRE_EFECTO[e]} (${turnos(v.u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
+      .map((e) => `${NOMBRE_EFECTO[e]} (${e === 'frenesi' ? `× ${v.u.efectos[e]}` : turnos(v.u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
     return `${v.u.heroe.nombre}, nivel ${v.u.nivel}\n${efectos.join('\n') || 'Sin efectos de estado.'}`;
   }
 
