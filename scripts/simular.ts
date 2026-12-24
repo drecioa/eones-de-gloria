@@ -3,6 +3,7 @@ import { batallaAutomatica, crearBatalla, type Miembro } from '../src/reglas/com
 import { CAMPANA, enemigosDe, progresoNuevo } from '../src/reglas/campana.ts';
 import { SOBRES, abrirSobre } from '../src/reglas/tienda.ts';
 import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
+import { BARCOS } from '../src/reglas/barcos.ts';
 import { mejorasEnemigo } from '../src/reglas/progresion.ts';
 
 const N = 5000;
@@ -107,4 +108,33 @@ for (const s of SOBRES) {
     for (const c of abrirSobre(p, s, 0)!) 'heroe' in c ? (fragmentos += c.cantidad) : (piezas += c.cantidad);
   }
   console.log(`${s.nombre.padEnd(34)} ${s.precio} ${s.moneda.padEnd(6)} fragmentos ${(fragmentos / N).toFixed(1).padStart(5)}   piezas ${(piezas / N).toFixed(1).padStart(5)}`);
+}
+
+// Batallas navales: flotas al azar (un buque insignia, tres barcos en línea y dos de reserva) y cuánto gana la flota que lleva a cada barco.
+console.log('\nBatallas navales: victorias de la flota que lleva a cada barco, en flotas al azar');
+const INSIGNIAS = Object.keys(BARCOS).filter((id) => BARCOS[id].insignia), DE_LINEA = Object.keys(BARCOS).filter((id) => !BARCOS[id].insignia);
+const flotaAlAzar = () => {
+  const baraja = [...DE_LINEA];
+  for (let j = 0; j < 5; j++) { const k = j + Math.floor(Math.random() * (baraja.length - j)); [baraja[j], baraja[k]] = [baraja[k], baraja[j]]; }
+  return [INSIGNIAS[Math.floor(Math.random() * INSIGNIAS.length)], ...baraja.slice(0, 5)];
+};
+for (const nivel of [1, 13, NIVEL_MAX]) {
+  // Por barco: victorias y batallas de su flota, y lo mismo solo cuando empieza en la reserva.
+  const cuenta = Object.fromEntries(Object.keys(BARCOS).map((id) => [id, [0, 0, 0, 0]]));
+  let acciones = 0, primero = 0, entran = 0;
+  for (let i = 0; i < AL_AZAR; i++) {
+    const flotas = [flotaAlAzar(), flotaAlAzar()];
+    const r = batallaAutomatica(crearBatalla(eq(flotas[0].join(' '), nivel), eq(flotas[1].join(' '), nivel)));
+    acciones += r.acciones;
+    primero += r.ganador === 0 ? 1 : 0;
+    entran += r.unidades.filter((u, n) => n % 6 > 3 && !u.puesto).length;
+    flotas.forEach((f, bando) => f.forEach((id, n) => {
+      const c = cuenta[id], gana = bando === r.ganador ? 1 : 0;
+      c[0] += gana; c[1]++;
+      if (n > 3) { c[2] += gana; c[3]++; }
+    }));
+  }
+  console.log(`Nivel ${nivel}: gana el primero ${(100 * primero / AL_AZAR).toFixed(1)} %, ${(acciones / AL_AZAR).toFixed(0)} acciones y ${(entran / AL_AZAR).toFixed(1)} refuerzos por batalla`);
+  console.log('  ' + Object.keys(BARCOS).map((id) => [id, cuenta[id]] as const).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1])
+    .map(([id, c]) => `${id} ${(100 * c[0] / c[1]).toFixed(0)}${c[3] ? ` (reserva ${(100 * c[2] / c[3]).toFixed(0)})` : ''}`).join(', '));
 }

@@ -2,6 +2,7 @@
 import { NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
 import type { BatallaDeCampana, Progreso } from './campana.ts';
 import type { Miembro } from './combate.ts';
+import { BARCOS } from './barcos.ts';
 
 export const ESTRELLAS_MAX = 7;
 /** Fragmentos que cuesta pasar de la estrella n a la n + 1, en la posición n - 1. */
@@ -79,6 +80,9 @@ export function ordenar(heroes: Heroe[], p: Progreso, criterio: string, descende
 /** El héroe del jugador con todas sus mejoras, listo para la batalla. */
 export const miembro = (p: Progreso, id: string): Miembro =>
   ({ id, nivel: p.niveles[id], estrellas: p.estrellas[id] ?? 1, grado: p.grados[id] ?? 1, puestas: p.puestas[id] ?? [] });
+
+/** El barco del jugador, listo para la batalla: vale lo que su capitán. */
+export const miembroBarco = (p: Progreso, id: string): Miembro => ({ ...miembro(p, BARCOS[id].capitan), id });
 
 /** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada nueve niveles. */
 export function mejorasEnemigo(nivel: number) {
