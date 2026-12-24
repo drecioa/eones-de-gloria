@@ -91,3 +91,26 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Francis Drake | `drake-basico`, `drake` |
 | Grace O’Malley | `grace-basico`, `grace` |
 | Matasanos | `matasanos-basico`, `matasanos` |
+| Balduino IV | `balduino-basico`, `balduino` |
+| Godofredo de Bouillón | `godofredo-basico`, `godofredo` |
+| Jacques de Molay | `molay-basico`, `molay` |
+| Ricardo Corazón de León | `ricardo-basico`, `ricardo` |
+| Hospitalario | `hospitalario-basico`, `hospitalario` |
+| Káiser Guillermo II | `guillermo-basico`, `guillermo` |
+| Otto von Bismarck | `bismarck-basico`, `bismarck` |
+| Federico el Grande | `federico-basico`, `federico` |
+| El Barón Rojo | `baronrojo-basico`, `baronrojo` |
+| Hildegarda de Bingen | `hildegarda-basico`, `hildegarda` |
+| Caballero teutónico | `teutonico-basico`, `teutonico` |
+| Constantino el Grande | `constantino-basico`, `constantino` |
+| Belisario | `belisario-basico`, `belisario` |
+| Justiniano | `justiniano-basico`, `justiniano` |
+| Teodora | `teodora-basico`, `teodora` |
+| Guardia varega | `varego-basico`, `varego` |
+| Ana Comnena | `ana-basico`, `ana` |
+| Iván el Terrible | `ivan-basico`, `ivan` |
+| Alejandro Nevski | `nevski-basico`, `nevski` |
+| Pedro el Grande | `pedro-basico`, `pedro` |
+| Catalina la Grande | `catalina-basico`, `catalina` |
+| Rasputín | `rasputin-basico`, `rasputin` |
+| Iliá Múromets | `ilia-basico`, `ilia` |

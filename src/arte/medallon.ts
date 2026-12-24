@@ -53,7 +53,6 @@ const perlas = [36, 64].map((x) => [52, 58, 64].map((y) => `<circle cx="${x}" cy
 const PURPURA = '#6a3a8a', ACERO = '#9aa7b8', CANO = '#e8e8ee';
 
 const BUSTOS: Record<string, Busto> = {
-  // Bustos provisionales de los Cruzados, Alemania, los Bizantinos y Rusia, hasta que tengan retrato pintado.
   balduino: { piel: '#c9ccd6', ropa: LINO, atras: p('M30 50Q28 22 50 20Q72 22 70 50L70 76L30 76Z', LINO), delante: corona(ORO) + cruz(ORO), sinBoca: true },
   godofredo: { piel: PIEL_CELTA, ropa: '#3a5fa8', delante: casco(ACERO) + barba(RUBIO) + cruz(ORO), sinBoca: true },
   molay: { piel: '#e3b089', ropa: LINO, delante: peloCorto(CANO) + barbaLarga(CANO, 76) + cruz(ROJO), sinBoca: true },
@@ -514,7 +513,8 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'mirmidon momia musashi ninja ragnar ramses samurai templario thor valquiria ' +
   'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
   'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
-  'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos').split(' '));
+  'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos ' +
+  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */
