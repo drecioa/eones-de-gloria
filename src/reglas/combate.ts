@@ -1,4 +1,5 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
+import { BARCOS, EN_LINEA } from './barcos.ts';
 import { HEROES, afinidad, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
 
@@ -37,6 +38,8 @@ export interface Unidad {
   efectos: Partial<Record<Efecto, number>>;
   /** Talento de un solo uso (Isis, Juana) todavía disponible. */
   unaVez: boolean;
+  /** Solo en las batallas navales. El buque insignia tiene turnos, pero no es blanco de nada; el de la reserva no juega hasta que entra de refuerzo. */
+  puesto?: 'insignia' | 'reserva';
 }
 
 export type Evento =
@@ -54,6 +57,7 @@ export type Evento =
   | { tipo: 'resiste'; a: number }
   | { tipo: 'derrota'; a: number }
   | { tipo: 'revive'; a: number; por: number; vida: number }
+  | { tipo: 'refuerzo'; a: number }
   | { tipo: 'fin'; ganador: 0 | 1 };
 
 export interface Batalla {
@@ -84,14 +88,17 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
   const unidades: Unidad[] = [];
   for (const [bando, equipo] of [a, b].entries()) {
     equipo.forEach((m, i) => {
-      const heroe = HEROES[m.id];
+      // Una flota: el buque insignia, los barcos en línea y la reserva (barcos.ts).
+      const nave = BARCOS[m.id], heroe = HEROES[m.id] ?? nave;
       if (!heroe) throw new Error(`Héroe desconocido: ${m.id}`);
+      if (nave && !!nave.insignia !== (i === 0)) throw new Error('El buque insignia va el primero de la flota, y solo él');
       const e = estadisticas(heroe, m);
       unidades.push({
         n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, grado: m.grado ?? 1, lider: i === 0,
         vida: e.vida, vidaMax: e.vida, proteccion: e.proteccion, proteccionMax: e.proteccion, proteccionBase: e.proteccion,
         ataque: e.ataque, defensa: e.defensa, velocidad: e.velocidad,
-        barra: rnd() * 10, recargas: heroe.especiales.map(() => 0), critico: heroe.id === 'thor' ? 0.25 : heroe.id === 'bonny' || heroe.id === 'ricardo' ? 0.2 : 0.1, efectos: {}, unaVez: true,
+        barra: rnd() * 10, recargas: heroe.especiales.map((e) => (e.definitiva ? e.recarga : 0)), critico: heroe.id === 'thor' ? 0.25 : heroe.id === 'bonny' || heroe.id === 'ricardo' ? 0.2 : 0.1, efectos: {}, unaVez: true,
+        ...(nave && (i === 0 ? { puesto: 'insignia' as const } : i > EN_LINEA && { puesto: 'reserva' as const })),
       });
     });
   }
@@ -117,6 +124,9 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
       if (lider.heroe.id === 'guillermo') u.ataque *= 1.1;
       if (lider.heroe.id === 'constantino') { u.ataque *= 1.1; if (es(u, 'Bizantinos')) u.vida = u.vidaMax = Math.round(u.vidaMax * 1.1); }
     }
+    if (lider.heroe.id === 'galicia') u.vida = u.vidaMax = Math.round(u.vidaMax * 1.15);
+    if (lider.heroe.id === 'juncorojo') u.ataque *= 1.1;
+    if (lider.heroe.id === 'trirreme') u.velocidad += 8;
     if (u.heroe.id === 'merlin') lider.barra += 50;
     if (u.heroe.id === 'odin') u.barra += 50;
     if (u.heroe.id === 'loki') u.efectos.sigilo = 2;
@@ -134,7 +144,11 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
 }
 
 const rival = (u: Unidad) => (1 - u.bando) as 0 | 1;
-export const vivos = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.vida > 0);
+/** Las unidades en pie a las que se puede atacar, curar o mejorar. En el mar, los barcos en línea: ni el buque insignia ni la reserva. */
+export const vivos = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.vida > 0 && !u.puesto);
+/** Las que tienen turno: las de `vivos` y los buques insignia. */
+const conTurno = (b: Batalla) => b.unidades.filter((u) => u.vida > 0 && u.puesto !== 'reserva');
+const reserva = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.puesto === 'reserva');
 const masRapido = (us: Unidad[]) => us.reduce((m, u) => (u.velocidad > m.velocidad ? u : m));
 const es = (u: Unidad, etiqueta: Etiqueta) => u.heroe.etiquetas.includes(etiqueta);
 /** El aliado recibe la habilidad del líder de su bando, que es ese héroe. Vale aunque el líder haya caído. */
@@ -160,14 +174,18 @@ export function objetivos(b: Batalla, u: Unidad): Unidad[] {
 
 /** Orden previsto de los próximos turnos, para mostrarlo en pantalla. */
 export function ordenDeTurnos(b: Batalla): Unidad[] {
-  return b.unidades.filter((u) => u.vida > 0 && u !== b.activa)
+  return conTurno(b).filter((u) => u !== b.activa)
     .sort((x, y) => (100 - x.barra) / x.velocidad - (100 - y.barra) / y.velocidad);
 }
 
-/** Regla del enemigo y del botón Auto: la última especial disponible, o el básico, al rival con menos vida. */
-export function decidir(b: Batalla, u: Unidad): { habilidad: number; objetivo: Unidad } {
-  return { habilidad: u.recargas.lastIndexOf(0) + 1, objetivo: menosVida(objetivos(b, u)) };
+/** Regla del enemigo y del botón Auto: la última especial disponible, o el básico, al rival con menos vida. Con `refuerzo`, lo que toca es `reforzar` con él: un buque insignia cubre antes que nada el hueco de su línea. */
+export function decidir(b: Batalla, u: Unidad): { habilidad: number; objetivo: Unidad; refuerzo?: Unidad } {
+  return { habilidad: u.recargas.lastIndexOf(0) + 1, objetivo: menosVida(objetivos(b, u)), refuerzo: refuerzos(b)[0] };
 }
+
+/** Barcos de la reserva que el buque insignia activo puede llamar ahora: hace falta un hueco en su línea. */
+export const refuerzos = (b: Batalla): Unidad[] =>
+  b.activa?.puesto === 'insignia' && vivos(b, b.activa.bando).length < EN_LINEA ? reserva(b, b.activa.bando) : [];
 
 /** Objetivo que se ofrece al jugador: el enemigo que tenía fijado mientras pueda atacarle; si no, el de `decidir`. */
 export const objetivoInicial = (b: Batalla, u: Unidad, fijado: Unidad | null) =>
@@ -392,7 +410,11 @@ function comprobarFin(b: Batalla, ev: Evento[]) {
 }
 
 function terminarTurno(b: Batalla, u: Unidad) {
-  u.recargas = u.recargas.map((r) => Math.max(0, r - 1));
+  const baja = (x: Unidad, definitiva: boolean) => { x.recargas = x.recargas.map((r, i) => (!!x.heroe.especiales[i].definitiva === definitiva ? Math.max(0, r - 1) : r)); };
+  baja(u, false);
+  // La definitiva no se carga con los turnos del buque insignia, sino con los de sus barcos.
+  const insignia = b.unidades.find((x) => x.puesto === 'insignia' && x.bando === u.bando);
+  if (insignia && insignia !== u) baja(insignia, true);
   for (const k of Object.keys(u.efectos) as Efecto[]) {
     if (k !== 'frenesi' && --u.efectos[k]! <= 0) delete u.efectos[k];
   }
@@ -403,7 +425,7 @@ function terminarTurno(b: Batalla, u: Unidad) {
 export function empezarTurno(b: Batalla): Evento[] {
   const ev: Evento[] = [];
   while (b.ganador === null && !b.activa) {
-    const en = b.unidades.filter((u) => u.vida > 0);
+    const en = conTurno(b);
     // César puede dejar barras por encima de 100: esas actúan ya, sin retrasar a las demás.
     const dt = Math.max(0, Math.min(...en.map((u) => (100 - u.barra) / u.velocidad)));
     for (const u of en) u.barra += u.velocidad * dt;
@@ -466,7 +488,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   } else {
     ev.push({ tipo: 'habilidad', u: u.n, nombre: especial.nombre });
     // +1: la recarga y los efectos propios se descuentan al acabar este mismo turno.
-    u.recargas[habilidad - 1] = especial.recarga + 1 + (enemigos.some((e) => e.heroe.id === 'justiniano') ? 1 : 0);
+    u.recargas[habilidad - 1] = especial.definitiva ? especial.recarga : especial.recarga + 1 + (enemigos.some((e) => e.heroe.id === 'justiniano') ? 1 : 0);
     if (u.heroe.id === 'federico') u.barra += 20;
     if (u.heroe.id === 'pedro') u.velocidad += 4;
     if (es(u, 'Deidad')) for (const x of b.unidades) if (x !== u && x.vida > 0 && x.heroe.id === 'tezcatlipoca') x.barra += 10;
@@ -726,6 +748,22 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       case 'catalina': for (const x of aliados) { quitar(x, NEGATIVOS); poner(ev, x, 'furia', x === u ? 3 : 2); } break;
       case 'rasputin': curar(b, ev, masHerido(aliados), 0.35); break;
       case 'ilia': golpear(b, ev, u, objetivo, 1.8); break;
+      // Barcos. El buque insignia no está entre los `aliados`: sus órdenes son para la línea.
+      case 'galicia': for (const x of aliados) { poner(ev, x, 'egida', 2); proteger(b, ev, x, 0.15); } break;
+      case 'galicia1': for (const e of enemigos) { golpear(b, ev, u, e, 1.5); poner(ev, e, 'brecha', 2); } break;
+      case 'juncorojo': for (const x of aliados) poner(ev, x, 'furia', 2); robarBarra(u, masRapido(enemigos), 15); break;
+      case 'juncorojo1': for (const e of enemigos) golpear(b, ev, u, e, 1); for (const x of aliados) curar(b, ev, x, 0.15); break;
+      case 'trirreme': golpear(b, ev, u, objetivo, 1); poner(ev, objetivo, 'marca', 2); break;
+      case 'trirreme1': golpear(b, ev, u, objetivo, 2.5); poner(ev, objetivo, 'aturdimiento', 1); break;
+      case 'venganza': golpear(b, ev, u, objetivo, 1.7); poner(ev, objetivo, 'veneno', 2); break;
+      case 'goldenhind': golpear(b, ev, u, objetivo, 1.5); robarBarra(u, objetivo, 25); break;
+      case 'clewbay': poner(ev, u, 'provocacion', 3); poner(ev, u, 'egida', 3); break;
+      case 'drakkar': golpear(b, ev, u, objetivo, objetivo.vida < objetivo.vidaMax / 2 ? 2.2 : 1.5); break;
+      case 'naglfar': golpear(b, ev, u, objetivo, 1.1); quitar(objetivo, POSITIVOS); poner(ev, objetivo, 'marca', 2); break;
+      case 'argo': poner(ev, u, 'provocacion', 3); curar(b, ev, u, 0.15); break;
+      case 'dromon': for (const e of enemigos) { golpear(b, ev, u, e, 0.6); poner(ev, e, 'veneno', 2); } break;
+      case 'barcasolar': for (const x of aliados) { curar(b, ev, x, 0.35); proteger(b, ev, x, 0.2); } break;
+      case 'shtandart': for (const x of aliados) if (x !== u) x.barra += 35; break;
     }
   }
   // +1 a la Furia: se descuenta al acabar este mismo turno. Un Inmortal que vuelve no cuenta como derrotado.
@@ -742,11 +780,36 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   return ev;
 }
 
+/** El buque insignia activo gasta su turno en llamar a un barco de `refuerzos`. Entra con la barra de turno llena y hace su efecto de entrada. */
+export function reforzar(b: Batalla, a: Unidad): Evento[] {
+  const u = b.activa;
+  if (!u || !refuerzos(b).includes(a)) throw new Error('Refuerzo no válido');
+  delete a.puesto;
+  a.barra = 100;
+  const ev: Evento[] = [{ tipo: 'refuerzo', a: a.n }];
+  const aliados = vivos(b, a.bando), enemigos = vivos(b, rival(a));
+  switch (a.heroe.id) {
+    case 'venganza': poner(ev, a, 'furia', 2); break;
+    case 'goldenhind': masRapido(enemigos).barra -= 40; break;
+    case 'clewbay': poner(ev, a, 'provocacion', 2); break;
+    case 'drakkar': golpear(b, ev, a, menosVida(objetivos(b, a)), 1); break;
+    case 'naglfar': poner(ev, masRapido(enemigos), 'aturdimiento', 1); break;
+    case 'argo': for (const x of aliados) poner(ev, x, 'egida', 2); break;
+    case 'dromon': for (const e of enemigos) poner(ev, e, 'veneno', 2); break;
+    case 'barcasolar': for (const x of aliados) { curar(b, ev, x, 0.35); proteger(b, ev, x, 0.2); } break;
+    case 'shtandart': for (const x of aliados) if (x !== a) x.barra += 40; break;
+  }
+  terminarTurno(b, u);
+  comprobarFin(b, ev);
+  return ev;
+}
+
 /** Juega la batalla entera en automático. Para pruebas y para la simulación de equilibrio. */
 export function batallaAutomatica(b: Batalla): Batalla {
   for (empezarTurno(b); b.activa; empezarTurno(b)) {
     const d = decidir(b, b.activa);
-    actuar(b, d.habilidad, d.objetivo);
+    if (d.refuerzo) reforzar(b, d.refuerzo);
+    else actuar(b, d.habilidad, d.objetivo);
   }
   return b;
 }

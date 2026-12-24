@@ -7,7 +7,8 @@ export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 
   | 'Edad Contemporánea' | 'Cruzados' | 'Alemania' | 'Bizantinos' | 'Rusia';
 
 /** Habilidad que se pulsa. El `id` elige su icono y su regla en combate.ts: la primera lleva el del héroe y las demás añaden su número. */
-export interface Especial { id: string; nombre: string; recarga: number; texto: string; aEnemigo: boolean }
+/** `definitiva`: la de un buque insignia. Su `recarga` no baja con los turnos propios, sino con los de los barcos de su flota. */
+export interface Especial { id: string; nombre: string; recarga: number; texto: string; aEnemigo: boolean; definitiva?: true }
 export interface Talento { id: string; nombre: string; texto: string; lider?: true }
 
 export interface Heroe {
