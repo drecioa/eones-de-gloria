@@ -34,7 +34,6 @@ const plumas = (color: string, n = 7) => Array.from({ length: n }, (_, i) => {
 const TURQUESA = '#2fa8a0', JADE = '#3f9a62', PIEL_ESTEPA = '#d9a273', PIEL_MEXICA = '#b97a4e';
 
 const BUSTOS: Record<string, Busto> = {
-  // Bustos provisionales de los personajes que aún no tienen retrato pintado.
   batu: {
     piel: PIEL_ESTEPA, ropa: '#b8902f',
     delante: p('M34 40Q34 15 50 13Q66 15 66 40Z', ORO) + p('M29 36Q50 29 71 36L71 44Q50 37 29 44Z', '#5a3a22') +
@@ -399,11 +398,12 @@ export const medallonSvg = (h: Heroe) => svg(
   `<circle cx="50" cy="50" r="42" fill="${FONDO[h.bando]}" stroke="${TINTA}" stroke-width="2"/>` +
   `<g clip-path="url(#c)">${busto(h)}</g><circle cx="50" cy="50" r="42" fill="none" stroke="${TINTA}" stroke-width="2"/>`);
 
-// Retratos pintados (public/retratos/CREDITOS.md). El busto dibujado queda para los héroes nuevos que aún no lo tienen.
+// Retratos pintados (public/retratos/CREDITOS.md). Ya lo tienen todos: el busto dibujado queda para un héroe nuevo que aún no lo tenga.
 const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina ' +
   'adriano amaterasu arquero arturo atenea cesar cid escudera gengis hefesto hercules isis jinete juana legionario leonidas loki ' +
-  'mirmidon momia musashi ninja ragnar ramses samurai templario thor valquiria').split(' '));
+  'mirmidon momia musashi ninja ragnar ramses samurai templario thor valquiria ' +
+  'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */
