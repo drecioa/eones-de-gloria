@@ -2,10 +2,11 @@
 // Las reglas viven en ../reglas/combate.ts; aquí solo se muestran sus eventos y se recogen decisiones.
 import Phaser from 'phaser';
 import {
-  NEGATIVOS, actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, vivos,
+  NEGATIVOS, actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos, vivos,
   type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
+import { BARCOS } from '../reglas/barcos.ts';
 import { GRADOS, aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido, sonar } from '../sonido.ts';
@@ -15,7 +16,7 @@ export interface DatosBatalla {
   nombre: string;
   aliados: Miembro[];
   enemigos: Miembro[];
-  escenario: 'Mitología' | 'Historia';
+  escenario: 'Mitología' | 'Historia' | 'Mar';
   hud: HTMLElement;
   /** `bajas`: aliados caídos al acabar. El que resucitó y sigue en pie no cuenta. */
   alTerminar: (victoria: boolean, bajas: number) => void;
@@ -34,6 +35,8 @@ const PUESTOS = [
   [[880, 330], [730, 250], [1015, 285], [1045, 450], [1175, 370]],
 ];
 const TAMS = [116, 96];
+// En el mar, la línea ocupa los tres puestos de delante y el buque insignia queda detrás, más grande. La reserva no se ve hasta que entra.
+const EN_LINEA = [0, 1, 3], DE_INSIGNIA = 4, MAS_INSIGNIA = 1.25;
 const ANCHO = 1280, BARRA = 100;
 const icono = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 const ORO = '#ffd75e', CLARO = '#f1ead8', VERDE = '#7fe08a', ROJO = '#ff8a7a', AZUL = '#cfeaff';
@@ -65,7 +68,7 @@ const FIGURAS = ['aguila', 'aura', 'bala', 'burbuja', 'columna', 'cuervo', 'dard
 type Figura = (typeof FIGURAS)[number];
 const imagenes = Promise.all([
   ...FIGURAS.map((f) => [`anim-${f}`, `animaciones/${f}.webp`]),
-  ...Object.values(HEROES).map((h) => [h.id, medallonUrl(h)]),
+  ...[...Object.values(HEROES), ...Object.values(BARCOS)].map((h) => [h.id, medallonUrl(h)]),
   ...GRADOS.map((_, i) => [`aro${i + 1}`, aroUrl(i + 1)]),
   ...EFECTOS.map((e) => [`efecto-${e}`, iconoEfecto(e)]),
 ].map(async ([clave, url]) => {
@@ -102,7 +105,7 @@ export class EscenaBatalla extends Phaser.Scene {
   /** Enemigo que eligió el jugador: se le vuelve a ofrecer en cada turno mientras se le pueda atacar. */
   private fijado: Unidad | null = null;
   /** Resuelve la decisión del jugador cuando le toca a uno de sus héroes. */
-  private decision: ((d: { habilidad: number; objetivo: Unidad }) => void) | null = null;
+  private decision: ((d: ReturnType<typeof decidir>) => void) | null = null;
   private auto = false;
   /** Último héroe del jugador al que le ha tocado: el que muestran sus paneles. */
   private mio: Unidad | null = null;
@@ -146,8 +149,10 @@ export class EscenaBatalla extends Phaser.Scene {
 
     const porBando = [0, 0];
     for (const u of this.batalla.unidades) {
-      const [x, y] = PUESTOS[u.bando][porBando[u.bando]++];
-      const tam = TAMS[u.bando];
+      // El de la reserva nace en el primer puesto, escondido: `entrar` lo lleva al hueco que cubre.
+      const puesto = u.puesto === 'insignia' ? DE_INSIGNIA : u.puesto ? EN_LINEA[0] : BARCOS[u.heroe.id] ? EN_LINEA[porBando[u.bando]++] : porBando[u.bando]++;
+      const [x, y] = PUESTOS[u.bando][puesto];
+      const tam = TAMS[u.bando] * (u.puesto === 'insignia' ? MAS_INSIGNIA : 1);
       const img = this.add.image(0, 0, u.heroe.id).setDisplaySize(tam, tam);
       // El aro del grado es un 6 % más ancho que el medallón, para tapar su borde.
       const aro = this.add.image(0, 0, `aro${u.grado}`).setDisplaySize(tam * 1.06, tam * 1.06);
@@ -172,14 +177,16 @@ export class EscenaBatalla extends Phaser.Scene {
       // Achatado, el giro del contenedor dibuja una órbita sobre la cabeza.
       const mareo = this.add.container(0, -tam / 2, [0, 1, 2].map((i) => this.add.star(Math.cos(i * 2.1) * 30, Math.sin(i * 2.1) * 30, 5, 5, 11, 0xffd75e))).setScale(1, 0.4).setVisible(false);
       if (!this.calma) this.tweens.add({ targets: mareo, angle: 360, duration: 1200, repeat: -1 });
-      const caja = this.add.container(x, y, [provoca, img, aro, mareo, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
+      const caja = this.add.container(x, y, [provoca, img, aro, mareo, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720).setVisible(u.puesto !== 'reserva');
+      // Al buque insignia nadie le ataca: solo enseña su barra de turno.
+      if (u.puesto === 'insignia') for (const o of [fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt]) o.setVisible(false);
       const v: Vista = { u, caja, img, barra, proteccion, extra, cortesProt, turno, efectos, provoca, mareo, x, y, tam };
       this.cortarProteccion(v);
       this.ponerProteccion(v, u.proteccion, u.proteccionMax, 0);
       this.vistas.push(v);
-      img.setInteractive({ useHandCursor: u.bando === 1 });
+      img.setInteractive({ useHandCursor: u.bando === 1 && u.puesto !== 'insignia' });
       img.on('pointerdown', () => {
-        if (u.bando === 1) this.apuntar(v);
+        if (u.bando === 1 && !u.puesto) this.apuntar(v);
         this.mantener(() => this.ayudaDe(v), false);
       });
       img.on('pointerover', (p: Phaser.Input.Pointer) => { if (!p.wasTouch) this.ayuda(this.ayudaDe(v)); });
@@ -209,7 +216,7 @@ export class EscenaBatalla extends Phaser.Scene {
       await this.reproducir(empezarTurno(b));
       const u = b.activa;
       if (!u) break;
-      let d: { habilidad: number; objetivo: Unidad };
+      let d: ReturnType<typeof decidir>;
       if (u.bando === 1 || this.auto) {
         await this.espera(350);
         d = decidir(b, u);
@@ -218,7 +225,7 @@ export class EscenaBatalla extends Phaser.Scene {
       }
       this.anilloObjetivo.setVisible(false);
       const antes = b.unidades.map((x) => ({ barra: x.barra, efectos: { ...x.efectos } }));
-      await this.reproducir(actuar(b, d.habilidad, d.objetivo));
+      await this.reproducir(d.refuerzo ? reforzar(b, d.refuerzo) : actuar(b, d.habilidad, d.objetivo));
       await this.cambios(u, antes);
     }
     await this.espera(700);
@@ -231,13 +238,13 @@ export class EscenaBatalla extends Phaser.Scene {
     const hud = this.datos.hud;
     hud.onpointerdown = hud.onpointerup = hud.onpointercancel = hud.onpointerover = hud.oncontextmenu = null;
     this.escuchas.abort();
-    this.datos.alTerminar(victoria, this.datos.aliados.length - vivos(this.batalla, 0).length);
+    this.datos.alTerminar(victoria, this.batalla.unidades.filter((u) => u.bando === 0 && u.vida <= 0).length);
   }
 
   private pedirDecision(u: Unidad) {
     this.objetivo = objetivoInicial(this.batalla, u, this.fijado);
     this.marcarObjetivo();
-    return new Promise<{ habilidad: number; objetivo: Unidad }>((resolver) => {
+    return new Promise<ReturnType<typeof decidir>>((resolver) => {
       this.decision = (d) => {
         this.decision = null;
         this.pintarHud();
@@ -374,6 +381,9 @@ export class EscenaBatalla extends Phaser.Scene {
           await this.tween({ targets: v.caja, alpha: 0.3, scale: 0.8, duration: 300 });
           break;
         }
+        case 'refuerzo':
+          await this.entrar(this.vistas[e.a]);
+          break;
         case 'revive': {
           const v = this.vistas[e.a];
           v.img.clearTint();
@@ -386,6 +396,22 @@ export class EscenaBatalla extends Phaser.Scene {
       }
     }
     this.sincronizar();
+  }
+
+  /** Un barco de la reserva ocupa el puesto de uno hundido de su línea. */
+  private async entrar(v: Vista) {
+    const linea = EN_LINEA.map((p) => PUESTOS[v.u.bando][p]);
+    const hundido = this.vistas.find((x) => x !== v && x.u.bando === v.u.bando && x.u.vida <= 0 && x.caja.visible && linea.some(([px, py]) => px === x.x && py === x.y));
+    if (hundido) {
+      hundido.caja.setVisible(false);
+      v.x = hundido.x;
+      v.y = hundido.y;
+    }
+    v.caja.setPosition(v.x, v.y).setDepth(v.y / 720).setAlpha(0).setVisible(true);
+    this.flotar(v, '¡Refuerzo!', ORO, 26);
+    this.decir(`${v.u.heroe.nombre} entra de refuerzo.`);
+    this.onda(v, 0xffd75e);
+    await this.tween({ targets: v.caja, alpha: 1, duration: 350 });
   }
 
   private async golpe(e: Extract<Evento, { tipo: 'golpe' }>) {
@@ -731,7 +757,12 @@ export class EscenaBatalla extends Phaser.Scene {
     g.fillStyle(0xf1ead8, 0.9).fillCircle(mito ? 1010 : 250, 120, 44);
     for (let i = 0; i < 40; i++) g.fillStyle(0xffffff, 0.5).fillCircle((i * 397) % ANCHO, (i * 151) % 300, i % 3 === 0 ? 2 : 1.2);
     g.fillStyle(0x10142a, 0.85);
-    if (mito) {
+    if (this.datos.escenario === 'Mar') {
+      // Mar abierto: el horizonte y unas crestas de ola.
+      g.fillStyle(0x14365a).fillRect(0, 300, ANCHO, 260);
+      g.lineStyle(3, 0x8fc8ff, 0.35);
+      for (let i = 0; i < 26; i++) { const x = (i * 211) % ANCHO, y = 320 + (i * 83) % 230; g.lineBetween(x, y, x + 46, y); }
+    } else if (mito) {
       // Templo: columnas y frontón.
       for (let i = 0; i < 6; i++) g.fillRect(340 + i * 110, 250, 44, 330);
       g.fillTriangle(300, 250, 980, 250, 640, 150).fillRect(300, 250, 680, 26);
@@ -765,6 +796,7 @@ export class EscenaBatalla extends Phaser.Scene {
       </section>
       <section class="hud-panel" aria-label="Habilidades">
         <div class="hud-pasivas"></div>
+        <div class="hud-reserva" role="group" aria-label="Reserva"></div>
         <div class="hud-botones"></div>
       </section>
       <p class="hud-ayuda" role="tooltip" hidden></p>
@@ -805,6 +837,11 @@ export class EscenaBatalla extends Phaser.Scene {
       switch (boton.dataset.a) {
         case 'basico': this.elegir(0); break;
         case 'especial': this.elegir(Number(boton.dataset.n)); break;
+        case 'refuerzo': {
+          const u = this.batalla.unidades[Number(boton.dataset.n)];
+          if (this.decision && this.objetivo && refuerzos(this.batalla).includes(u)) this.decision({ habilidad: 0, objetivo: this.objetivo, refuerzo: u });
+          break;
+        }
         case 'auto':
           this.auto = !this.auto;
           boton.setAttribute('aria-pressed', String(this.auto));
@@ -849,7 +886,25 @@ export class EscenaBatalla extends Phaser.Scene {
     this.ponerHabilidades(m, pasivas, botones);
     // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
     [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && m.recargas[i - 1] > 0))));
+    this.pintarReserva(toca);
     this.pintarObjetivo();
+  }
+
+  /** Los barcos del jugador que esperan en la reserva. Se pueden llamar en el turno del buque insignia, con un hueco en la línea. */
+  private pintarReserva(toca: boolean) {
+    const caja = this.datos.hud.querySelector<HTMLElement>('.hud-reserva')!;
+    const espera = this.batalla.unidades.filter((u) => u.bando === 0 && u.puesto === 'reserva'), puede = toca ? refuerzos(this.batalla) : [];
+    const clave = espera.map((u) => u.n).join();
+    // Solo se rehace cuando cambia la reserva, para no quitarle el foco ni la explicación al botón que se está usando.
+    if (caja.dataset.reserva !== clave) {
+      caja.dataset.reserva = clave;
+      caja.innerHTML = espera.map((u) => {
+        const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${u.heroe.talentos[0].texto} Gasta el turno del buque insignia y pide un hueco en la línea.`;
+        return `<button data-a="refuerzo" data-n="${u.n}" data-ayuda="${texto}" aria-label="${texto}"><img src="${medallonUrl(u.heroe)}" alt=""></button>`;
+      }).join('');
+    }
+    caja.hidden = !espera.length;
+    for (const boton of caja.children) boton.setAttribute('aria-disabled', String(!puede.some((u) => String(u.n) === (boton as HTMLElement).dataset.n)));
   }
 
   /** Rellena los botones de un héroe: sus pasivas en `pasivas` y, en `botones`, el básico y sus especiales con imagen, cuenta atrás y explicación. */
@@ -870,7 +925,7 @@ export class EscenaBatalla extends Phaser.Scene {
     poner(botones.children[0], iconoBasico(h.id), `${h.nombreBasico} (básico): ${Math.round(h.basico * 100)} % de daño al objetivo.`);
     h.especiales.forEach((e, i) => {
       const boton = botones.children[i + 1], r = u.recargas[i];
-      poner(boton, iconoHabilidad(e.id), `${e.nombre}: ${e.texto}` + (r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));
+      poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${e.texto}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));
       boton.querySelector('.cuenta')!.textContent = r > 0 ? String(r) : '';
       boton.classList.toggle('apagada', mini && r > 0);
     });

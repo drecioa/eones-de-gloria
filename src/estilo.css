@@ -22,7 +22,7 @@ button:hover:not(:disabled) { border-color: var(--oro); }
 button:focus-visible { outline: 0.2em solid #fff; outline-offset: 0.15em; }
 button:disabled { opacity: 0.45; cursor: default; }
 button.principal { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; }
-.fila-equipo { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
+.fila { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
 .fin { margin-top: auto; justify-content: space-between; }
 .volumen { justify-content: center; }
 .volumen label { display: flex; align-items: center; gap: 0.5em; min-height: 2.75em; }
@@ -172,6 +172,13 @@ dialog .fila { justify-content: center; }
 .mini img, .hud-botones img { width: 100%; height: 100%; display: block; pointer-events: none; }
 .mini .cuenta { font-size: 1.3em; }
 .apagada img { filter: grayscale(1) brightness(0.55); }
+.hud-reserva { display: flex; gap: 0.4em; align-items: center; }
+.hud-reserva[hidden] { display: none; }
+.hud-reserva::before { content: 'Reserva'; font-size: 0.9em; text-shadow: 0 0 0.3em #000; }
+.hud-reserva button { width: 4em; height: 4em; min-height: 0; padding: 0; border: 0.15em solid var(--oro); border-radius: 50%; background: none; }
+.hud-reserva img { width: 100%; height: 100%; display: block; pointer-events: none; border-radius: 50%; }
+.hud-reserva [aria-disabled='true'] { cursor: default; border-color: transparent; }
+.hud-reserva [aria-disabled='true'] img { filter: grayscale(1) brightness(0.55); }
 .hud-botones { display: flex; gap: 0.6em; }
 .hud-botones button { position: relative; width: 6em; height: 6em; min-height: 0; padding: 0; border: 0; background: none; border-radius: 1em; }
 .hud-botones [aria-disabled='true'] { cursor: default; }
@@ -213,6 +220,12 @@ dialog .fila { justify-content: center; }
 .plaza .medallon { width: 3em; height: 3em; }
 .plaza .nivel { margin-top: -0.8em; }
 .coleccion [data-a='nuevo'] { align-self: flex-start; background: #17607d; border-color: var(--cian); color: #fff; }
+.flota { display: flex; gap: 0.4em; }
+.flota button { flex: 1; min-width: 0; padding: 0.3em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.2em; line-height: 1.2; }
+.flota .medallon { width: 4.2em; height: 4.2em; }
+.flota b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9em; }
+.flota + .pronto { margin: 0.4em auto; font-size: 1em; }
+.flota [aria-pressed='true'] small { color: inherit; }
 .pronto { margin: auto; max-width: 28em; text-align: center; color: var(--cian); font-size: 1.2em; }
 .coleccion select { width: 13em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
 .coleccion select:focus-visible { outline: 0.2em solid #fff; }
