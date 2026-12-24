@@ -48,7 +48,7 @@
     {"tap": "[data-t='4']"},
     {"expectText": [".aviso", "Equipamiento completo: Leónidas pasa al grado II."]},
     {"tap": "[data-t='4']"},
-    {"expectText": [".aviso", "Grebas de cobre (calzado, +2 de velocidad): necesitas 2 y tienes 0. Lo dan las batallas 4, 5 y 6."]},
+    {"expectText": [".aviso", "Grebas de cobre (calzado, +2 de velocidad): necesitas 2 y tienes 0. Lo dan las batallas 5, 6 y 7."]},
     {"capture": "detalle-despues"},
     {"tap": "[data-a=volver]"},
     {"expectText": ["[data-id=leonidas] .nivel", "2"]},

@@ -42,6 +42,11 @@ export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'La rebelión de Boudica', enemigos: ['boudica', 'vercingetorix', 'cuchulainn', 'druida', 'merlin'], nivel: 28, escenario: 'Historia' },
   { nombre: 'La Bandera Roja', enemigos: ['chingshih', 'barbanegra', 'bonny', 'grace', 'matasanos'], nivel: 28, escenario: 'Historia' },
   { nombre: 'Leyendas de los confines', enemigos: ['rostam', 'wukong', 'marduk', 'morrigan', 'drake'], nivel: 28, escenario: 'Mitología' },
+  { nombre: 'El reino de Jerusalén', enemigos: ['balduino', 'godofredo', 'molay', 'ricardo', 'hospitalario'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Hierro y sangre', enemigos: ['guillermo', 'bismarck', 'federico', 'teutonico', 'hildegarda'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Las murallas de Constantinopla', enemigos: ['constantino', 'belisario', 'justiniano', 'varego', 'ana'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'El invierno ruso', enemigos: ['ivan', 'nevski', 'pedro', 'catalina', 'rasputin'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La caída de las águilas', enemigos: ['guillermo', 'baronrojo', 'teodora', 'ilia', 'templario'], nivel: 28, escenario: 'Historia' },
 ];
 
 export const TAM_EQUIPO = 5;

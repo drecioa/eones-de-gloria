@@ -85,6 +85,8 @@ const DE_ETIQUETA = {
   Persia: 'ciro jerjes artemisia inmortal anahita', China: 'suntzu guanyu mulan terracota nuwa',
   Mesopotamia: 'gilgamesh enkidu hammurabi enheduanna marduk', Celtas: 'boudica vercingetorix cuchulainn morrigan druida',
   Piratas: 'chingshih barbanegra bonny grace matasanos',
+  Cruzados: 'balduino godofredo molay ricardo hospitalario', Alemania: 'guillermo bismarck federico teutonico hildegarda',
+  Bizantinos: 'constantino belisario justiniano varego ana', Rusia: 'ivan nevski pedro catalina rasputin',
 };
 for (const nivel of [1, NIVEL_MAX]) {
   for (const [etiqueta, equipo] of Object.entries(DE_ETIQUETA)) {
