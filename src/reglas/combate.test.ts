@@ -837,3 +837,9 @@ test('estrellas de batalla: salen de las bajas, se guarda la mejor y solo con tr
   // Un guardado con menos batallas que la campaña actual se completa con ceros.
   assert.deepEqual(leerProgreso(JSON.stringify({ ...p, estrellasBatalla: [3] })), p);
 });
+
+test('cada héroe tiene un ataque básico con nombre propio', () => {
+  const nombres = Object.values(HEROES).map((h) => h.nombreBasico);
+  assert.ok(nombres.every(Boolean));
+  assert.equal(new Set(nombres).size, nombres.length);
+});

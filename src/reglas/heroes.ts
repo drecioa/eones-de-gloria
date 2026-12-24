@@ -20,6 +20,7 @@ export interface Heroe {
   velocidad: number;
   /** Multiplicador del ataque básico. */
   basico: number;
+  nombreBasico: string;
   /** Habilidades con recarga, al menos una. Las últimas son las que la decisión automática usa antes. */
   especiales: Especial[];
   /** Pasivas, al menos una. */
@@ -82,12 +83,26 @@ const DESCRIPCIONES: Record<string, string> = {
   agustina: 'Heroína de los Sitios de Zaragoza. Disparó un cañón abandonado cuando la batería había caído y detuvo el asalto francés.',
 };
 
+// Nombre del ataque básico de cada héroe, por el arma con la que suena y se dibuja.
+const BASICOS: Record<string, string> = {
+  atenea: 'Lanzada certera', aquiles: 'Estocada del Pélida', hercules: 'Golpe de clava', medusa: 'Mordisco de víbora', isis: 'Conjuro del Nilo',
+  cesar: 'Estocada del Rubicón', gengis: 'Flecha del Kan', leonidas: 'Lanzada espartana', cleopatra: 'Daga de palacio', juana: 'Espada de Fierbois',
+  hefesto: 'Golpe de martillo', mirmidon: 'Punta de bronce', adriano: 'Tajo del emperador', legionario: 'Estocada de gladio',
+  anubis: 'Golpe de cetro', ramses: 'Flecha del faraón', arturo: 'Tajo de Camelot', cid: 'Tajo de Colada', momia: 'Manotazo de ultratumba',
+  arquero: 'Disparo certero', templario: 'Mandoble', jinete: 'Tiro al galope',
+  odin: 'Gungnir', thor: 'Martillazo atronador', loki: 'Puñalada trapera', valquiria: 'Lanza alada', ragnar: 'Hachazo vikingo', escudera: 'Hacha barbada',
+  amaterasu: 'Rayo de sol', tomoe: 'Barrido de lanza', musashi: 'Katana y wakizashi', samurai: 'Tajo de katana', ninja: 'Lanzamiento de kunai',
+  viriato: 'Tajo de falcata', trajano: 'Espada de Dacia', dama: 'Plegaria íbera', pelayo: 'Tajo astur', isabel: 'Mandato real',
+  almogavar: 'Dardo almogávar', capitan: 'Estocada de ropera', quijote: 'Lanza en ristre', lezo: 'Tiro de mosquete', tercio: 'Golpe de pica',
+  agustina: 'Sablazo',
+};
+
 const h = (
   id: string, nombre: string, bando: Bando, papel: Papel,
   vida: number, ataque: number, defensa: number, velocidad: number, basico: number,
   especial: DatosEspecial | DatosEspecial[], talento: DatosTalento | DatosTalento[],
 ): Heroe => ({
-  id, nombre, bando, papel, etiquetas: [], descripcion: DESCRIPCIONES[id], vida, ataque, defensa, velocidad, basico,
+  id, nombre, bando, papel, etiquetas: [], descripcion: DESCRIPCIONES[id], vida, ataque, defensa, velocidad, basico, nombreBasico: BASICOS[id],
   especiales: lista(especial).map((e, i) => ({ id: e[4] ?? id + (i || ''), nombre: e[0], recarga: e[1], texto: e[2], aEnemigo: e[3] })),
   talentos: lista(talento).map((t, i) => ({ id: id + (i || ''), nombre: t[0], texto: t[1], ...(t[2] && { lider: true as const }) })),
 });
@@ -103,10 +118,10 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
       ['Talón de Aquiles', 'Los golpes críticos que recibe le hacen un 25 % más de daño.']]),
   h('hercules', 'Hércules', 'Mitología', 'Tanque', 1500, 200, 70, 100, 1,
     ['Duodécimo trabajo', 4, 'Provoca 2 turnos y recupera el 15 % de su vida.', false],
-    ['Vigor', 'Recupera el 3 % de su vida al empezar su turno.']),
+    ['Hijo de Zeus', 'Recupera el 3 % de su vida al empezar su turno.']),
   h('medusa', 'Medusa', 'Mitología', 'Control', 950, 230, 35, 115, 0.9,
     ['Mirada pétrea', 4, '120 % de daño y aturde 1 turno.', true],
-    ['Serpientes', 'Su ataque básico envenena 2 turnos.']),
+    ['Cabellera de serpientes', 'Su ataque básico envenena 2 turnos.']),
   h('isis', 'Isis', 'Mitología', 'Sanadora', 1050, 185, 45, 110, 0.8,
     [['Alas protectoras', 3, 'Cura el 15 % de la vida a todos los aliados, y el 25 % a los de Egipto.', false],
       ['Nudo de Isis', 5, 'Quita los efectos negativos a todos los aliados y les devuelve el 15 % de su protección.', false]],
@@ -120,7 +135,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Conquista', 'Gana 10 de velocidad por cada enemigo derrotado, y los demás aliados de la Edad Media ganan 5.']),
   h('leonidas', 'Leónidas', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
     ['Muro de escudos', 4, 'Provoca y gana Égida 2 turnos. Los demás aliados de Grecia ganan Égida 1 turno.', false],
-    ['Contragolpe', '50 % de probabilidad de devolver cada golpe con su básico.']),
+    ['Molon labe', '50 % de probabilidad de devolver cada golpe con su básico.']),
   h('cleopatra', 'Cleopatra', 'Historia', 'Control', 950, 230, 35, 115, 0.9,
     ['Áspid', 3, '100 % de daño, Veneno 3 turnos y Brecha 2 turnos. Con otro aliado de Egipto, 130 % de daño.', true],
     ['Audiencia real', 'El enemigo más rápido empieza la batalla con medio turno de retraso.']),
@@ -182,7 +197,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('loki', 'Loki', 'Mitología', 'Control', 900, 240, 30, 122, 0.9,
     ['Engaño', 3, '110 % de daño, quita los efectos positivos del enemigo y gana Sigilo 2 turnos.', true],
     [['Embaucador', 'Empieza la batalla con Sigilo 2 turnos.'],
-      ['Puñalada', 'Hace un 30 % más de daño mientras está en Sigilo.']]),
+      ['Dios del Engaño', 'Hace un 30 % más de daño mientras está en Sigilo.']]),
   h('valquiria', 'Valquiria', 'Mitología', 'Sanadora', 1050, 185, 45, 112, 0.8,
     ['Elegida de Odín', 3, 'Cura el 35 % de la vida al aliado más herido y le da Furia 2 turnos.', false],
     ['Camino al Valhalla', 'Cuando cae un aliado Nórdico, los demás aliados ganan Furia 2 turnos.']),
@@ -210,7 +225,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Honor', 'Mientras provoca, 50 % de probabilidad de devolver cada golpe con su básico.']),
   h('ninja', 'Ninja', 'Historia', 'Control', 850, 235, 25, 126, 0.9,
     ['Shuriken', 3, '120 % de daño, Veneno 2 turnos y gana Sigilo 2 turnos.', true],
-    ['Golpe certero', 'Hace un 35 % más de daño a los enemigos con Marca.']),
+    ['Ojo de asesino', 'Hace un 35 % más de daño a los enemigos con Marca.']),
   // España, de la Antigüedad a la Edad Moderna.
   h('viriato', 'Viriato', 'Historia', 'Atacante', 900, 290, 30, 124, 1,
     ['Emboscada', 3, '150 % de daño a un enemigo y gana Sigilo 2 turnos.', true],

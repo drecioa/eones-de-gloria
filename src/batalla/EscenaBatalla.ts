@@ -610,7 +610,7 @@ export class EscenaBatalla extends Phaser.Scene {
       (boton as HTMLElement).dataset.ayuda = texto;
       boton.setAttribute('aria-label', texto);
     };
-    poner(botones.children[0], iconoBasico(h.id), `Ataque básico: ${Math.round(h.basico * 100)} % de daño al objetivo.`);
+    poner(botones.children[0], iconoBasico(h.id), `${h.nombreBasico} (básico): ${Math.round(h.basico * 100)} % de daño al objetivo.`);
     h.especiales.forEach((e, i) => {
       const boton = botones.children[i + 1], r = u.recargas[i];
       poner(boton, iconoHabilidad(e.id), `${e.nombre}: ${e.texto}` + (r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));

@@ -323,7 +323,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <img src="${iconoPieza(t, m.grado)}" alt="">${puesta ? '' : `<small>${tengo}/${coste}</small>`}</button>`;
   };
   const habilidades = [
-    [iconoBasico(h.id), 'Ataque básico', 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
+    [iconoBasico(h.id), h.nombreBasico, 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
     ...h.especiales.map((e) => [iconoHabilidad(e.id), e.nombre, `Especial · Recarga ${e.recarga}`, e.texto]),
     ...h.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Pasiva', t.texto]),
   ];
