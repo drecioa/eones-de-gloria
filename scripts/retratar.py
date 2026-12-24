@@ -6,7 +6,11 @@ from PIL import Image, ImageDraw
 COLOR_PAPEL = {'Apoyo': '#4f8fe6', 'Atacante': '#e05a4f', 'Tanque': '#9aa7b8', 'Control': '#a070d8', 'Sanadora': '#58b98a'}
 TINTA = '#15131f'
 # Centro de la cara (x, y) y lado del recorte, en fracciones del ancho. Solo para quien no encaja en el recorte normal.
-RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (0.5, 0.37, 0.62), 'tomoe': (0.55, 0.36, 0.6)}
+RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (0.5, 0.37, 0.62), 'tomoe': (0.55, 0.36, 0.6),
+           # Los de tocado alto tienen la cara más abajo: con el recorte normal el medallón acababa en el mentón.
+           'batu': (0.5, 0.44, 0.62), 'subotai': (0.52, 0.45, 0.62), 'khutulun': (0.5, 0.44, 0.62), 'chamana': (0.5, 0.54, 0.62),
+           'moctezuma': (0.5, 0.53, 0.62), 'cuauhtemoc': (0.51, 0.53, 0.62), 'jaguar': (0.5, 0.53, 0.62), 'huitzilopochtli': (0.5, 0.53, 0.62),
+           'quetzalcoatl': (0.5, 0.55, 0.62), 'tezcatlipoca': (0.5, 0.55, 0.62), 'zeus': (0.5, 0.42, 0.62)}
 aqui = os.path.dirname(os.path.abspath(__file__))
 PAPEL = dict(re.findall(r"h\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas/heroes.ts'), encoding='utf-8').read()))
 T, S = 256, 4
