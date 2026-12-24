@@ -1,5 +1,6 @@
 // La campaña de la versión piloto y el progreso del jugador.
 import { HEROES, NIVEL_MAX, nivelDeAntes } from './heroes.ts';
+import { BARCOS } from './barcos.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, experienciaPara, indicePieza, mejorasEnemigo, miembro, recompensa } from './progresion.ts';
 import type { Miembro } from './combate.ts';
 
@@ -86,6 +87,10 @@ export interface Progreso {
   equipos: string[][];
   /** Héroes marcados como favoritos: la colección los pone los primeros. */
   favoritos: string[];
+  /** Nivel y estrellas de cada barco, y sus planos sin gastar, que pagan las estrellas. El barco que no aparece tiene nivel 1, una estrella y ningún plano. */
+  nivelesBarco: Record<string, number>;
+  estrellasBarco: Record<string, number>;
+  planos: Record<string, number>;
 }
 
 const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
@@ -94,6 +99,7 @@ const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
 // Para volver a ganarlos en la campaña, que devuelva solo los iniciales cuando `niveles` venga vacío.
 const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromEntries(Object.keys(HEROES).map((id) => [id, 1])), ...niveles } });
 
+const sinBarcos = () => ({ nivelesBarco: {}, estrellasBarco: {}, planos: {} });
 const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: Array<number>(GRADO_MAX * PIEZAS.length).fill(0) });
 
 /** Equipos que caben guardados en la colección. */
@@ -137,6 +143,7 @@ export const progresoNuevo = (): Progreso => ({
   equipo: [...INICIALES],
   equipos: [[...INICIALES]],
   favoritos: [],
+  ...sinBarcos(),
 });
 
 export const equipoDe = (p: Progreso): Miembro[] => p.equipo.map((id) => miembro(p, id));
@@ -173,6 +180,7 @@ export function ganar(p: Progreso, i: number, bajas: number, ahora: number): (Re
   p.oro += r.oro;
   p.gemas += r.gemas;
   for (const id of r.fragmentos) p.fragmentos[id] = (p.fragmentos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
+  for (const id of r.planos) p.planos[id] = (p.planos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
   PIEZAS.forEach((_, tipo) => (p.piezas[indicePieza(r.grado, tipo)] += r.cantidad));
   let premio: string | undefined;
   // El premio llega con el nivel que tenía como enemigo, para que sirva desde el primer día.
@@ -186,11 +194,11 @@ export const simular = (p: Progreso, i: number, ahora: number) => (p.estrellasBa
 
 const TOPE = 1e9;
 const entero = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
-/** Un dato por héroe de un guardado. Devuelve null si trae un héroe desconocido o un valor que `vale` rechaza. */
-function porHeroe<T>(o: unknown, vale: (v: unknown) => v is T): Record<string, T> | null {
+/** Un dato por héroe (o por barco, con `de`) de un guardado. Devuelve null si trae uno desconocido o un valor que `vale` rechaza. */
+function porHeroe<T>(o: unknown, vale: (v: unknown) => v is T, de: object = HEROES): Record<string, T> | null {
   if (typeof o !== 'object' || o === null) return null;
   const pares = Object.entries(o);
-  return pares.every(([id, v]) => Object.hasOwn(HEROES, id) && vale(v)) ? Object.fromEntries(pares) : null;
+  return pares.every(([id, v]) => Object.hasOwn(de, id) && vale(v)) ? Object.fromEntries(pares) : null;
 }
 const entre = (min: number, max: number) => (v: unknown): v is number => entero(v, min, max);
 const huecos = (v: unknown): v is number[] =>
@@ -234,7 +242,10 @@ export function leerProgreso(texto: string | null): Progreso | null {
     // Los guardados anteriores a los favoritos no tienen ninguno.
     const favoritos: unknown = p.favoritos ?? [];
     if (!Array.isArray(favoritos) || new Set(favoritos).size !== favoritos.length || !favoritos.every((id) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos };
+    // Los guardados anteriores a los barcos los tienen todos sin mejorar.
+    const nivelesBarco = porHeroe(p.nivelesBarco ?? {}, entre(1, NIVEL_MAX), BARCOS), estrellasBarco = porHeroe(p.estrellasBarco ?? {}, entre(1, ESTRELLAS_MAX), BARCOS), planos = porHeroe(p.planos ?? {}, entre(0, TOPE), BARCOS);
+    if (!nivelesBarco || !estrellasBarco || !planos) return null;
+    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos, nivelesBarco, estrellasBarco, planos };
   } catch {
     return null;
   }
