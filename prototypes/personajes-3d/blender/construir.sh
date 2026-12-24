@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rehace modelos/aquiles.glb desde cero. Necesita Python 3.13, Node y unos 3 GB libres; tarda unos minutos.
+# Rehace los modelos desde cero (o solo los que se pidan: construir.sh juana). Necesita Python 3.13, Node y unos 3 GB libres; tarda unos minutos.
 set -euo pipefail
 export TALLER="${TALLER:-/tmp/taller-aquiles}"
 aqui="$(cd "$(dirname "$0")" && pwd)"
@@ -15,9 +15,14 @@ if [ ! -d "$TALLER/assets/deb/usr" ]; then
   "$TALLER/v/bin/python" "$aqui/mallas.py"
 fi
 cd "$aqui"
-for paso in cuerpo armadura hornear animar; do echo "== $paso"; PYTHONDONTWRITEBYTECODE=1 "$TALLER/v/bin/python" "$paso.py" > "$TALLER/w/$paso.log" 2>&1 || { tail -20 "$TALLER/w/$paso.log"; exit 1; }; done
 mkdir -p ../modelos
-# se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
-npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/aquiles_crudo.glb" ../modelos/aquiles.glb --compress meshopt \
-  --simplify true --simplify-ratio 0.22 --simplify-error 0.004 \
-  --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
+construir() {
+  export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
+  for paso in cuerpo "armadura_$1" hornear animar; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
+  # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
+  npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../modelos/$1.glb" --compress meshopt \
+    --simplify true --simplify-ratio 0.22 --simplify-error 0.004 \
+    --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
+}
+[ $# -gt 0 ] || set -- aquiles juana
+for p; do construir "$p"; done

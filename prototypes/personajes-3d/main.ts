@@ -1,11 +1,11 @@
 // Prototipo desechable: ¿convence una batalla de cinco contra cinco con personajes 3D realistas? Ver BRIEF.md.
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import modelo from './modelos/aquiles.glb?url';
+import aquiles from './modelos/aquiles.glb?url';
+import juana from './modelos/juana.glb?url';
 
 // Ajustes que se juzgan en el prototipo.
 const PIXELES_MAX = 1.5; // tope de densidad de píxeles: más nitidez cuesta rendimiento en móvil
@@ -13,8 +13,9 @@ const SOMBRA = 2048; // lado del mapa de sombras
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const FONDO = '#191a22';
 const VELOCIDAD = 5.2; // metros por segundo al correr hacia el rival
-const ALCANCE = 1.75; // distancia al rival desde la que se ataca con la lanza
 const IMPACTO = 0.7; // segundo de la animación de ataque en el que la lanza llega
+// Modelo de cada personaje y distancia al rival desde la que ataca: la espada llega menos que la lanza.
+const PERSONAJES = [{ modelo: aquiles, alcance: 1.75 }, { modelo: juana, alcance: 1.4 }];
 // Puestos en el suelo [x, z] de cada equipo, escalonados para que nadie tape a nadie desde la cámara.
 const PUESTOS: [number, number][][] = [
   [[-2.4, 0.1], [-1.5, 1.8], [-3.6, 2.2], [-3.2, -1.6], [-4.7, 0.5]],
@@ -104,21 +105,15 @@ for (const a of [-0.85, -0.57, -0.29, 0, 0.29, 0.57, 0.85]) {
 }
 
 const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
-const controles = new OrbitControls(camera, lienzo);
-Object.assign(controles, { enableDamping: true, enablePan: false, minDistance: 6, maxPolarAngle: Math.PI * 0.47 });
-/** El jugador ha movido la cámara: no se le quita al cambiar el tamaño (en el móvil pasa al ocultarse la barra del navegador). */
-let camaraLibre = false;
-controles.addEventListener('start', () => (camaraLibre = true));
+const CENTRO = new THREE.Vector3(0.3, 0.75, -0.2); // punto al que mira la cámara, que siempre está fija
 function ajustar() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  if (camaraLibre) return;
   // Alta y algo detrás de los nuestros. En pantallas estrechas se aleja hasta que caben los dos equipos.
-  controles.target.set(0.3, 0.75, -0.2);
   const lejos = Math.max(1, 1.85 / camera.aspect);
-  camera.position.set(-2.8, 4.7, 12.6).multiplyScalar(lejos).add(controles.target);
-  controles.maxDistance = 20 * lejos;
+  camera.position.set(-2.8, 4.7, 12.6).multiplyScalar(lejos).add(CENTRO);
+  camera.lookAt(CENTRO);
   niebla.near = 13.7 * lejos + 3;
   niebla.far = 13.7 * lejos + 24;
 }
@@ -133,6 +128,7 @@ interface Luchador {
   actual: THREE.AnimationAction;
   barra: THREE.Sprite;
   vida: number;
+  alcance: number;
 }
 const equipos: [Luchador[], Luchador[]] = [[], []];
 const luchadores: Luchador[] = [];
@@ -180,14 +176,14 @@ function ponerVida(l: Luchador, vida: number) {
   l.barra.center.x = 0.5 / vida; // la barra se vacía hacia la izquierda
 }
 
-function crear(modelo3d: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 | 1, [x, z]: [number, number]) {
+function crear(modelo3d: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 | 1, [x, z]: [number, number], alcance: number) {
   const raiz = clone(modelo3d), casa = new THREE.Vector3(x, 0, z);
   const giro = bando ? -Math.PI / 2 : Math.PI / 2;
   raiz.position.copy(casa);
   raiz.rotation.y = giro;
   const mezclador = new THREE.AnimationMixer(raiz);
   const acciones = Object.fromEntries(clips.map((c) => [c.name, mezclador.clipAction(c)]));
-  for (const n of ['ataque', 'golpe', 'victoria']) acciones[n].setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
+  for (const n of ['ataque', 'golpe']) acciones[n].setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
   acciones.reposo.play().time = Math.random() * 4; // que no respiren todos a la vez
   const fondo = hojaBarra('#101014'), barra = hojaBarra(bando ? '#e0584a' : '#6fd07a'), porta = new THREE.Group();
   fondo.scale.set(ANCHO_BARRA + 0.04, 0.1, 1);
@@ -198,7 +194,7 @@ function crear(modelo3d: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 
   porta.add(fondo, barra);
   raiz.add(porta);
   scene.add(raiz);
-  const l: Luchador = { raiz, casa, giro, mezclador, acciones, actual: acciones.reposo, barra, vida: 1 };
+  const l: Luchador = { raiz, casa, giro, mezclador, acciones, actual: acciones.reposo, barra, vida: 1, alcance };
   mezclador.addEventListener('finished', () => {
     if (l !== turno?.quien) animar(l, 'reposo');
   });
@@ -243,7 +239,7 @@ function avanzar(dt: number) {
   }
   const { quien, rival } = turno;
   if (turno.fase === 'ida') {
-    if (correr(quien, rival.casa, ALCANCE, dt)) {
+    if (correr(quien, rival.casa, quien.alcance, dt)) {
       turno.fase = 'ataque';
       animar(quien, 'ataque');
     }
@@ -269,28 +265,30 @@ function avanzar(dt: number) {
 
 async function cargar() {
   const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-  // La página de muestra no puede servir archivos .glb: allí el modelo va incrustado en el código (vite --assetsInlineLimit 9000000).
-  const gltf = modelo.startsWith('data:')
-    ? await cargador.parseAsync(Uint8Array.from(atob(modelo.split(',')[1]), (c) => c.charCodeAt(0)).buffer, '')
-    : await cargador.loadAsync(modelo, (e) => {
-        if (e.total) estado.textContent = `Cargando: ${Math.round((e.loaded / e.total) * 100)} %`;
+  // La página de muestra no puede servir archivos .glb: allí los modelos van incrustados en el código (vite --assetsInlineLimit 9000000).
+  const modelos = await Promise.all(PERSONAJES.map(({ modelo }) => modelo.startsWith('data:')
+    ? cargador.parseAsync(Uint8Array.from(atob(modelo.split(',')[1]), (c) => c.charCodeAt(0)).buffer, '')
+    : cargador.loadAsync(modelo)));
+  const raices: THREE.Object3D[][] = [[], []];
+  for (const [n, gltf] of modelos.entries()) {
+    for (const [bando, raiz] of [gltf.scene, clone(gltf.scene)].entries()) {
+      raiz.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        o.castShadow = o.receiveShadow = true;
+        o.frustumCulled = false; // la caja de reposo no cubre la estocada
+        if (!bando || PERSONAJES[n].modelo !== aquiles) return; // solo Aquiles cambia de color: el blanco de Juana se confunde con el acero
+        if (o.material.name === 'armadura') o.material = deAzul(o.material);
+        else if (o.material.name === 'penacho') {
+          o.material = o.material.clone();
+          o.material.color.set(0, 0, 0);
+          o.material.emissive.set('#0b1f66');
+        }
       });
-  const rival = clone(gltf.scene);
-  for (const [bando, raiz] of [gltf.scene, rival].entries()) {
-    raiz.traverse((o) => {
-      if (!(o instanceof THREE.Mesh)) return;
-      o.castShadow = o.receiveShadow = true;
-      o.frustumCulled = false; // la caja de reposo no cubre la estocada
-      if (!bando) return;
-      if (o.material.name === 'armadura') o.material = deAzul(o.material);
-      else if (o.material.name === 'penacho') {
-        o.material = o.material.clone();
-        o.material.color.set(0, 0, 0);
-        o.material.emissive.set('#0b1f66');
-      }
-    });
-    for (const p of PUESTOS[bando]) crear(raiz, gltf.animations, bando as 0 | 1, p);
+      raices[bando][n] = raiz;
+    }
   }
+  // los dos personajes se alternan en los puestos
+  for (const bando of [0, 1] as const) PUESTOS[bando].forEach((p, i) => crear(raices[bando][i % 2], modelos[i % 2].animations, bando, p, PERSONAJES[i % 2].alcance));
   estado.textContent = 'Empieza la batalla.';
   buscar('footer').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
@@ -307,7 +305,6 @@ let cuadros = 0, lapso = 0;
 function cuadro(dt: number) {
   if (luchadores.length) avanzar(dt);
   for (const l of luchadores) l.mezclador.update(dt);
-  controles.update();
   renderer.render(scene, camera);
   cuadros++;
   lapso += dt;

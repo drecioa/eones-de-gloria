@@ -5,12 +5,12 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <title>Prototipo de personajes 3D · Eones de Gloria</title>
-    <meta name="claude:search" content="Prototipo de batalla en 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Dos equipos de cinco guerreros con coraza de bronce, casco de penacho, escudo y lanza se atacan por turnos en un templo de columnas; se puede dejar en automático o lanzar cada ataque, y girar la cámara arrastrando." />
+    <meta name="claude:search" content="Prototipo de batalla en 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Dos equipos con Aquiles, de coraza de bronce, escudo y lanza, y Juana de Arco, de armadura de placas, espada y estandarte, se atacan por turnos en un templo de columnas; se puede dejar en automático o lanzar cada ataque." />
     <link rel="icon" href="data:," />
     <style>
       * { box-sizing: border-box; }
       html, body { margin: 0; height: 100%; overflow: hidden; background: #191a22; color: #f1ead8; font: 16px/1.35 system-ui, sans-serif; }
-      canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+      canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
       header, #medidas, footer { position: fixed; margin: 0; padding: 10px max(12px, env(safe-area-inset-left)); pointer-events: none; text-shadow: 0 1px 3px #000; }
       header { top: 0; left: 0; max-width: 62%; }
       h1 { margin: 0; font-size: 1.05rem; color: #e2b23c; }
@@ -29,7 +29,7 @@
     <header>
       <h1>Batalla 5 contra 5</h1>
       <p id="estado" aria-live="polite">Cargando…</p>
-      <p><small>Prototipo. Arrastra para girar la cámara.</small></p>
+      <p><small>Prototipo.</small></p>
     </header>
     <pre id="medidas" aria-hidden="true"></pre>
     <footer>
