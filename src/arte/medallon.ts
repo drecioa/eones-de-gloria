@@ -45,7 +45,6 @@ const halo = (color: string) => `<circle cx="50" cy="38" r="34" fill="${color}"/
 const PIEL_PERSA = '#c9966a', PIEL_CHINA = '#e8c09a', PIEL_SUMERIA = '#c98d5e', PIEL_CELTA = '#f0c8a8', PELIRROJO = '#c8552a', RUBIO = '#b8862a', CASTANO = '#3a2418';
 
 const BUSTOS: Record<string, Busto> = {
-  // Bustos provisionales de Persia, China, Mesopotamia, los Celtas y los Piratas, hasta que tengan retrato pintado.
   ciro: { piel: PIEL_PERSA, ropa: '#6a3a8a', delante: peloCorto(NEGRO) + barba(NEGRO) + corona(ORO), sinBoca: true },
   jerjes: { piel: PIEL_PERSA, ropa: ORO, delante: p('M36 36L38 10L62 10L64 36Z', ORO) + p('M38 18L62 18', 'none', `stroke="${ROJO}" stroke-width="3"`) + barbaLarga('#2a1a12', 84), sinBoca: true },
   artemisia: { piel: '#e0b088', ropa: '#2f5f8f', atras: melena(CASTANO), delante: flequillo(CASTANO) + cinta(ORO) },
@@ -466,7 +465,9 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina ' +
   'adriano amaterasu arquero arturo atenea cesar cid escudera gengis hefesto hercules isis jinete juana legionario leonidas loki ' +
   'mirmidon momia musashi ninja ragnar ramses samurai templario thor valquiria ' +
-  'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus').split(' '));
+  'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
+  'ciro jerjes artemisia inmortal rostam simurgh suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
+  'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */

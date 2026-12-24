@@ -443,7 +443,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('drake', 'Francis Drake', 'Historia', 'Control', 950, 235, 36, 116, 0.9,
     ['Brulotes', 4, '60 % de daño a todos los enemigos y Veneno 2 turnos.', false],
     ['El Draque', 'Hace un 20 % más de daño a los enemigos de España.']),
-  h('grace', 'Grace O\'Malley', 'Historia', 'Tanque', 1450, 200, 65, 104, 1,
+  h('grace', 'Grace O’Malley', 'Historia', 'Tanque', 1450, 200, 65, 104, 1,
     ['Reina pirata', 4, 'Provoca 2 turnos y roba un 10 % de barra de turno a cada enemigo.', false],
     ['Granuaile', 'Recupera la mitad del daño de su ataque básico: vida o, con la vida entera, protección.']),
   h('matasanos', 'Matasanos', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,

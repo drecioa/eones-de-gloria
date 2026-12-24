@@ -61,3 +61,33 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Quetzalcóatl | `quetzalcoatl-basico`, `quetzalcoatl`, `quetzalcoatl1` |
 | Tezcatlipoca | `tezcatlipoca-basico`, `tezcatlipoca` |
 | Zeus | `zeus-basico`, `zeus`, `zeus1` |
+| Ciro el Grande | `ciro-basico`, `ciro` |
+| Jerjes | `jerjes-basico`, `jerjes` |
+| Artemisia de Caria | `artemisia-basico`, `artemisia` |
+| Inmortal | `inmortal-basico`, `inmortal` |
+| Rostam | `rostam-basico`, `rostam` |
+| Simurgh | `simurgh-basico`, `simurgh`, `simurgh1` |
+| Sun Tzu | `suntzu-basico`, `suntzu` |
+| Guan Yu | `guanyu-basico`, `guanyu` |
+| Mulan | `mulan-basico`, `mulan` |
+| Sun Wukong | `wukong-basico`, `wukong` |
+| Nüwa | `nuwa-basico`, `nuwa` |
+| Guerrero de terracota | `terracota-basico`, `terracota` |
+| Gilgamesh | `gilgamesh-basico`, `gilgamesh` |
+| Enkidu | `enkidu-basico`, `enkidu` |
+| Hammurabi | `hammurabi-basico`, `hammurabi` |
+| Enheduanna | `enheduanna-basico`, `enheduanna` |
+| Ishtar | `ishtar-basico`, `ishtar` |
+| Marduk | `marduk-basico`, `marduk` |
+| Boudica | `boudica-basico`, `boudica` |
+| Vercingétorix | `vercingetorix-basico`, `vercingetorix` |
+| Cú Chulainn | `cuchulainn-basico`, `cuchulainn` |
+| Morrigan | `morrigan-basico`, `morrigan` |
+| Druida | `druida-basico`, `druida` |
+| Merlín | `merlin-basico`, `merlin` |
+| Ching Shih | `chingshih-basico`, `chingshih` |
+| Barbanegra | `barbanegra-basico`, `barbanegra` |
+| Anne Bonny | `bonny-basico`, `bonny` |
+| Francis Drake | `drake-basico`, `drake` |
+| Grace O’Malley | `grace-basico`, `grace` |
+| Matasanos | `matasanos-basico`, `matasanos` |
