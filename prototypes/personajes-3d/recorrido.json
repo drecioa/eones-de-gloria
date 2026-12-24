@@ -2,23 +2,16 @@
   "viewport": [844, 390],
   "touch": true,
   "steps": [
+    {"expectText": ["#estado", "Ataca el equipo rojo."]},
+    {"capture": "automatico"},
+    {"tap": "[data-a=auto]"},
     {"visible": "[data-a=ataque]:enabled"},
-    {"expectText": ["#estado", "Aquiles espera órdenes."]},
-    {"capture": "reposo"},
+    {"expectText": ["#estado", "Listos para el siguiente ataque."]},
     {"tap": "[data-a=ataque]"},
-    {"expectText": ["#estado", "Aquiles ataca con la lanza."]},
-    {"visible": "[data-a=golpe]:disabled"},
-    {"visible": "[data-a=golpe]:enabled"},
-    {"expectText": ["#estado", "Aquiles espera órdenes."]},
-    {"tap": "[data-a=golpe]"},
-    {"expectText": ["#estado", "Aquiles recibe un golpe."]},
-    {"visible": "[data-a=victoria]:enabled"},
-    {"tap": "[data-a=camara]"},
-    {"tap": "[data-a=victoria]"},
-    {"expectText": ["#estado", "Aquiles celebra la victoria."]},
-    {"capture": "celebra"},
-    {"visible": "[data-a=victoria]:enabled"},
-    {"expectText": ["#estado", "Aquiles espera órdenes."]},
-    {"capture": "de-cerca"}
+    {"expectText": ["#estado", "Ataca el equipo azul."]},
+    {"visible": "[data-a=ataque]:disabled"},
+    {"visible": "[data-a=ataque]:enabled"},
+    {"expectText": ["#estado", "Listos para el siguiente ataque."]},
+    {"capture": "parado"}
   ]
 }

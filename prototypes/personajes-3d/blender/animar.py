@@ -137,6 +137,14 @@ golpe = pose(pel=V((0, -.40, -.21)), pyaw=8, ppit=10, yaw=22, pit=14, rol=0, hya
 hunde = dict(golpe); hunde.update(pel=V((0, -.43, -.225)), manoD=V((-.10, -1.08, 1.33)))
 vuelve = pose(pel=V((0, -.12, -.10)), pyaw=-8, yaw=8, pit=3, manoD=V((-.44, -.36, 1.30)), lanza=V((-.05, -.62, .75)), pieI=V((.15, -.40, .05)), talI=-8, talD=12)
 hacer('reposo', 4., [(0, BAJA), (4., BAJA)], respira, True)
+def corre(p, u):
+    a = 2 * math.pi * u; c, s = math.cos(a), math.sin(a); m = lambda x: max(0, x)
+    for l, k, x in (('I', 1, .10), ('D', -1, -.10)):  # cada pie se apoya delante, va hacia atrás y vuelve por el aire
+        p['pie' + l] = V((x, -.44 * k * c - .06, .30 * m(-math.sin(a + (0 if k > 0 else math.pi) - .35)))); p[f'pie{l}y'] = 0
+        p['tal' + l] = 62 * m(math.cos(a + (0 if k > 0 else math.pi) - math.pi - .5))
+    p.update(pel=V((0, 0, -.075 - .03 * math.cos(2 * a - .6))), pyaw=9 * c, ppit=13, yaw=-18 * c, pit=5, hyaw=0, hpit=4, capa=42,
+             manoD=V((-.42, .02 + .13 * c, 1.12)), lanza=V((.04, -1, .16)), manoI=V((.32, -.36 + .06 * c, 1.20)), escudo=V((.45, -.88, .08)))
+hacer('carrera', .56, [(0, BAJA), (.56, BAJA)], corre, True)
 hacer('ataque', 1.6, [(0, BAJA), (.42, alza), (.52, alza), (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
 herido = pose(pel=V((-.02, .15, -.08)), pyaw=-26, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, manoD=V((-.56, .08, 1.24)), lanza=V((-.22, .10, 1)), manoI=V((.42, -.20, 1.32)), escudo=V((.5, -.85, .2)), talI=-10, pieI=V((.15, -.17, 0)))
 encoge = pose(pel=V((0, .08, -.10)), pyaw=-20, yaw=2, pit=12, hpit=12, manoI=V((.28, -.36, 1.24)), escudo=V((.35, -.93, .1)))
@@ -147,7 +155,7 @@ hacer('victoria', 2.4, [(0, BAJA), (.40, arriba), (.72, abajo), (1.02, arriba), 
 
 if '--ver' in sys.argv:
     import ver
-    for nom, fr in [('reposo', 0), ('ataque', 14), ('ataque', 24), ('golpe', 6), ('victoria', 12)]:
+    for nom, fr in [('reposo', 0), ('ataque', 14), ('ataque', 24), ('golpe', 6), ('victoria', 12), ('carrera', 0), ('carrera', 4), ('carrera', 8)]:
         a = bpy.data.actions[nom]; rig.animation_data.action = a; rig.animation_data.action_slot = a.slots[0]; sc.frame_set(fr)
         ver.render(f'{TALLER}/w/p_{nom}{fr}.png', (1.7, -4.2, 1.5), (0, -.15, 1.05), 420, 560, 50, 6)
 rig.animation_data.action = bpy.data.actions['reposo']; sc.frame_set(0)

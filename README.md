@@ -39,7 +39,7 @@ Hace falta Node 22.18 o posterior.
 | `npm run dev` | Abre el juego en local con recarga automática |
 | `npm test` | Prueba las reglas del combate, la progresión, la campaña y el guardado |
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
-| `npm run prototipo` | Abre el prototipo del personaje 3D realista de `prototypes/personajes-3d/` |
+| `npm run prototipo` | Abre el prototipo de batalla con personajes 3D de `prototypes/personajes-3d/` |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
 Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla con Phaser 4, `src/main.ts` contiene los menús en HTML, `src/arte/lobby.ts` las salas del lobby (una sala nueva es una entrada en `TEMAS` y su pintura en `public/lobby/`), `src/arte/` los medallones en SVG, que se sustituyen por los retratos pintados de `public/retratos/` según llegan, y `src/sonido.ts` la música y los efectos, con la música sintetizada con Web Audio y las armas y voces grabadas, de Freesound con licencia CC0 o Atribución (créditos en `public/sonidos/CREDITOS.md`). Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra. En ese mismo archivo, `ARMA_DE` dice con qué arma suena el ataque básico de cada personaje, `VOZ_AGUDA` y `VOZ_DE` cómo es su voz, y `HABILIDADES` el sonido propio de cada habilidad por su nombre: para dárselo a una nueva basta una línea ahí.

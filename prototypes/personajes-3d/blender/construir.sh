@@ -17,5 +17,7 @@ fi
 cd "$aqui"
 for paso in cuerpo armadura hornear animar; do echo "== $paso"; PYTHONDONTWRITEBYTECODE=1 "$TALLER/v/bin/python" "$paso.py" > "$TALLER/w/$paso.log" 2>&1 || { tail -20 "$TALLER/w/$paso.log"; exit 1; }; done
 mkdir -p ../modelos
-npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/aquiles_crudo.glb" ../modelos/aquiles.glb --compress meshopt --simplify false \
-  --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 2048
+# se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
+npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/aquiles_crudo.glb" ../modelos/aquiles.glb --compress meshopt \
+  --simplify true --simplify-ratio 0.22 --simplify-error 0.004 \
+  --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024

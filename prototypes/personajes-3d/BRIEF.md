@@ -1,22 +1,25 @@
-# Personaje 3D realista
+# Batalla con personajes 3D realistas
 
 ```text
-QUESTION:   ¿Puede un personaje 3D realista, hecho por nosotros con herramientas libres, verse lo
-            bastante bien en el navegador (también en el móvil) como para sustituir a los medallones?
-CORE VERB:  Ver a Aquiles de cerca y en acción.
+QUESTION:   ¿Puede una batalla de cinco contra cinco con personajes 3D realistas, hechos con
+            herramientas libres, verse y moverse lo bastante bien en el navegador (también en el
+            móvil) como para sustituir a los medallones?
+CORE VERB:  Ver a un personaje correr hasta su rival, atacarle y volver.
 THROWAWAY:  sí. El juego no importa nada de esta carpeta.
-TIMEBOX:    una sesión de trabajo.
+TIMEBOX:    una sesión de trabajo por versión.
 KEEP IF:    a Diego le convence el aspecto y en su móvil va a 50 cuadros por segundo o más.
 KILL IF:    el aspecto no se acerca a lo que busca, o el móvil baja de 30 cuadros por segundo.
-RESULT:     2026-12-23, primera versión con figuras de formas simples: descartada. Diego prefiere un
-            estilo realista.
-            2026-12-23, Aquiles realista: provisional. Funciona en Chromium en tamaño de ordenador y
-            de móvil. Falta la opinión de Diego y la prueba en su teléfono.
+RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere un estilo realista.
+            2026-12-23, Aquiles realista visto de cerca: Diego no necesita verlo tan de cerca, sino
+            a la distancia de una batalla.
+            2026-12-24, batalla de cinco contra cinco: provisional. Falta la opinión de Diego y la
+            prueba en su teléfono.
 ```
 
 ## Qué hay
 
-- `modelos/aquiles.glb`: cuerpo, armadura, esqueleto y cuatro animaciones (reposo, ataque, golpe y victoria).
+- `modelos/aquiles.glb`: cuerpo, armadura, esqueleto y cinco animaciones (reposo, carrera, ataque,
+  golpe y victoria). Unos 25.000 triángulos, pensado para verse a distancia de batalla.
 - `main.ts`: la escena de three.js, con los ajustes que se juzgan al principio.
 - `blender/`: los programas que construyen el modelo. `construir.sh` lo rehace desde cero.
 
@@ -34,5 +37,5 @@ MPFB es GPL, pero solo se usa para construir: no se incluye aquí, y su licencia
 
 ## Qué no hay
 
-Reglas de combate, barras de vida, sonido ni más personajes. Para una batalla de diez harían falta
-versiones más ligeras del modelo: cada personaje tiene ahora unos 67.000 triángulos.
+Reglas de combate (la barra de vida baja una cantidad fija y se rellena), sonido, habilidades
+especiales ni más personajes: los diez son el mismo Aquiles, con la tela azul en el equipo rival.
