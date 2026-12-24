@@ -55,7 +55,6 @@ const BUSTOS: Record<string, Busto> = {
     delante: casco('#e8e0c8') + barba('#5a3a22') + `<circle cx="44" cy="30" r="2" fill="${NEGRO}" stroke="none"/><circle cx="56" cy="30" r="2" fill="${NEGRO}" stroke="none"/>`,
     sinBoca: true,
   },
-  // Busto provisional, hasta que tenga retrato pintado.
   anahita: { piel: '#e0b088', ropa: '#2f8fb0', ojos: '#2f8fb0', atras: halo('#bfe6f2') + melena(CASTANO, 88), delante: flequillo(CASTANO) + corona(ORO) + collar('#e8e8ee') },
   suntzu: { piel: '#e3b98f', ropa: '#3a4a6a', delante: peloCorto(NEGRO) + mono(NEGRO) + p('M47 61L50 76L53 61Z', NEGRO) },
   guanyu: { piel: '#c8553a', ropa: '#2f7a4a', delante: p('M34 38Q34 19 50 19Q66 19 66 38Q50 31 34 38Z', '#2f7a4a') + `<circle cx="50" cy="26" r="3" fill="${ORO}"/>` + barbaLarga(NEGRO, 94), sinBoca: true },
@@ -467,7 +466,7 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'adriano amaterasu arquero arturo atenea cesar cid escudera gengis hefesto hercules isis jinete juana legionario leonidas loki ' +
   'mirmidon momia musashi ninja ragnar ramses samurai templario thor valquiria ' +
   'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
-  'ciro jerjes artemisia inmortal rostam suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
+  'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
   'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));

@@ -66,6 +66,7 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Artemisia de Caria | `artemisia-basico`, `artemisia` |
 | Inmortal | `inmortal-basico`, `inmortal` |
 | Rostam | `rostam-basico`, `rostam` |
+| Anahita | `anahita-basico`, `anahita`, `anahita1` |
 | Sun Tzu | `suntzu-basico`, `suntzu` |
 | Guan Yu | `guanyu-basico`, `guanyu` |
 | Mulan | `mulan-basico`, `mulan` |
