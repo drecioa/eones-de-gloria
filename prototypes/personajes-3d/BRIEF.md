@@ -1,10 +1,11 @@
 # Batalla con personajes 3D realistas
 
 ```text
-QUESTION:   ¿Puede una batalla de cinco contra cinco con personajes 3D realistas, hechos con
+QUESTION:   ¿Puede una batalla real, con las reglas, habilidades y efectos del juego,
+            de cinco contra cinco con personajes 3D realistas, hechos con
             herramientas libres, verse y moverse lo bastante bien en el navegador (también en el
             móvil) como para sustituir a los medallones?
-CORE VERB:  Ver a un personaje correr hasta su rival, atacarle y volver.
+CORE VERB:  Elegir una habilidad y un objetivo, y ver cómo se resuelve.
 THROWAWAY:  sí. El juego no importa nada de esta carpeta.
 TIMEBOX:    una sesión de trabajo por versión.
 KEEP IF:    a Diego le convence el aspecto y en su móvil va a 50 cuadros por segundo o más.
@@ -15,20 +16,26 @@ RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere u
             2026-12-24, batalla de cinco contra cinco: keep. A Diego le gusta el aspecto y en
             su móvil va entre 58 y 61 cuadros por segundo. La cámara queda siempre fija.
             2026-12-24, Juana de Arco como segundo personaje: keep, a Diego le gusta.
-            2026-12-24, diez personajes distintos en una batalla completa: provisional. Falta la
-            opinión de Diego y los cuadros por segundo en su móvil.
+            2026-12-24, diez personajes distintos en una batalla completa: keep. A Diego le gustan;
+            pidió pulir algunos modelos, como Cleopatra, y algunas animaciones.
+            2026-12-24, batalla con las reglas del juego, todas las habilidades y partículas:
+            provisional. Falta la opinión de Diego y los cuadros por segundo en su móvil.
 ```
 
 ## Qué hay
 
-- `modelos/`: diez personajes, cada uno con cuerpo, ropa, armas, esqueleto y animaciones propias de
-  reposo, carrera, ataque y golpe. Unos 15.000 a 25.000 triángulos, para verse a distancia de batalla.
-  Aquiles, Juana de Arco, Cleopatra, Thor y Merlín contra el Samurái, el Guerrero Jaguar, Medusa,
-  Gengis Kan y Anubis. Merlín, Medusa y Gengis Kan atacan de lejos; los demás corren hasta el rival.
-- `main.ts`: la escena de three.js, con los ajustes que se juzgan al principio.
+- `modelos/`: diez personajes, cada uno con cuerpo, ropa, armas, esqueleto y animaciones propias:
+  reposo, carrera, ataque, golpe, aturdido, derrota, victoria y una por habilidad especial, que se
+  llama como el id de la habilidad. Unos 15.000 a 30.000 triángulos, para verse a distancia de batalla.
+- `main.ts`: carga, turnos y mandos. La batalla la resuelve `src/reglas/combate.ts`, sin cambios.
+- `poderes.ts`: lo que se ve en cada habilidad y en cada suceso de las reglas.
+- `luchador.ts`: un personaje en el campo: animaciones, carrera, barras y estados.
+- `efectos.ts`: partículas, estelas, rayos, proyectiles y dibujos del suelo.
+- `escenario.ts` y `tiempo.ts`: el templo con la cámara fija, y el reloj del que cuelga todo.
+- `public/sonidos`: enlace a los sonidos del juego, que son los mismos (`src/sonido.ts`).
 - `blender/`: los programas que construyen los modelos. `construir.sh` los rehace desde cero.
   `sastre.py` tiene lo común; para un personaje nuevo hacen falta su ficha en `cuerpo.py`, su
-  `armadura_<nombre>.py` (forma y colores), sus posturas en `animar.py` y su línea en `main.ts`.
+  `armadura_<nombre>.py` (forma y colores), sus posturas en `animar.py`, su línea en `main.ts` y sus habilidades en `poderes.ts`.
 
 `npm run prototipo` lo abre en local.
 
@@ -44,4 +51,5 @@ MPFB es GPL, pero solo se usa para construir: no se incluye aquí, y su licencia
 
 ## Qué no hay
 
-Reglas de combate (la barra de vida baja una cantidad fija y se rellena), sonido ni habilidades especiales.
+Las habilidades pasivas funcionan, porque van en las reglas, pero no se explican en pantalla. Tampoco
+hay pausa ni elección de equipo: siempre son los mismos diez, a nivel 35 con 4 estrellas y grado 4.

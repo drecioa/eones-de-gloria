@@ -2,16 +2,21 @@
   "viewport": [844, 390],
   "touch": true,
   "steps": [
-    {"expectText": ["#estado", "Ataque: Aquiles contra Guerrero Jaguar."]},
-    {"capture": "automatico"},
+    {"visible": "dialog[open]"},
+    {"tap": "[data-a=jugar]"},
+    {"expectText": ["#estado", "Turno de Aquiles: elige una habilidad."]},
+    {"expectText": ["#quien b", "Aquiles"]},
+    {"expectText": ["#rival b", "Gengis Kan"]},
+    {"tap": "[data-a=otro]"},
+    {"expectText": ["#rival b", "Anubis"]},
+    {"capture": "turno"},
+    {"tap": "#botones [data-n='1']"},
+    {"expectText": ["#cartel", "Cólera"]},
+    {"visible": "#botones [data-n='1'][aria-disabled=true]"},
+    {"capture": "habilidad"},
+    {"tap": "[data-a=rapido]"},
     {"tap": "[data-a=auto]"},
-    {"visible": "[data-a=ataque]:enabled"},
-    {"expectText": ["#estado", "Listos para el siguiente ataque."]},
-    {"tap": "[data-a=ataque]"},
-    {"expectText": ["#estado", "Ataque: Samurái contra Juana de Arco."]},
-    {"visible": "[data-a=ataque]:disabled"},
-    {"visible": "[data-a=ataque]:enabled"},
-    {"expectText": ["#estado", "Listos para el siguiente ataque."]},
-    {"capture": "parado"}
+    {"expectText": ["[data-a=auto][aria-pressed=true]", "Auto"]},
+    {"capture": "automatico"}
   ]
 }

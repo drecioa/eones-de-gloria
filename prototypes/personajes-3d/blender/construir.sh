@@ -21,7 +21,7 @@ construir() {
   for paso in cuerpo "armadura_$1" hornear animar; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
   # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../modelos/$1.glb" --compress meshopt \
-    --simplify true --simplify-ratio 0.22 --simplify-error 0.004 \
+    --simplify true --simplify-ratio 0.2 --simplify-error 0.002 \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
 [ $# -gt 0 ] || set -- aquiles juana cleopatra thor merlin samurai jaguar medusa gengis anubis

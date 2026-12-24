@@ -2,7 +2,7 @@
 from sastre import *
 material('azul', 'tela', (.020, .012, .075), (.050, .035, .19)); material('lino', 'tela', (.42, .39, .33), (.68, .64, .56))
 material('morado', 'tela', (.045, .008, .080), (.105, .022, .17)); material('oro', 'metal', (.55, .30, .08), (.80, .52, .17))
-material('nemes', 'tela', (.030, .018, .10), (.060, .042, .22), franjas=('z', 26, (.62, .37, .09))); material('usej', 'laca', (.020, .014, .10), (.045, .035, .22), franjas=('r', 22, (.70, .44, .12)))
+material('nemes', 'tela', (.030, .018, .10), (.060, .042, .22), franjas=('z', 26, (.62, .37, .09))); material('usej', 'laca', (.020, .014, .10), (.045, .035, .22))
 material('pelaje', 'pelo', (.006, .005, .008), (.028, .024, .030)); material('ojo', 'laca', (.9, .55, .05), (1, .75, .12))
 ACABADO['piel'] = dict(valor=.16, sat=.35)
 
@@ -36,7 +36,7 @@ for s in (1, -1):
         y = (k[0].y if k[0] else -.08) - .040; return V((x, mezcla(-.075, y, paso(0, .5, v)), z))
     o = rejilla('lapa', caida_, 8, 16, 'nemes'); grosor(o, .006); pesar(o, lambda p: {'head': (q_ := paso(ZN + .02, ZO - .06, p.z)), 'spine_03': 1 - q_})
 
-collar('usej', 'usej', .070, .205, .016, ribete='oro')
+collar('usej', 'usej', .070, .195, .016, ribete='oro', nv=11, ancho=.12, anillos=('oro', 'usej', 'usej', 'oro', 'usej', 'oro', 'oro', 'usej', 'usej', 'oro', 'usej'))
 faldon('faldellin', 'lino', ZT - .03, ZR + .07, .075, 26, .009, .010)
 colgante('panel', 'azul', 0, 17, ZT - .04, ZR + .02, 1, .034, 'oro', .075)
 for g in (38, -38): colgante(f'panel{g}', 'azul', g, 9, ZT - .04, ZR + .16, 1, .030, 'oro', .065)
@@ -45,7 +45,7 @@ esfera('hebilla', cen(0, talle(0, ZT - .02) + .036, ZT - .03), .042, 'oro', tron
 for l in 'lr':
     aro('brazalete', l, 'upperarm', 'lowerarm', .50, .72, .006, 'usej', 'oro'); aro('muneca', l, 'lowerarm', 'hand', .45, .95, .007, 'usej', 'oro')
     aro('tobillera', l, 'calf', 'foot', .72, .93, .007, 'usej', 'oro'); sandalia(l)
-capa([arbol], lambda a: talle(a, ZC) + .02, ZH - 1.53, 1.0, .13, 'morado')
+capa([arbol, *superficie('usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, 1.0, .13, 'morado')
 
 q = agarre('r'); mano = lambda p: {'hand_r': 1}
 tallo(q, 'vara', [(0, -1.18), (.015, -1.18), (.0155, .72), (0, .72)], 'azul', 'r')
