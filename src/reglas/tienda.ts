@@ -9,6 +9,8 @@ export const FRAGMENTOS_CARTA = [5, 10, 25, 60], PIEZAS_CARTA = [2, 4, 8, 16];
 export interface Sobre {
   id: string;
   nombre: string;
+  /** Nivel de jugador desde el que se puede abrir. */
+  nivel: number;
   moneda: 'oro' | 'gemas';
   precio: number;
   cartas: number;
@@ -16,9 +18,9 @@ export interface Sobre {
   pesos: number[];
 }
 export const SOBRES: Sobre[] = [
-  { id: 'bronce', nombre: 'Sobre de bronce', moneda: 'oro', precio: 400, cartas: 3, pesos: [80, 17, 3, 0] },
-  { id: 'plata', nombre: 'Sobre de plata', moneda: 'gemas', precio: 100, cartas: 5, pesos: [50, 35, 13, 2] },
-  { id: 'oro', nombre: 'Sobre de oro', moneda: 'gemas', precio: 250, cartas: 6, pesos: [0, 45, 40, 15] },
+  { id: 'bronce', nombre: 'Sobre de bronce', nivel: 1, moneda: 'oro', precio: 400, cartas: 3, pesos: [80, 17, 3, 0] },
+  { id: 'plata', nombre: 'Sobre de plata', nivel: 3, moneda: 'gemas', precio: 100, cartas: 5, pesos: [50, 35, 13, 2] },
+  { id: 'oro', nombre: 'Sobre de oro', nivel: 8, moneda: 'gemas', precio: 250, cartas: 6, pesos: [0, 45, 40, 15] },
 ];
 /** El primero se regala una vez al día. */
 export const SOBRE_GRATIS = SOBRES[0];
@@ -29,7 +31,7 @@ export type Carta = { rareza: number; cantidad: number } & ({ heroe: string } | 
 export const dia = (ahora: number) => Math.floor(ahora / 86_400_000);
 export const hayGratis = (p: Progreso, ahora: number) => p.sobreGratis !== dia(ahora);
 /** El jugador puede abrir ese sobre ahora, pagando o gratis. */
-export const puedeAbrir = (p: Progreso, s: Sobre, ahora: number) => (s === SOBRE_GRATIS && hayGratis(p, ahora)) || p[s.moneda] >= s.precio;
+export const puedeAbrir = (p: Progreso, s: Sobre, ahora: number) => p.jugador >= s.nivel && ((s === SOBRE_GRATIS && hayGratis(p, ahora)) || p[s.moneda] >= s.precio);
 
 /** Fragmentos que a ese héroe le faltan para llegar a todas las estrellas, contando los que tiene sin gastar. */
 const faltan = (p: Progreso, id: string) =>

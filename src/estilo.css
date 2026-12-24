@@ -266,6 +266,7 @@ dialog .fila { justify-content: center; }
 
 /* Economía: las tres cuentas van juntas en la cabecera. Tienda: un sobre por columna y, al abrirlo, sus cartas en un diálogo. */
 .bolsa { white-space: nowrap; }
+.bolsa.jugador { border-color: var(--claro); color: var(--claro); }
 .bolsa.gemas { border-color: #4fc3e8; color: #9fe0f5; }
 .bolsa.energia { border-color: #58b98a; color: #a6e3c4; }
 header.fila h1 { margin-right: auto; }
@@ -303,3 +304,7 @@ header.fila h1 { margin-right: auto; }
 @keyframes naipe { from { opacity: 0; transform: translateY(1em) scale(0.6); } }
 @media (prefers-reduced-motion: reduce) { .naipe { animation: none; } }
 .lugar[data-a='tienda'] { right: 1%; top: 11%; width: 26%; height: 44%; }
+/* Con las cuatro cuentas la cabecera del lobby va justa: el título no se parte y lo demás se aprieta. */
+.lobby header { gap: 0.6em; }
+.lobby :is(h1, header p, .sala) { white-space: nowrap; }
+.lobby .bolsa { padding: 0.2em 0.6em; font-size: 0.9em; }

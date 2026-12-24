@@ -1,13 +1,13 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { TEXTO_MARCA, iconoBasico, iconoGema, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
+import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
-import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
+import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
 
 const CLAVE = 'eones-de-gloria', CLAVE_TEMA = 'eones-de-gloria-tema';
@@ -82,11 +82,12 @@ function dondeSeGana(da: (i: number) => boolean) {
   const cuales = CAMPANA.flatMap((_, i) => (da(i) ? [String(i + 1)] : []));
   return cuales.length ? `${cuales.length > 1 ? 'Lo dan las batallas' : 'Lo da la batalla'} ${lista.format(cuales)}.` : 'Todavía no lo da ninguna batalla.';
 }
-const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${r.gemas} gemas, ${r.cantidad} piezas de cada tipo de grado ${ROMANOS[r.grado - 1]} (${GRADOS[r.grado - 1][1]})`;
-/** Lo que el jugador lleva encima: oro, gemas y energía, con lo que falta para la siguiente unidad. */
+const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${r.gemas} gemas, ${r.experiencia} de experiencia, ${r.cantidad} piezas de cada tipo de grado ${ROMANOS[r.grado - 1]} (${GRADOS[r.grado - 1][1]})`;
+/** Lo que el jugador lleva encima: su nivel con la experiencia hacia el siguiente, oro, gemas y energía, con lo que falta para la siguiente unidad. */
 function bolsa() {
   const ahora = Date.now(), espera = Math.ceil(esperaEnergia(progreso, ahora) / 60_000);
-  return `<b class="bolsa oro">${progreso.oro} de oro</b><b class="bolsa gemas">${progreso.gemas} gemas</b>` +
+  const exp = progreso.jugador < NIVEL_MAX ? ` · ${progreso.experiencia}/${experienciaPara(progreso.jugador)}` : '';
+  return `<b class="bolsa jugador" title="Nivel de jugador y experiencia. Es el tope de nivel de tus personajes">Nivel ${progreso.jugador}${exp}</b><b class="bolsa oro">${progreso.oro} de oro</b><b class="bolsa gemas">${progreso.gemas} gemas</b>` +
     `<b class="bolsa energia" title="${espera ? `Una más en ${espera} min` : 'Llena'}">Energía ${energia(progreso, ahora)}/${ENERGIA_MAX}</b>`;
 }
 const SIN_ENERGIA = `Cada batalla cuesta ${COSTE_BATALLA} de energía. Vuelve sola con el tiempo.`;
@@ -168,9 +169,9 @@ function campana(aviso = '', foco = '') {
     <header class="fila"><h1>Campaña</h1>${bolsa()}</header>
     <p class="cobro" role="status">${aviso || (conEnergia ? '' : SIN_ENERGIA)}</p>
     <ol class="batallas">${CAMPANA.map((b, i) => {
-      const ganada = i < progreso.ganadas, abierta = i <= progreso.ganadas, n = progreso.estrellasBatalla[i];
+      const ganada = i < progreso.ganadas, pide = nivelPedido(b), abierta = i <= progreso.ganadas && progreso.jugador >= pide, n = progreso.estrellasBatalla[i];
       return `<li><button data-a="b${i}" class="${ganada ? 'ganada' : ''}" ${abierta ? '' : 'disabled'} ${i === Math.min(progreso.ganadas, CAMPANA.length - 1) ? 'data-foco' : ''}>
-        <small>Batalla ${i + 1} · ${ganada ? `${estrellas(n, ESTRELLAS_BATALLA)} ${VICTORIAS[n]}` : abierta ? 'Disponible' : 'Bloqueada'}</small>
+        <small>Batalla ${i + 1} · ${ganada ? `${estrellas(n, ESTRELLAS_BATALLA)} ${VICTORIAS[n]}` : abierta ? 'Disponible' : i <= progreso.ganadas ? `Pide nivel de jugador ${pide}` : 'Bloqueada'}</small>
         <b>${b.nombre}</b>
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id], '', mejorasEnemigo(b.nivel).grado)).join('')}</span>
         <small>Enemigos de ${fuerzaEnemiga(b.nivel)}: ${nombres(b.enemigos)}.</small>
@@ -187,7 +188,7 @@ function campana(aviso = '', foco = '') {
         const r = simular(progreso, i, Date.now());
         if (!r) return;
         guardar();
-        campana(`Simulación de «${b.nombre}»: ganas ${botin(r)}, y ${fragmentosGanados(r.fragmentos)}. Tienes ${progreso.oro} de oro.`, conEnergiaTras(i));
+        campana(`Simulación de «${b.nombre}»: ganas ${botin(r)}, y ${fragmentosGanados(r.fragmentos)}. Tienes ${progreso.oro} de oro.${r.subidas ? ` Subes al nivel de jugador ${progreso.jugador}.` : ''}`, conEnergiaTras(i));
       }])),
     });
   if (foco) pantalla.querySelector<HTMLElement>(foco)?.focus();
@@ -358,7 +359,7 @@ function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
 function detalle(id: string, ids: string[], volver: (id: string) => void, elegida = 1, foco = '[data-a=volver]', aviso = '') {
   const h = HEROES[id], n = ids.indexOf(id), m = miembro(progreso, id) as Required<ReturnType<typeof miembro>>;
   const fragmentos = progreso.fragmentos[id] ?? 0, costeEstrella = FRAGMENTOS[m.estrellas - 1];
-  const pagaNivel = m.nivel < NIVEL_MAX && progreso.oro >= costeNivel(m.nivel), pagaEstrella = m.estrellas < ESTRELLAS_MAX && fragmentos >= costeEstrella;
+  const topeNivel = Math.min(NIVEL_MAX, progreso.jugador), pagaNivel = m.nivel < topeNivel && progreso.oro >= costeNivel(m.nivel), pagaEstrella = m.estrellas < ESTRELLAS_MAX && fragmentos >= costeEstrella;
   /** Guarda y redibuja con el resultado de una mejora, dejando el foco en el botón que se pulsó. */
   const mejorar = (boton: string, texto: string) => {
     guardar();
@@ -395,7 +396,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <p class="aviso" aria-live="polite">${aviso}</p>
       <figcaption>
         <button class="redondo" data-a="anterior" aria-label="Personaje anterior" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
-        <button class="${pagaNivel ? 'lista' : ''}" data-a="nivel"><b>Nivel ${m.nivel}</b><small>${m.nivel < NIVEL_MAX ? `Subir: ${costeNivel(m.nivel)} de oro` : 'Máximo'}</small></button>
+        <button class="${pagaNivel ? 'lista' : ''}" data-a="nivel"><b>Nivel ${m.nivel}</b><small>${m.nivel >= NIVEL_MAX ? 'Máximo' : m.nivel >= topeNivel ? 'Tope de tu nivel de jugador' : `Subir: ${costeNivel(m.nivel)} de oro`}</small></button>
         <button class="redondo siguiente" data-a="siguiente" aria-label="Personaje siguiente" ${ids.length > 1 ? '' : 'disabled'}>${ICONO_VOLVER}</button>
       </figcaption></figure>
     <section class="ficha" aria-label="Estadísticas y descripción">
@@ -410,7 +411,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
     nivel: () => mejorar('[data-a=nivel]', subirNivel(progreso, id) ? `${h.nombre} sube al nivel ${m.nivel + 1}.`
-      : m.nivel >= NIVEL_MAX ? 'Ya está en el nivel máximo.' : `Cuesta ${costeNivel(m.nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`),
+      : m.nivel >= NIVEL_MAX ? 'Ya está en el nivel máximo.' : m.nivel >= topeNivel ? `Ningún personaje pasa de tu nivel de jugador, que es el ${progreso.jugador}. Sube con la experiencia de las batallas.` : `Cuesta ${costeNivel(m.nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`),
     estrella: () => mejorar('[data-a=estrella]', subirEstrella(progreso, id) ? `${h.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
       : m.estrellas >= ESTRELLAS_MAX ? 'Ya tiene todas las estrellas.'
       : `Necesitas ${costeEstrella} fragmentos de ${h.nombre} y tienes ${fragmentos}. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(id))} También salen en los sobres de la tienda.`),
@@ -435,7 +436,7 @@ function naipe(c: Carta, n: number) {
 function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] }) {
   const ahora = Date.now();
   const precio = (s: Sobre) => (s === SOBRE_GRATIS && hayGratis(progreso, ahora) ? 'Gratis hoy' : `${s.precio} ${s.moneda === 'oro' ? 'de oro' : 'gemas'}`);
-  const boton = (s: Sobre, texto: string, extra = '') => `<button class="principal" data-a="abrir" data-id="${s.id}" ${extra} ${puedeAbrir(progreso, s, ahora) ? '' : 'disabled'}>${texto}</button>`;
+  const boton = (s: Sobre, texto: string, extra = '') => `<button class="principal" data-a="abrir" data-id="${s.id}" ${extra} ${puedeAbrir(progreso, s, ahora) ? '' : 'disabled'}>${progreso.jugador < s.nivel ? `Nivel de jugador ${s.nivel}` : texto}</button>`;
   pintar('tienda', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
@@ -499,6 +500,8 @@ function resultado(i: number, victoria: boolean, bajas: number) {
   const cambios = victoria ? ganar(progreso, i, bajas, Date.now()) : null, n = estrellasPorBajas(bajas);
   if (cambios) guardar();
   const ultima = i === CAMPANA.length - 1;
+  /** La siguiente batalla puede pedir más nivel de jugador del que hay. */
+  const haySiguiente = victoria && !ultima && progreso.jugador >= nivelPedido(CAMPANA[i + 1]);
   fanfarria(victoria);
   pintar('centro', `
     ${victoria ? `<div class="arco estrellas" role="img" aria-label="${n} de ${ESTRELLAS_BATALLA} estrellas">${[1, 2, 3].map((e) => (e <= n ? '<span>★</span>' : '<i>★</i>')).join('')}</div>` : ''}
@@ -507,16 +510,18 @@ function resultado(i: number, victoria: boolean, bajas: number) {
     ${cambios ? `<section class="recompensas" aria-label="Recompensas"><h2>Recompensas</h2><ul>
       ${premiado(iconoOro, cambios.oro, 'Oro')}
       ${premiado(iconoGema, cambios.gemas, 'Gemas')}
+      ${premiado(iconoExperiencia, cambios.experiencia, 'Experiencia')}
       ${PIEZAS.map((p, t) => premiado(iconoPieza(t, cambios.grado), cambios.cantidad, p.grados[cambios.grado - 1])).join('')}
       ${cambios.fragmentos.map((id) => premiado(medallonUrl(HEROES[id]), FRAGMENTOS_POR_VICTORIA, `Fragmentos de ${HEROES[id].nombre}`)).join('')}
     </ul></section>` : ''}
+    ${cambios?.subidas ? `<p><b>Subes al nivel de jugador ${progreso.jugador}.</b> Tus personajes ya pueden llegar a ese nivel.</p>` : ''}
     ${victoria && !cambios ? `<p>Sin energía no hay botín. ${SIN_ENERGIA}</p>` : ''}
     ${victoria && ultima ? '<p>Has completado la campaña de la versión piloto. ¡Gracias por jugar!</p>' : ''}
     ${victoria ? '' : '<p>Prueba otro equipo u otro líder, o repite una batalla anterior para ganar oro, fragmentos y piezas con los que mejorar a tus personajes.</p>'}
     <div class="fila">
-      ${victoria && !ultima ? '<button class="principal" data-a="siguiente" data-foco>Siguiente batalla</button>' : ''}
+      ${haySiguiente ? '<button class="principal" data-a="siguiente" data-foco>Siguiente batalla</button>' : ''}
       <button data-a="repetir" ${victoria ? '' : 'class="principal" data-foco'}>${victoria ? 'Repetir' : 'Reintentar'}</button>
-      <button data-a="campana" ${victoria && ultima ? 'data-foco' : ''}>Campaña</button>
+      <button data-a="campana" ${victoria && !haySiguiente ? 'data-foco' : ''}>Campaña</button>
       <button data-a="coleccion">Mejorar personajes</button>
       <button data-a="tienda">Tienda</button>
     </div>`, {

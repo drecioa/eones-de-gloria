@@ -143,7 +143,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     [['Voces del cielo', 5, 'Todos los aliados recuperan el 10 % de su vida y de su protección y ganan Égida 1 turno.', false, 'juana1'],
       ['Estandarte', 3, 'Cura el 35 % de la vida al aliado más herido y le quita los efectos negativos. Los aliados de la Edad Media que no reciban esa cura recuperan el 15 %.', false, 'juana']],
     ['Fe inquebrantable', 'Una vez por batalla sobrevive a un golpe mortal con 1 de vida.']),
-  // Héroes y tropas centrados en la protección. No hacen nada con ella en los niveles 1 y 2, donde nadie la tiene.
+  // Héroes y tropas centrados en la protección. No hacen nada con ella hasta el nivel 4, mientras nadie la tiene.
   h('hefesto', 'Hefesto', 'Mitología', 'Apoyo', 1100, 200, 45, 105, 1,
     [['Forja divina', 3, 'Todos los aliados recuperan el 25 % de su protección.', false],
       ['Martillo y yunque', 3, '140 % de daño a un enemigo y Brecha 2 turnos.', true]],
@@ -291,11 +291,15 @@ export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {
   return cumple === 0 ? 'ninguna' : cumple === pide.length ? 'toda' : 'parte';
 }
 
-export const NIVEL_MAX = 10;
-/** Cada nivel añade un 8 % de vida y de ataque. */
-export const factorNivel = (nivel: number) => 1 + 0.08 * (nivel - 1);
-/** Protección como parte de la vida máxima: nada en los niveles 1 y 2, y un 15 % más por nivel desde el 3. */
-export const parteProteccion = (nivel: number) => 0.15 * Math.max(0, nivel - 2);
+export const NIVEL_MAX = 30;
+/** Nivel de ahora que vale lo mismo que uno de los diez de antes: el 1 sigue siendo el 1 y el 10 es el 28. Los dos últimos pasan de ahí. */
+export const nivelDeAntes = (n: number) => 3 * n - 2;
+/** El nivel medido en los escalones de antes, que es en lo que están hechas las cuentas del combate. */
+const escalon = (nivel: number) => (nivel + 2) / 3;
+/** Cada tres niveles añaden un 8 % de vida y de ataque. */
+export const factorNivel = (nivel: number) => 1 + 0.08 * (escalon(nivel) - 1);
+/** Protección como parte de la vida máxima: nada hasta el nivel 4, y un 5 % más por nivel desde el 5. */
+export const parteProteccion = (nivel: number) => 0.15 * Math.max(0, escalon(nivel) - 2);
 // El ataque crece lo mismo que el aguante (vida más protección). Así las batallas entre niveles iguales
 // duran lo mismo y los golpes que deciden un duelo lo siguen decidiendo en cualquier nivel.
 export const factorAtaque = (nivel: number) => factorNivel(nivel) * (1 + parteProteccion(nivel));

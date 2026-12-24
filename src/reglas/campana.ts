@@ -1,6 +1,6 @@
 // La campaña de la versión piloto y el progreso del jugador.
-import { HEROES, NIVEL_MAX } from './heroes.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, indicePieza, mejorasEnemigo, miembro, recompensa } from './progresion.ts';
+import { HEROES, NIVEL_MAX, nivelDeAntes } from './heroes.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, experienciaPara, indicePieza, mejorasEnemigo, miembro, recompensa } from './progresion.ts';
 import type { Miembro } from './combate.ts';
 
 export interface BatallaDeCampana {
@@ -15,29 +15,33 @@ export interface BatallaDeCampana {
 
 export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'El paso de las Termópilas', enemigos: ['leonidas', 'cleopatra', 'juana'], nivel: 1, premio: 'leonidas', escenario: 'Historia' },
-  { nombre: 'El sitio de Orleans', enemigos: ['juana', 'leonidas', 'gengis', 'cleopatra'], nivel: 2, premio: 'juana', escenario: 'Historia' },
-  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 3, premio: 'cleopatra', escenario: 'Mitología' },
-  { nombre: 'La estepa sin fin', enemigos: ['atenea', 'gengis', 'leonidas', 'medusa', 'juana'], nivel: 4, premio: 'gengis', escenario: 'Historia' },
-  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 5, premio: 'cesar', escenario: 'Mitología' },
-  { nombre: 'Las legiones de César', enemigos: ['cesar', 'gengis', 'leonidas', 'cleopatra', 'juana'], nivel: 6, premio: 'legionario', escenario: 'Historia' },
-  { nombre: 'La fragua de Hefesto', enemigos: ['atenea', 'aquiles', 'hercules', 'hefesto', 'isis'], nivel: 7, premio: 'hefesto', escenario: 'Mitología' },
-  { nombre: 'El muro de Adriano', enemigos: ['cesar', 'gengis', 'leonidas', 'adriano', 'legionario'], nivel: 8, premio: 'adriano', escenario: 'Historia' },
-  { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 9, premio: 'mirmidon', escenario: 'Mitología' },
+  { nombre: 'El sitio de Orleans', enemigos: ['juana', 'leonidas', 'gengis', 'cleopatra'], nivel: 4, premio: 'juana', escenario: 'Historia' },
+  { nombre: 'La corte de Alejandría', enemigos: ['cesar', 'aquiles', 'hercules', 'cleopatra', 'isis'], nivel: 7, premio: 'cleopatra', escenario: 'Mitología' },
+  { nombre: 'La estepa sin fin', enemigos: ['atenea', 'gengis', 'leonidas', 'medusa', 'juana'], nivel: 10, premio: 'gengis', escenario: 'Historia' },
+  { nombre: 'El espejo del Olimpo', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'], nivel: 13, premio: 'cesar', escenario: 'Mitología' },
+  { nombre: 'Las legiones de César', enemigos: ['cesar', 'gengis', 'leonidas', 'cleopatra', 'juana'], nivel: 16, premio: 'legionario', escenario: 'Historia' },
+  { nombre: 'La fragua de Hefesto', enemigos: ['atenea', 'aquiles', 'hercules', 'hefesto', 'isis'], nivel: 19, premio: 'hefesto', escenario: 'Mitología' },
+  { nombre: 'El muro de Adriano', enemigos: ['cesar', 'gengis', 'leonidas', 'adriano', 'legionario'], nivel: 22, premio: 'adriano', escenario: 'Historia' },
+  { nombre: 'Los mirmidones de Aquiles', enemigos: ['atenea', 'aquiles', 'hercules', 'medusa', 'mirmidon'], nivel: 25, premio: 'mirmidon', escenario: 'Mitología' },
   // Sin premio: sacan como enemigos a los personajes que llegaron después, para que todos aparezcan en alguna batalla.
-  { nombre: 'La resistencia de Viriato', enemigos: ['trajano', 'viriato', 'dama', 'legionario', 'adriano'], nivel: 10, escenario: 'Historia' },
-  { nombre: 'Covadonga', enemigos: ['isabel', 'pelayo', 'almogavar', 'cid', 'templario'], nivel: 10, escenario: 'Historia' },
-  { nombre: 'Los tercios de Flandes', enemigos: ['capitan', 'quijote', 'lezo', 'tercio', 'agustina'], nivel: 10, escenario: 'Historia' },
-  { nombre: 'Las arenas de Qadesh', enemigos: ['ramses', 'anubis', 'momia', 'arquero', 'cleopatra'], nivel: 10, escenario: 'Historia' },
-  { nombre: 'La Mesa Redonda', enemigos: ['arturo', 'cid', 'templario', 'jinete', 'ragnar'], nivel: 10, escenario: 'Historia' },
-  { nombre: 'El puente Bifröst', enemigos: ['odin', 'thor', 'loki', 'valquiria', 'escudera'], nivel: 10, escenario: 'Mitología' },
-  { nombre: 'El sol naciente', enemigos: ['amaterasu', 'tomoe', 'musashi', 'samurai', 'ninja'], nivel: 10, escenario: 'Mitología' },
-  { nombre: 'El ocaso de los dioses', enemigos: ['odin', 'thor', 'aquiles', 'samurai', 'amaterasu'], nivel: 10, escenario: 'Mitología' },
+  { nombre: 'La resistencia de Viriato', enemigos: ['trajano', 'viriato', 'dama', 'legionario', 'adriano'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Covadonga', enemigos: ['isabel', 'pelayo', 'almogavar', 'cid', 'templario'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Los tercios de Flandes', enemigos: ['capitan', 'quijote', 'lezo', 'tercio', 'agustina'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Las arenas de Qadesh', enemigos: ['ramses', 'anubis', 'momia', 'arquero', 'cleopatra'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La Mesa Redonda', enemigos: ['arturo', 'cid', 'templario', 'jinete', 'ragnar'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'El puente Bifröst', enemigos: ['odin', 'thor', 'loki', 'valquiria', 'escudera'], nivel: 28, escenario: 'Mitología' },
+  { nombre: 'El sol naciente', enemigos: ['amaterasu', 'tomoe', 'musashi', 'samurai', 'ninja'], nivel: 28, escenario: 'Mitología' },
+  { nombre: 'El ocaso de los dioses', enemigos: ['odin', 'thor', 'aquiles', 'samurai', 'amaterasu'], nivel: 28, escenario: 'Mitología' },
 ];
 
 export const TAM_EQUIPO = 5;
 
 export interface Progreso {
-  version: 4;
+  version: 5;
+  /** Nivel de jugador: sube con la experiencia de las victorias, y es el tope de nivel de los héroes. */
+  jugador: number;
+  /** Experiencia hacia el nivel siguiente. */
+  experiencia: number;
   /** Nivel de cada héroe que el jugador tiene. */
   niveles: Record<string, number>;
   /** Estrellas y grado de equipamiento de cada héroe. El que no aparece tiene 1. */
@@ -76,7 +80,11 @@ const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: 
 export const ENERGIA_MAX = 120, COSTE_BATALLA = 10, MS_POR_ENERGIA = 5 * 60_000;
 /** Cada estrella de batalla que se consigue por primera vez. */
 export const GEMAS_POR_ESTRELLA = 25;
-const sinEconomia = () => ({ gemas: 0, energia: ENERGIA_MAX, energiaEn: 0, sobreGratis: 0 });
+/** Cada nivel de jugador que se sube. */
+export const GEMAS_POR_NIVEL = 20;
+/** Nivel de jugador que pide una batalla: hasta seis por debajo del de sus enemigos. */
+export const nivelPedido = (b: BatallaDeCampana) => Math.max(1, b.nivel - 6);
+const sinEconomia = () => ({ jugador: 1, experiencia: 0, gemas: 0, energia: ENERGIA_MAX, energiaEn: 0, sobreGratis: 0 });
 
 /** Energía en el instante `ahora`: sube una cada `MS_POR_ENERGIA` hasta el tope. Lo que pasa del tope (un guardado antiguo no lo tiene) se conserva. */
 export function energia(p: Progreso, ahora: number) {
@@ -99,7 +107,7 @@ function gastarEnergia(p: Progreso, ahora: number): boolean {
 export const puedeLuchar = (p: Progreso, ahora: number) => energia(p, ahora) >= COSTE_BATALLA;
 
 export const progresoNuevo = (): Progreso => ({
-  version: 4,
+  version: 5,
   ...todos({}),
   ...sinMejoras(),
   ...sinEconomia(),
@@ -127,12 +135,18 @@ export const estrellasPorBajas = (bajas: number) => Math.max(1, ESTRELLAS_BATALL
  * Aplica una victoria en la batalla `i` con ese número de bajas y cobra su energía. Devuelve lo ganado, para la pantalla de resultado,
  * o null, sin cambiar nada, si no hay energía: quien empieza una batalla comprueba antes `puedeLuchar`.
  */
-export function ganar(p: Progreso, i: number, bajas: number, ahora: number): (ReturnType<typeof recompensa> & { premio?: string }) | null {
+export function ganar(p: Progreso, i: number, bajas: number, ahora: number): (ReturnType<typeof recompensa> & { premio?: string; subidas: number }) | null {
   if (!gastarEnergia(p, ahora)) return null;
   const b = CAMPANA[i], r = recompensa(b, i, CAMPANA.length), n = estrellasPorBajas(bajas);
   // Las estrellas nuevas pagan una sola vez.
   r.gemas += GEMAS_POR_ESTRELLA * Math.max(0, n - p.estrellasBatalla[i]);
   p.estrellasBatalla[i] = Math.max(p.estrellasBatalla[i], n);
+  let subidas = 0;
+  p.experiencia += r.experiencia;
+  for (; p.jugador < NIVEL_MAX && p.experiencia >= experienciaPara(p.jugador); subidas++) p.experiencia -= experienciaPara(p.jugador++);
+  // En el último nivel la experiencia ya no sirve.
+  if (p.jugador >= NIVEL_MAX) p.experiencia = 0;
+  r.gemas += GEMAS_POR_NIVEL * subidas;
   p.oro += r.oro;
   p.gemas += r.gemas;
   for (const id of r.fragmentos) p.fragmentos[id] = (p.fragmentos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
@@ -141,7 +155,7 @@ export function ganar(p: Progreso, i: number, bajas: number, ahora: number): (Re
   // El premio llega con el nivel que tenía como enemigo, para que sirva desde el primer día.
   if (b.premio && !(b.premio in p.niveles)) { premio = b.premio; p.niveles[premio] = b.nivel; }
   p.ganadas = Math.max(p.ganadas, i + 1);
-  return { ...r, premio };
+  return { ...r, premio, subidas };
 }
 
 /** Cobra la batalla `i` sin jugarla. Solo vale con tres estrellas, y entonces no se puede perder. Devuelve null si no se puede simular o falta energía. */
@@ -170,7 +184,12 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (p?.version === 2 && Array.isArray(p.piezas) && p.piezas.length === PIEZAS.length) p = { ...p, piezas: [...p.piezas, ...sinMejoras().piezas.slice(PIEZAS.length)], version: 3 };
     // Versión 3: sin gemas, energía ni tienda. Empieza con la energía llena.
     if (p?.version === 3) p = { ...p, ...sinEconomia(), version: 4 };
-    if (p?.version !== 4) return null;
+    // Versión 4: diez niveles y sin nivel de jugador. Cada héroe conserva su fuerza en la escala de treinta, y el jugador empieza con el nivel de su mejor héroe.
+    if (p?.version === 4 && porHeroe(p.niveles, entre(1, 10))) {
+      const niveles = Object.fromEntries(Object.entries<number>(p.niveles).map(([id, n]) => [id, nivelDeAntes(n)]));
+      p = { ...p, niveles, jugador: Math.max(1, ...Object.values(niveles)), experiencia: 0, version: 5 };
+    }
+    if (p?.version !== 5) return null;
     const niveles = porHeroe(p.niveles, entre(1, NIVEL_MAX));
     const estrellas = porHeroe(p.estrellas, entre(1, ESTRELLAS_MAX)), grados = porHeroe(p.grados, entre(1, GRADO_MAX));
     const fragmentos = porHeroe(p.fragmentos, entre(0, TOPE)), puestas = porHeroe(p.puestas, huecos);
@@ -178,6 +197,7 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!entero(p.oro, 0, TOPE) || !Array.isArray(p.piezas) || p.piezas.length !== GRADO_MAX * PIEZAS.length || !p.piezas.every(entre(0, TOPE))) return null;
     // Los seis huecos llenos solo se quedan así en el último grado: en los demás ya habría subido.
     if (Object.entries(puestas).some(([id, v]) => v.length === PIEZAS.length && grados[id] !== GRADO_MAX)) return null;
+    if (!entero(p.jugador, 1, NIVEL_MAX) || !entero(p.experiencia, 0, TOPE)) return null;
     if (!entero(p.gemas, 0, TOPE) || !entero(p.energia, 0, TOPE) || !entero(p.energiaEn, 0, Number.MAX_SAFE_INTEGER) || !entero(p.sobreGratis, 0, TOPE)) return null;
     if (!entero(p.ganadas, 0, CAMPANA.length)) return null;
     // Los guardados anteriores a estas estrellas no dicen cuántas bajas hubo: sus batallas ganadas valen una.
@@ -185,7 +205,7 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!Array.isArray(eb) || eb.length > CAMPANA.length || !eb.every(entre(0, ESTRELLAS_BATALLA))) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
     if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 4, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
+    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
   } catch {
     return null;
   }

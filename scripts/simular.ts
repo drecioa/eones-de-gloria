@@ -30,7 +30,7 @@ medir('Mixto contra mixto', eq(MIXTO_A), eq(MIXTO_B));
 medir('Mitología contra mixto', eq(MITO), eq(MIXTO_B));
 medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 
-// Desde el nivel 4 los enemigos traen estrellas y grado. La primera columna es el jugador que solo ha subido de nivel;
+// Desde el nivel 10 los enemigos traen estrellas y grado. La primera columna es el jugador que solo ha subido de nivel;
 // la segunda, el que además ha igualado esas mejoras.
 console.log('\nCampaña: los cinco héroes iniciales en automático, al nivel de la batalla. Sin mejoras y con las mismas que el enemigo');
 CAMPANA.forEach((b, i) => {
@@ -49,7 +49,7 @@ const tasa = (a: Miembro[], b: Miembro[], n: number) => {
   return 100 * gana / n;
 };
 console.log('\nMitología contra Historia por nivel: los equipos de siempre, la media de todos los equipos posibles y el mejor de cada bando');
-for (let nivel = 1; nivel <= NIVEL_MAX; nivel++) {
+for (let nivel = 1; nivel <= NIVEL_MAX; nivel += 3) {
   const filas = DE_MITO.map((m) => DE_HISTORIA.map((h) => tasa(eq(m, nivel), eq(h, nivel), 150)));
   const media = (xs: number[]) => xs.reduce((a, x) => a + x, 0) / xs.length;
   const deMito = filas.map(media), deHistoria = DE_HISTORIA.map((_, j) => 100 - media(filas.map((f) => f[j])));
@@ -62,7 +62,7 @@ for (let nivel = 1; nivel <= NIVEL_MAX; nivel++) {
 // Lejos del 50 % es que sobra o falta fuerza; un líder puntúa bajo aquí porque casi nunca le toca mandar ni tiene a los suyos.
 console.log('\nVictorias del equipo que lleva a cada personaje, en equipos al azar');
 const TODOS = Object.keys(HEROES), AL_AZAR = 20000;
-for (const nivel of [1, 5, NIVEL_MAX]) {
+for (const nivel of [1, 13, NIVEL_MAX]) {
   const cuenta = Object.fromEntries(TODOS.map((id) => [id, [0, 0]]));
   for (let i = 0; i < AL_AZAR; i++) {
     const baraja = [...TODOS];
@@ -93,7 +93,7 @@ console.log(`\nSobres, media de ${N} aperturas`);
 for (const s of SOBRES) {
   let fragmentos = 0, piezas = 0;
   for (let i = 0; i < N; i++) {
-    const p = { ...progresoNuevo(), oro: s.precio, gemas: s.precio };
+    const p = { ...progresoNuevo(), jugador: s.nivel, oro: s.precio, gemas: s.precio };
     for (const c of abrirSobre(p, s, 0)!) 'heroe' in c ? (fragmentos += c.cantidad) : (piezas += c.cantidad);
   }
   console.log(`${s.nombre.padEnd(34)} ${s.precio} ${s.moneda.padEnd(6)} fragmentos ${(fragmentos / N).toFixed(1).padStart(5)}   piezas ${(piezas / N).toFixed(1).padStart(5)}`);

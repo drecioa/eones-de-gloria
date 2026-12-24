@@ -55,30 +55,33 @@ export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
 export const miembro = (p: Progreso, id: string): Miembro =>
   ({ id, nivel: p.niveles[id], estrellas: p.estrellas[id] ?? 1, grado: p.grados[id] ?? 1, puestas: p.puestas[id] ?? [] });
 
-/** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada tres niveles. */
+/** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada nueve niveles. */
 export function mejorasEnemigo(nivel: number) {
-  const n = 1 + Math.floor((nivel - 1) / 3);
+  const n = 1 + Math.floor((nivel - 1) / 9);
   return { estrellas: Math.min(ESTRELLAS_MAX, n), grado: Math.min(GRADO_MAX, n), puestas: [] };
 }
 
 /** Oro que cuesta pasar del nivel dado al siguiente. Una victoria paga un nivel a cinco héroes del nivel de la batalla. */
-export const costeNivel = (nivel: number) => 20 * nivel;
+export const costeNivel = (nivel: number) => 10 * nivel;
+/** Experiencia que pide el nivel de jugador dado para pasar al siguiente: una victoria en una batalla de su nivel, igual que el oro. */
+export const experienciaPara = (nivel: number) => 10 * nivel;
 /** Unidades de su pieza que pide un hueco en ese grado. */
 export const costePieza = (grado: number) => grado;
 
 /**
- * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, fragmentos de cada enemigo y `cantidad` piezas de cada tipo de un grado.
+ * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, experiencia para el nivel de jugador, fragmentos de cada enemigo y `cantidad` piezas de cada tipo de un grado.
  * Los grados se reparten por la campaña, del I en las primeras batallas al X en la última.
  */
 export function recompensa(b: BatallaDeCampana, i: number, total: number) {
   // shortcut: los seis tipos en cada batalla, porque 17 batallas no dan para repartir 60 piezas de dos en dos; con unas 30 batallas, volver a dos tipos por batalla.
-  return { oro: 100 * b.nivel, gemas: GEMAS_POR_VICTORIA, fragmentos: [...new Set(b.enemigos)], grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * b.nivel };
+  return { oro: 50 * b.nivel, gemas: GEMAS_POR_VICTORIA, experiencia: 10 * b.nivel, fragmentos: [...new Set(b.enemigos)], grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * Math.ceil(b.nivel / 3) };
 }
 
 // Las mejoras devuelven false, sin cambiar nada, si no se puede pagar o ya está al máximo.
 export function subirNivel(p: Progreso, id: string): boolean {
   const nivel = p.niveles[id];
-  if (nivel >= NIVEL_MAX || p.oro < costeNivel(nivel)) return false;
+  // Ningún héroe pasa del nivel del jugador.
+  if (nivel >= Math.min(NIVEL_MAX, p.jugador) || p.oro < costeNivel(nivel)) return false;
   p.oro -= costeNivel(nivel);
   p.niveles[id]++;
   return true;
