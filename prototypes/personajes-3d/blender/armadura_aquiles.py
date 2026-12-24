@@ -74,22 +74,7 @@ for l, s in (('l', 1), ('r', -1)):
     bm = trozo(cerca, [sub, lambda p: .118 - p.z], .009, 4, lambda c, n: .005 * max(0, -n.y) ** 3)
     lz = bordes(bm); o = objeto('greba_' + l, bm, 'bronce'); pesar(o, lambda p, l=l: {'calf_' + l: 1})
     for i, z in enumerate(lz): pesar(tubo(f'rg{l}{i}', z, .0055, 'bronce'), lambda p, l=l: {'calf_' + l: 1})
-    # sandalia: tiras cortadas del propio pie y una suela con su contorno
-    pie = lambda p, s=s: p.x * s > 0 and p.z < .14
-    for i, (y0, y1) in enumerate([(-.155, -.130), (-.115, -.095), (-.080, -.058), (-.040, -.015)]):
-        fy = lambda p: p.y + .35 * (p.z - .03)
-        bm = trozo(pie, [lambda p, a=y0: a - fy(p), lambda p, a=y1: fy(p) - a, lambda p: .004 - p.z], .004, 1)
-        o = objeto(f'tira{l}{i}', bm, 'cuero'); grosor(o, .003); pesar(o, pesos_cuerpo)
-    planta = [v.co for v in base.vertices if v.co.x * s > 0 and v.co.z < .035]
-    cx = sum(p.x for p in planta) / len(planta); cy = (min(p.y for p in planta) + max(p.y for p in planta)) / 2
-    cont = []
-    for i in range(40):
-        a = 2 * math.pi * i / 40; dd = V((math.cos(a), math.sin(a)))
-        cont.append(max((V((p.x - cx, p.y - cy)).length for p in planta if V((p.x - cx, p.y - cy)).length > .01 and V((p.x - cx, p.y - cy)).normalized().dot(dd) > .985), default=.05) + .006)
-    cont = [(cont[i - 1] + 2 * cont[i] + cont[(i + 1) % 40]) / 4 for i in range(40)]
-    niv = [(0, .004), (1, .004), (1, -.014), (0, -.014)]
-    o = rejilla(f'suela_{l}', lambda u, v: V((cx + cont[round(u * 40) % 40] * niv[round(v * 3)][0] * math.cos(2 * math.pi * u), cy + cont[round(u * 40) % 40] * niv[round(v * 3)][0] * math.sin(2 * math.pi * u), niv[round(v * 3)][1])), 40, 3, 'cuero', True)
-    pesar(o, lambda p, l=l: ({'ball_' + l: 1} if p.y < -.15 else {'foot_' + l: 1}))
+    sandalia(l)
 
 # --- casco ático con penacho
 ojos = [v.co for v in bpy.data.objects['Eyes'].data.vertices]; ZO = sum(p.z for p in ojos) / len(ojos)
@@ -161,10 +146,7 @@ def hoja(u, v):
     return q @ V((x, y, z))
 pesar(rejilla('hoja', hoja, 12, 16, 'acero', True), mano)
 
-e, m = H['lowerarm_l'], H['hand_l']; da = (m - e).normalized(); cen = mezcla(e, m, .55)
-fu = V((.8, 0, .6)); fu = (fu - da * fu.dot(da)).normalized()
-q = Matrix.Translation(cen + fu * .075) @ Matrix((da.cross(fu).normalized(), da, fu)).transposed().to_4x4()
-if q.to_3x3().determinant() < 0: print('OJO espejo')
+q = eje_escudo()
 R = .43; prof = lambda r: .085 * (1 - (r / R) ** 2)
 ant = lambda p: {'lowerarm_l': 1}
 pesar(torno('escudo', [(r, prof(r)) for r in [0, .05, .1, .15, .2, .25, .3, .345]], 72, 'esmalte', q), ant)

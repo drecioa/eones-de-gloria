@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Rehace los modelos desde cero (o solo los que se pidan: construir.sh juana). Necesita Python 3.13, Node y unos 3 GB libres; tarda unos minutos.
+# Rehace los modelos desde cero (o solo los que se pidan: construir.sh juana). Necesita Python 3.13, Node y unos 3 GB libres; tarda unos tres minutos por personaje.
 set -euo pipefail
 export TALLER="${TALLER:-/tmp/taller-aquiles}"
 aqui="$(cd "$(dirname "$0")" && pwd)"
@@ -24,5 +24,5 @@ construir() {
     --simplify true --simplify-ratio 0.22 --simplify-error 0.004 \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
-[ $# -gt 0 ] || set -- aquiles juana
+[ $# -gt 0 ] || set -- aquiles juana cleopatra thor merlin samurai jaguar medusa gengis anubis
 for p; do construir "$p"; done

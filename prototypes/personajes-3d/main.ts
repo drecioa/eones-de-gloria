@@ -3,9 +3,6 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import aquiles from './modelos/aquiles.glb?url';
-import juana from './modelos/juana.glb?url';
 
 // Ajustes que se juzgan en el prototipo.
 const PIXELES_MAX = 1.5; // tope de densidad de píxeles: más nitidez cuesta rendimiento en móvil
@@ -13,13 +10,37 @@ const SOMBRA = 2048; // lado del mapa de sombras
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const FONDO = '#191a22';
 const VELOCIDAD = 5.2; // metros por segundo al correr hacia el rival
-const IMPACTO = 0.7; // segundo de la animación de ataque en el que la lanza llega
-// Modelo de cada personaje y distancia al rival desde la que ataca: la espada llega menos que la lanza.
-const PERSONAJES = [{ modelo: aquiles, alcance: 1.75 }, { modelo: juana, alcance: 1.4 }];
-// Puestos en el suelo [x, z] de cada equipo, escalonados para que nadie tape a nadie desde la cámara.
-const PUESTOS: [number, number][][] = [
-  [[-2.4, 0.1], [-1.5, 1.8], [-3.6, 2.2], [-3.2, -1.6], [-4.7, 0.5]],
-  [[2.2, -0.4], [1.9, -3.1], [3.7, -2.1], [3.9, 1.1], [5.7, -1.1]],
+const IMPACTO = 0.7; // segundo de la animación de ataque en el que el arma llega o sale el disparo
+const VUELO = 15; // metros por segundo de los disparos
+/** Un modelo por personaje: `modelos/<clave>.glb`. */
+const MODELOS = import.meta.glob<string>('./modelos/*.glb', { query: '?url', import: 'default', eager: true });
+/** `puesto` es el sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
+interface Ficha {
+  modelo: string;
+  nombre: string;
+  puesto: [number, number];
+  /** Distancia al rival desde la que ataca cuerpo a cuerpo; depende de lo que mida el arma. */
+  alcance?: number;
+  /** Los que atacan de lejos no se mueven del sitio: lanzan una flecha o un destello de este color. */
+  disparo?: string;
+  /** Altura de la barra de vida, para los que llevan sombrero u orejas. */
+  alto?: number;
+}
+const EQUIPOS: [Ficha[], Ficha[]] = [
+  [
+    { modelo: 'aquiles', nombre: 'Aquiles', puesto: [-2.4, 0.1], alcance: 1.75 },
+    { modelo: 'juana', nombre: 'Juana de Arco', puesto: [-1.5, 2.1], alcance: 1.4 },
+    { modelo: 'cleopatra', nombre: 'Cleopatra', puesto: [-3.8, 1.9], alcance: 1.25, alto: 2.05 },
+    { modelo: 'thor', nombre: 'Thor', puesto: [-3.2, -1.6], alcance: 1.3 },
+    { modelo: 'merlin', nombre: 'Merlín', puesto: [-4.7, 0.5], disparo: '#5fb8ff', alto: 2.4 },
+  ],
+  [
+    { modelo: 'samurai', nombre: 'Samurái', puesto: [2.2, -0.4], alcance: 1.5 },
+    { modelo: 'jaguar', nombre: 'Guerrero Jaguar', puesto: [1.9, -3.1], alcance: 1.45, alto: 2.4 },
+    { modelo: 'medusa', nombre: 'Medusa', puesto: [3.7, -2.1], disparo: '#8dff4a' },
+    { modelo: 'gengis', nombre: 'Gengis Kan', puesto: [3.9, 1.1], disparo: 'flecha' },
+    { modelo: 'anubis', nombre: 'Anubis', puesto: [5.8, -1.5], alcance: 1.8, alto: 2.45 },
+  ],
 ];
 
 const buscar = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -120,6 +141,7 @@ function ajustar() {
 addEventListener('resize', ajustar);
 
 interface Luchador {
+  ficha: Ficha;
   raiz: THREE.Object3D;
   casa: THREE.Vector3;
   giro: number;
@@ -128,7 +150,6 @@ interface Luchador {
   actual: THREE.AnimationAction;
   barra: THREE.Sprite;
   vida: number;
-  alcance: number;
 }
 const equipos: [Luchador[], Luchador[]] = [[], []];
 const luchadores: Luchador[] = [];
@@ -139,30 +160,6 @@ function animar(l: Luchador, nombre: string) {
   nueva.reset().play();
   if (nueva !== anterior) anterior.crossFadeTo(nueva, FUNDIDO, false);
   l.actual = nueva;
-}
-
-/** Copia del material con el rojo de la tela cambiado a azul, para distinguir a los rivales. */
-function deAzul(m: THREE.MeshStandardMaterial) {
-  const img = m.map!.image as ImageBitmap, c = document.createElement('canvas');
-  c.width = img.width;
-  c.height = img.height;
-  const g = c.getContext('2d')!;
-  g.drawImage(img, 0, 0);
-  const px = g.getImageData(0, 0, c.width, c.height), d = px.data;
-  for (let i = 0; i < d.length; i += 4) {
-    if (d[i + 1] > d[i] * 0.6) continue; // el bronce y el cuero tienen más verde que la tela
-    const r = d[i];
-    d[i] = d[i + 2];
-    d[i + 1] = r * 0.42;
-    d[i + 2] = r;
-  }
-  g.putImageData(px, 0, 0);
-  const azul = m.clone(), t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.flipY = m.map!.flipY;
-  t.anisotropy = 4;
-  azul.map = t;
-  return azul;
 }
 
 const hojaBarra = (color: string) => {
@@ -176,8 +173,13 @@ function ponerVida(l: Luchador, vida: number) {
   l.barra.center.x = 0.5 / vida; // la barra se vacía hacia la izquierda
 }
 
-function crear(modelo3d: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 | 1, [x, z]: [number, number], alcance: number) {
-  const raiz = clone(modelo3d), casa = new THREE.Vector3(x, 0, z);
+function crear(raiz: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 | 1, ficha: Ficha) {
+  const casa = new THREE.Vector3(ficha.puesto[0], 0, ficha.puesto[1]);
+  raiz.traverse((o) => {
+    if (!(o instanceof THREE.Mesh)) return;
+    o.castShadow = o.receiveShadow = true;
+    o.frustumCulled = false; // la caja de reposo no cubre la estocada
+  });
   const giro = bando ? -Math.PI / 2 : Math.PI / 2;
   raiz.position.copy(casa);
   raiz.rotation.y = giro;
@@ -190,11 +192,11 @@ function crear(modelo3d: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 
   barra.scale.set(ANCHO_BARRA, 0.06, 1);
   fondo.renderOrder = 1;
   barra.renderOrder = 2;
-  porta.position.y = 2.2;
+  porta.position.y = ficha.alto ?? 2.2;
   porta.add(fondo, barra);
   raiz.add(porta);
   scene.add(raiz);
-  const l: Luchador = { raiz, casa, giro, mezclador, acciones, actual: acciones.reposo, barra, vida: 1, alcance };
+  const l: Luchador = { ficha, raiz, casa, giro, mezclador, acciones, actual: acciones.reposo, barra, vida: 1 };
   mezclador.addEventListener('finished', () => {
     if (l !== turno?.quien) animar(l, 'reposo');
   });
@@ -202,19 +204,62 @@ function crear(modelo3d: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 
   luchadores.push(l);
 }
 
-/** Turno en marcha: ir hasta el rival, atacar y volver al puesto. */
-interface Turno { quien: Luchador; rival: Luchador; fase: 'ida' | 'ataque' | 'vuelta'; t: number; golpeado: boolean }
+// Disparos: solo hay uno en vuelo a la vez, así que basta con un destello y una flecha que se reutilizan.
+const brillo = document.createElement('canvas');
+brillo.width = brillo.height = 64;
+const pincel = brillo.getContext('2d')!, halo = pincel.createRadialGradient(32, 32, 0, 32, 32, 32);
+for (const [en, tono] of [[0, '#fff'], [0.25, '#fffc'], [0.5, '#fff4'], [1, '#fff0']] as const) halo.addColorStop(en, tono);
+pincel.fillStyle = halo;
+pincel.fillRect(0, 0, 64, 64);
+const destello = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(brillo), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+destello.scale.setScalar(0.9);
+const flecha = new THREE.Group(), punta = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6), new THREE.MeshStandardMaterial({ color: '#b9bec8', metalness: 1, roughness: 0.3 }));
+const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), new THREE.MeshStandardMaterial({ color: '#7a5532' }));
+asta.rotation.x = punta.rotation.x = Math.PI / 2; // a lo largo de z, hacia donde apunta lookAt
+punta.position.z = 0.45;
+flecha.add(asta, punta);
+destello.visible = flecha.visible = false;
+scene.add(destello, flecha);
+
+/** Turno en marcha: ir hasta el rival, atacar y volver al puesto. Los que disparan atacan desde el suyo. */
+interface Turno { quien: Luchador; rival: Luchador; fase: 'ida' | 'ataque' | 'vuelta'; t: number; golpeado: boolean; tiro?: THREE.Object3D }
 let turno: Turno | null = null, numero = 0, pausa = 1, automatico = true;
 const boton = buscar<HTMLButtonElement>('[data-a=ataque]');
 
 function atacar() {
   const bando = numero % 2, i = Math.floor(numero / 2);
-  const quien = equipos[bando][i % 5], rival = equipos[1 - bando][(i * 2 + 1) % 5];
+  const quien = equipos[bando][i % 5], rival = equipos[1 - bando][(i * 2 + 1) % 5], lejos = !!quien.ficha.disparo;
   numero++;
-  turno = { quien, rival, fase: 'ida', t: 0, golpeado: false };
-  animar(quien, 'carrera');
-  estado.textContent = bando ? 'Ataca el equipo azul.' : 'Ataca el equipo rojo.';
+  turno = { quien, rival, fase: lejos ? 'ataque' : 'ida', t: 0, golpeado: false };
+  animar(quien, lejos ? 'ataque' : 'carrera');
+  estado.textContent = `Ataque: ${quien.ficha.nombre} contra ${rival.ficha.nombre}.`;
   boton.disabled = true;
+}
+
+function golpear(tu: Turno) {
+  tu.golpeado = true;
+  animar(tu.rival, 'golpe');
+  ponerVida(tu.rival, tu.rival.vida > 0.3 ? tu.rival.vida - 0.22 : 1); // sin reglas: la barra se rellena al agotarse
+}
+
+const blanco = new THREE.Vector3();
+/** Lanza el disparo en el momento justo de la animación y lo lleva hasta el pecho del rival. */
+function disparar(tu: Turno, dt: number) {
+  const { quien, rival } = tu, color = quien.ficha.disparo!;
+  blanco.copy(rival.casa).setY(1.25);
+  if (!tu.tiro) {
+    tu.tiro = color === 'flecha' ? flecha : destello;
+    if (tu.tiro === destello) destello.material.color.set(color);
+    tu.tiro.position.copy(quien.casa).setY(1.5);
+    tu.tiro.lookAt(blanco);
+    tu.tiro.position.add(hacia.copy(blanco).sub(tu.tiro.position).setLength(0.8));
+    tu.tiro.visible = true;
+  }
+  hacia.copy(blanco).sub(tu.tiro.position);
+  if (hacia.length() <= VUELO * dt) {
+    tu.tiro.visible = false;
+    golpear(tu);
+  } else tu.tiro.position.add(hacia.setLength(VUELO * dt));
 }
 
 const hacia = new THREE.Vector3();
@@ -237,24 +282,21 @@ function avanzar(dt: number) {
     if (automatico && (pausa -= dt) <= 0) atacar();
     return;
   }
-  const { quien, rival } = turno;
+  const { quien, rival } = turno, { disparo, alcance = 0 } = quien.ficha;
   if (turno.fase === 'ida') {
-    if (correr(quien, rival.casa, quien.alcance, dt)) {
+    if (correr(quien, rival.casa, alcance, dt)) {
       turno.fase = 'ataque';
       animar(quien, 'ataque');
     }
   } else if (turno.fase === 'ataque') {
     turno.t += dt;
-    if (turno.t >= IMPACTO && !turno.golpeado) {
-      turno.golpeado = true;
-      animar(rival, 'golpe');
-      ponerVida(rival, rival.vida > 0.3 ? rival.vida - 0.22 : 1); // sin reglas: la barra se rellena al agotarse
-    }
-    if (turno.t >= quien.acciones.ataque.getClip().duration * 0.82) {
+    if (disparo) girar(quien, Math.atan2(rival.casa.x - quien.casa.x, rival.casa.z - quien.casa.z), dt);
+    if (turno.t >= IMPACTO && !turno.golpeado) disparo ? disparar(turno, dt) : golpear(turno);
+    if (turno.golpeado && turno.t >= quien.acciones.ataque.getClip().duration * (disparo ? 1 : 0.82)) {
       turno.fase = 'vuelta';
-      animar(quien, 'carrera');
+      if (!disparo) animar(quien, 'carrera');
     }
-  } else if (correr(quien, quien.casa, 0, dt)) {
+  } else if (disparo || correr(quien, quien.casa, 0, dt)) {
     animar(quien, 'reposo');
     turno = null;
     pausa = 0.5;
@@ -266,29 +308,18 @@ function avanzar(dt: number) {
 async function cargar() {
   const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   // La página de muestra no puede servir archivos .glb: allí los modelos van incrustados en el código (vite --assetsInlineLimit 9000000).
-  const modelos = await Promise.all(PERSONAJES.map(({ modelo }) => modelo.startsWith('data:')
-    ? cargador.parseAsync(Uint8Array.from(atob(modelo.split(',')[1]), (c) => c.charCodeAt(0)).buffer, '')
-    : cargador.loadAsync(modelo)));
-  const raices: THREE.Object3D[][] = [[], []];
-  for (const [n, gltf] of modelos.entries()) {
-    for (const [bando, raiz] of [gltf.scene, clone(gltf.scene)].entries()) {
-      raiz.traverse((o) => {
-        if (!(o instanceof THREE.Mesh)) return;
-        o.castShadow = o.receiveShadow = true;
-        o.frustumCulled = false; // la caja de reposo no cubre la estocada
-        if (!bando || PERSONAJES[n].modelo !== aquiles) return; // solo Aquiles cambia de color: el blanco de Juana se confunde con el acero
-        if (o.material.name === 'armadura') o.material = deAzul(o.material);
-        else if (o.material.name === 'penacho') {
-          o.material = o.material.clone();
-          o.material.color.set(0, 0, 0);
-          o.material.emissive.set('#0b1f66');
-        }
-      });
-      raices[bando][n] = raiz;
-    }
+  let listos = 0;
+  const cargarModelo = async ({ modelo }: Ficha) => {
+    const url = MODELOS[`./modelos/${modelo}.glb`];
+    const gltf = url.startsWith('data:')
+      ? await cargador.parseAsync(Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer, '')
+      : await cargador.loadAsync(url);
+    estado.textContent = `Cargando personajes: ${++listos} de 10.`;
+    return gltf;
+  };
+  for (const [bando, modelos] of (await Promise.all(EQUIPOS.map((e) => Promise.all(e.map(cargarModelo))))).entries()) {
+    modelos.forEach((m, i) => crear(m.scene, m.animations, bando as 0 | 1, EQUIPOS[bando][i]));
   }
-  // los dos personajes se alternan en los puestos
-  for (const bando of [0, 1] as const) PUESTOS[bando].forEach((p, i) => crear(raices[bando][i % 2], modelos[i % 2].animations, bando, p, PERSONAJES[i % 2].alcance));
   estado.textContent = 'Empieza la batalla.';
   buscar('footer').addEventListener('click', (e) => {
     const b = (e.target as HTMLElement).closest('button');
@@ -324,7 +355,7 @@ renderer.setAnimationLoop(() => {
 });
 cargar().catch((e: unknown) => {
   console.error(e);
-  estado.textContent = 'No se ha podido cargar el modelo. Recarga la página.';
+  estado.textContent = 'No se han podido cargar los personajes. Recarga la página.';
 });
 
 // Para las pruebas automáticas y la consola: permiten parar el bucle y dibujar cuadros sueltos.
