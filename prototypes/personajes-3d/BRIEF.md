@@ -14,14 +14,17 @@ RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere u
             a la distancia de una batalla.
             2026-12-24, batalla de cinco contra cinco: keep. A Diego le gusta el aspecto y en
             su móvil va entre 58 y 61 cuadros por segundo. La cámara queda siempre fija.
+            2026-12-24, Juana de Arco como segundo personaje: provisional. Falta la opinión de Diego.
 ```
 
 ## Qué hay
 
-- `modelos/aquiles.glb`: cuerpo, armadura, esqueleto y cinco animaciones (reposo, carrera, ataque,
-  golpe y victoria). Unos 25.000 triángulos, pensado para verse a distancia de batalla.
+- `modelos/`: Aquiles y Juana de Arco, cada uno con cuerpo, armadura, esqueleto y animaciones de
+  reposo, carrera, ataque y golpe. Unos 20.000 a 25.000 triángulos, para verse a distancia de batalla.
 - `main.ts`: la escena de three.js, con los ajustes que se juzgan al principio.
-- `blender/`: los programas que construyen el modelo. `construir.sh` lo rehace desde cero.
+- `blender/`: los programas que construyen los modelos. `construir.sh` los rehace desde cero.
+  `sastre.py` tiene lo común; para un personaje nuevo hacen falta su ficha en `cuerpo.py`, su
+  `armadura_<nombre>.py`, sus colores en `hornear.py` y sus posturas en `animar.py`.
 
 `npm run prototipo` lo abre en local.
 
@@ -31,11 +34,12 @@ RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere u
 | --- | --- | --- |
 | Cuerpo y esqueleto | MakeHuman, con MPFB 2 | CC0 |
 | Piel, ojos, cejas, pestañas y pelo | MakeHuman 1.1.1 (paquete `makehuman-data` de Ubuntu) | CC0 en los modelos exportados; MakeHuman declara hoy CC0 todos sus recursos |
-| Armadura, capa, lanza, escudo, texturas y animaciones | Propias, en `blender/` | Del proyecto |
+| Armaduras, capas, armas, estandarte, texturas y animaciones | Propias, en `blender/` | Del proyecto |
 
 MPFB es GPL, pero solo se usa para construir: no se incluye aquí, y su licencia deja libre lo que se crea con él.
 
 ## Qué no hay
 
 Reglas de combate (la barra de vida baja una cantidad fija y se rellena), sonido, habilidades
-especiales ni más personajes: los diez son el mismo Aquiles, con la tela azul en el equipo rival.
+especiales ni más personajes: cada equipo lleva tres Aquiles y dos Juanas. En el equipo rival solo
+Aquiles cambia la tela a azul.
