@@ -48,4 +48,4 @@ La energía, las gemas y el nivel de jugador están en `src/reglas/campana.ts`. 
 
 `pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
 
-Cada cambio en `main` se publica solo en GitHub Pages.
+Cada cambio en `main` se publica solo en GitHub Pages. La rama `prototipo-3d` se publica aparte, en `/prototipo-3d/` de la misma dirección.

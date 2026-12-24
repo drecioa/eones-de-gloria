@@ -1,9 +1,9 @@
-# Comprueba cada cambio y publica la rama main en GitHub Pages.
+# Comprueba cada cambio y publica en GitHub Pages la rama main (el juego) y la rama prototipo-3d (en /prototipo-3d/).
 name: Comprobar y publicar
 
 on:
   push:
-    branches: [main]
+    branches: [main, prototipo-3d]
   pull_request:
   workflow_dispatch:
 
@@ -26,6 +26,18 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run build
+      # Si el prototipo falla, el juego se publica igual, sin él.
+      - id: prototipo
+        if: github.ref == 'refs/heads/main'
+        continue-on-error: true
+        uses: actions/checkout@v4
+        with:
+          ref: prototipo-3d
+          path: prototipo
+      - if: steps.prototipo.outcome == 'success'
+        continue-on-error: true
+        working-directory: prototipo
+        run: npm ci && npx vite build prototypes/personajes-3d --base ./ --outDir "$GITHUB_WORKSPACE/dist/prototipo-3d"
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v3
         with:
@@ -44,3 +56,15 @@ jobs:
     steps:
       - id: despliegue
         uses: actions/deploy-pages@v4
+
+  # Pages publica un único sitio desde main: un cambio en el prototipo pide a main que publique de nuevo.
+  avisar:
+    if: github.ref == 'refs/heads/prototipo-3d'
+    needs: comprobar
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run publicar.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
