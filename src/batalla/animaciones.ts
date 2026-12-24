@@ -1,0 +1,68 @@
+// Qué animación lleva cada ataque. Solo datos, sin Phaser: EscenaBatalla.ts los dibuja.
+// El reparto es el del documento «Animaciones de batalla: listado».
+
+/** Cuerpo a cuerpo: el personaje se acerca y el arma deja su trazo. */
+const CUERPO = ['tajo', 'estocada', 'contundente', 'zarpazo', 'carga', 'sableYPistola'] as const;
+/** A distancia: el personaje no se mueve y algo viaja hasta el objetivo. */
+const DISTANCIA = ['flecha', 'arrojadiza', 'giratoria', 'polvora', 'canon', 'conjuro', 'rayo', 'ave', 'roca', 'haz'] as const;
+/** Área: una sola animación para todo el bando enemigo al usar la habilidad; sus golpes son solo el impacto. */
+const AREA = ['lluvia', 'andanada', 'barrido', 'estampida'] as const;
+export type Forma = (typeof CUERPO)[number] | (typeof DISTANCIA)[number] | (typeof AREA)[number];
+export const esCuerpo = (f: Forma) => (CUERPO as readonly string[]).includes(f);
+export const esArea = (f: Forma) => (AREA as readonly string[]).includes(f);
+
+export interface Ataque {
+  forma: Forma;
+  color: number;
+  /** El primer golpe lleva la animación y los demás son solo el impacto (el carro de Ramsés salpica al resto). */
+  resto?: true;
+}
+
+// Ataque básico de cada personaje, agrupado por forma para ver de un vistazo quién comparte animación.
+const BASICOS: Partial<Record<Forma, string>> = {
+  tajo: 'juana adriano arturo cid templario ragnar escudera tomoe musashi samurai viriato trajano pelayo agustina batu cuauhtemoc tezcatlipoca artemisia suntzu guanyu mulan terracota gilgamesh vercingetorix druida chingshih barbanegra matasanos',
+  estocada: 'atenea aquiles cesar leonidas cleopatra mirmidon legionario loki capitan tercio ciro inmortal boudica cuchulainn grace',
+  contundente: 'hercules hefesto anubis momia thor khutulun moctezuma jerjes rostam wukong enkidu hammurabi marduk',
+  zarpazo: 'medusa jaguar morrigan',
+  carga: 'quijote',
+  sableYPistola: 'bonny',
+  flecha: 'gengis ramses arquero jinete subotai ishtar',
+  arrojadiza: 'odin valquiria almogavar huitzilopochtli',
+  giratoria: 'ninja',
+  polvora: 'lezo drake',
+  conjuro: 'isis amaterasu dama isabel chamana quetzalcoatl zeus anahita nuwa enheduanna merlin',
+};
+export const BASICO: Record<string, Forma> = {};
+for (const [forma, ids] of Object.entries(BASICOS)) for (const id of ids.split(' ')) BASICO[id] = forma as Forma;
+
+const BLANCO = 0xffffff;
+// Color de los conjuros de cada personaje. Las armas dejan el trazo blanco.
+const COLOR: Record<string, number> = {
+  isis: 0x7fc8ff, amaterasu: 0xffd75e, dama: 0xf1ead8, isabel: 0xffd75e, chamana: 0xb9a0ff, quetzalcoatl: 0x5fd08a, zeus: 0xbfe4ff,
+  anahita: 0x4fb4e6, nuwa: 0xb08050, enheduanna: 0xffb8e0, merlin: 0x6f8cff,
+};
+
+type Datos = [Forma, number?, true?];
+/** Habilidades que hacen daño, por su nombre. La que no esté aquí se anima como el ataque básico de quien la usa. */
+export const HABILIDAD: Record<string, Datos> = {
+  'Lanza de Palas': ['arrojadiza'], Cólera: ['tajo', 0xff5a4a], 'Mirada pétrea': ['haz', 0x9be27a], 'Divide et impera': ['estocada'],
+  Horda: ['estampida'], Áspid: ['estocada', 0x9be27a], 'Martillo y yunque': ['contundente', 0xffb24a], 'Carga de lanzas': ['carga'],
+  'Peso del corazón': ['conjuro', 0x8a6cd0], 'Carga de Qadesh': ['carga', BLANCO, true], Excalibur: ['tajo', 0xfff3b0], Tizona: ['tajo'],
+  'Lluvia de flechas': ['lluvia'], 'Deus vult': ['tajo', 0xfff3b0], 'Flecha silbante': ['flecha'],
+  'Hugin y Munin': ['ave', 0x2a2a3a], Mjölnir: ['giratoria', 0x9fd0ff], Tormenta: ['barrido', 0x9fd0ff], Engaño: ['estocada', 0x7fe08a],
+  Incursión: ['tajo'], 'Luz cegadora': ['barrido', 0xfff3b0], Naginata: ['tajo'], 'Flecha a caballo': ['flecha'],
+  'Corte del vacío': ['tajo', 0xbfe4ff], Shuriken: ['giratoria'], Emboscada: ['tajo'], 'Desperta ferro': ['estocada', 0xffb24a],
+  Ceriñola: ['polvora'], 'Contra los gigantes': ['carga'], Andanada: ['andanada'], Cañonazo: ['canon'], Tenaza: ['lluvia'],
+  'Águila que desciende': ['ave', 0x8a5a2a], 'Serpiente de fuego': ['conjuro', 0xff7a2a], 'Espejo humeante': ['haz', 0x8a7fa8],
+  Rayo: ['rayo', 0xfff07a], 'Cólera del Olimpo': ['barrido', 0xfff07a], 'Tierra y agua': ['conjuro', 0x6fb7c9], Espolón: ['carga'],
+  'Maza de cabeza de toro': ['contundente'], 'Dragón Verde': ['tajo', 0x6fe08a], 'Por su padre': ['tajo'],
+  'Ruyi Jingu Bang': ['haz', 0xffd75e], 'Toro del Cielo': ['roca', 0xffd75e], 'Hechizo de Ishtar': ['haz', 0xff8ac8],
+  'Los siete vientos': ['barrido', 0xd8f0ff], 'Carro de guerra': ['carga'], 'Gáe Bulg': ['arrojadiza', 0xff5a4a],
+  'Cuervo de la batalla': ['ave', 0x2a2a3a], 'Mechas encendidas': ['tajo', 0xff7a2a], 'A degüello': ['tajo'], Brulotes: ['barrido', 0xff7a2a],
+};
+
+/** Animación del golpe de un héroe: la de la habilidad que está usando o, si no tiene una propia, la de su ataque básico. */
+export function ataqueDe(id: string, habilidad?: string): Ataque {
+  const [forma, color, resto] = (habilidad && HABILIDAD[habilidad]) || [BASICO[id] ?? 'tajo', COLOR[id]];
+  return { forma, color: color ?? BLANCO, ...(resto && { resto }) };
+}

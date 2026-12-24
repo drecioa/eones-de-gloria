@@ -43,7 +43,8 @@ export type Evento =
   | { tipo: 'turno'; u: number }
   | { tipo: 'habilidad'; u: number; nombre: string }
   // `vida` y `proteccion` son las del afectado después del evento, para que la pantalla no tenga que recalcularlas.
-  | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number }
+  /** `reflejo`: daño devuelto sin atacar (Gilgamesh). `de` lo devuelve y nadie se mueve. */
+  | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number; reflejo?: true }
   | { tipo: 'veneno'; a: number; cantidad: number; vida: number; proteccion: number }
   | { tipo: 'cura'; a: number; cantidad: number; vida: number }
   | { tipo: 'sacrificio'; a: number; cantidad: number; vida: number }
@@ -336,7 +337,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   if (a.heroe.id === 'vercingetorix') frenesi(ev, a);
   // Entre compañeros (el hechizo de Ishtar) no se devuelve nada.
   if (de.bando !== a.bando && conLider(b, a, 'gilgamesh')) {
-    herir(b, ev, de, { tipo: 'golpe', de: a.n, a: de.n, cantidad: Math.max(1, Math.round(cantidad * 0.2)), critico: false, vida: 0, proteccion: 0 });
+    herir(b, ev, de, { tipo: 'golpe', de: a.n, a: de.n, cantidad: Math.max(1, Math.round(cantidad * 0.2)), critico: false, vida: 0, proteccion: 0, reflejo: true });
   }
   if (a.heroe.id === 'terracota' && a.vida > 0 && !esContragolpe && de.vida > 0 && de.bando !== a.bando && b.rnd() < 0.3) {
     const suyos = asistentes(b, a).filter((x) => es(x, 'China'));

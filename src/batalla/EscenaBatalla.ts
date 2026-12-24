@@ -9,6 +9,7 @@ import { HEROES } from '../reglas/heroes.ts';
 import { GRADOS, aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido, sonar } from '../sonido.ts';
+import { ataqueDe, esArea, esCuerpo, type Ataque } from './animaciones.ts';
 
 export interface DatosBatalla {
   nombre: string;
@@ -106,6 +107,8 @@ export class EscenaBatalla extends Phaser.Scene {
   private orden!: Phaser.GameObjects.Container;
   private chispas!: Phaser.GameObjects.Particles.ParticleEmitter;
   private calma = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  /** Habilidad especial en curso y cuántos golpes lleva: sus golpes se animan como ella y no como el básico. */
+  private enUso: { u: number; nombre: string; golpes: number } | null = null;
 
   constructor() {
     super('batalla');
@@ -119,6 +122,7 @@ export class EscenaBatalla extends Phaser.Scene {
     this.decision = null;
     this.auto = false;
     this.mio = null;
+    this.enUso = null;
   }
 
   async create() {
@@ -275,6 +279,7 @@ export class EscenaBatalla extends Phaser.Scene {
       sonar(e, this.batalla.unidades);
       switch (e.tipo) {
         case 'turno': {
+          this.enUso = null;
           const v = this.vistas[e.u];
           this.anilloActivo.setPosition(v.x, v.y).setRadius(v.tam / 2 + 7).setVisible(true);
           this.pintarOrden(v.u);
@@ -283,32 +288,45 @@ export class EscenaBatalla extends Phaser.Scene {
           await this.espera(200);
           break;
         }
-        case 'habilidad':
-          this.flotar(this.vistas[e.u], e.nombre, ORO, 26);
-          this.decir(`${this.vistas[e.u].u.heroe.nombre} usa ${e.nombre}.`);
+        case 'habilidad': {
+          const v = this.vistas[e.u];
+          this.flotar(v, e.nombre, ORO, 26);
+          this.decir(`${v.u.heroe.nombre} usa ${e.nombre}.`);
           await this.espera(450);
+          // Los contragolpes y las asistencias también llegan como habilidad: no interrumpen la que está en curso.
+          if (v.u.heroe.especiales.some((s) => s.nombre === e.nombre)) {
+            this.enUso = { u: e.u, nombre: e.nombre, golpes: 0 };
+            const at = ataqueDe(v.u.heroe.id, e.nombre);
+            if (esArea(at.forma)) await this.area(v, at);
+          }
           break;
+        }
         case 'golpe':
           await this.golpe(e);
           break;
         case 'veneno':
           this.flotar(this.vistas[e.a], `−${e.cantidad}`, VERDE, 24);
+          this.motas(this.vistas[e.a], 0x7fe08a);
           this.ponerVida(this.vistas[e.a], e.vida, e.proteccion);
           await this.espera(350);
           break;
         case 'sacrificio':
           this.flotar(this.vistas[e.a], `−${e.cantidad}`, ROJO, 24);
+          this.motas(this.vistas[e.a], 0xe0402f, 1);
           this.ponerVida(this.vistas[e.a], e.vida);
           await this.espera(300);
           break;
         case 'cura':
           this.flotar(this.vistas[e.a], `+${e.cantidad}`, VERDE, 24);
+          this.motas(this.vistas[e.a], 0x7fe08a);
+          this.onda(this.vistas[e.a], 0x7fe08a);
           this.ponerVida(this.vistas[e.a], e.vida);
           await this.espera(300);
           break;
         case 'proteccion': {
           const v = this.vistas[e.a];
           this.flotar(v, `+${e.cantidad}`, AZUL, 24);
+          this.destello(v, 0xcfeaff);
           this.decir(`${v.u.heroe.nombre} gana ${e.cantidad} de protección.`);
           this.cortarProteccion(v, e.proteccionMax);
           this.ponerProteccion(v, e.proteccion, e.proteccionMax);
@@ -318,10 +336,12 @@ export class EscenaBatalla extends Phaser.Scene {
         }
         case 'efecto':
           this.flotar(this.vistas[e.a], NOMBRE_EFECTO[e.efecto], CLARO, 20);
+          this.estado(this.vistas[e.a], e.efecto);
           await this.espera(250);
           break;
         case 'aturdido':
           this.flotar(this.vistas[e.u], 'Pierde el turno', CLARO, 22);
+          this.estado(this.vistas[e.u], 'aturdimiento');
           await this.espera(500);
           break;
         case 'resiste':
@@ -341,6 +361,7 @@ export class EscenaBatalla extends Phaser.Scene {
           v.img.clearTint();
           this.ponerVida(v, e.vida);
           this.flotar(v, '¡Vuelve!', ORO, 26);
+          void this.efimero(this.add.rectangle(v.x, v.y - 200, v.tam, 520, 0xfff3b0, 0.6).setDepth(25), { alpha: 0, scaleX: 0.3 }, 500);
           await this.tween({ targets: v.caja, alpha: 1, scale: 1, duration: 300 });
           break;
         }
@@ -351,8 +372,41 @@ export class EscenaBatalla extends Phaser.Scene {
 
   private async golpe(e: Extract<Evento, { tipo: 'golpe' }>) {
     const de = this.vistas[e.de], a = this.vistas[e.a];
-    de.caja.setDepth(10);
-    await this.tween({ targets: de.caja, x: de.x + (a.x - de.x) * 0.7, y: de.y + (a.y - de.y) * 0.7, duration: 170, ease: 'Quad.easeIn' });
+    if (e.reflejo) {
+      this.onda(a, 0xffd75e);
+      this.impacto(e);
+      await this.espera(220);
+      return;
+    }
+    const propia = this.enUso?.u === e.de ? this.enUso : null;
+    const at = ataqueDe(de.u.heroe.id, propia?.nombre);
+    const soloImpacto = !!propia && (esArea(at.forma) || (!!at.resto && propia.golpes > 0));
+    if (propia) propia.golpes++;
+    // Hechizo de Ishtar: el hechizado golpea a su compañero, y antes el haz va de ella a él.
+    if (this.enUso?.nombre === 'Hechizo de Ishtar' && e.de !== this.enUso.u && !this.enUso.golpes++) await this.disparo(this.vistas[this.enUso.u], de, ataqueDe('', this.enUso.nombre));
+    if (soloImpacto) {
+      this.impacto(e);
+      await this.espera(110);
+    } else if (esCuerpo(at.forma)) {
+      const carga = at.forma === 'carga', llega = carga ? 0.85 : 0.7;
+      de.caja.setDepth(10);
+      await this.tween({ targets: de.caja, x: de.x + (a.x - de.x) * llega, y: de.y + (a.y - de.y) * llega, duration: carga ? 130 : 170, ease: 'Quad.easeIn' });
+      this.trazo(de, a, at);
+      this.impacto(e);
+      await this.tween({ targets: de.caja, x: de.x, y: de.y, duration: 220, ease: 'Quad.easeOut' });
+      de.caja.setDepth(de.y / 720);
+      if (at.forma === 'sableYPistola') await this.disparo(de, a, { forma: 'polvora', color: 0xffffff });
+      await this.espera(120);
+    } else {
+      await this.disparo(de, a, at);
+      this.impacto(e);
+      await this.espera(260);
+    }
+  }
+
+  /** Lo que se ve en quien recibe el golpe: número, chispas, parpadeo y temblor. */
+  private impacto(e: Extract<Evento, { tipo: 'golpe' }>) {
+    const de = this.vistas[e.de], a = this.vistas[e.a];
     this.ponerVida(a, e.vida, e.proteccion);
     this.flotar(a, e.critico ? `¡Crítico! −${e.cantidad}` : `−${e.cantidad}`, e.critico ? ORO : ROJO, e.critico ? 34 : 26);
     this.decir(`${de.u.heroe.nombre} golpea a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
@@ -366,9 +420,169 @@ export class EscenaBatalla extends Phaser.Scene {
       targets: a.caja, x: a.x + (a.u.bando === 1 ? 12 : -12), duration: 50, yoyo: true, repeat: 2,
       onComplete: () => a.caja.setX(a.x),
     });
-    await this.tween({ targets: de.caja, x: de.x, y: de.y, duration: 220, ease: 'Quad.easeOut' });
-    de.caja.setDepth(de.y / 720);
-    await this.espera(120);
+  }
+
+  // ---- Animaciones: dibujos que duran un instante sobre el campo ----
+
+  /** Anima el objeto y lo quita al acabar. */
+  private efimero<T extends Phaser.GameObjects.GameObject>(o: T, cambio: object, ms: number, mas: object = {}) {
+    return new Promise<void>((r) => this.tweens.add({ targets: o, ...cambio, duration: ms, ...mas, onComplete: () => { o.destroy(); r(); } }));
+  }
+
+  private pincel(x = 0, y = 0) {
+    return this.add.graphics({ x, y }).setDepth(25);
+  }
+
+  /** Flecha o lanza que apunta hacia `ang`. */
+  private dardo(x: number, y: number, ang: number, largo: number, ancho: number, color: number) {
+    return this.pincel(x, y).setRotation(ang).lineStyle(ancho, color).lineBetween(-largo, 0, largo, 0)
+      .fillStyle(color).fillTriangle(largo + 12, 0, largo - 2, -ancho - 4, largo - 2, ancho + 4);
+  }
+
+  /** Anillo que se abre desde el medallón. */
+  private onda(v: Vista, color: number) {
+    void this.efimero(this.add.circle(v.x, v.y, v.tam / 2).setStrokeStyle(5, color).setDepth(25), { scale: 1.6, alpha: 0 }, 400);
+  }
+
+  /** Destello que envuelve el medallón. */
+  private destello(v: Vista, color: number) {
+    void this.efimero(this.add.circle(v.x, v.y, v.tam / 2 + 6, color, 0.55).setDepth(25), { scale: 1.2, alpha: 0 }, 380);
+  }
+
+  /** Motas que suben desde el medallón, o caen con `sentido` 1. */
+  private motas(v: Vista, color: number, sentido = -1) {
+    for (let i = 0; i < 6; i++) {
+      const o = this.add.circle(v.x + (Math.random() - 0.5) * v.tam, v.y - sentido * v.tam / 3 + (Math.random() - 0.5) * 30, 5, color).setDepth(25);
+      void this.efimero(o, { y: o.y + sentido * 70, alpha: 0 }, 600, { delay: i * 50 });
+    }
+  }
+
+  /** Trazo del arma sobre el objetivo en un ataque cuerpo a cuerpo. */
+  private trazo(de: Vista, a: Vista, at: Ataque) {
+    const r = a.tam / 2, g = this.pincel(a.x, a.y).setRotation(Math.atan2(a.y - de.y, a.x - de.x)).lineStyle(7, at.color);
+    const golpazo = at.forma === 'contundente' || at.forma === 'carga';
+    if (golpazo) g.strokeCircle(0, 0, r * 0.6);
+    else if (at.forma === 'estocada') g.lineBetween(-r * 1.5, 0, r * 1.5, 0);
+    else if (at.forma === 'zarpazo') for (const i of [-1, 0, 1]) g.lineBetween(-r * 0.7, i * 18 - 24, r * 0.7, i * 18 + 24);
+    else g.beginPath().arc(-r * 0.6, 0, r, -1.1, 1.1).strokePath();
+    if (golpazo && !this.calma) this.cameras.main.shake(120, 0.004);
+    void this.efimero(g.setScale(0.6), { scale: golpazo ? 1.9 : 1.25, alpha: 0 }, 260);
+  }
+
+  /** Ataque a distancia: `de` no se mueve y algo viaja hasta `a`. Termina cuando llega. */
+  private disparo(de: Vista, a: Vista, at: Ataque): Promise<void> {
+    const ang = Math.atan2(a.y - de.y, a.x - de.x), c = at.color;
+    const volar = (o: Phaser.GameObjects.GameObject, ms = 170, mas: object = {}) => this.efimero(o, { x: a.x, y: a.y }, ms, mas);
+    const linea = (ancho: number, color: number) => this.pincel().lineStyle(ancho, color).lineBetween(de.x, de.y, a.x, a.y);
+    this.tweens.add({
+      targets: de.caja, x: de.x - Math.cos(ang) * 10, y: de.y - Math.sin(ang) * 10, duration: 70, yoyo: true,
+      onComplete: () => de.caja.setPosition(de.x, de.y),
+    });
+    switch (at.forma) {
+      case 'flecha': return volar(this.dardo(de.x, de.y, ang, 22, 3, c));
+      case 'arrojadiza': return volar(this.dardo(de.x, de.y, ang, 34, 5, c));
+      case 'giratoria': return volar(this.pincel(de.x, de.y).lineStyle(6, c).lineBetween(-15, 0, 15, 0).lineBetween(0, -15, 0, 15), 170, { angle: 720 });
+      case 'polvora': case 'canon': {
+        const x = de.x + Math.cos(ang) * de.tam / 2, y = de.y + Math.sin(ang) * de.tam / 2;
+        void this.efimero(this.add.circle(x, y, 16, 0xffe08a).setDepth(25), { scale: 2, alpha: 0 }, 160);
+        void this.efimero(this.add.circle(x, y, 14, 0x9a9a9a, 0.7).setDepth(24), { y: y - 40, scale: 2.2, alpha: 0 }, 600);
+        if (at.forma === 'canon') return volar(this.add.circle(de.x, de.y, 11, 0x1a1a1a).setStrokeStyle(2, 0x777777).setDepth(25));
+        void this.efimero(linea(3, 0xfff3b0), { alpha: 0 }, 120);
+        return this.espera(90);
+      }
+      case 'conjuro': {
+        const o = this.add.circle(de.x, de.y, 13, c).setStrokeStyle(3, 0xffffff, 0.8).setDepth(25);
+        return volar(o, 200, { onUpdate: () => void this.efimero(this.add.circle(o.x, o.y, 8, c, 0.6).setDepth(24), { scale: 0.2, alpha: 0 }, 220) });
+      }
+      case 'rayo': {
+        const g = this.pincel();
+        const puntos = [0, 1, 2, 3, 4, 5].map((i) => [a.x + (i === 5 ? 0 : (i % 2 ? -28 : 28)), a.y - 460 + 92 * i]);
+        for (const [ancho, color] of [[9, c], [3, 0xffffff]]) {
+          g.lineStyle(ancho, color).beginPath().moveTo(puntos[0][0], puntos[0][1]);
+          for (const [x, y] of puntos.slice(1)) g.lineTo(x, y);
+          g.strokePath();
+        }
+        void this.efimero(g, { alpha: 0 }, 280);
+        return this.espera(90);
+      }
+      case 'ave': {
+        const x = a.x + (a.x > de.x ? -180 : 180), y = a.y - 380;
+        const g = this.pincel(x, y).setRotation(Math.atan2(a.y - y, a.x - x));
+        for (const [ancho, color] of [[10, 0xffffff], [6, c]]) g.lineStyle(ancho, color).beginPath().moveTo(-22, -18).lineTo(4, 0).lineTo(-22, 18).strokePath();
+        return volar(g, 240, { ease: 'Quad.easeIn' });
+      }
+      case 'roca': return volar(this.add.circle(a.x, a.y - 420, 22, c).setStrokeStyle(3, 0xffffff, 0.6).setDepth(25), 240, { ease: 'Quad.easeIn' });
+      default: // haz
+        void this.efimero(linea(11, c), { alpha: 0 }, 320);
+        void this.efimero(linea(3, 0xffffff), { alpha: 0 }, 320);
+        return this.espera(170);
+    }
+  }
+
+  /** Habilidad de área: una sola animación sobre todo el bando contrario. Los golpes llegan después, sin más viaje. */
+  private async area(de: Vista, at: Ataque) {
+    const blancos = this.vistas.filter((v) => v.u.bando !== de.u.bando && v.u.vida > 0);
+    if (!blancos.length) return;
+    const xs = blancos.map((v) => v.x), ys = blancos.map((v) => v.y);
+    const cerca = de.x < Math.min(...xs) ? Math.min(...xs) - 120 : Math.max(...xs) + 120;
+    const lejos = de.x < Math.min(...xs) ? Math.max(...xs) + 120 : Math.min(...xs) - 120;
+    const alto = Math.max(...ys) - Math.min(...ys), cy = (Math.max(...ys) + Math.min(...ys)) / 2;
+    const fin: Promise<void>[] = [];
+    switch (at.forma) {
+      case 'lluvia':
+        blancos.forEach((b, i) => [-30, 0, 30].forEach((dx, k) => {
+          const g = this.dardo(b.x + dx - 70, b.y - 400, Math.atan2(400, 70), 20, 3, at.color).setVisible(false);
+          fin.push(this.efimero(g, { x: b.x + dx, y: b.y }, 230, { delay: i * 50 + k * 40, onStart: () => g.setVisible(true) }));
+        }));
+        break;
+      case 'andanada':
+        void this.efimero(this.add.circle(de.x, de.y, 24, 0xffe08a).setDepth(25), { scale: 2.4, alpha: 0 }, 220);
+        void this.efimero(this.add.circle(de.x, de.y, 22, 0x9a9a9a, 0.7).setDepth(24), { y: de.y - 60, scale: 2.6, alpha: 0 }, 700);
+        blancos.forEach((b, i) => {
+          const o = this.add.circle(de.x, de.y, 10, 0x1a1a1a).setStrokeStyle(2, 0x777777).setDepth(25).setVisible(false);
+          fin.push(this.efimero(o, { x: b.x, y: b.y }, 240, { delay: i * 60, onStart: () => o.setVisible(true) }));
+        });
+        break;
+      case 'estampida':
+        for (let i = 0; i < 6; i++) {
+          const o = this.add.ellipse(cerca, cy + (i - 2.5) * (alto + 80) / 6, 90, 40, 0x6b4a2a).setStrokeStyle(3, 0x2e1f10).setDepth(25);
+          fin.push(this.efimero(o, { x: lejos }, 420, { delay: (i % 3) * 60 }));
+        }
+        break;
+      default: // barrido
+        fin.push(this.efimero(this.add.ellipse(cerca, cy, 170, alto + 260, at.color, 0.5).setDepth(25), { x: lejos }, 420));
+    }
+    await Promise.all(fin);
+  }
+
+  /** Animación de un estado al caer sobre alguien. */
+  private estado(v: Vista, efecto: Efecto) {
+    const r = v.tam / 2;
+    switch (efecto) {
+      case 'provocacion':
+        this.onda(v, 0xff5a4a);
+        this.time.delayedCall(140, () => this.onda(v, 0xff5a4a));
+        break;
+      case 'egida': this.destello(v, 0x8fc8ff); break;
+      case 'furia': case 'frenesi':
+        this.destello(v, 0xff8a3a);
+        this.motas(v, 0xffb24a);
+        break;
+      case 'veneno': this.motas(v, 0x7fe08a); break;
+      case 'sigilo': this.tweens.add({ targets: v.img, alpha: 0.45, duration: 250 }); break;
+      case 'aturdimiento': {
+        // Achatado, el giro del contenedor dibuja una órbita sobre la cabeza.
+        const estrellas = [0, 1, 2].map((i) => this.add.star(Math.cos(i * 2.1) * 30, Math.sin(i * 2.1) * 30, 5, 5, 11, 0xffd75e));
+        void this.efimero(this.add.container(v.x, v.y - r, estrellas).setScale(1, 0.4).setDepth(25), { angle: 360 }, 600);
+        break;
+      }
+      case 'brecha':
+        void this.efimero(this.pincel(v.x, v.y).lineStyle(5, 0xffffff).beginPath().moveTo(-6, -r * 0.7).lineTo(10, -r * 0.2).lineTo(-10, r * 0.15).lineTo(6, r * 0.7).strokePath(), { alpha: 0 }, 450);
+        break;
+      case 'marca':
+        void this.efimero(this.pincel(v.x, v.y).lineStyle(4, 0xff5a4a).strokeCircle(0, 0, r * 0.7).lineBetween(-r, 0, r, 0).lineBetween(0, -r, 0, r).setScale(1.8), { scale: 0.9, alpha: 0.2 }, 380);
+        break;
+    }
   }
 
   private espera(ms: number) {
@@ -410,6 +624,7 @@ export class EscenaBatalla extends Phaser.Scene {
     for (const v of this.vistas) {
       // Iconos sobre el borde superior del medallón, con los turnos que le quedan a cada efecto.
       v.efectos.removeAll(true);
+      v.img.setAlpha(v.u.efectos.sigilo ? 0.45 : 1);
       const activos = EFECTOS.filter((e) => v.u.efectos[e]);
       activos.forEach((e, i) => {
         const x = (i - (activos.length - 1) / 2) * 36;
