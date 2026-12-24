@@ -27,15 +27,15 @@ for l in 'lr':
     for i in range(130):
         a = random.uniform(0, 2 * math.pi); q = k.lerp(t, random.uniform(.17, .30)); d = V((math.cos(a), math.sin(a), 0)); h = arbol.ray_cast(q, d)
         r.append((q + d * ((h[3] if h[0] else .06) + .010), d * .6 + V((0, 0, -1)), .055))
-    pesar(mechones('bota' + l, r, (.36, .27, .18), .009), lambda p, l=l: {'calf_' + l: 1})
+    pesar(mechones('bota' + l, r, (.20, .135, .085), .006, 0, .5), lambda p, l=l: {'calf_' + l: 1})
 
 capa([arbol], lambda a: talle(a, ZC) + .03, ZH - 1.53, 1.02, .19, 'rojo')
 g, w = collar('manto', 'cuero_t', .085, .225, .022, .01, sobre=superficie('jubon'))
 r = []
-for i in range(1500):
+for i in range(2100):
     u, v = random.random(), random.random() ** .8; p = g(u, v); c = V((p.x, p.y + .018, 0)).normalized()
-    r.append((p, c * .8 + V((random.uniform(-.3, .3), 0, -.7 if v > .4 else -.1)), random.uniform(.035, .06)))
-pesar(mechones('manto', r, (.50, .40, .29), .010, .015), w)
+    r.append((p, c * .8 + V((random.uniform(-.3, .3), 0, -1.3 if v > .3 else -.4)), random.uniform(.05, .085)))
+pesar(mechones('manto', r, (.20, .135, .085), .0062, .012, .5), w)
 for s in (1, -1):
     k = arbol.ray_cast(V((s * .10, -.6, ZH - .055)), V((0, 1, 0)))
     pesar(torno('broche', [(0, .040), (.012, .040), (.018, .034), (.030, .036), (.038, .026), (.040, 0)], 20, 'bronce', Matrix.Translation((k[0] or V((s * .1, -.13, ZH - .055))) + V((0, -.012, 0))) @ V((0, -1, .3)).to_track_quat('Z', 'Y').to_matrix().to_4x4()), rigido)

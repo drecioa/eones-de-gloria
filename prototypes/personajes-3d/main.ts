@@ -1,362 +1,268 @@
-// Prototipo desechable: ¿convence una batalla de cinco contra cinco con personajes 3D realistas? Ver BRIEF.md.
+// Prototipo desechable: ¿aguanta el estilo 3D una batalla de verdad, con sus habilidades, animaciones y partículas? Ver BRIEF.md.
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, type Batalla, type Unidad } from '../../src/reglas/combate.ts';
+import { controlesSonido, fanfarria, musica } from '../../src/sonido.ts';
+import { actualizarEfectos, calentar, marcaFija } from './efectos.ts';
+import { camera, lienzo, renderer, scene } from './escenario.ts';
+import { colorVida, Luchador, type Ficha } from './luchador.ts';
+import { aplicar, campo, empezarCampo, jugar, sincronizar } from './poderes.ts';
+import { avanzarTiempo, espera, mundo } from './tiempo.ts';
 
-// Ajustes que se juzgan en el prototipo.
-const PIXELES_MAX = 1.5; // tope de densidad de píxeles: más nitidez cuesta rendimiento en móvil
-const SOMBRA = 2048; // lado del mapa de sombras
-const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
-const FONDO = '#191a22';
-const VELOCIDAD = 5.2; // metros por segundo al correr hacia el rival
-const IMPACTO = 0.7; // segundo de la animación de ataque en el que el arma llega o sale el disparo
-const VUELO = 15; // metros por segundo de los disparos
-/** Un modelo por personaje: `modelos/<clave>.glb`. */
+/** Un modelo por personaje: `modelos/<id del héroe>.glb`. */
 const MODELOS = import.meta.glob<string>('./modelos/*.glb', { query: '?url', import: 'default', eager: true });
-/** `puesto` es el sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
-interface Ficha {
-  modelo: string;
-  nombre: string;
-  puesto: [number, number];
-  /** Distancia al rival desde la que ataca cuerpo a cuerpo; depende de lo que mida el arma. */
-  alcance?: number;
-  /** Los que atacan de lejos no se mueven del sitio: lanzan una flecha o un destello de este color. */
-  disparo?: string;
-  /** Altura de la barra de vida, para los que llevan sombrero u orejas. */
-  alto?: number;
-}
-const EQUIPOS: [Ficha[], Ficha[]] = [
-  [
-    { modelo: 'aquiles', nombre: 'Aquiles', puesto: [-2.4, 0.1], alcance: 1.75 },
-    { modelo: 'juana', nombre: 'Juana de Arco', puesto: [-1.5, 2.1], alcance: 1.4 },
-    { modelo: 'cleopatra', nombre: 'Cleopatra', puesto: [-3.8, 1.9], alcance: 1.25, alto: 2.05 },
-    { modelo: 'thor', nombre: 'Thor', puesto: [-3.2, -1.6], alcance: 1.3 },
-    { modelo: 'merlin', nombre: 'Merlín', puesto: [-4.7, 0.5], disparo: '#5fb8ff', alto: 2.4 },
-  ],
-  [
-    { modelo: 'samurai', nombre: 'Samurái', puesto: [2.2, -0.4], alcance: 1.5 },
-    { modelo: 'jaguar', nombre: 'Guerrero Jaguar', puesto: [1.9, -3.1], alcance: 1.45, alto: 2.4 },
-    { modelo: 'medusa', nombre: 'Medusa', puesto: [3.7, -2.1], disparo: '#8dff4a' },
-    { modelo: 'gengis', nombre: 'Gengis Kan', puesto: [3.9, 1.1], disparo: 'flecha' },
-    { modelo: 'anubis', nombre: 'Anubis', puesto: [5.8, -1.5], alcance: 1.8, alto: 2.45 },
-  ],
+const HABILIDADES = import.meta.glob<string>('../../public/ilustraciones/{aquiles,juana,juana1,cleopatra,thor,thor1,merlin,samurai,jaguar,medusa,gengis,anubis}{,-basico}.webp', { query: '?url', import: 'default', eager: true });
+const RETRATOS = import.meta.glob<string>('../../public/retratos/{aquiles,juana,cleopatra,thor,merlin,samurai,jaguar,medusa,gengis,anubis}-medallon.webp', { query: '?url', import: 'default', eager: true });
+const ilustracion = (n: string) => HABILIDADES[`../../public/ilustraciones/${n}.webp`];
+const retrato = (u: Unidad) => RETRATOS[`../../public/retratos/${u.heroe.id}-medallon.webp`];
+
+// El primero de cada equipo es el líder.
+const EQUIPOS: [Record<string, Ficha>, Record<string, Ficha>] = [
+  {
+    aquiles: { puesto: [-2.4, 0.1], alcance: 1.75 },
+    juana: { puesto: [-1.5, 2.1], alcance: 1.4 },
+    cleopatra: { puesto: [-3.8, 1.9], alcance: 1.25 },
+    thor: { puesto: [-3.2, -1.6], alcance: 1.3 },
+    merlin: { puesto: [-4.7, 0.5], alto: 2.5 },
+  },
+  {
+    samurai: { puesto: [2.2, -0.4], alcance: 1.5, alto: 2.35 },
+    jaguar: { puesto: [1.9, -3.1], alcance: 1.45, alto: 2.45 },
+    medusa: { puesto: [3.7, -2.1] },
+    gengis: { puesto: [3.9, 1.1] },
+    anubis: { puesto: [5.8, -1.5], alcance: 1.8, alto: 2.5 },
+  },
 ];
+const FUERZA = { nivel: 35, estrellas: 4, grado: 4 }; // con estos números cada bando gana la mitad de las veces y salen unas 65 acciones
 
 const buscar = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
-const lienzo = buscar<HTMLCanvasElement>('#c'), estado = buscar('#estado'), medidas = buscar('#medidas');
+const estado = buscar('#estado'), medidas = buscar('#medidas'), botones = buscar('#botones'), ayuda = buscar('#ayuda'), cartel = buscar('#cartel'), dialogo = buscar<HTMLDialogElement>('dialog');
+const turnos = (n: number) => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 
-const renderer = new THREE.WebGLRenderer({ canvas: lienzo, antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, PIXELES_MAX));
-renderer.shadowMap.enabled = true;
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+const modelos = new Map<string, GLTF>();
+const aroActivo = marcaFija('ONDA', '#ffd24a', 1.5), aroObjetivo = marcaFija('MIRA', '#ff4a3a', 1.7);
+let batalla: Batalla, auto = true;
+let objetivo: Unidad | null = null, fijado: Unidad | null = null;
+/** Resuelve la decisión del jugador cuando le toca a uno de los suyos. */
+let decision: ((d: { habilidad: number; objetivo: Unidad }) => void) | null = null;
 
-const scene = new THREE.Scene();
-scene.background = new THREE.Color(FONDO);
-const niebla = (scene.fog = new THREE.Fog(FONDO));
-// El entorno da los reflejos del bronce; la luz principal modela y la de contra recorta la silueta.
-scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.03).texture;
-scene.environmentIntensity = 0.4;
-const sol = new THREE.DirectionalLight('#ffe2b8', 3.4);
-sol.position.set(-5, 9, 6);
-sol.castShadow = true;
-sol.shadow.mapSize.set(SOMBRA, SOMBRA);
-Object.assign(sol.shadow.camera, { left: -7.5, right: 7.5, top: 6, bottom: -5, near: 1, far: 24 });
-sol.shadow.bias = -0.0004;
-sol.shadow.normalBias = 0.03;
-const contra = new THREE.DirectionalLight('#8fb4ff', 2.6);
-contra.position.set(3, 3, -4);
-scene.add(sol, contra);
-
-/** Piedra con manchas y juntas, dibujada en un lienzo para no descargar texturas. */
-function piedra(lado: number, juntas: boolean) {
-  const c = document.createElement('canvas');
-  c.width = c.height = lado;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#8d857a';
-  g.fillRect(0, 0, lado, lado);
-  for (let i = 0; i < 9000; i++) {
-    const r = Math.random() ** 6 * lado * 0.09 + 0.6;
-    g.fillStyle = `rgba(${Math.random() < 0.55 ? '38,33,30' : '196,186,168'},${0.10 * Math.random()})`;
-    g.beginPath();
-    g.arc(Math.random() * lado, Math.random() * lado, r, 0, 7);
-    g.fill();
-  }
-  if (juntas) {
-    g.strokeStyle = 'rgba(22,18,16,.85)';
-    g.lineWidth = lado / 170;
-    for (let f = 0; f < 4; f++) {
-      const y = (f * lado) / 4;
-      g.strokeRect(-9, y, lado + 18, lado / 4);
-      for (let k = 0; k < 2; k++) {
-        const x = ((k + (f % 2) / 2) * lado) / 2 + 3;
-        g.beginPath();
-        g.moveTo(x, y);
-        g.lineTo(x, y + lado / 4);
-        g.stroke();
-      }
-    }
-  }
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.anisotropy = 8;
-  return t;
-}
-const losas = piedra(1024, true);
-losas.repeat.set(14, 14);
-const suelo = new THREE.Mesh(new THREE.CircleGeometry(34, 64), new THREE.MeshStandardMaterial({ map: losas, color: '#9a8f84', bumpMap: losas, bumpScale: 3, roughness: 0.92 }));
-suelo.rotation.x = -Math.PI / 2;
-suelo.receiveShadow = true;
-scene.add(suelo);
-
-// Columnas acanaladas al fondo.
-const marmol = new THREE.MeshStandardMaterial({ map: piedra(512, false), color: '#cfc6b6', roughness: 0.85 });
-const fuste = new THREE.CylinderGeometry(0.36, 0.44, 5, 80, 1), pos = fuste.getAttribute('position');
-for (let i = 0; i < pos.count; i++) {
-  const a = Math.atan2(pos.getZ(i), pos.getX(i)), k = 1 - 0.07 * Math.abs(Math.sin(a * 10));
-  pos.setX(i, pos.getX(i) * k).setZ(i, pos.getZ(i) * k);
-}
-fuste.computeVertexNormals();
-for (const a of [-0.85, -0.57, -0.29, 0, 0.29, 0.57, 0.85]) {
-  const col = new THREE.Mesh(fuste, marmol), basa = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.6, 0.3, 40), marmol);
-  col.position.set(Math.sin(a) * 13, 2.7, 3 - Math.cos(a) * 13);
-  basa.position.set(col.position.x, 0.15, col.position.z);
-  scene.add(col, basa);
-}
-
-const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
-const CENTRO = new THREE.Vector3(0.3, 0.75, -0.2); // punto al que mira la cámara, que siempre está fija
-function ajustar() {
-  renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight;
-  camera.updateProjectionMatrix();
-  // Alta y algo detrás de los nuestros. En pantallas estrechas se aleja hasta que caben los dos equipos.
-  const lejos = Math.max(1, 1.85 / camera.aspect);
-  camera.position.set(-2.8, 4.7, 12.6).multiplyScalar(lejos).add(CENTRO);
-  camera.lookAt(CENTRO);
-  niebla.near = 13.7 * lejos + 3;
-  niebla.far = 13.7 * lejos + 24;
-}
-addEventListener('resize', ajustar);
-
-interface Luchador {
-  ficha: Ficha;
-  raiz: THREE.Object3D;
-  casa: THREE.Vector3;
-  giro: number;
-  mezclador: THREE.AnimationMixer;
-  acciones: Record<string, THREE.AnimationAction>;
-  actual: THREE.AnimationAction;
-  barra: THREE.Sprite;
-  vida: number;
-}
-const equipos: [Luchador[], Luchador[]] = [[], []];
-const luchadores: Luchador[] = [];
-
-function animar(l: Luchador, nombre: string) {
-  const nueva = l.acciones[nombre], anterior = l.actual;
-  if (nueva === anterior && nueva.loop === THREE.LoopRepeat) return;
-  nueva.reset().play();
-  if (nueva !== anterior) anterior.crossFadeTo(nueva, FUNDIDO, false);
-  l.actual = nueva;
-}
-
-const hojaBarra = (color: string) => {
-  const s = new THREE.Sprite(new THREE.SpriteMaterial({ color, depthTest: false, fog: false, toneMapped: false }));
-  return s;
+campo.decir = (texto) => { estado.textContent = texto; };
+campo.anunciar = (texto, bando) => {
+  cartel.textContent = texto;
+  cartel.className = bando ? 'rival' : '';
+  cartel.getAnimations().forEach((a) => { a.cancel(); a.play(); });
 };
-const ANCHO_BARRA = 0.8;
-function ponerVida(l: Luchador, vida: number) {
-  l.vida = vida;
-  l.barra.scale.x = ANCHO_BARRA * vida;
-  l.barra.center.x = 0.5 / vida; // la barra se vacía hacia la izquierda
-}
 
-function crear(raiz: THREE.Object3D, clips: THREE.AnimationClip[], bando: 0 | 1, ficha: Ficha) {
-  const casa = new THREE.Vector3(ficha.puesto[0], 0, ficha.puesto[1]);
-  raiz.traverse((o) => {
-    if (!(o instanceof THREE.Mesh)) return;
-    o.castShadow = o.receiveShadow = true;
-    o.frustumCulled = false; // la caja de reposo no cubre la estocada
+// ---- Batalla ----
+
+async function pelear() {
+  for (const l of campo.luchadores) l.quitar();
+  empezarCampo();
+  const miembros = EQUIPOS.map((e) => Object.keys(e).map((id) => ({ id, ...FUERZA })));
+  batalla = crearBatalla(miembros[0], miembros[1]);
+  campo.luchadores = batalla.unidades.map((u) => {
+    const { scene: raiz, animations } = modelos.get(u.heroe.id)!;
+    return new Luchador(u, raiz, animations, EQUIPOS[u.bando][u.heroe.id]);
   });
-  const giro = bando ? -Math.PI / 2 : Math.PI / 2;
-  raiz.position.copy(casa);
-  raiz.rotation.y = giro;
-  const mezclador = new THREE.AnimationMixer(raiz);
-  const acciones = Object.fromEntries(clips.map((c) => [c.name, mezclador.clipAction(c)]));
-  for (const n of ['ataque', 'golpe']) acciones[n].setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
-  acciones.reposo.play().time = Math.random() * 4; // que no respiren todos a la vez
-  const fondo = hojaBarra('#101014'), barra = hojaBarra(bando ? '#e0584a' : '#6fd07a'), porta = new THREE.Group();
-  fondo.scale.set(ANCHO_BARRA + 0.04, 0.1, 1);
-  barra.scale.set(ANCHO_BARRA, 0.06, 1);
-  fondo.renderOrder = 1;
-  barra.renderOrder = 2;
-  porta.position.y = ficha.alto ?? 2.2;
-  porta.add(fondo, barra);
-  raiz.add(porta);
-  scene.add(raiz);
-  const l: Luchador = { ficha, raiz, casa, giro, mezclador, acciones, actual: acciones.reposo, barra, vida: 1 };
-  mezclador.addEventListener('finished', () => {
-    if (l !== turno?.quien) animar(l, 'reposo');
+  objetivo = fijado = decision = null;
+  musica('batalla');
+  await espera(0.6);
+  while (batalla.ganador === null) {
+    await aplicar(empezarTurno(batalla));
+    const u = batalla.activa as Unidad | null;
+    sincronizar();
+    if (!u) break; // alguien ha caído por el veneno y se ha acabado
+    pintarTurno(u);
+    const d = u.bando === 0 ? await decidirJugador(u) : (await espera(0.35), decidir(batalla, u));
+    objetivo = d.objetivo;
+    pintarBotones(null);
+    await jugar(actuar(batalla, d.habilidad, d.objetivo), u, d.habilidad, d.objetivo);
+    comprobar();
+    await espera(0.12);
+  }
+  terminar(batalla.ganador === 0);
+}
+/** Las barras deben acabar cada acción igual que las reglas. Si no, falta representar algún suceso. */
+function comprobar() {
+  void espera(0.3).then(() => {
+    for (const l of campo.luchadores) if (Math.abs(l.vida - l.u.vida) > 1 && !batalla.activa) console.error(`Vida mal pintada: ${l.u.heroe.nombre} ${l.vida} en vez de ${l.u.vida}`);
   });
-  equipos[bando].push(l);
-  luchadores.push(l);
+}
+function decidirJugador(u: Unidad) {
+  objetivo = objetivoInicial(batalla, u, fijado);
+  pintarBotones(u);
+  if (auto) return espera(0.35).then(() => decidir(batalla, u));
+  estado.textContent = `Turno de ${u.heroe.nombre}: elige una habilidad.`;
+  return new Promise<{ habilidad: number; objetivo: Unidad }>((r) => { decision = (d) => { decision = null; r(d); }; });
+}
+function terminar(victoria: boolean) {
+  fanfarria(victoria);
+  estado.textContent = victoria ? 'Victoria.' : 'Derrota.';
+  pintarBotones(null);
+  for (const l of campo.luchadores) if (!l.caido) l.animar('victoria');
+  // El último en caer tarda 3,1 s en deshacerse y su modelo se reutiliza en la batalla siguiente.
+  void espera(3.3).then(() => abrir(victoria ? 'Victoria' : 'Derrota', victoria ? 'Tu equipo sigue en pie.' : 'Esta vez ha ganado el rival.'));
 }
 
-// Disparos: solo hay uno en vuelo a la vez, así que basta con un destello y una flecha que se reutilizan.
-const brillo = document.createElement('canvas');
-brillo.width = brillo.height = 64;
-const pincel = brillo.getContext('2d')!, halo = pincel.createRadialGradient(32, 32, 0, 32, 32, 32);
-for (const [en, tono] of [[0, '#fff'], [0.25, '#fffc'], [0.5, '#fff4'], [1, '#fff0']] as const) halo.addColorStop(en, tono);
-pincel.fillStyle = halo;
-pincel.fillRect(0, 0, 64, 64);
-const destello = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(brillo), blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
-destello.scale.setScalar(0.9);
-const flecha = new THREE.Group(), punta = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6), new THREE.MeshStandardMaterial({ color: '#b9bec8', metalness: 1, roughness: 0.3 }));
-const asta = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.8, 6), new THREE.MeshStandardMaterial({ color: '#7a5532' }));
-asta.rotation.x = punta.rotation.x = Math.PI / 2; // a lo largo de z, hacia donde apunta lookAt
-punta.position.z = 0.45;
-flecha.add(asta, punta);
-destello.visible = flecha.visible = false;
-scene.add(destello, flecha);
+// ---- Mandos ----
 
-/** Turno en marcha: ir hasta el rival, atacar y volver al puesto. Los que disparan atacan desde el suyo. */
-interface Turno { quien: Luchador; rival: Luchador; fase: 'ida' | 'ataque' | 'vuelta'; t: number; golpeado: boolean; tiro?: THREE.Object3D }
-let turno: Turno | null = null, numero = 0, pausa = 1, automatico = true;
-const boton = buscar<HTMLButtonElement>('[data-a=ataque]');
-
-function atacar() {
-  const bando = numero % 2, i = Math.floor(numero / 2);
-  const quien = equipos[bando][i % 5], rival = equipos[1 - bando][(i * 2 + 1) % 5], lejos = !!quien.ficha.disparo;
-  numero++;
-  turno = { quien, rival, fase: lejos ? 'ataque' : 'ida', t: 0, golpeado: false };
-  animar(quien, lejos ? 'ataque' : 'carrera');
-  estado.textContent = `Ataque: ${quien.ficha.nombre} contra ${rival.ficha.nombre}.`;
-  boton.disabled = true;
+function pintarTurno(u: Unidad) {
+  buscar('#orden').replaceChildren(...[u, ...ordenDeTurnos(batalla)].slice(0, 7).map((x) => {
+    const i = new Image();
+    i.src = retrato(x);
+    i.alt = x.heroe.nombre;
+    i.className = x.bando ? 'rival' : '';
+    return i;
+  }));
 }
-
-function golpear(tu: Turno) {
-  tu.golpeado = true;
-  animar(tu.rival, 'golpe');
-  ponerVida(tu.rival, tu.rival.vida > 0.3 ? tu.rival.vida - 0.22 : 1); // sin reglas: la barra se rellena al agotarse
-}
-
-const blanco = new THREE.Vector3();
-/** Lanza el disparo en el momento justo de la animación y lo lleva hasta el pecho del rival. */
-function disparar(tu: Turno, dt: number) {
-  const { quien, rival } = tu, color = quien.ficha.disparo!;
-  blanco.copy(rival.casa).setY(1.25);
-  if (!tu.tiro) {
-    tu.tiro = color === 'flecha' ? flecha : destello;
-    if (tu.tiro === destello) destello.material.color.set(color);
-    tu.tiro.position.copy(quien.casa).setY(1.5);
-    tu.tiro.lookAt(blanco);
-    tu.tiro.position.add(hacia.copy(blanco).sub(tu.tiro.position).setLength(0.8));
-    tu.tiro.visible = true;
+/** Los botones enseñan las habilidades de quien tiene el turno. Con null se quedan como están, apagados. */
+function pintarBotones(u: Unidad | null) {
+  if (!u) {
+    for (const b of botones.children) b.setAttribute('aria-disabled', 'true');
+    return pintarObjetivo();
   }
-  hacia.copy(blanco).sub(tu.tiro.position);
-  if (hacia.length() <= VUELO * dt) {
-    tu.tiro.visible = false;
-    golpear(tu);
-  } else tu.tiro.position.add(hacia.setLength(VUELO * dt));
+  const h = u.heroe, lista = [{ img: `${h.id}-basico`, r: 0, texto: `${h.nombreBasico}: ${Math.round(h.basico * 100)} % de daño.` },
+    ...h.especiales.map((e, i) => ({ img: e.id, r: u.recargas[i], texto: `${e.nombre}: ${e.texto} ${u.recargas[i] ? `En recarga: ${turnos(u.recargas[i])}.` : `Recarga: ${turnos(e.recarga)}.`}` }))];
+  botones.replaceChildren(...lista.map(({ img, r, texto }, i) => {
+    const b = document.createElement('button'), foto = new Image();
+    foto.src = ilustracion(img);
+    foto.alt = '';
+    b.append(foto, r ? String(r) : '');
+    b.dataset.n = String(i);
+    b.dataset.ayuda = texto;
+    b.setAttribute('aria-label', texto);
+    // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que lo explica.
+    b.setAttribute('aria-disabled', String(auto || r > 0));
+    return b;
+  }));
+  buscar<HTMLImageElement>('#quien img').src = retrato(u);
+  buscar('#quien b').textContent = h.nombre;
+  pintarObjetivo();
+}
+function pintarObjetivo() {
+  const o = objetivo, panel = buscar('#rival');
+  panel.hidden = !o || o.bando === 0;
+  if (!o || o.bando === 0) return;
+  panel.querySelector('b')!.textContent = o.heroe.nombre;
+  panel.querySelector('img')!.src = retrato(o);
+  const barra = panel.querySelector('i')!;
+  barra.style.width = `${(100 * o.vida) / o.vidaMax}%`;
+  barra.style.background = colorVida(o.vida / o.vidaMax);
+}
+function apuntar(u: Unidad) {
+  if (!decision || !objetivos(batalla, batalla.activa!).includes(u)) return;
+  objetivo = fijado = u;
+  pintarObjetivo();
+}
+function usar(n: number) {
+  const u = batalla.activa;
+  if (decision && u && objetivo && !(n && u.recargas[n - 1])) decision({ habilidad: n, objetivo });
+}
+const alternar = (b: HTMLElement, si: boolean) => b.setAttribute('aria-pressed', String(si));
+function ponerAuto(si: boolean) {
+  auto = si;
+  alternar(buscar('[data-a=auto]'), si);
+  if (si && decision) decision(decidir(batalla, batalla.activa!));
+}
+function abrir(titulo: string, texto: string) {
+  dialogo.querySelector('h2')!.textContent = titulo;
+  dialogo.querySelector('p')!.textContent = texto;
+  dialogo.showModal();
 }
 
-const hacia = new THREE.Vector3();
-/** Mueve al luchador hacia un punto y devuelve si ha llegado. */
-function correr(l: Luchador, meta: THREE.Vector3, distancia: number, dt: number) {
-  hacia.copy(meta).sub(l.raiz.position);
-  const falta = hacia.length() - distancia;
-  girar(l, Math.atan2(hacia.x, hacia.z), dt);
-  l.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, VELOCIDAD * dt));
-  return falta <= VELOCIDAD * dt;
-}
-function girar(l: Luchador, angulo: number, dt: number) {
-  const d = Math.atan2(Math.sin(angulo - l.raiz.rotation.y), Math.cos(angulo - l.raiz.rotation.y));
-  l.raiz.rotation.y += d * (1 - Math.exp(-14 * dt));
-}
-
-function avanzar(dt: number) {
-  for (const l of luchadores) if (l !== turno?.quien) girar(l, l.giro, dt);
-  if (!turno) {
-    if (automatico && (pausa -= dt) <= 0) atacar();
-    return;
-  }
-  const { quien, rival } = turno, { disparo, alcance = 0 } = quien.ficha;
-  if (turno.fase === 'ida') {
-    if (correr(quien, rival.casa, alcance, dt)) {
-      turno.fase = 'ataque';
-      animar(quien, 'ataque');
+let mantenido = false, reloj = 0;
+const explicar = (e: Event) => { ayuda.textContent = (e.target as HTMLElement).closest<HTMLElement>('[data-ayuda]')?.dataset.ayuda ?? ''; };
+botones.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') explicar(e); });
+botones.addEventListener('focusin', (e) => { if ((e.target as HTMLElement).matches(':focus-visible')) explicar(e); });
+botones.addEventListener('pointerdown', (e) => {
+  mantenido = false;
+  if (e.pointerType !== 'mouse') reloj = window.setTimeout(() => { mantenido = true; explicar(e); }, 350);
+});
+for (const s of ['pointerup', 'pointercancel', 'pointerleave', 'focusout']) botones.addEventListener(s, () => { clearTimeout(reloj); ayuda.textContent = ''; });
+botones.addEventListener('contextmenu', (e) => e.preventDefault()); // la pulsación larga no debe abrir el menú del navegador
+botones.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest('button');
+  if (b && !mantenido) usar(Number(b.dataset.n));
+});
+document.addEventListener('click', (e) => {
+  const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
+  switch (b?.dataset.a) {
+    case 'auto': ponerAuto(!auto); break;
+    case 'rapido': mundo.velocidad = 3 - mundo.velocidad; alternar(b, mundo.velocidad === 2); break;
+    case 'sonido': buscar('#volumen').hidden = !buscar('#volumen').hidden; alternar(b, !buscar('#volumen').hidden); break;
+    case 'otro': {
+      const ops = batalla?.activa ? objetivos(batalla, batalla.activa) : [];
+      if (ops.length) apuntar(ops[(ops.indexOf(objetivo!) + 1) % ops.length]);
+      break;
     }
-  } else if (turno.fase === 'ataque') {
-    turno.t += dt;
-    if (disparo) girar(quien, Math.atan2(rival.casa.x - quien.casa.x, rival.casa.z - quien.casa.z), dt);
-    if (turno.t >= IMPACTO && !turno.golpeado) disparo ? disparar(turno, dt) : golpear(turno);
-    if (turno.golpeado && turno.t >= quien.acciones.ataque.getClip().duration * (disparo ? 1 : 0.82)) {
-      turno.fase = 'vuelta';
-      if (!disparo) animar(quien, 'carrera');
-    }
-  } else if (disparo || correr(quien, quien.casa, 0, dt)) {
-    animar(quien, 'reposo');
-    turno = null;
-    pausa = 0.5;
-    boton.disabled = automatico;
-    estado.textContent = 'Listos para el siguiente ataque.';
+    case 'jugar': case 'mirar':
+      dialogo.close();
+      ponerAuto(b.dataset.a === 'mirar');
+      void pelear();
   }
-}
+});
+dialogo.addEventListener('cancel', (e) => e.preventDefault()); // hay que elegir cómo empezar
+buscar('#volumen').innerHTML = controlesSonido();
+
+// Tocar a un enemigo lo elige como objetivo.
+const rayo = new THREE.Raycaster(), caja = new THREE.Box3();
+lienzo.addEventListener('pointerdown', (e) => {
+  rayo.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
+  const tocados = campo.luchadores.filter((l) => l.u.bando === 1 && !l.caido && rayo.ray.intersectsBox(caja.setFromCenterAndSize(l.pecho(1.1), new THREE.Vector3(1, 2.4, 1))));
+  tocados.sort((a, b) => a.casa.distanceTo(camera.position) - b.casa.distanceTo(camera.position));
+  if (tocados.length) apuntar(tocados[0].u);
+});
+
+// ---- Carga y bucle ----
 
 async function cargar() {
-  const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+  const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), ids = EQUIPOS.flatMap((e) => Object.keys(e));
   // La página de muestra no puede servir archivos .glb: allí los modelos van incrustados en el código (vite --assetsInlineLimit 9000000).
-  let listos = 0;
-  const cargarModelo = async ({ modelo }: Ficha) => {
-    const url = MODELOS[`./modelos/${modelo}.glb`];
-    const gltf = url.startsWith('data:')
+  await Promise.all(ids.map(async (id) => {
+    const url = MODELOS[`./modelos/${id}.glb`];
+    modelos.set(id, url.startsWith('data:')
       ? await cargador.parseAsync(Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer, '')
-      : await cargador.loadAsync(url);
-    estado.textContent = `Cargando personajes: ${++listos} de 10.`;
-    return gltf;
-  };
-  for (const [bando, modelos] of (await Promise.all(EQUIPOS.map((e) => Promise.all(e.map(cargarModelo))))).entries()) {
-    modelos.forEach((m, i) => crear(m.scene, m.animations, bando as 0 | 1, EQUIPOS[bando][i]));
-  }
-  estado.textContent = 'Empieza la batalla.';
-  buscar('footer').addEventListener('click', (e) => {
-    const b = (e.target as HTMLElement).closest('button');
-    if (b === boton) atacar();
-    else if (b) {
-      automatico = !automatico;
-      b.setAttribute('aria-pressed', String(automatico));
-      boton.disabled = automatico || !!turno;
-    }
-  });
+      : await cargador.loadAsync(url));
+    estado.textContent = `Cargando personajes: ${modelos.size} de ${ids.length}.`;
+  }));
+  const { unidades } = crearBatalla(...(EQUIPOS.map((e) => Object.keys(e).map((id) => ({ id, ...FUERZA }))) as [never[], never[]]));
+  campo.luchadores = unidades.map((u) => new Luchador(u, modelos.get(u.heroe.id)!.scene, modelos.get(u.heroe.id)!.animations, EQUIPOS[u.bando][u.heroe.id]));
+  await calentar();
+  for (const l of campo.luchadores) await l.calentar();
+  estado.textContent = '';
+  abrir('Batalla 5 contra 5', 'Cada héroe tiene sus habilidades, con las mismas reglas del juego.');
 }
 
 let cuadros = 0, lapso = 0;
-function cuadro(dt: number) {
-  if (luchadores.length) avanzar(dt);
-  for (const l of luchadores) l.mezclador.update(dt);
+function cuadro(real: number) {
+  const dt = avanzarTiempo(real), activa = batalla?.activa ?? null;
+  for (const l of campo.luchadores) l.actualizar(dt, l.u === activa);
+  for (const [aro, u] of [[aroActivo, activa], [aroObjetivo, decision ? objetivo : null]] as const) {
+    aro.visible = !!u;
+    if (u) aro.position.copy(campo.luchadores[u.n].raiz.position).setY(0.03);
+  }
+  aroActivo.scale.setScalar(1.5 + 0.1 * Math.sin(mundo.t * 5));
+  actualizarEfectos();
   renderer.render(scene, camera);
   cuadros++;
-  lapso += dt;
+  lapso += real;
   if (lapso >= 0.5) {
     const { calls, triangles } = renderer.info.render;
-    medidas.textContent = `${Math.round(cuadros / lapso)} cuadros/s\n${calls} dibujos\n${triangles} triángulos\npíxeles ×${renderer.getPixelRatio()}`;
+    medidas.textContent = `${Math.round(cuadros / lapso)} cuadros/s\n${calls} dibujos\n${Math.round(triangles / 1000)} mil triángulos`;
     cuadros = lapso = 0;
   }
 }
-
-ajustar();
-const reloj = new THREE.Timer();
-reloj.connect(document);
+const tiempo = new THREE.Timer();
+tiempo.connect(document);
 renderer.setAnimationLoop(() => {
-  reloj.update();
-  cuadro(Math.min(Math.max(reloj.getDelta(), 0), 0.1));
+  tiempo.update();
+  cuadro(Math.min(Math.max(tiempo.getDelta(), 0), 0.1));
 });
 cargar().catch((e: unknown) => {
   console.error(e);
   estado.textContent = 'No se han podido cargar los personajes. Recarga la página.';
 });
 
-// Para las pruebas automáticas y la consola: permiten parar el bucle y dibujar cuadros sueltos.
-Object.assign(window, { renderer, scene, cuadro });
+// Para las pruebas automáticas y la consola: permiten parar el bucle, dibujar cuadros sueltos y ver cada habilidad.
+Object.assign(window, { renderer, cuadro, campo, mundo, jugar, actuar, batalla: () => batalla });

@@ -27,7 +27,8 @@ FICHAS = {
         macro=dict(gender=1.0, age=0.6, muscle=0.8, weight=0.55, proportions=0.8, height=0.55), piel='middleage_asian_male/middleage_asian_male', pelo=None, raza='asian', rasgos={}),
     'cleopatra': dict(
         macro=dict(gender=0.0, age=0.55, muscle=0.55, weight=0.42, proportions=1.0, height=0.60, cupsize=0.5), piel='young_caucasian_female/young_caucasian_female', pelo=None,
-        rasgos={'cheek/l-cheek-bones-incr': .4, 'cheek/r-cheek-bones-incr': .4, 'nose/nose-greek-incr': .3}),
+        rasgos={'nose/nose-greek-incr': .2, 'nose/nose-scale-horiz-decr': .35, 'chin/chin-width-decr': .5, 'chin/chin-height-decr': .3, 'chin/chin-jaw-drop-decr': .2, 'head/head-oval': .5, 'head/head-age-decr': .3,
+                'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-upperlip-volume-incr': .5, 'mouth/mouth-scale-horiz-decr': .15, **{f'eyes/{l}-eye-scale-incr': .45 for l in 'lr'}, **{f'eyes/{l}-eye-corner2-up': .4 for l in 'lr'}}),
     'jaguar': dict(
         macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.50, proportions=0.9, height=0.56), piel='young_asian_male/young_asian_male', pelo=None, raza='asian', rasgos=MUSCULO),
     'merlin': dict(

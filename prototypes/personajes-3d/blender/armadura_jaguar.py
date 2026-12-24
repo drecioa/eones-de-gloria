@@ -31,7 +31,7 @@ def plumas(nombre, n, color, L, fase, ancho, y):
 plumas('plumas1', 17, (.42, .030, .014), .40, .5, .019, .060); plumas('plumas2', 16, (.012, .16, .055), .31, .9, .018, .050); plumas('plumas3', 17, (.55, .36, .10), .21, .5, .016, .040)
 
 # --- cuerpo
-collar('collar', 'collar_t', .072, .150, .014, ribete='oro')
+collar('collar', 'collar_t', .072, .150, .014, ribete='oro', anillos=('oro', 'verde', 'verde', 'rojo_l', 'oro', 'verde', 'verde', 'crema'))
 capa([arbol], lambda a: talle(a, ZC) + .02, ZH - 1.53, .98, .11, 'jaguar')
 r = []
 g, w = collar('piel', 'jaguar', .125, .205, .020)

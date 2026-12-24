@@ -1,6 +1,6 @@
 # Viste a Gengis Kan: gorro de piel, armadura lamelar, capa, arco recurvo y carcaj. Todo es geometría propia.
 from sastre import *
-PIEL = (.46, .39, .32)
+PIEL = (.22, .16, .11)
 material('lamas', 'metal', (.10, .12, .16), (.24, .27, .34), filas=True); material('marino', 'tela', (.014, .020, .050), (.035, .048, .10)); material('granate', 'tela', (.085, .010, .014), (.18, .022, .028)); material('oro', 'metal', (.48, .26, .08), (.74, .47, .16))
 material('cuero_g', 'cuero', (.050, .020, .012), (.17, .075, .036)); material('trenza', 'pelo', (.005, .004, .004), (.024, .019, .017))
 ACABADO['piel'] = dict(valor=.72)
@@ -17,10 +17,10 @@ for l in 'lr':
     escarpe(l, 'cuero_g', 0); aro('bota', l, 'calf', 'foot', .16, 1.02, .018, 'cuero_g', 'oro')
 capa([arbol, *superficie('mono')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .20, 'granate')
 g, w = collar('manto', 'cuero_g', .080, .200, .036, .0, sobre=superficie('mono')); r = []
-for i in range(1500):
+for i in range(2000):
     u, v = random.random(), random.random() ** .8; p = g(u, v); c = V((p.x, p.y + .018, 0)).normalized()
-    r.append((p, c * .8 + V((random.uniform(-.3, .3), 0, -.7 if v > .4 else -.1)), random.uniform(.032, .055)))
-pesar(mechones('manto', r, PIEL, .010, .012), w)
+    r.append((p, c * .8 + V((random.uniform(-.3, .3), 0, -1.3 if v > .3 else -.4)), random.uniform(.045, .075)))
+pesar(mechones('manto', r, PIEL, .0062, .012, .5), w)
 
 # --- gorro: cúpula granate, vuelta de piel, remate y crin roja
 concha('gorro', 'granate', lambda g: ZO + mezcla(.055, -.075, paso(75, 110, abs(g))), .026)
@@ -28,7 +28,7 @@ esfera('remate', V((0, CR.y, CR.z + CZ + .040)), .022, 'oro', cabeza, (1, 1, 1.5
 for i in range(1300):
     a = random.uniform(0, 2 * math.pi); h = random.uniform(-.5, .5); n = V((math.sin(a), -math.cos(a), 0))
     r.append((V((n.x * (CX + .024), CR.y + n.y * (CY + .024), ZO + .074 + .046 * h)), n * 1.0 + V((random.uniform(-.4, .4), random.uniform(-.4, .4), h * 1.3)), random.uniform(.036, .055)))
-pesar(mechones('gorro', r, PIEL, .010, .006), cabeza)
+pesar(mechones('gorro', r, PIEL, .0065, .006, .5), cabeza)
 r = [(V((0, CR.y, CR.z + CZ + .060)), V((random.uniform(-.25, .25), 1, random.uniform(.2, .7))), random.uniform(.16, .26)) for _ in range(120)]
 pesar(mechones('crin_roja', r, (.36, .040, .018), .008, .12), cabeza)
 for s in (1, -1):  # trenzas con anillas

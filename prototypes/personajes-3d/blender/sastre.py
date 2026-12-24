@@ -1,5 +1,5 @@
 # Herramientas para vestir a cualquier personaje: recortan la armadura del propio cuerpo, la cosen y la pesan.
-from taller import OBRA
+from taller import OBRA, PERSONAJE
 import bpy, bmesh, math, random, sys, json
 from mathutils import Vector as V, Matrix
 from mathutils.bvhtree import BVHTree
@@ -269,8 +269,9 @@ def silueta(z0, z1):
 talle = silueta(ZC - .02, ZH - .14)
 def largo(p):
     """Peso de faldas y túnicas: de la pelvis a los muslos y, bajo la rodilla, a las pantorrillas."""
-    s = .92 * paso(0, 1, (ZC + .02 - p.z) / (ZC * .27)); d = .5 + .5 * math.tanh(p.x / .10); c = .85 * paso(ZR + .06, ZR - .22, p.z)
+    s = (.62 if TUNICA else .92) * paso(0, 1, (ZC + .02 - p.z) / (ZC * .27)); d = .5 + .5 * math.tanh(p.x / (.17 if TUNICA else .10)); c = (.55 if TUNICA else .85) * paso(ZR + .06, ZR - .22, p.z)
     return {'pelvis': 1 - s, 'thigh_l': s * d * (1 - c), 'thigh_r': s * (1 - d) * (1 - c), 'calf_l': s * d * c, 'calf_r': s * (1 - d) * c}
+TUNICA = PERSONAJE in ('cleopatra', 'merlin', 'medusa')  # sin piernas debajo: la falda larga puede caer más suelta
 tronco = lambda p: rigido(p) if p.z > ZC + .04 else largo(p)
 cabeza = lambda p: {'head': 1}
 def por_brazo(p):
@@ -288,14 +289,16 @@ def prenda(nombre, mat, z0, z1, sep=.008, mangas=.0, escote=(.085, .10), alisar=
     if ribete:
         for i, l in enumerate(lz): pesar(tubo(f'{nombre}_r{i}', l, .005, ribete), pesos_cuerpo)
     return o
-def faldon(nombre, mat, z0, z1, vuelo=.07, pliegues=20, amp=.015, sep=.012, abre=None):
-    """Falda o túnica larga. abre = (centro, semiancho) en grados deja una abertura."""
+def faldon(nombre, mat, z0, z1, vuelo=.07, pliegues=20, amp=.015, sep=.012, abre=None, paño=None):
+    """Falda o túnica larga. abre = (centro, semiancho) en grados deja una abertura; paño = (material, semiancho) tiñe una banda por delante."""
     ini, arco = (0, 2 * math.pi) if not abre else (math.radians(abre[0] + abre[1]), 2 * math.pi - 2 * math.radians(abre[1]))
     def f(u, v):
         a = ini + arco * u; z = mezcla(z0, z1, v)
         r = max(talle(a, max(z, ZC)), talle(a, ZC) * paso(z0 + .001, ZC, z)) + sep + vuelo * v + v ** .7 * amp * math.sin(pliegues * a + 1.2 * math.sin(3 * a)) + v * amp * .5 * math.sin(9 * a)
         return cen(a, r, z + .008 * math.sin(7 * a) * v)
-    o = rejilla(nombre, f, 150, max(10, round((z0 - z1) / .045)), mat, not abre); pesar(o, tronco); return f
+    o = rejilla(nombre, f, 150, max(10, round((z0 - z1) / .045)), mat, not abre); pesar(o, tronco)
+    if paño: teñir(o, paño[0], lambda p: p.y < 0 and abs(math.atan2(p.x, -p.y)) < math.radians(paño[1]))
+    return f
 def banda(nombre, mat, z0, z1, sep, panza=.006, ribete=None, peso=None):
     f = lambda u, v: cen(2 * math.pi * u, talle(2 * math.pi * u, mezcla(z0, z1, v)) + sep + panza * math.sin(math.pi * v), mezcla(z0, z1, v))
     o = rejilla(nombre, f, 64, 5, mat, True); grosor(o, .003); pesar(o, peso or tronco)
@@ -317,10 +320,15 @@ def caer(x, y, sep, arboles=None):
     """Altura a la que una prenda apoya sobre los hombros."""
     k = [h[0].z for h in (a.ray_cast(V((x, y, ZN + .03)), V((0, 0, -1))) for a in (arboles or [arbol])) if h[0]]
     return (max(k) if k else ZH - .3) + sep
-def collar(nombre, mat, r0, r1, sep=.014, caida=.0, ribete=None, nv=8, sobre=()):
-    """Collar ancho o esclavina: disco que apoya en pecho, hombros y espalda."""
+def teñir(o, mat, dentro):
+    """Da otro material a los polígonos cuyo centro cumple dentro(p): no añade otra capa que se enrede con la de debajo."""
+    o.data.materials.append(MATS[mat]); k = len(o.data.materials) - 1
+    for p in o.data.polygons:
+        if dentro(p.center): p.material_index = k
+def collar(nombre, mat, r0, r1, sep=.014, caida=.0, ribete=None, nv=8, sobre=(), anillos=(), ancho=.25):
+    """Collar ancho o esclavina: disco que apoya en pecho, hombros y espalda. anillos da un material a cada fila; ancho lo estira hacia los hombros."""
     def f(u, v):
-        a = 2 * math.pi * u; r = mezcla(r0, r1, v); x, y = r * math.sin(a) * (1 + .25 * v), -.018 - r * math.cos(a) * .92
+        a = 2 * math.pi * u; r = mezcla(r0, r1, v); x, y = r * math.sin(a) * (1 + ancho * v), -.018 - r * math.cos(a) * .92
         return V((x, y, max(ZH - .20, min(ZN + .035 - .02 * v, caer(x, y, sep, [arbol, *sobre]))) - caida * v * v))
     P = [[f(i / 64, j / nv) for j in range(nv + 1)] for i in range(64)]
     def aparta(p):  # que ni la piel ni la ropa de debajo asomen
@@ -331,7 +339,15 @@ def collar(nombre, mat, r0, r1, sep=.014, caida=.0, ribete=None, nv=8, sobre=())
     for _ in range(6): P = [[aparta(p) for p in f_] for f_ in P]; P = [[(P[i - 1][j] + P[(i + 1) % 64][j] + P[i][j] * 2 + P[i][max(0, j - 1)] + P[i][min(nv, j + 1)]) / 6 for j in range(nv + 1)] for i in range(64)]
     P = [[aparta(p) for p in f_] for f_ in P]; g = lambda u, v: P[round(u * 64) % 64][round(v * nv)]
     w = lambda p: {'spine_03': 1 - (k := .6 * paso(H['upperarm_l'].x * .7, H['upperarm_l'].x * 1.15, abs(p.x))), ('clavicle_l' if p.x > 0 else 'clavicle_r'): k}
-    o = rejilla(nombre, g, 64, nv, mat, True); grosor(o, .004); pesar(o, w)
+    o = rejilla(nombre, g, 64, nv, mat, True)
+    for m in dict.fromkeys(anillos): o.data.materials.append(MATS[m])
+    if anillos:
+        k = KDTree(64 * nv)
+        for i in range(64):
+            for j in range(nv): k.insert((P[i][j] + P[(i + 1) % 64][j] + P[i][j + 1] + P[(i + 1) % 64][j + 1]) / 4, j)
+        k.balance()
+        for p in o.data.polygons: p.material_index = 1 + list(dict.fromkeys(anillos)).index(anillos[k.find(p.center)[1]])
+    grosor(o, .004); pesar(o, w)
     if ribete:
         for v in (0, 1): pesar(tubo(f'{nombre}_r{v}', [g(i / 64, v) for i in range(64)], .006, ribete), w)
     return g, w
@@ -426,7 +442,7 @@ def ver_prueba():
         z = ZH * .62
         ver.render(OBRA + '/a1.png', (-2.4, -3.6, ZH + .1), (0, 0, z), 520, 720, 50, 8)
         ver.render(OBRA + '/a2.png', (1.6, 3.8, ZH + .1), (0, 0, z), 520, 720, 50, 8)
-        ver.render(OBRA + '/a3.png', (-.5, -1.3, ZO + .1), (0, 0, ZO - .12), 520, 720, 50, 8)
+        ver.render(OBRA + '/a3.png', (-.3, -.95, ZO + .06), (0, 0, ZO - .06), 520, 720, 50, 8)
 def fuera_cabeza(*nombres):
     for n in nombres: bpy.data.objects.remove(bpy.data.objects[n])
 

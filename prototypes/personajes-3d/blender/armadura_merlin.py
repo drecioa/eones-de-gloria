@@ -6,12 +6,9 @@ material('cristal', 'laca', (.10, .40, .85), (.45, .80, 1)); material('raiz', 'm
 ACABADO['piel'] = dict(valor=.86); ACABADO['pelo'] = (1.35, 1.33, 1.28); ACABADO['cejas'] = (3, 3, 3)
 
 prenda('tunica', 'noche', ZC - .02, ZN, .014, 1.3, (.070, .07), 10)
-f = faldon('saya', 'noche', ZT + .01, .045, .190, 17, .022, .016)
+f = faldon('saya', 'noche', ZT + .01, .045, .190, 17, .022, .016, paño=('gris', 14))
 pesar(tubo('saya_r', [f(i / 150, 1) for i in range(150)], .008, 'plata'), largo)
-def estola(u, v):  # sigue los pliegues de la saya, un poco por delante
-    p = f((u - .5) * .080 % 1, v); return p + V((p.x, p.y, 0)).normalized() * .012
-pesar(rejilla('estola', estola, 14, 26, 'gris'), tronco)
-for u in (0, 1): pesar(tubo('estola_r', [estola(u, k / 26) for k in range(27)], .005, 'plata', False), tronco)
+for g in (-14, 14): pesar(tubo('estola_r', [f(g / 360 % 1, k / 26) + V((0, -.004, 0)) for k in range(27)], .006, 'plata', False), tronco)
 def pecho(u, v):
     x = mezcla(-.055, .055, u); z = mezcla(ZH + .02, ZT, v); k = arbT.ray_cast(V((x, -.6, z)), V((0, 1, 0))); return V((x, (k[0].y if k[0] else -.1) - .026, z))
 o = rejilla('estola_p', pecho, 6, 14, 'gris'); grosor(o, .003); pesar(o, rigido)
