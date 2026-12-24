@@ -51,6 +51,26 @@ button.principal { background: var(--oro); color: #1c1a26; border-color: var(--o
 .recompensas small { color: var(--tenue); }
 .recompensas small::first-letter { text-transform: uppercase; }
 
+/* Lobby: la sala de fondo, la cabecera encima y un botón transparente sobre cada mueble. Si una pintura coloca un mueble en otro sitio, se mueve su botón con una regla por sala. */
+#pantalla.lobby { display: block; padding: 0; overflow: hidden; }
+.fondo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.lobby header { position: absolute; inset: 0 0 auto; display: flex; align-items: center; gap: 1em; padding: 0.8em 1em 2.5em; line-height: 1.2; background: linear-gradient(#06080fe6, #06080f00); text-shadow: 0 0 0.3em #000; }
+.lobby header > div { margin-right: auto; }
+.lobby h1 { font-size: 1.8em; }
+.lobby .redondo, .sala { background: #1a2140cc; border-color: var(--oro); }
+.lugar { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 0.4em; background: none; border-color: transparent; border-radius: 1em; line-height: 1.2; text-shadow: 0 0 0.3em #000, 0 0 0.3em #000, 0 0.08em 0 #000; touch-action: manipulation; }
+.lugar:hover, .lugar:focus-visible { background: #ffffff1c; }
+.lugar b { font: 700 2.2em Georgia, serif; color: #fff; }
+.lugar small { font-size: 1.3em; font-weight: 700; color: var(--oro); }
+.lugar[data-a='jugar'] { left: 26%; top: 60%; width: 48%; height: 38%; }
+.lugar[data-a='coleccion'] { left: 5%; top: 18%; width: 20%; height: 64%; }
+dialog { font: inherit; color: var(--claro); background: var(--panel); border: 0.12em solid var(--oro); border-radius: 0.8em; padding: 1.2em 1.5em; max-width: min(52em, 96vw); max-height: 96dvh; }
+dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 0.8em; }
+dialog::backdrop { background: #06080fb0; }
+dialog .fila { justify-content: center; }
+.temas button { width: 14em; padding: 0.4em; display: flex; flex-direction: column; align-items: center; gap: 0.3em; line-height: 1.2; }
+.temas img { width: 100%; aspect-ratio: 16 / 9; border-radius: 0.3em; }
+
 /* Campaña */
 .batallas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; flex: 1; }
 .batallas button { width: 100%; height: 100%; display: flex; flex-direction: column; gap: 0.5em; align-items: flex-start; text-align: left; }

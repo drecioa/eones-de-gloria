@@ -2,20 +2,24 @@
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { TEXTO_MARCA, iconoBasico, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
+import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica } from './sonido.ts';
 import { CAMPANA, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 
-const CLAVE = 'eones-de-gloria';
+const CLAVE = 'eones-de-gloria', CLAVE_TEMA = 'eones-de-gloria-tema';
 const pantalla = document.querySelector<HTMLElement>('#pantalla')!;
 
 // El guardado puede fallar (modo privado, almacenamiento lleno o desactivado): el juego sigue sin guardar.
 let seGuarda = true;
 let progreso = progresoNuevo();
+/** La sala del lobby. Es una preferencia, como el volumen: no se borra con el progreso. */
+let tema = TEMAS[0];
 try {
   progreso = leerProgreso(localStorage.getItem(CLAVE)) ?? progreso;
+  tema = TEMAS.find((t) => t.id === localStorage.getItem(CLAVE_TEMA)) ?? tema;
 } catch {
   seGuarda = false;
 }
@@ -92,20 +96,41 @@ function pintar(clase: string, html: string, acciones: Record<string, (boton: HT
   pantalla.querySelector<HTMLElement>('[data-foco]')?.focus();
 }
 
+const ICONO_AJUSTES = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="7.5" stroke-width="4" stroke-dasharray="3 2.89"/><circle cx="12" cy="12" r="5" stroke-width="3"/></svg>';
+
+/** El lobby: una sala pintada con los accesos del juego encima. La sala se elige en los ajustes y solo cambia el fondo. */
 function inicio() {
   let confirmado = false;
-  pintar('centro', `
-    <h1>Eones de Gloria</h1>
-    <p>Batallas por turnos entre héroes de la historia y de los mitos.</p>
-    <div class="fila">${['atenea', 'aquiles', 'cesar', 'cleopatra'].map((id) => medallon(HEROES[id])).join('')}</div>
-    <button class="principal" data-a="jugar" data-foco>${progreso.ganadas ? 'Continuar' : 'Jugar'}</button>
-    <button data-a="coleccion">Colección</button>
-    ${progreso.ganadas ? '<button data-a="borrar">Borrar el progreso</button>' : ''}
-    ${controlesSonido()}
-    <small><a href="sonidos/CREDITOS.md" target="_blank">Créditos de los sonidos</a></small>
-    <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>`, {
+  const ganadas = progreso.estrellasBatalla.reduce((a, n) => a + n, 0);
+  pintar('lobby', `
+    <img class="fondo" src="${fondoUrl(tema)}" alt="">
+    <header>
+      <button class="redondo" data-a="ajustes" aria-label="Ajustes">${ICONO_AJUSTES}</button>
+      <div><h1>Eones de Gloria</h1><p>${tema.nombre}</p></div>
+      <button class="sala" data-a="ajustes">Cambiar de sala</button>
+      <b class="bolsa">${progreso.oro} de oro</b>
+    </header>
+    <button class="lugar" data-a="jugar" data-foco><b>Campaña</b><small>★ ${ganadas}/${CAMPANA.length * ESTRELLAS_BATALLA}</small></button>
+    <button class="lugar" data-a="coleccion"><b>Colección</b><small>${misHeroes().length} personajes</small></button>
+    <dialog aria-labelledby="titulo-ajustes">
+      <h2 id="titulo-ajustes">Ajustes</h2>
+      <div class="fila temas" role="group" aria-label="Sala">${TEMAS.map((t) => `<button data-a="tema" data-id="${t.id}" aria-pressed="${t === tema}"><img src="${fondoUrl(t)}" alt="">${t.nombre}</button>`).join('')}</div>
+      ${controlesSonido()}
+      <div class="fila">${progreso.ganadas ? '<button data-a="borrar">Borrar el progreso</button>' : ''}<button class="principal" data-a="cerrar">Cerrar</button></div>
+      <small><a href="sonidos/CREDITOS.md" target="_blank">Créditos de los sonidos</a></small>
+      <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>
+    </dialog>`, {
     jugar: () => campana(),
     coleccion: () => coleccion(inicio),
+    ajustes: () => ajustes(`[data-id=${tema.id}]`),
+    cerrar: () => pantalla.querySelector('dialog')!.close(),
+    tema: (boton) => {
+      tema = TEMAS.find((t) => t.id === boton.dataset.id)!;
+      try {
+        localStorage.setItem(CLAVE_TEMA, tema.id);
+      } catch { /* sin guardado: la sala vale hasta cerrar la pestaña */ }
+      ajustes(`[data-id=${tema.id}]`);
+    },
     borrar: (boton) => {
       if (!confirmado) {
         confirmado = true;
@@ -117,6 +142,13 @@ function inicio() {
       inicio();
     },
   });
+}
+
+/** Abre los ajustes sobre el lobby recién pintado, con el foco en `foco`. */
+function ajustes(foco: string) {
+  inicio();
+  pantalla.querySelector('dialog')!.showModal();
+  pantalla.querySelector<HTMLElement>(foco)?.focus();
 }
 
 /** `aviso` cuenta lo que acaba de dar una simulación, y `foco` devuelve el foco a su botón. */
