@@ -38,6 +38,24 @@ FICHAS = {
         rasgos={'cheek/l-cheek-bones-incr': .6, 'cheek/r-cheek-bones-incr': .6, 'eyebrows/eyebrows-trans-down': .5}),
     'gengis': dict(
         macro=dict(gender=1.0, age=0.62, muscle=0.8, weight=0.72, proportions=0.7, height=0.56), piel='middleage_asian_male/middleage_asian_male', pelo=None, raza='asian', rasgos={'head/head-rectangular': .3}),
+    'zeus': dict(
+        macro=dict(gender=1.0, age=0.78, muscle=1.0, weight=0.62, proportions=0.9, height=0.72), piel='old_caucasian_male/old_caucasian_male', pelo='long01',
+        rasgos={'nose/nose-greek-incr': .4, 'head/head-rectangular': .3, 'eyebrows/eyebrows-trans-down': .3, **MUSCULO}),
+    'cesar': dict(
+        macro=dict(gender=1.0, age=0.6, muscle=0.85, weight=0.5, proportions=0.9, height=0.62), piel='middleage_caucasian_male/middleage_caucasian_male', pelo='short02',
+        rasgos={'nose/nose-greek-incr': .6, 'cheek/l-cheek-bones-incr': .4, 'cheek/r-cheek-bones-incr': .4, 'chin/chin-prominent-incr': .3}),
+    'arturo': dict(
+        macro=dict(gender=1.0, age=0.58, muscle=0.85, weight=0.6, proportions=0.9, height=0.68), piel='young_caucasian_male/young_caucasian_male2', pelo='long01',
+        rasgos={'chin/chin-width-incr': .3, 'eyebrows/eyebrows-trans-down': .2}),
+    'valquiria': dict(
+        macro=dict(gender=0.0, age=0.54, muscle=0.75, weight=0.42, proportions=1.0, height=0.68, cupsize=0.45), piel='young_caucasian_female/young_caucasian_female', pelo='long01',
+        rasgos={'cheek/l-cheek-bones-incr': .4, 'cheek/r-cheek-bones-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .3}),
+    'barbanegra': dict(
+        macro=dict(gender=1.0, age=0.64, muscle=0.8, weight=0.85, proportions=0.7, height=0.7), piel='middleage_caucasian_male/middleage_caucasian_male', pelo='long01',
+        rasgos={'head/head-rectangular': .4, 'eyebrows/eyebrows-trans-down': .6, 'neck/measure-neck-circ-incr': .5}),
+    'wukong': dict(
+        macro=dict(gender=1.0, age=0.52, muscle=0.85, weight=0.4, proportions=0.8, height=0.48), piel='young_asian_male/young_asian_male', pelo=None, raza='asian',
+        rasgos={'nose/nose-scale-vert-decr': .8, 'nose/nose-width1-incr': .8, 'mouth/mouth-scale-horiz-incr': .6, 'eyebrows/eyebrows-trans-down': .3}),
 }
 F = FICHAS[PERSONAJE]
 m = T.get_default_macro_info_dict()

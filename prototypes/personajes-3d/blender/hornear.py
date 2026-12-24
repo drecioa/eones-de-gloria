@@ -112,6 +112,7 @@ def receta(nombre, s):
     ao = s.ao(.10); hueco = s.rampa(ao, .35, .85, 1, 0); canto = s.rampa(s.ao(.006, True), .55, .9, 1, 0)
     man = s.ruido(9, 8, .62); fino = s.ruido(60, 6, .6); gr = s.ruido(4, 5)
     propio = ACABADO.get('mats', {}).get(nombre)
+    if propio and propio.get('limpio'): ao, hueco = 1., 0.  # láminas apiladas: la suciedad de los huecos las dejaría negras
     if propio:
         nombre = {'metal': 'bronce'}.get(propio['tipo'], propio['tipo']); osc, cla = C(*propio['oscuro']), C(*propio['claro']); sucio = C(*(x * .3 for x in propio['oscuro']))
     if nombre in ('laca', 'pelo'):
