@@ -307,9 +307,13 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
   p.favoritos = ['isis'];
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
   assert.deepEqual(leerProgreso(JSON.stringify({ ...p, favoritos: undefined }))?.favoritos, []);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, equipos: undefined }))?.equipos, [p.equipo]);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, equipos: [] }))?.equipos, []);
   const malos = [null, '', '{', '[]', '{"version":2}', '{"version":3}', '{"version":4}',
     JSON.stringify({ ...p, gemas: -1 }),
     JSON.stringify({ ...p, favoritos: ['nadie'] }),
+    JSON.stringify({ ...p, equipos: [['atenea', 'aquiles']] }),
+    JSON.stringify({ ...p, equipos: Array(11).fill(p.equipo) }),
     JSON.stringify({ ...p, favoritos: ['isis', 'isis'] }),
     JSON.stringify({ ...p, energia: 1.5 }),
     JSON.stringify({ ...p, energiaEn: 'ayer' }),

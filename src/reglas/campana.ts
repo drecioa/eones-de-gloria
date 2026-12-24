@@ -77,6 +77,8 @@ export interface Progreso {
   estrellasBatalla: number[];
   /** Último equipo elegido. El primero es el líder. */
   equipo: string[];
+  /** Equipos guardados en la colección, para cargarlos antes de una batalla. Cada uno está completo y empieza por su líder. */
+  equipos: string[][];
   /** Héroes marcados como favoritos: la colección los pone los primeros. */
   favoritos: string[];
 }
@@ -89,6 +91,8 @@ const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromE
 
 const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: Array<number>(GRADO_MAX * PIEZAS.length).fill(0) });
 
+/** Equipos que caben guardados en la colección. */
+export const EQUIPOS_MAX = 10;
 export const ENERGIA_MAX = 120, COSTE_BATALLA = 10, MS_POR_ENERGIA = 5 * 60_000;
 /** Cada estrella de batalla que se consigue por primera vez. */
 export const GEMAS_POR_ESTRELLA = 25;
@@ -126,6 +130,7 @@ export const progresoNuevo = (): Progreso => ({
   ganadas: 0,
   estrellasBatalla: CAMPANA.map(() => 0),
   equipo: [...INICIALES],
+  equipos: [[...INICIALES]],
   favoritos: [],
 });
 
@@ -216,12 +221,15 @@ export function leerProgreso(texto: string | null): Progreso | null {
     // Los guardados anteriores a estas estrellas no dicen cuántas bajas hubo: sus batallas ganadas valen una.
     const eb: unknown = p.estrellasBatalla ?? CAMPANA.map((_, i) => (i < p.ganadas ? 1 : 0));
     if (!Array.isArray(eb) || eb.length > CAMPANA.length || !eb.every(entre(0, ESTRELLAS_BATALLA))) return null;
-    if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
-    if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
+    const esEquipo = (e: unknown) => Array.isArray(e) && e.length === TAM_EQUIPO && new Set(e).size === TAM_EQUIPO && e.every((id) => typeof id === 'string' && Object.hasOwn(niveles, id));
+    if (!esEquipo(p.equipo)) return null;
+    // Los guardados anteriores a los equipos de la colección empiezan con el último que usaron.
+    const equipos: unknown = p.equipos ?? [p.equipo];
+    if (!Array.isArray(equipos) || equipos.length > EQUIPOS_MAX || !equipos.every(esEquipo)) return null;
     // Los guardados anteriores a los favoritos no tienen ninguno.
     const favoritos: unknown = p.favoritos ?? [];
     if (!Array.isArray(favoritos) || new Set(favoritos).size !== favoritos.length || !favoritos.every((id) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, favoritos };
+    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos };
   } catch {
     return null;
   }
