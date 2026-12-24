@@ -3,9 +3,9 @@
   "steps": [
     {"click": "[data-a=coleccion]"},
     {"capture": "coleccion"},
-    {"click": "[data-id=simurgh]"},
-    {"expectText": ["#pantalla h1", "Simurgh"]},
-    {"capture": "detalle-simurgh"},
+    {"click": "[data-id=anahita]"},
+    {"expectText": ["#pantalla h1", "Anahita"]},
+    {"capture": "detalle-anahita"},
     {"click": "[data-a=inicio]"},
     {"click": "[data-a=jugar]"},
     {"click": "[data-a=b0]"},

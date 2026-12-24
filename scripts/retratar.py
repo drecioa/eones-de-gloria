@@ -20,10 +20,11 @@ RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (
            'quetzalcoatl': (0.5, 0.55, 0.62), 'tezcatlipoca': (0.5, 0.55, 0.62), 'zeus': (0.5, 0.42, 0.62),
            # Persia, China, Mesopotamia, Celtas y Piratas: coronas, tiaras y tricornios bajan la cara.
            'ciro': (0.5, 0.44, 0.62), 'jerjes': (0.5, 0.45, 0.62), 'inmortal': (0.5, 0.39, 0.62), 'rostam': (0.5, 0.43, 0.62), 'suntzu': (0.5, 0.36, 0.62),
-           'guanyu': (0.5, 0.36, 0.62), 'mulan': (0.5, 0.36, 0.62), 'wukong': (0.5, 0.37, 0.62), 'terracota': (0.5, 0.35, 0.62), 'gilgamesh': (0.5, 0.42, 0.62),
+           'guanyu': (0.5, 0.36, 0.62), 'wukong': (0.5, 0.37, 0.62), 'gilgamesh': (0.5, 0.42, 0.62),
            'enkidu': (0.5, 0.37, 0.62), 'hammurabi': (0.5, 0.44, 0.62), 'marduk': (0.5, 0.44, 0.62), 'boudica': (0.5, 0.36, 0.62), 'vercingetorix': (0.5, 0.38, 0.62),
-           'cuchulainn': (0.5, 0.39, 0.62), 'morrigan': (0.5, 0.35, 0.62), 'chingshih': (0.5, 0.37, 0.62), 'barbanegra': (0.5, 0.45, 0.62), 'bonny': (0.5, 0.4, 0.62),
-           'drake': (0.5, 0.35, 0.62), 'grace': (0.5, 0.43, 0.62), 'matasanos': (0.5, 0.36, 0.62)}
+           'cuchulainn': (0.5, 0.39, 0.62), 'chingshih': (0.5, 0.37, 0.62), 'barbanegra': (0.5, 0.45, 0.62), 'bonny': (0.5, 0.4, 0.62),
+           'grace': (0.5, 0.43, 0.62), 'matasanos': (0.5, 0.36, 0.62),
+           'artemisia': (0.47, 0.4, 0.62), 'mulan': (0.5, 0.43, 0.62), 'nuwa': (0.5, 0.39, 0.62), 'terracota': (0.48, 0.4, 0.62), 'enheduanna': (0.47, 0.4, 0.62), 'merlin': (0.47, 0.4, 0.62), 'morrigan': (0.5, 0.4, 0.62), 'druida': (0.5, 0.39, 0.62), 'drake': (0.46, 0.43, 0.62)}
 aqui = os.path.dirname(os.path.abspath(__file__))
 PAPEL = dict(re.findall(r"h\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas/heroes.ts'), encoding='utf-8').read()))
 T, S = 256, 4

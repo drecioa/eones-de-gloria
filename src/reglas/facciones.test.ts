@@ -37,6 +37,7 @@ test('las seis batallas nuevas van al final de la campaña y sacan a los treinta
   assert.deepEqual([...new Set(nuevas.flatMap((x) => x.enemigos))].sort(), ids.slice(ids.indexOf('ciro')).sort());
   for (const etiqueta of ['Persia', 'Mesopotamia', 'Celtas', 'Piratas'] as const) assert.equal(ids.filter((id) => HEROES[id].etiquetas.includes(etiqueta)).length, 6);
   assert.deepEqual(HEROES.chingshih.etiquetas, ['Edad Moderna', 'China', 'Piratas']);
+  assert.deepEqual(HEROES.anahita.etiquetas, ['Deidad', 'Persia']);
   assert.deepEqual(HEROES.artemisia.etiquetas, ['Antigüedad', 'Grecia', 'Persia']);
 });
 
@@ -89,17 +90,17 @@ test('Persia: vuelven de la muerte y se crecen mientras son muchos', () => {
   usa(b, rostam, 1, medusa);
   assert.equal(rostam.vida, 600);
 
-  // Simurgh: cura, devuelve a la vida al caído con más ataque y da Égida a todo el que vuelve.
-  b = bat('simurgh aquiles inmortal hercules', 'leonidas');
-  const [simurgh, aq2, inm, herc2, leo] = b.unidades;
+  // Anahita: cura, devuelve a la vida al caído con más ataque y da Égida a todo el que vuelve.
+  b = bat('anahita aquiles inmortal hercules', 'leonidas');
+  const [anahita, aq2, inm, herc2, leo] = b.unidades;
   aq2.vida = 0; herc2.vida = 0; inm.vida = 1;
-  usa(b, simurgh, 1, simurgh);
+  usa(b, anahita, 1, anahita);
   assert.equal(inm.vida, 1 + Math.round(1450 * 0.3));
-  usa(b, simurgh, 2, simurgh);
+  usa(b, anahita, 2, anahita);
   assert.deepEqual([aq2.vida, aq2.efectos.egida, herc2.vida], [270, 2, 0]);
-  herc2.vida = 1500; simurgh.vida = aq2.vida = 1;
-  usa(b, simurgh, 2, simurgh);
-  assert.deepEqual([simurgh.vida, aq2.vida], [1 + Math.round(1050 * 0.15), 136]);
+  herc2.vida = 1500; anahita.vida = aq2.vida = 1;
+  usa(b, anahita, 2, anahita);
+  assert.deepEqual([anahita.vida, aq2.vida], [1 + Math.round(1050 * 0.15), 136]);
   inm.vida = 1;
   usa(b, leo, 0, inm);
   assert.deepEqual([inm.vida, inm.efectos.egida], [435, 2]);

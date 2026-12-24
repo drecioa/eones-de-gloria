@@ -941,7 +941,7 @@ test('tienda: los sobres se pagan, hay uno gratis al día y las cartas dan lo qu
 });
 
 test('Horda de Oro, Aztecas y Deidades: los personajes nuevos hacen lo que dice su texto', () => {
-  const DEIDADES = 'atenea hefesto isis anubis odin thor loki amaterasu zeus huitzilopochtli quetzalcoatl tezcatlipoca wukong nuwa ishtar marduk morrigan'.split(' ');
+  const DEIDADES = 'atenea hefesto isis anubis odin thor loki amaterasu zeus huitzilopochtli quetzalcoatl tezcatlipoca wukong nuwa ishtar marduk morrigan anahita'.split(' ');
   assert.deepEqual(Object.values(HEROES).filter((h) => h.etiquetas.includes('Deidad')).map((h) => h.id).sort(), DEIDADES.sort());
   assert.deepEqual(HEROES.gengis.etiquetas, ['Edad Media', 'Horda de Oro']);
   assert.deepEqual(HEROES.huitzilopochtli.etiquetas, ['Aztecas', 'Deidad']);

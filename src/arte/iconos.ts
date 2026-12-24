@@ -62,7 +62,7 @@ const ARMA_DE: Record<string, keyof typeof GLIFO_ARMA> = {
   almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', dama: 'magia', isabel: 'cetro',
   ramses: 'arco', odin: 'lanza', valquiria: 'lanza', tomoe: 'lanza', thor: 'martillo', amaterasu: 'magia',
   subotai: 'arco', chamana: 'magia', moctezuma: 'cetro', cuauhtemoc: 'maza', jaguar: 'maza', huitzilopochtli: 'lanza', quetzalcoatl: 'magia', zeus: 'magia',
-  ciro: 'lanza', jerjes: 'cetro', inmortal: 'lanza', rostam: 'maza', simurgh: 'magia', guanyu: 'lanza', wukong: 'maza', nuwa: 'magia', terracota: 'lanza',
+  ciro: 'lanza', jerjes: 'cetro', inmortal: 'lanza', rostam: 'maza', anahita: 'magia', guanyu: 'lanza', wukong: 'maza', nuwa: 'magia', terracota: 'lanza',
   enkidu: 'maza', hammurabi: 'cetro', enheduanna: 'magia', ishtar: 'arco', marduk: 'maza', boudica: 'lanza', cuchulainn: 'lanza', morrigan: 'magia', merlin: 'magia',
 };
 const marco = (glifo: string) => svg(`<rect x="3" y="3" width="94" height="94" rx="16" fill="#1f2750" stroke="${ORO}" stroke-width="4"/>${glifo}`);

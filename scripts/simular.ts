@@ -82,7 +82,7 @@ const DE_ETIQUETA = {
   'España': 'isabel capitan viriato pelayo dama', 'Edad Moderna': 'isabel capitan quijote lezo tercio',
   'Horda de Oro': 'batu gengis subotai khutulun chamana', Aztecas: 'moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl',
   Deidad: 'zeus thor loki isis amaterasu',
-  Persia: 'ciro jerjes artemisia inmortal simurgh', China: 'suntzu guanyu mulan terracota nuwa',
+  Persia: 'ciro jerjes artemisia inmortal anahita', China: 'suntzu guanyu mulan terracota nuwa',
   Mesopotamia: 'gilgamesh enkidu hammurabi enheduanna marduk', Celtas: 'boudica vercingetorix cuchulainn morrigan druida',
   Piratas: 'chingshih barbanegra bonny grace matasanos',
 };

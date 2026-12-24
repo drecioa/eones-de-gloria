@@ -213,7 +213,7 @@ function revivir(b: Batalla, ev: Evento[], a: Unidad, por: Unidad, parte: number
   a.vida = Math.min(a.vidaMax, Math.round(aguante(a) * parte));
   a.barra = 0;
   ev.push({ tipo: 'revive', a: a.n, por: por.n, vida: a.vida });
-  if (vivos(b, a.bando).some((x) => x.heroe.id === 'simurgh')) poner(ev, a, 'egida', 2);
+  if (vivos(b, a.bando).some((x) => x.heroe.id === 'anahita')) poner(ev, a, 'egida', 2);
 }
 
 const alAzar = (b: Batalla, us: Unidad[]) => us[Math.floor(b.rnd() * us.length)];
@@ -588,10 +588,10 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       case 'artemisia': golpear(b, ev, u, objetivo, 1.6); poner(ev, objetivo, 'brecha', 2); break;
       case 'inmortal': poner(ev, u, 'provocacion', 3); poner(ev, u, 'egida', 3); break;
       case 'rostam': golpear(b, ev, u, objetivo, 1.7); curar(b, ev, u, 0.1); break;
-      case 'simurgh1': curar(b, ev, masHerido(aliados), 0.3); break;
-      case 'simurgh': {
+      case 'anahita1': curar(b, ev, masHerido(aliados), 0.3); break;
+      case 'anahita': {
         const caidos = b.unidades.filter((x) => x.bando === u.bando && x.vida <= 0);
-        // Con la fatiga, como las curaciones: si no, el Simurgh podría alargar la batalla sin fin.
+        // Con la fatiga, como las curaciones: si no, Anahita podría alargar la batalla sin fin.
         if (caidos.length && fatiga(b)) revivir(b, ev, caidos.reduce((m, x) => (x.ataque > m.ataque ? x : m)), u, 0.3 * fatiga(b));
         else for (const x of aliados) curar(b, ev, x, 0.15);
         break;
