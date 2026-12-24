@@ -314,7 +314,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
       * (es(de, 'Horda de Oro') && a.velocidad < de.velocidad && vivos(b, de.bando).some((x) => x.heroe.id === 'subotai') ? 1.15 : 1)
       * (de.heroe.id === 'cuauhtemoc' ? 1 + 0.1 * b.unidades.filter((x) => x.bando === de.bando && x.vida <= 0).length : 1)
       * (de.heroe.id === 'huitzilopochtli' && es(a, 'Deidad') ? 1.25 : 1)
-      * (conLider(b, de, 'ciro') ? 1 + 0.03 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Persia')).length : 1)
+      * (conLider(b, de, 'ciro') ? 1 + 0.04 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Persia')).length : 1)
       * (de.heroe.id === 'artemisia' && es(a, 'Grecia') ? 1.25 : 1) * (de.heroe.id === 'drake' && es(a, 'España') ? 1.2 : 1)
       * (de.heroe.id === 'gilgamesh' && vivos(b, de.bando).some((x) => x.heroe.id === 'enkidu') ? 1.2 : 1)
       * (a.heroe.id === 'enkidu' && vivos(b, a.bando).some((x) => x.heroe.id === 'gilgamesh') ? 0.8 : 1)

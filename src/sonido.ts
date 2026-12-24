@@ -304,6 +304,13 @@ export function sonar(e: Evento, unidades: Quien[]) {
   }
 }
 
+/** Una nota de arpa por carta de un sobre, al ritmo con el que aparecen y más aguda cuanto más rara. */
+export function sonarCartas(rarezas: number[]) {
+  if (!ctx) return;
+  const t = ctx.currentTime;
+  rarezas.forEach((r, i) => cuerda('efectos', 62 + [0, 4, 7, 12][r], t + i * 0.15, 0.3));
+}
+
 /** Fanfarria del resultado. La música de los menús vuelve cuando termina. */
 export function fanfarria(victoria: boolean) {
   musica('menu');

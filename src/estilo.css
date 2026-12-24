@@ -263,3 +263,48 @@ dialog .fila { justify-content: center; }
 .hueco small { position: absolute; inset: auto 0 -0.3em; text-align: center; color: #fff; font-weight: 700; text-shadow: 0 0 0.2em #000, 0 0 0.2em #000; }
 .aviso { position: absolute; inset: auto 14% 26%; padding: 0.3em 0.6em; text-align: center; background: #06080fe6; border: 0.12em solid var(--oro); border-radius: 0.6em; pointer-events: none; }
 .aviso:empty { display: none; }
+
+/* Economía: las tres cuentas van juntas en la cabecera. Tienda: un sobre por columna y, al abrirlo, sus cartas en un diálogo. */
+.bolsa { white-space: nowrap; }
+.bolsa.jugador { border-color: var(--claro); color: var(--claro); }
+.bolsa.gemas { border-color: #4fc3e8; color: #9fe0f5; }
+.bolsa.energia { border-color: #58b98a; color: #a6e3c4; }
+header.fila h1 { margin-right: auto; }
+.luchar small { display: block; color: inherit; font-weight: 400; text-transform: none; }
+#pantalla.tienda { --cian: #4fc3e8; background: radial-gradient(ellipse at 50% 30%, #3a2a4c, #0a1020 75%); }
+.tienda header { display: flex; align-items: center; gap: 1em; line-height: 1.2; }
+.tienda header > div { margin-right: auto; }
+.tienda h1 { font-size: 1.5em; color: var(--claro); }
+.tienda header p { color: var(--cian); font-size: 0.9em; }
+.sobres { list-style: none; margin: 0; padding: 0; flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(3, 1fr); gap: 1em; }
+.sobres li { --metal: #b0723a; display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 0.5em; padding: 1em; background: #0a1020c0; border: 0.12em solid var(--metal); border-radius: 0.8em; }
+.sobres .plata { --metal: #c9d1dc; }
+.sobres .oro { --metal: var(--oro); }
+.sobres h2 { color: var(--metal); }
+/* El sobre: papel del color de su metal, la solapa en triángulo y un sello de lacre. */
+.dibujo { position: relative; width: 9em; height: 6em; flex: none; border-radius: 0.4em; background: linear-gradient(160deg, var(--metal), color-mix(in srgb, var(--metal) 55%, #000)); box-shadow: 0 0.3em 0.8em #000a; }
+.dibujo::before { content: ''; position: absolute; inset: 0; background: #0003; clip-path: polygon(0 0, 100% 0, 50% 60%); }
+.dibujo::after { content: ''; position: absolute; left: 50%; top: 60%; width: 2em; height: 2em; margin: -1em; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #d0453a, #6e1712); box-shadow: 0 0.1em 0.2em #000; }
+.sobres dl { margin: 0; display: grid; grid-template-columns: repeat(4, auto); gap: 0.2em 0.8em; text-align: center; font-size: 0.9em; }
+.sobres dd { margin: 0; font-weight: 700; }
+.r0 { --rareza: #b9b5c9; }
+.r1 { --rareza: #4fc3e8; }
+.r2 { --rareza: #c58af9; }
+.r3 { --rareza: var(--oro); }
+.sobres dt { color: var(--rareza); }
+.apertura h2 { text-align: center; margin-bottom: 0.6em; }
+.apertura .fila { justify-content: center; margin-top: 1em; }
+.naipes { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 0.6em; }
+.naipe { width: 7.5em; display: flex; flex-direction: column; align-items: center; gap: 0.2em; padding: 0.5em 0.3em; text-align: center; line-height: 1.2; background: #0a1020; border: 0.15em solid var(--rareza); border-radius: 0.6em; animation: naipe 0.35s cubic-bezier(0.34, 1.56, 0.64, 1) calc(var(--n) * 0.15s) backwards; }
+.naipe.r3 { box-shadow: 0 0 1em #e2b23ca0; }
+.naipe small { color: var(--rareza); font-weight: 700; }
+.naipe img { width: 4.5em; height: 4.5em; border-radius: 50%; }
+.naipe b { font-size: 1.3em; }
+.naipe span { font-size: 0.85em; }
+@keyframes naipe { from { opacity: 0; transform: translateY(1em) scale(0.6); } }
+@media (prefers-reduced-motion: reduce) { .naipe { animation: none; } }
+.lugar[data-a='tienda'] { right: 1%; top: 11%; width: 26%; height: 44%; }
+/* Con las cuatro cuentas la cabecera del lobby va justa: el título no se parte y lo demás se aprieta. */
+.lobby header { gap: 0.6em; }
+.lobby :is(h1, header p, .sala) { white-space: nowrap; }
+.lobby .bolsa { padding: 0.2em 0.6em; font-size: 0.9em; }

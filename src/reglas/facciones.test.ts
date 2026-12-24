@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { FRENESI_MAX, actuar, crearBatalla, empezarTurno, type Batalla, type Evento, type Miembro, type Unidad } from './combate.ts';
 import { CAMPANA } from './campana.ts';
 import { HEROES } from './heroes.ts';
+import { estadisticas } from './progresion.ts';
 
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
 // Con 0,5 no sale ningún crítico ni ninguna probabilidad, y el daño no varía. Con 0 salen todos.
@@ -40,12 +41,12 @@ test('las seis batallas nuevas van al final de la campaña y sacan a los treinta
 });
 
 test('Persia: vuelven de la muerte y se crecen mientras son muchos', () => {
-  // Ciro: 10 % de vida a los suyos y un 3 % de daño por cada otro persa en pie.
+  // Ciro: 10 % de vida a los suyos y un 4 % de daño por cada otro persa en pie.
   let b = bat('ciro inmortal aquiles', 'hercules');
   let [ciro, inmortal, aquiles, hercules] = b.unidades;
   assert.deepEqual([ciro.vidaMax, inmortal.vidaMax, aquiles.vidaMax], [1100, 1595, 900]);
   const deArtemisia = (equipo: string) => { const x = bat(equipo, 'hercules'); return golpes(usa(x, x.unidades[1], 0, x.unidades.at(-1)!), x.unidades[1])[0]; };
-  cerca(deArtemisia('ciro artemisia inmortal') / deArtemisia('ciro artemisia aquiles'), 1.06 / 1.03, 'Rey de reyes');
+  cerca(deArtemisia('ciro artemisia inmortal') / deArtemisia('ciro artemisia aquiles'), 1.08 / 1.04, 'Rey de reyes');
   // Cilindro de Ciro limpia a todos y da Égida a los de Persia.
   for (const u of [ciro, inmortal, aquiles]) u.efectos = { veneno: 2, marca: 2 };
   usa(b, ciro, 1, ciro);
@@ -144,8 +145,8 @@ test('China: los aliados asisten con su básico', () => {
   b = bat('wukong', 'hercules', CON_SUERTE);
   assert.equal(golpes(usa(b, b.unidades[0], 0, b.unidades[1]), b.unidades[0]).length, 2);
 
-  // Nüwa cura y repone protección, y quien asiste recupera un 5 %.
-  b = bat('nuwa guanyu mulan', 'hercules', SIN_SUERTE, 5);
+  // Nüwa cura y repone protección, y quien asiste recupera un 5 %. En el nivel 13 ya hay protección.
+  b = bat('nuwa guanyu mulan', 'hercules', SIN_SUERTE, 13);
   const [nuwa, gy, mu, herc] = b.unidades;
   mu.vida = 1; mu.proteccion = 0;
   usa(b, nuwa, 1, nuwa);
@@ -156,7 +157,7 @@ test('China: los aliados asisten con su básico', () => {
   assert.equal(mu.vida, antes + Math.round(aguante * 0.05));
 
   // Guerrero de terracota: con suerte, otro de China devuelve el golpe. Su guardia provoca y repone protección.
-  b = bat('terracota guanyu aquiles', 'leonidas', CON_SUERTE, 5);
+  b = bat('terracota guanyu aquiles', 'leonidas', CON_SUERTE, 13);
   const [terracota, gy2, , leo] = b.unidades;
   ev = usa(b, leo, 0, terracota);
   assert.ok(asiste(ev, gy2));
@@ -299,10 +300,9 @@ test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
 
 test('Piratas: roban vida, protección, barra de turno y efectos', () => {
   // Ching Shih: 10 % de ataque y un 25 % del daño de vuelta a los Piratas; Barbanegra suma su 20 %.
-  let b = bat('chingshih barbanegra aquiles', 'hercules leonidas', SIN_SUERTE, 5);
+  let b = bat('chingshih barbanegra aquiles', 'hercules leonidas', SIN_SUERTE, 13);
   const [chingshih, barbanegra, aquiles, hercules, leonidas] = b.unidades;
-  const base = 290 * 1.32 * 1.45;
-  cerca(barbanegra.ataque, base * 1.1, 'ataque de Barbanegra');
+  cerca(barbanegra.ataque, estadisticas(HEROES.barbanegra, { nivel: 13 }).ataque * 1.1, 'ataque de Barbanegra');
   barbanegra.vida = aquiles.vida = 1;
   let ev = usa(b, barbanegra, 0, hercules);
   assert.equal(barbanegra.vida, 1 + Math.round(golpes(ev, barbanegra)[0] * 0.45));
