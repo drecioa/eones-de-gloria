@@ -85,12 +85,13 @@ const TIPO_PIEZA = ['arma', 'casco', 'coraza', 'escudo', 'calzado', 'amuleto'];
 export const iconoPieza = (tipo: number, grado: number) => `piezas/${TIPO_PIEZA[tipo]}-${grado}.webp`;
 
 // Chapita del papel, con el color que antes llevaba el aro del medallón: espada, escudo, estandarte, ojo y cruz.
+// La espada, el estandarte y la cruz son trazados de SVG Repo, en su tamaño original y colocados con `transform`.
 const GLIFO_PAPEL: Record<Papel, string> = {
-  Atacante: `<path d="M26 74L62 38M54 18H82V46L46 82L38 74L30 82L18 70L26 62L18 54Z" fill="${BLANCO}"/>`,
+  Atacante: `<path transform="translate(21 21) scale(3.6)" d="M16 0H13L3.7 9.3L2.2 7.8L.8 9.2L3.1 11.5L1.6 13A1.5 1.5 0 1 0 3 14.4L4.5 12.9L6.8 15.2L8.2 13.8L6.7 12.3L16 3Z" fill="${BLANCO}"/>`,
   Tanque: `<path d="${ESCUDO}" fill="${BLANCO}"/>`,
-  Apoyo: `<path d="M28 20H78L64 37L78 54H28Z" fill="${BLANCO}"/>` + trazo('M28 18V84', BLANCO, 8),
+  Apoyo: `<path transform="translate(15 15) scale(2.9)" d="M20 5l-4 5 4 5H6v6a1 1 0 0 1-2 0V3a1 1 0 0 1 2 0v2Z" fill="${BLANCO}"/>`,
   Control: `<circle cx="50" cy="50" r="27" fill="none" stroke="${BLANCO}" stroke-width="9"/><circle cx="50" cy="50" r="10" fill="${BLANCO}"/>`,
-  Sanadora: `<path d="M40 20H60V40H80V60H60V80H40V60H20V40H40Z" fill="${BLANCO}"/>`,
+  Sanadora: `<path transform="translate(20 20) scale(1.875)" d="M29.1 10.4h-7.5v-7.5c0-1-.8-1.9-1.9-1.9h-7.5c-1 0-1.9.8-1.9 1.9v7.5h-7.5c-1 0-1.9.8-1.9 1.9v7.5c0 1 .8 1.9 1.9 1.9h7.5v7.5c0 1 .8 1.9 1.9 1.9h7.5c1 0 1.9-.8 1.9-1.9v-7.5h7.5c1 0 1.9-.8 1.9-1.9v-7.5c0-1-.8-1.9-1.9-1.9z" fill="${BLANCO}"/>`,
 };
 export const iconoPapel = (papel: Papel) =>
   svg(`<circle cx="50" cy="50" r="46" fill="${COLOR_PAPEL[papel]}" stroke="${TINTA}" stroke-width="6"/>${GLIFO_PAPEL[papel]}`);
