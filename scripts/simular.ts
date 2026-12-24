@@ -87,6 +87,9 @@ const DE_ETIQUETA = {
   Piratas: 'chingshih barbanegra bonny grace matasanos',
   Cruzados: 'balduino godofredo molay ricardo hospitalario', Alemania: 'guillermo bismarck federico teutonico hildegarda',
   Bizantinos: 'constantino belisario justiniano varego ana', Rusia: 'ivan nevski pedro catalina rasputin',
+  'Guerra de Secesión': 'lincoln grant sherman brigada tubman', 'Guerras Mundiales': 'eisenhower patton macarthur marine rosie',
+  Francia: 'napoleon luis carlomagno richelieu dartagnan', Inglaterra: 'tudor enrique nelson wellington nightingale',
+  Otomanos: 'soliman mehmed jenizaro barbarroja derviche', 'Al-Ándalus': 'abderraman almanzor tariq wallada averroes',
 };
 for (const nivel of [1, NIVEL_MAX]) {
   for (const [etiqueta, equipo] of Object.entries(DE_ETIQUETA)) {
