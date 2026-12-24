@@ -11,7 +11,7 @@
     {"expectText": ["#pantalla h1", "Leónidas"]},
     {"expectText": [".elegida h2", "Muro de escudos"]},
     {"tap": "[data-a=habilidad][data-n='2']"},
-    {"expectText": [".elegida h2", "Contragolpe"]},
+    {"expectText": [".elegida h2", "Molon labe"]},
     {"capture": "detalle"},
     {"tap": "[data-a=habilidad][data-n='0']"},
     {"expectText": [".elegida h2", "Lanzada espartana"]},
