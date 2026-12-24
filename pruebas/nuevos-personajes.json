@@ -10,7 +10,7 @@
     {"click": "[data-id=momia]"},
     {"click": "[data-n='2']"},
     {"click": "[data-id=anubis]"},
-    {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto"]},
+    {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto · Deidad"]},
     {"click": "[data-n='3']"},
     {"click": "[data-id=cid]"},
     {"expectText": [".ficha .etiquetas", "Edad Media · España"]},

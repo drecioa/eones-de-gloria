@@ -305,9 +305,9 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
     JSON.stringify({ ...p, puestas: { atenea: [0, 0] } }),
     JSON.stringify({ ...p, fragmentos: { atenea: 1.5 } }),
     JSON.stringify({ ...p, niveles: { ...p.niveles, atenea: 99 } }),
-    JSON.stringify({ ...p, niveles: { ...p.niveles, zeus: 1 } }),
+    JSON.stringify({ ...p, niveles: { ...p.niveles, hades: 1 } }),
     JSON.stringify({ ...p, equipo: ['atenea', 'atenea', 'isis', 'medusa', 'aquiles'] }),
-    JSON.stringify({ ...p, equipo: ['zeus', 'aquiles', 'isis', 'medusa', 'hercules'] }),
+    JSON.stringify({ ...p, equipo: ['hades', 'aquiles', 'isis', 'medusa', 'hercules'] }),
     JSON.stringify({ ...p, ganadas: CAMPANA.length + 1 }),
     JSON.stringify({ ...p, estrellasBatalla: [4] }),
     JSON.stringify({ ...p, estrellasBatalla: 'x' })];
@@ -346,13 +346,13 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   assert.ok(legionario.vida > 1 && gengis.vida > 1);
   assert.equal(adriano.vida, adriano.vidaMax);
 
-  // Edad Media: cada enemigo derrotado da 10 de velocidad a Gengis, 5 a Juana y nada a los demás.
-  b = crearBatalla(eq('gengis juana cesar'), eq('isis'), azar(24));
+  // Horda de Oro: cada enemigo derrotado da 10 de velocidad a Gengis, 5 al Jinete y nada a los demás.
+  b = crearBatalla(eq('gengis jinete juana'), eq('isis'), azar(24));
   b.unidades[3].vida = 1;
   b.unidades[3].unaVez = false;
   b.activa = b.unidades[0];
   actuar(b, 0, b.unidades[3]);
-  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.velocidad), [140, 115, 125]);
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.velocidad), [140, 133, 110]);
 
   // Grecia: la Égida de Atenea devuelve además protección a los suyos.
   b = crearBatalla(eq('atenea aquiles juana', 5), eq('hercules', 5), azar(23));
@@ -842,4 +842,153 @@ test('cada héroe tiene un ataque básico con nombre propio', () => {
   const nombres = Object.values(HEROES).map((h) => h.nombreBasico);
   assert.ok(nombres.every(Boolean));
   assert.equal(new Set(nombres).size, nombres.length);
+});
+
+test('Horda de Oro, Aztecas y Deidades: los personajes nuevos hacen lo que dice su texto', () => {
+  const DEIDADES = 'atenea hefesto isis anubis odin thor loki amaterasu zeus huitzilopochtli quetzalcoatl tezcatlipoca'.split(' ');
+  assert.deepEqual(Object.values(HEROES).filter((h) => h.etiquetas.includes('Deidad')).map((h) => h.id).sort(), DEIDADES.sort());
+  assert.deepEqual(HEROES.gengis.etiquetas, ['Edad Media', 'Horda de Oro']);
+  assert.deepEqual(HEROES.huitzilopochtli.etiquetas, ['Aztecas', 'Deidad']);
+  /** Media del golpe de `de` a `a` con el básico, sin críticos. `prepara` deja la batalla como haga falta. */
+  const golpe = (equipo: string, rival: string, prepara: (us: Unidad[]) => void = () => {}) => {
+    let suma = 0;
+    for (let i = 0; i < 200; i++) {
+      const b = crearBatalla(eq(equipo), eq(rival), azar(i));
+      const de = b.unidades[0], a = b.unidades.find((u) => u.bando === 1)!;
+      de.critico = 0;
+      prepara(b.unidades);
+      b.activa = de;
+      const vida = a.vida;
+      actuar(b, 0, a);
+      suma += vida - a.vida;
+    }
+    return suma / 200;
+  };
+  const cerca = (x: number, y: number, que: string) => assert.ok(Math.abs(x / y - 1) < 0.03, `${que}: ${x / y}`);
+
+  // Batu: 8 de velocidad a la Horda y un 10 % de barra tras el básico, que se suma al 15 % del Jinete. A los de fuera, nada.
+  let b = crearBatalla(eq('batu jinete juana'), eq('hercules'), azar(1));
+  let [batu, jinete, juana, hercules] = b.unidades;
+  assert.deepEqual([batu.velocidad, jinete.velocidad, juana.velocidad], [132, 136, 110]);
+  for (const u of b.unidades) u.barra = 0;
+  b.activa = jinete; actuar(b, 0, hercules);
+  assert.equal(jinete.barra, 25);
+  b.activa = juana; actuar(b, 0, hercules);
+  assert.equal(juana.barra, 0);
+  // Marcha de invierno: 15 % de barra a todos, y Furia solo a la Horda.
+  jinete.barra = juana.barra = 0;
+  b.activa = batu; actuar(b, 1, batu);
+  assert.deepEqual([jinete.barra, juana.barra, jinete.efectos.furia, juana.efectos.furia, batu.efectos.furia], [15, 15, 2, undefined, 2]);
+
+  // Subotai: la Horda pega un 15 % más al que es más lento, y Tenaza abre Brecha solo a los más lentos que él.
+  cerca(golpe('gengis subotai', 'hercules') / golpe('gengis', 'hercules'), 1.15, 'Perro de guerra');
+  cerca(golpe('aquiles subotai', 'hercules') / golpe('aquiles', 'hercules'), 1, 'Perro de guerra fuera de la Horda');
+  cerca(golpe('gengis subotai', 'hercules', (us) => { us[2].velocidad = 999; }) / golpe('gengis', 'hercules'), 1, 'Perro de guerra contra uno más rápido');
+  b = crearBatalla(eq('subotai'), eq('hercules gengis'), azar(2));
+  b.activa = b.unidades[0]; actuar(b, 1, b.unidades[0]);
+  assert.deepEqual([b.unidades[1].efectos.brecha, b.unidades[2].efectos.brecha], [1, undefined]);
+
+  // Khutulun: quien la golpea pierde un 10 % de barra. Desafío provoca, da Égida y adelanta a la Horda.
+  b = crearBatalla(eq('khutulun gengis juana'), eq('aquiles'), azar(3));
+  let khutulun = b.unidades[0];
+  const aquiles = b.unidades[3];
+  aquiles.barra = 0;
+  b.activa = aquiles; actuar(b, 0, khutulun);
+  assert.equal(aquiles.barra, -10);
+  for (const u of b.unidades) u.barra = 0;
+  b.activa = khutulun; actuar(b, 1, khutulun);
+  assert.deepEqual([khutulun.efectos.provocacion, khutulun.efectos.egida, khutulun.barra, b.unidades[1].barra, b.unidades[2].barra], [2, 2, 30, 10, 0]);
+
+  // Chamana: Cielo Eterno cura al más herido y lo adelanta; su tambor adelanta a los demás de la Horda al empezar su turno.
+  b = crearBatalla(eq('chamana gengis juana'), eq('hercules'), azar(4));
+  const [chamana, gengis] = b.unidades;
+  gengis.vida = 1; gengis.barra = 0;
+  b.activa = chamana; actuar(b, 1, chamana);
+  assert.deepEqual([gengis.vida, gengis.barra], [1 + Math.round(850 * 0.35), 20]);
+  for (const u of b.unidades) u.barra = 0;
+  chamana.barra = 99;
+  empezarTurno(b);
+  assert.equal(b.activa, chamana);
+  assert.ok(b.unidades[1].barra > b.unidades[2].barra + 7);
+
+  // Moctezuma: 10 % de ataque a los Aztecas, que recuperan vida cuando cae un enemigo. Tributo de sangre le cuesta vida a él.
+  b = crearBatalla(eq('moctezuma cuauhtemoc aquiles'), eq('isis hercules'), azar(5));
+  const [moctezuma, cuauhtemoc, aq, isis] = b.unidades;
+  assert.equal(Math.round(cuauhtemoc.ataque), Math.round(300 * 1.1));
+  assert.equal(aq.ataque, 330);
+  cuauhtemoc.barra = 0;
+  b.activa = moctezuma; actuar(b, 1, moctezuma);
+  assert.deepEqual([moctezuma.vida, cuauhtemoc.barra === 20, cuauhtemoc.efectos.furia, aq.efectos.furia], [900, true, 2, undefined]);
+  // Águila que desciende: si derrota, Cuauhtémoc se cura un 20 %, más el 8 % de Moctezuma.
+  cuauhtemoc.vida = aq.vida = 1; isis.vida = 1; isis.unaVez = false;
+  b.activa = cuauhtemoc; actuar(b, 1, isis);
+  assert.deepEqual([isis.vida, cuauhtemoc.vida, aq.vida], [0, 1 + 72 + 180, 1]);
+  // Último tlatoani: un 10 % más por cada aliado caído.
+  cerca(golpe('cuauhtemoc aquiles juana', 'hercules', (us) => { us[1].vida = us[2].vida = 0; }) / golpe('cuauhtemoc aquiles juana', 'hercules'), 1.2, 'Último tlatoani');
+
+  // Guerrero jaguar: Rugido marca al enemigo con más ataque, y cada enemigo caído da Égida a los Aztecas.
+  b = crearBatalla(eq('jaguar huitzilopochtli aquiles'), eq('hercules gengis'), azar(6));
+  const [jaguar, huitzi, aq2, herc, gen] = b.unidades;
+  b.activa = jaguar; actuar(b, 1, jaguar);
+  assert.deepEqual([jaguar.efectos.provocacion, gen.efectos.marca, herc.efectos.marca], [2, 2, undefined]);
+  // Serpiente de fuego cuesta el 10 % de la vida y nunca mata; Sol hambriento da Furia al caer un enemigo.
+  gen.vida = 1;
+  b.activa = huitzi; actuar(b, 1, gen);
+  assert.deepEqual([huitzi.vida, gen.vida, huitzi.efectos.furia, jaguar.efectos.egida, huitzi.efectos.egida, aq2.efectos.egida], [855, 0, 2, 2, 2, undefined]);
+  huitzi.vida = 1; huitzi.recargas = [0];
+  b.activa = huitzi; actuar(b, 1, herc);
+  assert.equal(huitzi.vida, 1);
+  // Matador de dioses: un 25 % más a las Deidades.
+  cerca(golpe('huitzilopochtli', 'thor') / golpe('huitzilopochtli', 'ragnar') * (100 + 32) / (100 + 30), 1.25, 'Matador de dioses');
+
+  // Quetzalcóatl: las Deidades empiezan con un 15 % de barra; su sangre cura a los demás, y su viento da Égida solo a las Deidades.
+  b = crearBatalla(eq('quetzalcoatl thor aquiles'), eq('hercules'), () => 0);
+  const [quetzal, thor, aq3] = b.unidades;
+  assert.deepEqual([quetzal.barra, thor.barra, aq3.barra], [15, 15, 0]);
+  thor.vida = aq3.vida = 1;
+  b.activa = quetzal; actuar(b, 1, quetzal);
+  assert.deepEqual([quetzal.vida, thor.vida, aq3.vida], [1050 - 105, 1 + Math.round(950 * 0.15), 1 + Math.round(900 * 0.15)]);
+  thor.barra = aq3.barra = 0;
+  b.activa = quetzal; actuar(b, 2, quetzal);
+  assert.deepEqual([thor.barra, aq3.barra, thor.efectos.egida, aq3.efectos.egida, quetzal.efectos.egida], [10, 10, 2, undefined, 2]);
+
+  // Tezcatlipoca roba los efectos positivos, y gana barra cuando otra Deidad usa una especial, sea de quien sea.
+  b = crearBatalla(eq('tezcatlipoca aquiles'), eq('thor hercules'), azar(8));
+  const [tezca, aq4, thor2, herc2] = b.unidades;
+  herc2.efectos = { provocacion: 2, egida: 1, veneno: 2 };
+  b.activa = tezca; actuar(b, 1, herc2);
+  assert.deepEqual(herc2.efectos, { veneno: 2 });
+  assert.deepEqual(tezca.efectos, { provocacion: 2, egida: 1 });
+  tezca.barra = 0;
+  b.activa = thor2; actuar(b, 1, tezca);
+  assert.equal(tezca.barra, 10);
+  b.activa = aq4; actuar(b, 1, thor2);
+  b.activa = tezca; tezca.recargas = [0]; actuar(b, 1, thor2);
+  assert.equal(tezca.barra, 10, 'ni un mortal ni él mismo le dan barra');
+
+  // Zeus: su mando llega a las Deidades de cualquier panteón, y Cólera del Olimpo crece con cada una.
+  b = crearBatalla(eq('zeus amaterasu aquiles'), eq('hercules'), azar(9));
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => [Math.round(u.ataque), u.vidaMax]), [[Math.round(285 * 1.1), 1045], [231, 1100], [330, 900]]);
+  const colera = (equipo: string) => {
+    let suma = 0;
+    for (let i = 0; i < 200; i++) {
+      const c = crearBatalla(eq(equipo), eq('hercules'), azar(i));
+      c.unidades[0].critico = 0;
+      c.activa = c.unidades[0];
+      actuar(c, 2, c.unidades[0]);
+      suma += 1500 - c.unidades.at(-1)!.vida;
+    }
+    return suma / 200;
+  };
+  cerca(colera('zeus thor isis') / colera('zeus aquiles juana'), 0.8 / 0.6, 'Cólera del Olimpo');
+  b.activa = b.unidades[0]; actuar(b, 1, b.unidades[3]);
+  assert.equal(b.unidades[3].efectos.marca, 2);
+
+  // Hefesto arma mejor a las Deidades.
+  b = crearBatalla(eq('hefesto atenea aquiles', 5), eq('hercules', 5), azar(10));
+  const base = (id: string) => estadisticas(HEROES[id], { nivel: 5 }).proteccion;
+  assert.deepEqual([b.unidades[1].proteccion, b.unidades[2].proteccion], [Math.round(base('atenea') * 1.3), Math.round(base('aquiles') * 1.2)]);
+
+  // Las tres batallas nuevas van al final de la campaña.
+  assert.deepEqual(CAMPANA.slice(-3).map((x) => x.nombre), ['La Horda de Oro', 'La caída de Tenochtitlan', 'La asamblea de los dioses']);
 });

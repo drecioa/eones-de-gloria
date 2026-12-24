@@ -50,3 +50,14 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Blas de Lezo | `lezo-basico`, `lezo` |
 | Tercio | `tercio-basico`, `tercio` |
 | Agustina de Aragón | `agustina-basico`, `agustina` |
+| Batu Kan | `batu-basico`, `batu` |
+| Subotai | `subotai-basico`, `subotai` |
+| Khutulun | `khutulun-basico`, `khutulun` |
+| Chamana | `chamana-basico`, `chamana` |
+| Moctezuma | `moctezuma-basico`, `moctezuma` |
+| Cuauhtémoc | `cuauhtemoc-basico`, `cuauhtemoc` |
+| Guerrero jaguar | `jaguar-basico`, `jaguar` |
+| Huitzilopochtli | `huitzilopochtli-basico`, `huitzilopochtli` |
+| Quetzalcóatl | `quetzalcoatl-basico`, `quetzalcoatl`, `quetzalcoatl1` |
+| Tezcatlipoca | `tezcatlipoca-basico`, `tezcatlipoca` |
+| Zeus | `zeus-basico`, `zeus`, `zeus1` |

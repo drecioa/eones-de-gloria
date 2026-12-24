@@ -295,6 +295,11 @@ export class EscenaBatalla extends Phaser.Scene {
           this.ponerVida(this.vistas[e.a], e.vida, e.proteccion);
           await this.espera(350);
           break;
+        case 'sacrificio':
+          this.flotar(this.vistas[e.a], `−${e.cantidad}`, ROJO, 24);
+          this.ponerVida(this.vistas[e.a], e.vida);
+          await this.espera(300);
+          break;
         case 'cura':
           this.flotar(this.vistas[e.a], `+${e.cantidad}`, VERDE, 24);
           this.ponerVida(this.vistas[e.a], e.vida);
