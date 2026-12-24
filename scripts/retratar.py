@@ -27,7 +27,7 @@ RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (
            'artemisia': (0.47, 0.4, 0.62), 'mulan': (0.5, 0.43, 0.62), 'nuwa': (0.5, 0.39, 0.62), 'terracota': (0.48, 0.4, 0.62), 'enheduanna': (0.47, 0.4, 0.62), 'merlin': (0.47, 0.4, 0.62), 'morrigan': (0.5, 0.4, 0.62), 'druida': (0.5, 0.39, 0.62), 'drake': (0.46, 0.43, 0.62),
            # Cruzados, Alemania, Bizantinos y Rusia: coronas, cascos de pincho, tricornios y penachos.
            'hospitalario': (0.5, 0.4, 0.62), 'guillermo': (0.5, 0.42, 0.62), 'federico': (0.5, 0.4, 0.62), 'teutonico': (0.5, 0.4, 0.62), 'belisario': (0.5, 0.4, 0.62), 'justiniano': (0.5, 0.4, 0.62), 'teodora': (0.5, 0.4, 0.62), 'ivan': (0.5, 0.42, 0.62), 'pedro': (0.5, 0.4, 0.62), 'catalina': (0.5, 0.38, 0.62), 'varego': (0.5, 0.37, 0.62), 'ilia': (0.5, 0.37, 0.62),
-           'balduino': (0.49, 0.41, 0.66), 'godofredo': (0.52, 0.38, 0.62), 'molay': (0.5, 0.37, 0.66), 'ricardo': (0.5, 0.38, 0.66), 'bismarck': (0.47, 0.4, 0.66), 'baronrojo': (0.47, 0.37, 0.62), 'hildegarda': (0.5, 0.36, 0.62), 'constantino': (0.44, 0.37, 0.62), 'ana': (0.46, 0.36, 0.62), 'nevski': (0.5, 0.38, 0.66), 'rasputin': (0.52, 0.37, 0.62)}
+           'balduino': (0.49, 0.41, 0.66), 'godofredo': (0.52, 0.38, 0.62), 'molay': (0.5, 0.37, 0.66), 'ricardo': (0.5, 0.38, 0.66), 'bismarck': (0.47, 0.4, 0.66), 'baronrojo': (0.47, 0.43, 0.62), 'hildegarda': (0.5, 0.42, 0.62), 'constantino': (0.44, 0.43, 0.62), 'ana': (0.46, 0.36, 0.62), 'nevski': (0.5, 0.38, 0.66), 'rasputin': (0.52, 0.43, 0.62)}
 aqui = os.path.dirname(os.path.abspath(__file__))
 PAPEL = dict(re.findall(r"h\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas/heroes.ts'), encoding='utf-8').read()))
 T, S = 256, 4
