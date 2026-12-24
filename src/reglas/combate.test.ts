@@ -845,7 +845,7 @@ test('cada héroe tiene un ataque básico con nombre propio', () => {
 });
 
 test('Horda de Oro, Aztecas y Deidades: los personajes nuevos hacen lo que dice su texto', () => {
-  const DEIDADES = 'atenea hefesto isis anubis odin thor loki amaterasu zeus huitzilopochtli quetzalcoatl tezcatlipoca'.split(' ');
+  const DEIDADES = 'atenea hefesto isis anubis odin thor loki amaterasu zeus huitzilopochtli quetzalcoatl tezcatlipoca wukong nuwa ishtar marduk morrigan'.split(' ');
   assert.deepEqual(Object.values(HEROES).filter((h) => h.etiquetas.includes('Deidad')).map((h) => h.id).sort(), DEIDADES.sort());
   assert.deepEqual(HEROES.gengis.etiquetas, ['Edad Media', 'Horda de Oro']);
   assert.deepEqual(HEROES.huitzilopochtli.etiquetas, ['Aztecas', 'Deidad']);
@@ -990,5 +990,5 @@ test('Horda de Oro, Aztecas y Deidades: los personajes nuevos hacen lo que dice 
   assert.deepEqual([b.unidades[1].proteccion, b.unidades[2].proteccion], [Math.round(base('atenea') * 1.3), Math.round(base('aquiles') * 1.2)]);
 
   // Las tres batallas nuevas van al final de la campaña.
-  assert.deepEqual(CAMPANA.slice(-3).map((x) => x.nombre), ['La Horda de Oro', 'La caída de Tenochtitlan', 'La asamblea de los dioses']);
+  assert.deepEqual(CAMPANA.slice(17, 20).map((x) => x.nombre), ['La Horda de Oro', 'La caída de Tenochtitlan', 'La asamblea de los dioses']);
 });

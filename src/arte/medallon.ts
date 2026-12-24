@@ -33,7 +33,70 @@ const plumas = (color: string, n = 7) => Array.from({ length: n }, (_, i) => {
 }).join('');
 const TURQUESA = '#2fa8a0', JADE = '#3f9a62', PIEL_ESTEPA = '#d9a273', PIEL_MEXICA = '#b97a4e';
 
+const corona = (color: string) => p('M34 34L34 20L42 28L50 16L58 28L66 20L66 34Z', color);
+const melena = (color: string, largo = 78) => p(`M32 46Q30 22 50 22Q70 22 68 46L71 ${largo}L29 ${largo}Z`, color);
+const mono = (color: string) => `<circle cx="50" cy="20" r="7" fill="${color}"/>`;
+const barbaLarga = (color: string, punta = 88) => barba(color) + p(`M40 64L50 ${punta}L60 64Z`, color);
+const barbaRizada = barba(NEGRO) + p('M40 64L40 82L60 82L60 64Z', NEGRO);
+const cinta = (color: string) => p('M34 36Q50 26 66 36L66 30Q50 20 34 30Z', color);
+const tricornio = p('M24 36Q50 10 76 36Q50 27 24 36Z', NEGRO);
+const torques = p('M41 73L50 85L59 73', 'none', `stroke="${ORO}" stroke-width="3.2"`);
+const halo = (color: string) => `<circle cx="50" cy="38" r="34" fill="${color}"/>`;
+const PIEL_PERSA = '#c9966a', PIEL_CHINA = '#e8c09a', PIEL_SUMERIA = '#c98d5e', PIEL_CELTA = '#f0c8a8', PELIRROJO = '#c8552a', RUBIO = '#b8862a', CASTANO = '#3a2418';
+
 const BUSTOS: Record<string, Busto> = {
+  // Bustos provisionales de Persia, China, Mesopotamia, los Celtas y los Piratas, hasta que tengan retrato pintado.
+  ciro: { piel: PIEL_PERSA, ropa: '#6a3a8a', delante: peloCorto(NEGRO) + barba(NEGRO) + corona(ORO), sinBoca: true },
+  jerjes: { piel: PIEL_PERSA, ropa: ORO, delante: p('M36 36L38 10L62 10L64 36Z', ORO) + p('M38 18L62 18', 'none', `stroke="${ROJO}" stroke-width="3"`) + barbaLarga('#2a1a12', 84), sinBoca: true },
+  artemisia: { piel: '#e0b088', ropa: '#2f5f8f', atras: melena(CASTANO), delante: flequillo(CASTANO) + cinta(ORO) },
+  inmortal: { piel: PIEL_PERSA, ropa: '#d9a23c', delante: casco('#e8c53a') + p('M36 54Q50 50 64 54L62 67Q50 71 38 67Z', '#e8c53a'), sinBoca: true },
+  rostam: {
+    piel: '#d9a273', ropa: '#b8782f',
+    atras: `<circle cx="34" cy="22" r="6" fill="#e8e0c8"/><circle cx="66" cy="22" r="6" fill="#e8e0c8"/>`,
+    delante: casco('#e8e0c8') + barba('#5a3a22') + `<circle cx="44" cy="30" r="2" fill="${NEGRO}" stroke="none"/><circle cx="56" cy="30" r="2" fill="${NEGRO}" stroke="none"/>`,
+    sinBoca: true,
+  },
+  simurgh: { piel: '#e8a23c', ropa: ROJO, ojos: ORO, atras: plumas(ROJO, 9), delante: p('M45 52L50 66L55 52Z', ORO) + collar('#f4d23c'), sinBoca: true },
+  suntzu: { piel: '#e3b98f', ropa: '#3a4a6a', delante: peloCorto(NEGRO) + mono(NEGRO) + p('M47 61L50 76L53 61Z', NEGRO) },
+  guanyu: { piel: '#c8553a', ropa: '#2f7a4a', delante: p('M34 38Q34 19 50 19Q66 19 66 38Q50 31 34 38Z', '#2f7a4a') + `<circle cx="50" cy="26" r="3" fill="${ORO}"/>` + barbaLarga(NEGRO, 94), sinBoca: true },
+  mulan: { piel: PIEL_CHINA, ropa: '#a23a2a', delante: casco('#8794a8') + penacho(ROJO) },
+  wukong: {
+    piel: PIEL_CHINA, ropa: ROJO, ojos: ORO,
+    atras: `<circle cx="31" cy="44" r="7" fill="#a8682a"/><circle cx="69" cy="44" r="7" fill="#a8682a"/>` + p('M31 50Q29 24 50 22Q71 24 69 50Q69 64 62 70L38 70Q31 64 31 50Z', '#a8682a'),
+    delante: p('M35 37Q50 31 65 37L65 33Q50 27 35 33Z', ORO),
+  },
+  nuwa: { piel: '#e8c9a8', ropa: JADE, ojos: JADE, atras: melena(NEGRO, 84) + serpiente('M72 70Q90 78 82 96'), delante: flequillo(NEGRO) + mono(NEGRO) + collar(ORO) },
+  terracota: { piel: '#b08a6a', ropa: '#8a6a50', delante: peloCorto('#8a6a50') + `<circle cx="58" cy="23" r="6" fill="#8a6a50"/>` + p('M43 55Q50 52 57 55', 'none') + collar('#6a5040') },
+  gilgamesh: { piel: PIEL_SUMERIA, ropa: '#2f4a8f', delante: peloCorto(NEGRO) + p('M34 35L66 35L66 28L34 28Z', ORO) + barbaRizada, sinBoca: true },
+  enkidu: { piel: '#b97a4e', ropa: '#6b4a32', atras: melena(CASTANO, 86) + p('M34 26L26 10L40 22ZM66 26L74 10L60 22Z', LINO), delante: flequillo(CASTANO) + barba(CASTANO), sinBoca: true },
+  hammurabi: { piel: PIEL_SUMERIA, ropa: LINO, delante: p('M33 38Q33 19 50 19Q67 19 67 38Q50 32 33 38Z', '#e8e0c8') + p('M33 39Q50 32 67 39L67 34Q50 27 33 34Z', BRONCE) + barbaRizada, sinBoca: true },
+  enheduanna: { piel: PIEL_SUMERIA, ropa: LINO, atras: melena(NEGRO), delante: flequillo(NEGRO) + cinta(ORO) + collar('#2f5f8f') },
+  ishtar: { piel: '#d9a273', ropa: '#8a2a4a', ojos: ORO, atras: halo('#3a4a8a') + melena(NEGRO), delante: flequillo(NEGRO) + p('M36 32L40 14L46 28L50 10L54 28L60 14L64 32Z', ORO) + collar(ORO) },
+  marduk: { piel: PIEL_SUMERIA, ropa: '#2f4a8f', ojos: ORO, atras: halo('#f4a23c'), delante: p('M36 36L36 10L64 10L64 36Z', ORO) + p('M36 20L64 20', 'none', 'stroke="#2f4a8f" stroke-width="3"') + barbaRizada, sinBoca: true },
+  boudica: { piel: PIEL_CELTA, ropa: '#3f7a4a', atras: melena(PELIRROJO, 94), delante: flequillo(PELIRROJO) + torques },
+  vercingetorix: {
+    piel: PIEL_CELTA, ropa: '#5a6a3a', atras: melena(RUBIO),
+    delante: casco(BRONCE) + p('M33 30L18 12L37 24ZM67 30L82 12L63 24Z', LINO) + p('M40 56Q45 52 50 56Q55 52 60 56L61 63Q55 57 50 60Q45 57 39 63Z', RUBIO),
+    sinBoca: true,
+  },
+  cuchulainn: { piel: PIEL_CELTA, ropa: '#8a2a2a', ojos: ROJO, atras: plumas(NEGRO, 7), delante: peloCorto(NEGRO) + p('M37 52L44 54M63 52L56 54', 'none', 'stroke="#2f6fd0" stroke-width="2.6"') + torques },
+  morrigan: { piel: '#e8dce8', ropa: NEGRO, ojos: ROJO, atras: plumas(NEGRO, 9) + melena(NEGRO, 90), delante: flequillo(NEGRO) + collar('#5a2a6a') },
+  druida: { piel: PIEL_CELTA, ropa: LINO, atras: p('M28 50Q26 16 50 14Q74 16 72 50L72 78L28 78Z', LINO), delante: flequillo(RUBIO) + laurel },
+  merlin: {
+    piel: '#e3b089', ropa: '#2f3a7a',
+    delante: p('M33 36L50 0L67 36Q50 29 33 36Z', '#2f3a7a') + p('M24 39Q50 27 76 39L76 35Q50 23 24 35Z', '#2f3a7a') + `<circle cx="50" cy="22" r="3" fill="${ORO}"/>` + barbaLarga('#e8e8ee', 96),
+    sinBoca: true,
+  },
+  chingshih: { piel: PIEL_CHINA, ropa: '#a23a2a', delante: flequillo(NEGRO) + mono(NEGRO) + p('M38 12L62 28M62 12L38 28', 'none', `stroke="${ORO}" stroke-width="2.6"`) + collar(ORO) },
+  barbanegra: {
+    piel: '#d9a882', ropa: '#2a2630',
+    delante: tricornio + barba(NEGRO) + p('M37 62L43 92L50 70L57 92L63 62Z', NEGRO) + `<circle cx="29" cy="42" r="3.5" fill="#f4a23c"/><circle cx="71" cy="42" r="3.5" fill="#f4a23c"/>`,
+    sinBoca: true,
+  },
+  bonny: { piel: PIEL_CELTA, ropa: LINO, atras: melena(PELIRROJO, 88), delante: cinta(ROJO) + p('M66 33L76 44L70 30Z', ROJO) },
+  drake: { piel: PIEL_CHINA, ropa: '#2a2630', delante: peloCorto('#7a4a2a') + p('M42 58Q50 62 58 58L50 75Z', '#7a4a2a') + collar(LINO), sinBoca: true },
+  grace: { piel: PIEL_CELTA, ropa: '#2f5f4a', atras: melena('#8a3a1a', 88), delante: flequillo('#8a3a1a') + tricornio },
+  matasanos: { piel: '#d9a882', ropa: '#e8e0c8', delante: cinta('#4a5568') + p('M40 56Q45 53 50 56Q55 53 60 56', 'none') + p('M30 78L50 90L70 78', 'none', `stroke="${ROJO}" stroke-width="3"`), sinBoca: true },
   batu: {
     piel: PIEL_ESTEPA, ropa: '#b8902f',
     delante: p('M34 40Q34 15 50 13Q66 15 66 40Z', ORO) + p('M29 36Q50 29 71 36L71 44Q50 37 29 44Z', '#5a3a22') +
