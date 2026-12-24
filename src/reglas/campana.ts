@@ -1,6 +1,6 @@
 // La campaña de la versión piloto y el progreso del jugador.
 import { HEROES, NIVEL_MAX } from './heroes.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, mejorasEnemigo, miembro, recompensa } from './progresion.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, indicePieza, mejorasEnemigo, miembro, recompensa } from './progresion.ts';
 import type { Miembro } from './combate.ts';
 
 export interface BatallaDeCampana {
@@ -37,7 +37,7 @@ export const CAMPANA: BatallaDeCampana[] = [
 export const TAM_EQUIPO = 5;
 
 export interface Progreso {
-  version: 2;
+  version: 3;
   /** Nivel de cada héroe que el jugador tiene. */
   niveles: Record<string, number>;
   /** Estrellas y grado de equipamiento de cada héroe. El que no aparece tiene 1. */
@@ -48,7 +48,7 @@ export interface Progreso {
   /** Huecos del grado actual ya llenos, por tipo de pieza. */
   puestas: Record<string, number[]>;
   oro: number;
-  /** Piezas sin poner, por tipo (el orden de `PIEZAS`). */
+  /** Piezas sin poner, por grado y tipo: la posición la da `indicePieza`. */
   piezas: number[];
   /** Número de batallas de la campaña ya ganadas. */
   ganadas: number;
@@ -64,10 +64,10 @@ const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
 // Para volver a ganarlos en la campaña, que devuelva solo los iniciales cuando `niveles` venga vacío.
 const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromEntries(Object.keys(HEROES).map((id) => [id, 1])), ...niveles } });
 
-const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: PIEZAS.map(() => 0) });
+const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: Array<number>(GRADO_MAX * PIEZAS.length).fill(0) });
 
 export const progresoNuevo = (): Progreso => ({
-  version: 2,
+  version: 3,
   ...todos({}),
   ...sinMejoras(),
   ganadas: 0,
@@ -92,11 +92,11 @@ export const estrellasPorBajas = (bajas: number) => Math.max(1, ESTRELLAS_BATALL
 
 /** Aplica una victoria en la batalla `i` con ese número de bajas. Devuelve lo ganado, para la pantalla de resultado. */
 export function ganar(p: Progreso, i: number, bajas: number): ReturnType<typeof recompensa> & { premio?: string } {
-  const b = CAMPANA[i], r = recompensa(b, i);
+  const b = CAMPANA[i], r = recompensa(b, i, CAMPANA.length);
   p.estrellasBatalla[i] = Math.max(p.estrellasBatalla[i], estrellasPorBajas(bajas));
   p.oro += r.oro;
   for (const id of r.fragmentos) p.fragmentos[id] = (p.fragmentos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
-  for (const tipo of r.piezas) p.piezas[tipo] += r.cantidad;
+  PIEZAS.forEach((_, tipo) => (p.piezas[indicePieza(r.grado, tipo)] += r.cantidad));
   let premio: string | undefined;
   // El premio llega con el nivel que tenía como enemigo, para que sirva desde el primer día.
   if (b.premio && !(b.premio in p.niveles)) { premio = b.premio; p.niveles[premio] = b.nivel; }
@@ -117,7 +117,7 @@ function porHeroe<T>(o: unknown, vale: (v: unknown) => v is T): Record<string, T
 }
 const entre = (min: number, max: number) => (v: unknown): v is number => entero(v, min, max);
 const huecos = (v: unknown): v is number[] =>
-  Array.isArray(v) && v.length < PIEZAS.length && new Set(v).size === v.length && v.every((t) => entero(t, 0, PIEZAS.length - 1));
+  Array.isArray(v) && v.length <= PIEZAS.length && new Set(v).size === v.length && v.every((t) => entero(t, 0, PIEZAS.length - 1));
 
 /** Lee un progreso guardado. Devuelve null si no es válido: el jugador controla ese texto. */
 export function leerProgreso(texto: string | null): Progreso | null {
@@ -125,20 +125,24 @@ export function leerProgreso(texto: string | null): Progreso | null {
   try {
     let p = JSON.parse(texto);
     // Versión 1: solo niveles, uno por victoria. Conserva lo que tenía y empieza sin mejoras.
-    if (p?.version === 1) p = { ...p, ...sinMejoras(), version: 2 };
-    if (p?.version !== 2) return null;
+    if (p?.version === 1) p = { ...p, ...sinMejoras(), version: 3 };
+    // Versión 2: una pieza genérica por tipo. Las que tenía sin poner pasan a ser las del grado I.
+    if (p?.version === 2 && Array.isArray(p.piezas) && p.piezas.length === PIEZAS.length) p = { ...p, piezas: [...p.piezas, ...sinMejoras().piezas.slice(PIEZAS.length)], version: 3 };
+    if (p?.version !== 3) return null;
     const niveles = porHeroe(p.niveles, entre(1, NIVEL_MAX));
     const estrellas = porHeroe(p.estrellas, entre(1, ESTRELLAS_MAX)), grados = porHeroe(p.grados, entre(1, GRADO_MAX));
     const fragmentos = porHeroe(p.fragmentos, entre(0, TOPE)), puestas = porHeroe(p.puestas, huecos);
     if (!niveles || !estrellas || !grados || !fragmentos || !puestas || Object.keys(niveles).length < TAM_EQUIPO) return null;
-    if (!entero(p.oro, 0, TOPE) || !Array.isArray(p.piezas) || p.piezas.length !== PIEZAS.length || !p.piezas.every(entre(0, TOPE))) return null;
+    if (!entero(p.oro, 0, TOPE) || !Array.isArray(p.piezas) || p.piezas.length !== GRADO_MAX * PIEZAS.length || !p.piezas.every(entre(0, TOPE))) return null;
+    // Los seis huecos llenos solo se quedan así en el último grado: en los demás ya habría subido.
+    if (Object.entries(puestas).some(([id, v]) => v.length === PIEZAS.length && grados[id] !== GRADO_MAX)) return null;
     if (!entero(p.ganadas, 0, CAMPANA.length)) return null;
     // Los guardados anteriores a estas estrellas no dicen cuántas bajas hubo: sus batallas ganadas valen una.
     const eb: unknown = p.estrellasBatalla ?? CAMPANA.map((_, i) => (i < p.ganadas ? 1 : 0));
     if (!Array.isArray(eb) || eb.length > CAMPANA.length || !eb.every(entre(0, ESTRELLAS_BATALLA))) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
     if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 2, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
+    return { version: 3, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
   } catch {
     return null;
   }
