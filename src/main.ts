@@ -102,7 +102,7 @@ const ICONO_AJUSTES = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" s
 function inicio() {
   let confirmado = false;
   const ganadas = progreso.estrellasBatalla.reduce((a, n) => a + n, 0);
-  pintar('lobby', `
+  pintar(`lobby ${tema.id}`, `
     <img class="fondo" src="${fondoUrl(tema)}" alt="">
     <header>
       <button class="redondo" data-a="ajustes" aria-label="Ajustes">${ICONO_AJUSTES}</button>

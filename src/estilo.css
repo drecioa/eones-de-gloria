@@ -62,8 +62,9 @@ button.principal { background: var(--oro); color: #1c1a26; border-color: var(--o
 .lugar:hover, .lugar:focus-visible { background: #ffffff1c; }
 .lugar b { font: 700 2.2em Georgia, serif; color: #fff; }
 .lugar small { font-size: 1.3em; font-weight: 700; color: var(--oro); }
-.lugar[data-a='jugar'] { left: 26%; top: 60%; width: 48%; height: 38%; }
-.lugar[data-a='coleccion'] { left: 5%; top: 18%; width: 20%; height: 64%; }
+.lugar[data-a='jugar'] { left: 8%; top: 56%; width: 84%; height: 42%; }
+.lugar[data-a='coleccion'] { left: 1%; top: 11%; width: 26%; height: 44%; }
+.mongol .lugar[data-a='coleccion'] { left: 4%; width: 36%; }
 dialog { font: inherit; color: var(--claro); background: var(--panel); border: 0.12em solid var(--oro); border-radius: 0.8em; padding: 1.2em 1.5em; max-width: min(52em, 96vw); max-height: 96dvh; }
 dialog[open] { display: flex; flex-direction: column; align-items: center; gap: 0.8em; }
 dialog::backdrop { background: #06080fb0; }
