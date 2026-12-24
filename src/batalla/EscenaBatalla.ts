@@ -2,7 +2,7 @@
 // Las reglas viven en ../reglas/combate.ts; aquí solo se muestran sus eventos y se recogen decisiones.
 import Phaser from 'phaser';
 import {
-  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, vivos,
+  NEGATIVOS, actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, vivos,
   type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
 import { HEROES } from '../reglas/heroes.ts';
@@ -81,6 +81,9 @@ interface Vista {
   cortesProt: Phaser.GameObjects.Graphics;
   turno: Phaser.GameObjects.Rectangle;
   efectos: Phaser.GameObjects.Container;
+  /** Anillo rojo mientras provoca y estrellas mientras está aturdido. */
+  provoca: Phaser.GameObjects.Arc;
+  mareo: Phaser.GameObjects.Container;
   x: number;
   y: number;
   tam: number;
@@ -160,8 +163,12 @@ export class EscenaBatalla extends Phaser.Scene {
       turno.displayWidth = 0;
       const efectos = this.add.container(0, yProt - 23);
       // Los de más abajo están más cerca de la cámara y tapan a los de detrás.
-      const caja = this.add.container(x, y, [img, aro, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
-      const v: Vista = { u, caja, img, barra, proteccion, extra, cortesProt, turno, efectos, x, y, tam };
+      const provoca = this.add.circle(0, 0, tam / 2 + 9).setStrokeStyle(4, 0xff5a4a).setVisible(false);
+      // Achatado, el giro del contenedor dibuja una órbita sobre la cabeza.
+      const mareo = this.add.container(0, -tam / 2, [0, 1, 2].map((i) => this.add.star(Math.cos(i * 2.1) * 30, Math.sin(i * 2.1) * 30, 5, 5, 11, 0xffd75e))).setScale(1, 0.4).setVisible(false);
+      if (!this.calma) this.tweens.add({ targets: mareo, angle: 360, duration: 1200, repeat: -1 });
+      const caja = this.add.container(x, y, [provoca, img, aro, mareo, fondoProt, extra, proteccion, fondoBarra, barra, cortes, cortesProt, fondoTurno, turno, efectos]).setDepth(y / 720);
+      const v: Vista = { u, caja, img, barra, proteccion, extra, cortesProt, turno, efectos, provoca, mareo, x, y, tam };
       this.cortarProteccion(v);
       this.ponerProteccion(v, u.proteccion, u.proteccionMax, 0);
       this.vistas.push(v);
@@ -205,7 +212,9 @@ export class EscenaBatalla extends Phaser.Scene {
         d = await this.pedirDecision(u);
       }
       this.anilloObjetivo.setVisible(false);
+      const antes = b.unidades.map((x) => ({ barra: x.barra, efectos: { ...x.efectos } }));
       await this.reproducir(actuar(b, d.habilidad, d.objetivo));
+      await this.cambios(u, antes);
     }
     await this.espera(700);
     this.terminar(b.ganador === 0);
@@ -353,6 +362,8 @@ export class EscenaBatalla extends Phaser.Scene {
           this.decir(`${v.u.heroe.nombre} cae.`);
           if (!this.calma) this.cameras.main.shake(160, 0.006);
           v.img.setTint(0x666666);
+          v.provoca.setVisible(false);
+          v.mareo.setVisible(false);
           await this.tween({ targets: v.caja, alpha: 0.3, scale: 0.8, duration: 300 });
           break;
         }
@@ -555,6 +566,42 @@ export class EscenaBatalla extends Phaser.Scene {
     await Promise.all(fin);
   }
 
+  /** Lo que la acción cambió sin evento propio: barra de turno ganada, perdida o robada, y efectos quitados o robados. */
+  // shortcut: sale de comparar el antes y el después, así que se ve al acabar la acción y no en su momento; con eventos propios en las reglas iría a su tiempo.
+  private async cambios(actor: Unidad, antes: { barra: number; efectos: Unidad['efectos'] }[]) {
+    const va = this.vistas[actor.n], roba = actor.barra > antes[actor.n].barra;
+    let algo = false;
+    for (const v of this.vistas) {
+      const u = v.u, a = antes[u.n];
+      if (u.vida <= 0) continue;
+      const ajeno = u.bando !== actor.bando;
+      if (Math.abs(u.barra - a.barra) > 0.5) {
+        algo = true;
+        this.prisa(v, u.barra > a.barra);
+        if (u.barra < a.barra && ajeno && roba) void this.efimero(this.add.circle(v.x, v.y - v.tam / 2 - 10, 7, 0x4f9be6).setDepth(25), { x: va.x, y: va.y - va.tam / 2 - 10 }, 320);
+      }
+      // Al actor le caducan efectos al acabar su turno: solo cuentan como quitados los que tenían más de un turno por delante.
+      const idos = EFECTOS.filter((e) => a.efectos[e] && !u.efectos[e] && (u !== actor || a.efectos[e]! > 1));
+      if (!idos.length) continue;
+      algo = true;
+      if (idos.some((e) => NEGATIVOS.includes(e))) this.destello(v, 0xffffff);
+      idos.forEach((e, i) => {
+        const robado = ajeno && !!actor.efectos[e] && !antes[actor.n].efectos[e];
+        const o = this.add.image(v.x + (i - (idos.length - 1) / 2) * 36, v.y - v.tam / 2 - 44, `efecto-${e}`).setDisplaySize(34, 34).setDepth(25);
+        void this.efimero(o, robado ? { x: va.x, y: va.y - va.tam / 2 - 44 } : { y: o.y + (NEGATIVOS.includes(e) ? -50 : 50), alpha: 0 }, 420);
+      });
+    }
+    if (algo) await this.espera(420);
+  }
+
+  /** Flechas sobre la barra de turno: azules hacia delante al ganarla, rojas hacia atrás al perderla. */
+  private prisa(v: Vista, gana: boolean) {
+    const s = (v.u.bando === 0 ? 1 : -1) * (gana ? 1 : -1);
+    const g = this.pincel(v.x - s * 20, v.y - v.tam / 2 - 10).lineStyle(5, gana ? 0x7fc8ff : 0xff5a4a);
+    for (const x of [0, 16]) g.beginPath().moveTo(s * (x - 8), -10).lineTo(s * x, 0).lineTo(s * (x - 8), 10).strokePath();
+    void this.efimero(g, { x: g.x + s * 40, alpha: 0 }, 420);
+  }
+
   /** Animación de un estado al caer sobre alguien. */
   private estado(v: Vista, efecto: Efecto) {
     const r = v.tam / 2;
@@ -562,6 +609,7 @@ export class EscenaBatalla extends Phaser.Scene {
       case 'provocacion':
         this.onda(v, 0xff5a4a);
         this.time.delayedCall(140, () => this.onda(v, 0xff5a4a));
+        v.provoca.setVisible(true);
         break;
       case 'egida': this.destello(v, 0x8fc8ff); break;
       case 'furia': case 'frenesi':
@@ -570,12 +618,7 @@ export class EscenaBatalla extends Phaser.Scene {
         break;
       case 'veneno': this.motas(v, 0x7fe08a); break;
       case 'sigilo': this.tweens.add({ targets: v.img, alpha: 0.45, duration: 250 }); break;
-      case 'aturdimiento': {
-        // Achatado, el giro del contenedor dibuja una órbita sobre la cabeza.
-        const estrellas = [0, 1, 2].map((i) => this.add.star(Math.cos(i * 2.1) * 30, Math.sin(i * 2.1) * 30, 5, 5, 11, 0xffd75e));
-        void this.efimero(this.add.container(v.x, v.y - r, estrellas).setScale(1, 0.4).setDepth(25), { angle: 360 }, 600);
-        break;
-      }
+      case 'aturdimiento': v.mareo.setVisible(true); break;
       case 'brecha':
         void this.efimero(this.pincel(v.x, v.y).lineStyle(5, 0xffffff).beginPath().moveTo(-6, -r * 0.7).lineTo(10, -r * 0.2).lineTo(-10, r * 0.15).lineTo(6, r * 0.7).strokePath(), { alpha: 0 }, 450);
         break;
@@ -625,6 +668,8 @@ export class EscenaBatalla extends Phaser.Scene {
       // Iconos sobre el borde superior del medallón, con los turnos que le quedan a cada efecto.
       v.efectos.removeAll(true);
       v.img.setAlpha(v.u.efectos.sigilo ? 0.45 : 1);
+      v.provoca.setVisible(!!v.u.efectos.provocacion);
+      v.mareo.setVisible(!!v.u.efectos.aturdimiento);
       const activos = EFECTOS.filter((e) => v.u.efectos[e]);
       activos.forEach((e, i) => {
         const x = (i - (activos.length - 1) / 2) * 36;
