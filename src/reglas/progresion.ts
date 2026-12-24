@@ -51,6 +51,31 @@ export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
   };
 }
 
+/** Poder: una sola cifra para comparar héroes. Suma las estadísticas, con el ataque, la defensa y la velocidad pesados para que cuenten como la vida. */
+export function poder(h: Heroe, m: Omit<Miembro, 'id'>) {
+  const e = estadisticas(h, m);
+  return Math.round(e.vida + e.proteccion + 3 * e.ataque + 10 * (e.defensa + e.velocidad));
+}
+
+/** Criterios para ordenar la colección: el valor de un héroe en cada uno. */
+export const CRITERIOS: Record<string, (h: Heroe, m: Omit<Miembro, 'id'>) => number> = {
+  Poder: poder,
+  Nivel: (_, m) => m.nivel,
+  // Las piezas ya puestas desempatan dentro del mismo grado.
+  'Nivel de equipo': (_, m) => (m.grado ?? 1) * PIEZAS.length + (m.puestas?.length ?? 0),
+  Salud: (h, m) => estadisticas(h, m).vida,
+  Protección: (h, m) => estadisticas(h, m).proteccion,
+  Velocidad: (h, m) => estadisticas(h, m).velocidad,
+  Daño: (h, m) => Math.round(estadisticas(h, m).ataque),
+};
+
+/** Los héroes ordenados por un criterio, con los favoritos siempre delante. Los empates conservan el orden de llegada. */
+export function ordenar(heroes: Heroe[], p: Progreso, criterio: string, descendente: boolean): Heroe[] {
+  const valor = new Map(heroes.map((h) => [h.id, CRITERIOS[criterio](h, miembro(p, h.id))]));
+  return [...heroes].sort((a, b) => Number(p.favoritos.includes(b.id)) - Number(p.favoritos.includes(a.id))
+    || (descendente ? -1 : 1) * (valor.get(a.id)! - valor.get(b.id)!));
+}
+
 /** El héroe del jugador con todas sus mejoras, listo para la batalla. */
 export const miembro = (p: Progreso, id: string): Miembro =>
   ({ id, nivel: p.niveles[id], estrellas: p.estrellas[id] ?? 1, grado: p.grados[id] ?? 1, puestas: p.puestas[id] ?? [] });

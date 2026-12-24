@@ -4,7 +4,7 @@ import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetiv
 import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, MS_POR_ENERGIA, colocar, energia, esperaEnergia, nivelPedido, puedeLuchar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
 import { HEROES, NIVEL_MAX, afinidad, nivelDeAntes } from './heroes.ts';
 import { FRAGMENTOS_CARTA, PIEZAS_CARTA, RAREZAS, SOBRES, abrirSobre, hayGratis, puedeAbrir } from './tienda.ts';
-import { FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
+import { CRITERIOS, FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
 export function azar(semilla: number) {
@@ -304,9 +304,13 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
   p.estrellas.leonidas = 2;
   p.puestas.atenea = [0, 1];
+  p.favoritos = ['isis'];
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, favoritos: undefined }))?.favoritos, []);
   const malos = [null, '', '{', '[]', '{"version":2}', '{"version":3}', '{"version":4}',
     JSON.stringify({ ...p, gemas: -1 }),
+    JSON.stringify({ ...p, favoritos: ['nadie'] }),
+    JSON.stringify({ ...p, favoritos: ['isis', 'isis'] }),
     JSON.stringify({ ...p, energia: 1.5 }),
     JSON.stringify({ ...p, energiaEn: 'ayer' }),
     JSON.stringify({ ...p, sobreGratis: null }),
@@ -1087,4 +1091,25 @@ test('Horda de Oro, Aztecas y Deidades: los personajes nuevos hacen lo que dice 
 
   // Las tres batallas nuevas van al final de la campaña.
   assert.deepEqual(CAMPANA.slice(17, 20).map((x) => x.nombre), ['La Horda de Oro', 'La caída de Tenochtitlan', 'La asamblea de los dioses']);
+});
+
+test('colección: ordena por el criterio y el sentido elegidos, con los favoritos delante', () => {
+  const p = progresoNuevo(), tres = ['atenea', 'aquiles', 'leonidas'].map((id) => HEROES[id]);
+  const ids = (criterio: string, desc: boolean) => ordenar(tres, p, criterio, desc).map((h) => h.id);
+  assert.deepEqual(ids('Salud', true), ['leonidas', 'atenea', 'aquiles']);
+  assert.deepEqual(ids('Salud', false), ['aquiles', 'atenea', 'leonidas']);
+  assert.deepEqual(ids('Daño', true), ['aquiles', 'atenea', 'leonidas']);
+  assert.deepEqual(ids('Velocidad', true), ['atenea', 'aquiles', 'leonidas']);
+  // Con todo igual, el orden no cambia; una mejora lo cambia.
+  assert.deepEqual(ids('Nivel', true), ['atenea', 'aquiles', 'leonidas']);
+  p.niveles.leonidas = 5;
+  assert.deepEqual(ids('Nivel', true), ['leonidas', 'atenea', 'aquiles']);
+  p.puestas.aquiles = [0];
+  assert.deepEqual(ids('Nivel de equipo', true), ['aquiles', 'atenea', 'leonidas']);
+  assert.ok(poder(HEROES.leonidas, miembro(p, 'leonidas')) > poder(HEROES.leonidas, { nivel: 1 }));
+  // El favorito va delante en los dos sentidos.
+  p.favoritos = ['atenea'];
+  assert.deepEqual(ids('Salud', true), ['atenea', 'leonidas', 'aquiles']);
+  assert.deepEqual(ids('Salud', false), ['atenea', 'aquiles', 'leonidas']);
+  for (const c of Object.keys(CRITERIOS)) assert.equal(ids(c, true).length, 3);
 });

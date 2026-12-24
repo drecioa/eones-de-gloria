@@ -5,7 +5,7 @@ import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, 
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
+import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
 import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
@@ -50,11 +50,11 @@ const medallon = (h: Heroe, alt = '', grado = miembro(progreso, h.id).grado!) =>
 const nombres = (ids: string[]) => ids.map((id) => HEROES[id].nombre).join(', ');
 const misHeroes = () => Object.keys(progreso.niveles).map((id) => HEROES[id]);
 const pasa = (h: Heroe, filtro: string) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta);
-/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. La colección lleva el bando en pestañas aparte. */
-function selectFiltro(heroes: Heroe[], filtro: string, conBando = true) {
+/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. */
+function selectFiltro(heroes: Heroe[], filtro: string) {
   const opciones = (nombre: string, valores: string[]) => `<optgroup label="${nombre}">${[...new Set(valores)]
     .map((v) => `<option ${v === filtro ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`;
-  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${conBando ? opciones('Bando', heroes.map((h) => h.bando)) : ''}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
+  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', heroes.map((h) => h.bando))}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
 }
 /** Estadísticas del héroe en el nivel que tiene el jugador, como lista de definiciones. */
 function estadisticas(h: Heroe) {
@@ -320,39 +320,59 @@ function equipo(i: number) {
   dibujar('[data-n="0"]');
 }
 
-/** Colección: todos los personajes del jugador. `volver` es la pantalla desde la que se abrió. */
-function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
-  const mios = misHeroes(), vistos = mios.filter((h) => pasa(h, bando) && pasa(h, filtro));
-  const pestana = (valor: string, texto: string) => `<button data-a="bando" data-v="${valor}" aria-pressed="${valor === bando}">${texto}</button>`;
+const PESTANAS = ['Personajes', 'Equipos', 'Embarcaciones', 'Flotas'];
+/** Lo que se está viendo en la colección. Dura la sesión: al volver del detalle sigue igual. */
+const vista = { pestana: PESTANAS[0], filtro: '', criterio: 'Poder', descendente: true };
+
+/** Colección: los personajes del jugador y su equipo. `volver` es la pantalla desde la que se abrió. */
+function coleccion(volver: () => void, foco = '') {
+  const mios = misHeroes(), enEquipo = vista.pestana === 'Equipos';
+  const vistos = enEquipo ? progreso.equipo.map((id) => HEROES[id]) : ordenar(mios.filter((h) => pasa(h, vista.filtro)), progreso, vista.criterio, vista.descendente);
+  // La carta ya enseña el nivel y el grado: con esos criterios, la cifra es el poder.
+  const cifra = enEquipo || vista.criterio.startsWith('Nivel') ? 'Poder' : vista.criterio;
+  const galeria = () => `<ul class="galeria">${vistos.map((h, n) => `<li><button class="carta" data-a="ver" data-id="${h.id}" ${h.id === foco || (!foco && !n) ? 'data-foco' : ''}>
+    <b>${h.nombre}</b>${medallon(h)}<span class="nivel">${progreso.niveles[h.id]}</span>${estrellas(miembro(progreso, h.id).estrellas!)}<small>${h.papel} · Grado ${ROMANOS[miembro(progreso, h.id).grado! - 1]}</small><small>${cifra} ${CRITERIOS[cifra](h, miembro(progreso, h.id))}</small>
+    ${progreso.favoritos.includes(h.id) ? '<span class="favorito" role="img" aria-label="Favorito">♥</span>' : ''}${mejorable(h.id) ? '<span class="puesto">Mejora</span>' : ''}
+  </button></li>`).join('') || '<li>Ningún personaje con ese filtro.</li>'}</ul>`;
+  const contenido = vista.pestana === 'Personajes' ? `<div class="orden">
+      ${selectFiltro(mios, vista.filtro)}
+      <select data-s="criterio" aria-label="Ordenar por">${Object.keys(CRITERIOS).map((c) => `<option ${c === vista.criterio ? 'selected' : ''}>${c}</option>`).join('')}</select>
+      <button data-a="sentido" aria-label="Orden ${vista.descendente ? 'descendente' : 'ascendente'}. Cambiar">${vista.descendente ? '▼ Descendente' : '▲ Ascendente'}</button>
+    </div>${galeria()}`
+    : enEquipo ? `<h2>Equipo de campaña · Poder ${vistos.reduce((s, h) => s + poder(h, miembro(progreso, h.id)), 0)}</h2>${galeria()}`
+    : `<p class="pronto">Las batallas navales llegarán más adelante. Aquí verás tus ${vista.pestana.toLowerCase()}.</p>`;
   pintar('coleccion', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
       <div><h1>Colección</h1><p>Toca un personaje para ver su detalle y mejorarlo</p></div>
       ${bolsa()}
-      <b aria-live="polite">${vistos.length === mios.length ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
+      <b aria-live="polite">${vistos.length === mios.length || enEquipo ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
-    <nav aria-label="Bando">${pestana('', 'Todos')}${[...new Set(mios.map((h) => h.bando))].map((v) => pestana(v, v)).join('')}</nav>
-    <section aria-label="Personajes">
-      ${selectFiltro(mios, filtro, false)}
-      <ul class="galeria">${vistos.map((h, n) => `<li><button class="carta" data-a="ver" data-id="${h.id}" ${h.id === foco || (!foco && !n) ? 'data-foco' : ''}>
-        <b>${h.nombre}</b>${medallon(h)}<span class="nivel">${progreso.niveles[h.id]}</span>${estrellas(miembro(progreso, h.id).estrellas!)}<small>${h.papel} · Grado ${ROMANOS[miembro(progreso, h.id).grado! - 1]}</small>
-        ${mejorable(h.id) ? '<span class="puesto">Mejora</span>' : ''}
-      </button></li>`).join('') || '<li>Ningún personaje con ese filtro.</li>'}</ul>
-    </section>`, {
+    <nav aria-label="Secciones">${PESTANAS.map((v) => `<button data-a="pestana" data-v="${v}" aria-pressed="${v === vista.pestana}">${v}</button>`).join('')}</nav>
+    <section aria-label="${vista.pestana}">${contenido}</section>`, {
     volver: () => volver(),
     inicio,
-    bando: (boton) => {
-      coleccion(volver, boton.dataset.v, filtro);
+    pestana: (boton) => {
+      vista.pestana = boton.dataset.v!;
+      coleccion(volver);
       pantalla.querySelector<HTMLElement>('nav [aria-pressed=true]')?.focus();
     },
-    ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, bando, filtro, id)),
+    sentido: () => {
+      vista.descendente = !vista.descendente;
+      coleccion(volver);
+      pantalla.querySelector<HTMLElement>('[data-a=sentido]')?.focus();
+    },
+    ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, id)),
   });
-  const lista = pantalla.querySelector('select')!;
-  lista.onchange = () => {
-    coleccion(volver, bando, lista.value);
-    pantalla.querySelector('select')!.focus();
-  };
+  pantalla.querySelectorAll('select').forEach((lista, n) => {
+    lista.onchange = () => {
+      if (lista.dataset.s) vista.criterio = lista.value;
+      else vista.filtro = lista.value;
+      coleccion(volver);
+      pantalla.querySelectorAll('select')[n].focus();
+    };
+  });
 }
 
 /** Detalle de un personaje. Las flechas recorren `ids`, la lista que se estaba viendo en la colección. */
@@ -381,6 +401,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
       <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel"><img src="${iconoPapel(h.papel)}" alt="">${h.papel}</span>${h.talentos.some((t) => t.lider) ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
       ${bolsa()}
+      <button class="redondo favorito" data-a="favorito" aria-pressed="${progreso.favoritos.includes(id)}" aria-label="Favorito" title="Los favoritos salen los primeros en la colección">♥</button>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
     <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
@@ -408,6 +429,11 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     habilidad: (boton) => detalle(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
     grado: () => detalle(id, ids, volver, elegida, '[data-a=grado]', `Equipo de grado ${ROMANOS[m.grado - 1]} (${GRADOS[m.grado - 1][1]}). ` +
       `Lleva ${m.puestas.length} de ${PIEZAS.length} piezas${m.grado < GRADO_MAX ? `: complétalas para subir al grado ${ROMANOS[m.grado]}.` : '. Es el grado máximo.'}`),
+    favorito: () => {
+      const era = progreso.favoritos.includes(id);
+      progreso.favoritos = era ? progreso.favoritos.filter((f) => f !== id) : [...progreso.favoritos, id];
+      mejorar('[data-a=favorito]', era ? `${h.nombre} ya no es favorito.` : `${h.nombre} es favorito: sale de los primeros en la colección.`);
+    },
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
     nivel: () => mejorar('[data-a=nivel]', subirNivel(progreso, id) ? `${h.nombre} sube al nivel ${m.nivel + 1}.`

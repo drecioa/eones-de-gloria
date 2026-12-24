@@ -77,6 +77,8 @@ export interface Progreso {
   estrellasBatalla: number[];
   /** Último equipo elegido. El primero es el líder. */
   equipo: string[];
+  /** Héroes marcados como favoritos: la colección los pone los primeros. */
+  favoritos: string[];
 }
 
 const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
@@ -124,6 +126,7 @@ export const progresoNuevo = (): Progreso => ({
   ganadas: 0,
   estrellasBatalla: CAMPANA.map(() => 0),
   equipo: [...INICIALES],
+  favoritos: [],
 });
 
 export const equipoDe = (p: Progreso): Miembro[] => p.equipo.map((id) => miembro(p, id));
@@ -215,7 +218,10 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!Array.isArray(eb) || eb.length > CAMPANA.length || !eb.every(entre(0, ESTRELLAS_BATALLA))) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
     if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
+    // Los guardados anteriores a los favoritos no tienen ninguno.
+    const favoritos: unknown = p.favoritos ?? [];
+    if (!Array.isArray(favoritos) || new Set(favoritos).size !== favoritos.length || !favoritos.every((id) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
+    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, favoritos };
   } catch {
     return null;
   }

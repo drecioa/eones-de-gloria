@@ -198,7 +198,14 @@ dialog .fila { justify-content: center; }
 .coleccion nav button { text-align: left; font: 700 1.2em Georgia, serif; border-radius: 0.2em; border-color: #4fc3e860; background: #0d2440; color: var(--cian); }
 .coleccion nav [aria-pressed='true'] { background: linear-gradient(#1f7a9c, #12465e); color: #fff; border-color: var(--cian); border-bottom: 0.25em solid var(--oro); }
 .coleccion section { display: flex; flex-direction: column; gap: 0.6em; min-height: 0; }
-.coleccion select { align-self: flex-start; width: 16em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
+.orden { display: flex; flex-wrap: wrap; gap: 0.6em; }
+.orden button { min-height: 2.75em; background: #17607d; border-color: var(--cian); color: #fff; text-transform: none; }
+.pronto { margin: auto; max-width: 28em; text-align: center; color: var(--cian); font-size: 1.2em; }
+.coleccion h2 { font-size: 1.2em; color: var(--claro); }
+.carta .favorito { position: absolute; top: 1.5em; left: 0.1em; color: #ff6b81; font-size: 1.3em; text-shadow: 0 0 0.2em #000; }
+.redondo.favorito { padding: 0; font-size: 1.4em; width: 2.3em; height: 2.3em; line-height: 1; color: #ff6b81; }
+.redondo.favorito[aria-pressed='true'] { background: #ff6b81; border-color: #ff6b81; color: #1c1a26; }
+.coleccion select { width: 13em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
 .coleccion select:focus-visible { outline: 0.2em solid #fff; }
 .galeria { list-style: none; margin: 0; padding: 0.3em; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 0.8em 0.4em; align-content: start; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }
 .carta { width: 100%; padding: 0.4em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.2em; background: none; border-color: transparent; line-height: 1.2; }
