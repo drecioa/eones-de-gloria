@@ -1,0 +1,17 @@
+{
+  "viewport": [844, 390],
+  "touch": true,
+  "steps": [
+    {"expectText": ["#estado", "Ataca el equipo rojo."]},
+    {"capture": "automatico"},
+    {"tap": "[data-a=auto]"},
+    {"visible": "[data-a=ataque]:enabled"},
+    {"expectText": ["#estado", "Listos para el siguiente ataque."]},
+    {"tap": "[data-a=ataque]"},
+    {"expectText": ["#estado", "Ataca el equipo azul."]},
+    {"visible": "[data-a=ataque]:disabled"},
+    {"visible": "[data-a=ataque]:enabled"},
+    {"expectText": ["#estado", "Listos para el siguiente ataque."]},
+    {"capture": "parado"}
+  ]
+}
