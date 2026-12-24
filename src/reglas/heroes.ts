@@ -3,7 +3,8 @@ export type Bando = 'Mitología' | 'Historia';
 export type Papel = 'Apoyo' | 'Atacante' | 'Tanque' | 'Control' | 'Sanadora';
 /** Época, pueblo o naturaleza del héroe. Se suman al bando y un héroe puede tener varias. */
 export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media' | 'Nórdicos' | 'Japón' | 'Edad Moderna' | 'España'
-  | 'Horda de Oro' | 'Aztecas' | 'Deidad' | 'Persia' | 'China' | 'Mesopotamia' | 'Celtas' | 'Piratas';
+  | 'Horda de Oro' | 'Aztecas' | 'Deidad' | 'Persia' | 'China' | 'Mesopotamia' | 'Celtas' | 'Piratas'
+  | 'Edad Contemporánea' | 'Cruzados' | 'Alemania' | 'Bizantinos' | 'Rusia';
 
 /** Habilidad que se pulsa. El `id` elige su icono y su regla en combate.ts: la primera lleva el del héroe y las demás añaden su número. */
 export interface Especial { id: string; nombre: string; recarga: number; texto: string; aEnemigo: boolean }
@@ -123,6 +124,29 @@ const DESCRIPCIONES: Record<string, string> = {
   drake: 'Corsario de Isabel I de Inglaterra y segundo en dar la vuelta al mundo. Saqueó los puertos españoles, que lo llamaban el Draque.',
   grace: 'Grace O\'Malley, Granuaile, reina pirata del oeste de Irlanda. Mandó flota y castillos durante décadas y negoció de igual a igual con Isabel I.',
   matasanos: 'El cirujano de a bordo. Con una sierra, una botella de ron y pocos remilgos devuelve a la tripulación al combate.',
+  balduino: 'Balduino IV, el rey leproso de Jerusalén. Enfermo desde niño, con dieciséis años cargó en Montgisard al frente de unos pocos cientos de caballeros y deshizo al ejército de Saladino.',
+  godofredo: 'Duque de la Baja Lorena y caudillo de la Primera Cruzada. Fue de los primeros en saltar a las murallas de Jerusalén y rechazó la corona: solo quiso llamarse Defensor del Santo Sepulcro.',
+  molay: 'Último gran maestre del Temple. Felipe IV de Francia lo mandó a la hoguera en 1314, y cuentan que desde las llamas emplazó al rey y al papa ante Dios: los dos murieron antes de un año.',
+  ricardo: 'Ricardo I de Inglaterra, Corazón de León. Rey guerrero de la Tercera Cruzada, venció a Saladino en Arsuf y en Jaffa, y se ganó el respeto de su enemigo.',
+  hospitalario: 'Caballero de la Orden de San Juan. Nació para cuidar de los peregrinos enfermos en su hospital de Jerusalén y acabó defendiéndolos con la espada.',
+  guillermo: 'Guillermo II, último káiser de Alemania y rey de Prusia. Quiso para su imperio «un lugar bajo el sol», levantó una gran flota y llevó a Alemania a la Gran Guerra.',
+  bismarck: 'El Canciller de Hierro. Unificó Alemania en torno a Prusia con tres guerras cortas y mucha diplomacia: «no con discursos, sino con hierro y sangre».',
+  federico: 'Federico II de Prusia, el viejo Fritz. Rey filósofo y flautista que, con su orden oblicuo, venció a ejércitos que doblaban al suyo e hizo de Prusia una gran potencia.',
+  baronrojo: 'Manfred von Richthofen, el Barón Rojo. El as de la Gran Guerra: ochenta derribos a los mandos de un triplano pintado de rojo, al frente de su Circo Volante.',
+  hildegarda: 'Hildegarda de Bingen, abadesa del Rin. Visionaria, compositora y médica, escribió sobre plantas y remedios, y papas y emperadores le pedían consejo.',
+  teutonico: 'Caballero de la Orden Teutónica, monje guerrero de manto blanco y cruz negra. Nacida en Tierra Santa, la orden llevó después sus cruzadas a las orillas del Báltico.',
+  constantino: 'Constantino el Grande. Venció en el Puente Milvio bajo el signo de la cruz, dio libertad a los cristianos y fundó Constantinopla, la Nueva Roma.',
+  belisario: 'El general de Justiniano. Con ejércitos pequeños recuperó para el imperio el norte de África e Italia, y entró en Roma. Lo llaman el último de los romanos.',
+  justiniano: 'Emperador de Bizancio. Quiso restaurar el Imperio romano, reunió sus leyes en el Corpus Iuris Civilis y levantó la cúpula de Santa Sofía.',
+  teodora: 'De actriz del hipódromo a emperatriz. Cuando la revuelta de Niká tuvo a Justiniano a punto de huir, lo detuvo con una frase: «La púrpura es una buena mortaja».',
+  varego: 'Guardia personal de los emperadores de Bizancio. Vikingos y anglosajones de hacha larga, leales a quien les pagaba y temidos por todos los demás.',
+  ana: 'Ana Comnena, princesa nacida en la púrpura. Estudió medicina, dirigió un hospital en Constantinopla y escribió la Alexiada, la historia del reinado de su padre.',
+  ivan: 'Iván IV, el primer zar de todas las Rusias. Conquistó Kazán y Astracán, y sembró el terror entre sus propios nobles con los jinetes negros de la opríchnina.',
+  nevski: 'Príncipe de Nóvgorod. Venció a los suecos en el Nevá y a los caballeros teutónicos sobre el hielo del lago Peipus. Rusia lo venera como santo.',
+  pedro: 'Pedro el Grande. Trabajó de carpintero en los astilleros de Holanda, fundó San Petersburgo, creó la flota rusa y derrotó a los suecos en Poltava.',
+  catalina: 'Catalina la Grande. Princesa alemana que llegó al trono de Rusia con un golpe de palacio, ensanchó el imperio hasta el mar Negro y se carteó con Voltaire.',
+  rasputin: 'Campesino siberiano y místico que se ganó a la familia del zar aliviando al zarévich enfermo. Cuentan que hizo falta envenenarlo, dispararle y echarlo al río para acabar con él.',
+  ilia: 'Iliá Múromets, el mayor de los bogatyres de las bilinas rusas. Pasó treinta y tres años sin poder andar, hasta que unos peregrinos lo curaron y le dieron una fuerza sin igual.',
 };
 
 // Nombre del ataque básico de cada héroe, por el arma con la que suena y se dibuja.
@@ -145,6 +169,10 @@ const BASICOS: Record<string, string> = {
   gilgamesh: 'Hacha de Uruk', enkidu: 'Puñetazo salvaje', hammurabi: 'Cetro de la ley', enheduanna: 'Verso de Inanna', ishtar: 'Flecha de Ishtar', marduk: 'Maza de los vientos',
   boudica: 'Lanza de los icenos', vercingetorix: 'Espada larga', cuchulainn: 'Lanzada del Ulster', morrigan: 'Garra de cuervo', druida: 'Hoz de oro', merlin: 'Conjuro',
   chingshih: 'Sable de la flota', barbanegra: 'Alfanje', bonny: 'Sable y pistola', drake: 'Pistoletazo', grace: 'Estocada irlandesa', matasanos: 'Sierra de cirujano',
+  balduino: 'Espada de Jerusalén', godofredo: 'Mandoble lorenés', molay: 'Espada del Temple', ricardo: 'Hacha de Jaffa', hospitalario: 'Maza de San Juan',
+  guillermo: 'Sable de gala', bismarck: 'Sable de coracero', federico: 'Bastonazo real', baronrojo: 'Ráfaga del triplano', hildegarda: 'Canto del Rin', teutonico: 'Lanza del Báltico',
+  constantino: 'Espada del lábaro', belisario: 'Carga de bucelarios', justiniano: 'Cetro de púrpura', teodora: 'Alfiler envenenado', varego: 'Hachazo varego', ana: 'Cálamo afilado',
+  ivan: 'Bastón de punta de hierro', nevski: 'Espada de Nóvgorod', pedro: 'Sable de Poltava', catalina: 'Decreto imperial', rasputin: 'Mirada hipnótica', ilia: 'Puñetazo de bogatyr',
 };
 
 const h = (
@@ -449,18 +477,91 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('matasanos', 'Matasanos', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
     ['Ron y sierra', 3, 'Cura el 35 % de la vida al aliado más herido y el 15 % a los demás aliados Piratas.', false],
     ['Parte del botín', 'Cada vez que cae un enemigo, los aliados Piratas recuperan el 10 % de su vida.']),
+  // Cruzados: celo. Se cubren con Égida y, con Balduino al frente, pegan más mientras la llevan.
+  h('balduino', 'Balduino IV', 'Historia', 'Apoyo', 1000, 215, 40, 120, 1,
+    ['Montgisard', 4, 'Todos los aliados ganan Égida 2 turnos. Los Cruzados ganan además un 15 % de barra de turno.', false],
+    ['Rey leproso', 'Líder: los aliados Cruzados ganan un 10 % de vida y hacen un 15 % más de daño mientras tienen Égida.', true]),
+  h('godofredo', 'Godofredo de Bouillón', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
+    ['Asalto a Jerusalén', 4, '100 % de daño a un enemigo, y provoca y gana Égida 2 turnos.', true],
+    ['Defensor del Santo Sepulcro', 'Mientras siga en pie, los demás aliados Cruzados reciben un 10 % menos de daño.']),
+  h('molay', 'Jacques de Molay', 'Historia', 'Control', 950, 235, 35, 116, 0.9,
+    ['La hoguera', 4, '120 % de daño a un enemigo, y Veneno y Marca 2 turnos.', true],
+    ['Maldición del Temple', 'Al caer, los dos enemigos con más ataque quedan con Marca y Veneno 3 turnos.']),
+  h('ricardo', 'Ricardo Corazón de León', 'Historia', 'Atacante', 950, 290, 33, 116, 1,
+    ['Carga de Arsuf', 3, '160 % de daño a un enemigo y gana Égida 2 turnos.', true],
+    ['Corazón de León', '20 % de probabilidad de crítico. Sus críticos quitan al enemigo los efectos positivos.']),
+  h('hospitalario', 'Hospitalario', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
+    ['Hospital de San Juan', 3, 'Cura el 30 % de la vida al aliado más herido y le da Égida 2 turnos.', false],
+    ['Voto de caridad', 'Al empezar su turno, los aliados Cruzados con Égida recuperan el 5 % de su vida.']),
+  // Alemania: hierro y sangre. Abren Brecha y castigan a quien la lleva.
+  h('guillermo', 'Káiser Guillermo II', 'Historia', 'Apoyo', 1000, 215, 40, 120, 1,
+    ['Los cañones de agosto', 4, '50 % de daño a todos los enemigos y Brecha 2 turnos.', false],
+    ['Un lugar bajo el sol', 'Líder: los aliados de Alemania ganan un 10 % de ataque y hacen un 15 % más de daño a los enemigos con Brecha.', true]),
+  h('bismarck', 'Otto von Bismarck', 'Historia', 'Control', 950, 235, 35, 116, 0.9,
+    ['Hierro y sangre', 4, '130 % de daño a un enemigo y Brecha 2 turnos. Si ya tenía Brecha, además lo aturde 1 turno.', true],
+    ['Canciller de Hierro', 'Los enemigos con Brecha le hacen un 30 % menos de daño.']),
+  h('federico', 'Federico el Grande', 'Historia', 'Atacante', 950, 285, 35, 116, 1,
+    ['Orden oblicuo', 3, '150 % de daño a un enemigo y 60 % al que menos vida tenga de los demás.', true],
+    ['El viejo Fritz', 'Tras usar una habilidad especial gana un 20 % de barra de turno.']),
+  h('baronrojo', 'El Barón Rojo', 'Historia', 'Atacante', 880, 290, 28, 124, 1,
+    ['Picado', 3, '160 % de daño al enemigo con menos vida, aunque otro provoque o esté en Sigilo.', false],
+    ['As de ases', 'Cada vez que derrota a un enemigo en su turno gana Furia 2 turnos y un 30 % de barra de turno.']),
+  h('hildegarda', 'Hildegarda de Bingen', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
+    ['Physica', 3, 'Cura el 30 % de la vida al aliado más herido y le quita los efectos negativos.', false],
+    ['Viriditas', 'Al empezar su turno, los aliados de Alemania recuperan el 4 % de su vida.']),
+  h('teutonico', 'Caballero teutónico', 'Historia', 'Tanque', 1450, 200, 68, 100, 1,
+    ['Cuña de hierro', 4, 'Provoca 2 turnos y pone Brecha 2 turnos al enemigo con más ataque.', false],
+    ['Cruz negra', 'Quien lo golpea queda con Brecha 1 turno.']),
+  // Bizantinos: intriga. Retrasan las habilidades especiales del enemigo y adelantan las suyas.
+  h('constantino', 'Constantino el Grande', 'Historia', 'Atacante', 950, 285, 35, 114, 1,
+    ['In hoc signo vinces', 3, '150 % de daño a un enemigo y retrasa 1 turno sus habilidades especiales.', true],
+    ['Nueva Roma', 'Líder: los aliados Bizantinos y del Imperio Romano ganan un 10 % de ataque, y los Bizantinos, además un 10 % de vida.', true]),
+  h('belisario', 'Belisario', 'Historia', 'Atacante', 950, 290, 33, 118, 1,
+    ['Reconquista', 3, '160 % de daño a un enemigo. Si lo derrota, los aliados Bizantinos adelantan un turno sus recargas.', true],
+    ['Con pocos basta', 'Hace un 5 % más de daño por cada enemigo en pie.']),
+  h('justiniano', 'Justiniano', 'Historia', 'Apoyo', 1050, 205, 42, 114, 1,
+    ['Santa Sofía', 4, 'Todos los aliados recuperan el 10 % de su vida y de su protección y ganan Égida 2 turnos.', false],
+    ['Corpus Iuris Civilis', 'Las habilidades especiales de los enemigos tardan un turno más en recargarse.']),
+  h('teodora', 'Teodora', 'Historia', 'Control', 950, 235, 35, 118, 0.9,
+    ['Intriga palaciega', 4, '110 % de daño a un enemigo, le quita los efectos positivos y retrasa 2 turnos sus habilidades especiales.', true],
+    ['La púrpura es buena mortaja', 'Una vez por batalla, al bajar de la mitad de la vida, todos los aliados ganan Furia 2 turnos.']),
+  h('varego', 'Guardia varega', 'Historia', 'Tanque', 1450, 205, 65, 102, 1,
+    ['Hacha danesa', 4, '100 % de daño a un enemigo, provoca 2 turnos y retrasa 1 turno sus habilidades especiales.', true],
+    ['Juramento varego', 'Recibe un 20 % menos de daño mientras su líder siga en pie.']),
+  h('ana', 'Ana Comnena', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
+    ['La Alexiada', 3, 'Cura el 30 % de la vida al aliado más herido y adelanta un turno sus recargas.', false],
+    ['Nacida en la púrpura', 'Al empezar su turno, el aliado Bizantino más herido recupera el 5 % de su vida.']),
+  // Rusia: el invierno. Quien la invade se va quedando sin velocidad, y ellos castigan al lento.
+  h('ivan', 'Iván el Terrible', 'Historia', 'Control', 950, 235, 35, 116, 0.9,
+    ['Opríchnina', 4, '70 % de daño a todos los enemigos y aturde 1 turno al más lento.', false],
+    ['Zar de todas las Rusias', 'Líder: los aliados de Rusia ganan un 10 % de vida y hacen un 10 % más de daño a los enemigos más lentos que ellos. Quien los golpea pierde 2 de velocidad, sin bajar de 80.', true]),
+  h('nevski', 'Alejandro Nevski', 'Historia', 'Tanque', 1500, 200, 68, 102, 1,
+    ['Batalla sobre el hielo', 4, 'Provoca 2 turnos y todos los enemigos pierden 5 de velocidad, sin bajar de 80.', false],
+    ['Príncipe de Nóvgorod', 'Recibe un 20 % menos de daño de los enemigos más lentos que él.']),
+  h('pedro', 'Pedro el Grande', 'Historia', 'Atacante', 950, 290, 33, 114, 1,
+    ['Poltava', 3, '160 % de daño a un enemigo. Si es más lento que él, además Brecha 2 turnos.', true],
+    ['Zar carpintero', 'Gana 4 de velocidad cada vez que usa una habilidad especial.']),
+  h('catalina', 'Catalina la Grande', 'Historia', 'Apoyo', 1000, 215, 40, 122, 1,
+    ['Déspota ilustrada', 4, 'Quita los efectos negativos a todos los aliados y les da Furia 2 turnos.', false],
+    ['Edad de oro', 'Los aliados de Rusia empiezan la batalla con un 15 % de barra de turno.']),
+  h('rasputin', 'Rasputín', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
+    ['Imposición de manos', 3, 'Cura el 35 % de la vida al aliado más herido.', false],
+    ['Difícil de matar', 'Ningún golpe le hace más daño que el 30 % de su vida máxima.']),
+  h('ilia', 'Iliá Múromets', 'Mitología', 'Atacante', 1050, 300, 40, 96, 1,
+    ['Maza de cuarenta puds', 3, '180 % de daño a un enemigo.', true],
+    ['Treinta y tres años sentado', 'Gana 6 de velocidad al empezar cada uno de sus turnos, hasta llegar a 120.']),
 ].map((x) => [x.id, x]));
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {
-  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero viriato trajano dama zeus ciro jerjes artemisia inmortal rostam suntzu guanyu terracota gilgamesh enkidu hammurabi enheduanna boudica vercingetorix cuchulainn druida',
+  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero viriato trajano dama zeus ciro jerjes artemisia inmortal rostam suntzu guanyu terracota gilgamesh enkidu hammurabi enheduanna boudica vercingetorix cuchulainn druida constantino',
   'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon zeus artemisia',
-  'Imperio Romano': 'cesar adriano legionario trajano',
+  'Imperio Romano': 'cesar adriano legionario trajano constantino',
   'Egipto': 'isis cleopatra anubis ramses momia arquero',
-  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera pelayo isabel almogavar batu subotai khutulun chamana mulan merlin',
-  'Nórdicos': 'odin thor loki valquiria ragnar escudera',
+  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera pelayo isabel almogavar batu subotai khutulun chamana mulan merlin balduino godofredo molay ricardo hospitalario hildegarda teutonico belisario justiniano teodora varego ana nevski ilia',
+  'Nórdicos': 'odin thor loki valquiria ragnar escudera varego',
   'Japón': 'amaterasu tomoe musashi samurai ninja',
-  'Edad Moderna': 'musashi capitan quijote lezo tercio agustina moctezuma cuauhtemoc chingshih barbanegra bonny drake grace matasanos',
+  'Edad Moderna': 'musashi capitan quijote lezo tercio agustina moctezuma cuauhtemoc chingshih barbanegra bonny drake grace matasanos federico ivan pedro catalina',
   'España': 'cid viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina',
   'Horda de Oro': 'gengis jinete batu subotai khutulun chamana',
   'Aztecas': 'moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca',
@@ -470,6 +571,11 @@ const ETIQUETAS: Record<Etiqueta, string> = {
   'Mesopotamia': 'gilgamesh enkidu hammurabi enheduanna ishtar marduk',
   'Celtas': 'boudica vercingetorix cuchulainn morrigan druida merlin',
   'Piratas': 'chingshih barbanegra bonny drake grace matasanos',
+  'Edad Contemporánea': 'guillermo bismarck baronrojo rasputin',
+  'Cruzados': 'templario balduino godofredo molay ricardo hospitalario teutonico',
+  'Alemania': 'guillermo bismarck federico baronrojo hildegarda teutonico',
+  'Bizantinos': 'constantino belisario justiniano teodora varego ana',
+  'Rusia': 'ivan nevski pedro catalina rasputin ilia',
 };
 for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
 
@@ -479,6 +585,7 @@ const PIDE_LIDER: Record<string, (Bando | Etiqueta)[][]> = {
   amaterasu: [['Japón']], isabel: [['España']], trajano: [['España', 'Imperio Romano']],
   batu: [['Horda de Oro']], moctezuma: [['Aztecas']], zeus: [['Deidad']],
   ciro: [['Persia']], suntzu: [['China']], gilgamesh: [['Mesopotamia']], boudica: [['Celtas']], chingshih: [['Piratas']],
+  balduino: [['Cruzados']], guillermo: [['Alemania']], constantino: [['Bizantinos', 'Imperio Romano']], ivan: [['Rusia']],
 };
 /** Cuánto de la habilidad de líder recibe el héroe: toda, parte (cumple solo algunas condiciones) o ninguna. */
 export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {

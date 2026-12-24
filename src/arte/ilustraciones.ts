@@ -5,7 +5,8 @@ const CON_ILUSTRACION = new Set(('aquiles medusa ramses momia atenea hercules is
   'viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina ' +
   'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
   'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
-  'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos').split(' ').flatMap((id) => [id, `${id}-basico`, `${id}-pasiva`])
+  'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos ' +
+  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia').split(' ').flatMap((id) => [id, `${id}-basico`, `${id}-pasiva`])
   .concat('odin1 thor1 ragnar1 amaterasu1 tomoe1 isabel1 capitan1 atenea1 isis1 cesar1 juana1 hefesto1 quetzalcoatl1 zeus1 anahita1'.split(' '))
   .concat('aquiles1 adriano1 anubis1 odin1 loki1 musashi1 quijote1 huitzilopochtli1 gilgamesh1'.split(' ').map((id) => `${id}-pasiva`)));
 

@@ -31,10 +31,10 @@ const cerca = (x: number, y: number, que: string) => assert.ok(Math.abs(x / y - 
 const asiste = (ev: Evento[], u: Unidad) => ev.some((e) => e.tipo === 'habilidad' && e.u === u.n && e.nombre === 'Asistencia');
 
 test('las seis batallas nuevas van al final de la campaña y sacan a los treinta personajes', () => {
-  const nuevas = CAMPANA.slice(20);
+  const nuevas = CAMPANA.slice(20, 26);
   assert.equal(nuevas.length, 6);
   const ids = Object.keys(HEROES);
-  assert.deepEqual([...new Set(nuevas.flatMap((x) => x.enemigos))].sort(), ids.slice(ids.indexOf('ciro')).sort());
+  assert.deepEqual([...new Set(nuevas.flatMap((x) => x.enemigos))].sort(), ids.slice(ids.indexOf('ciro'), ids.indexOf('balduino')).sort());
   for (const etiqueta of ['Persia', 'Mesopotamia', 'Celtas', 'Piratas'] as const) assert.equal(ids.filter((id) => HEROES[id].etiquetas.includes(etiqueta)).length, 6);
   assert.deepEqual(HEROES.chingshih.etiquetas, ['Edad Moderna', 'China', 'Piratas']);
   assert.deepEqual(HEROES.anahita.etiquetas, ['Deidad', 'Persia']);
@@ -359,4 +359,243 @@ test('Piratas: roban vida, protección, barra de turno y efectos', () => {
   gr.vida = aq.vida = 100; herc3.vida = 1;
   usa(b, aq, 0, herc3);
   assert.deepEqual([gr.vida, aq.vida], [245, 100]);
+});
+
+// Cruzados, Alemania, Bizantinos y Rusia.
+const turnoDe = (b: Batalla, u: Unidad): Evento[] => { b.activa = null; for (const x of b.unidades) x.barra = x === u ? 100 : 0; return empezarTurno(b); };
+const con = (b: Batalla, id: string) => b.unidades.find((u) => u.heroe.id === id)!;
+
+test('las cinco batallas de los imperios van al final de la campaña y sacan a los veintitrés personajes', () => {
+  const nuevas = CAMPANA.slice(26);
+  assert.equal(nuevas.length, 5);
+  const ids = Object.keys(HEROES), salen = new Set(nuevas.flatMap((x) => x.enemigos));
+  assert.deepEqual(ids.slice(ids.indexOf('balduino')).filter((id) => !salen.has(id)), []);
+  const cuantos = (etiqueta: string) => ids.filter((id) => (HEROES[id].etiquetas as string[]).includes(etiqueta)).length;
+  assert.deepEqual(['Cruzados', 'Alemania', 'Bizantinos', 'Rusia', 'Imperio Romano'].map(cuantos), [7, 6, 6, 6, 5]);
+  assert.deepEqual(HEROES.templario.etiquetas, ['Edad Media', 'Cruzados']);
+  assert.deepEqual(HEROES.teutonico.etiquetas, ['Edad Media', 'Cruzados', 'Alemania']);
+  assert.deepEqual(HEROES.constantino.etiquetas, ['Antigüedad', 'Imperio Romano', 'Bizantinos']);
+  assert.deepEqual(HEROES.varego.etiquetas, ['Edad Media', 'Nórdicos', 'Bizantinos']);
+  assert.deepEqual(HEROES.guillermo.etiquetas, ['Edad Contemporánea', 'Alemania']);
+});
+
+test('Cruzados: se cubren con Égida y pegan más mientras la llevan', () => {
+  // Balduino: vida para los Cruzados, y un 15 % más de daño con Égida.
+  let b = bat('balduino ricardo aquiles', 'hercules');
+  let [bal, ric, aqu, her] = b.unidades;
+  assert.equal(ric.vidaMax, Math.round(estadisticas(HEROES.ricardo, { nivel: 1 }).vida * 1.1));
+  assert.equal(aqu.vidaMax, estadisticas(HEROES.aquiles, { nivel: 1 }).vida);
+  const sin = golpes(usa(b, ric, 0, her), ric)[0];
+  ric.efectos.egida = 2;
+  cerca(golpes(usa(b, ric, 0, her), ric)[0], sin * 1.15, 'Rey leproso');
+  usa(b, bal, 1, her);
+  assert.deepEqual([bal, ric, aqu].map((u) => !!u.efectos.egida), [true, true, true]);
+  assert.deepEqual([bal.barra, ric.barra, aqu.barra], [15, 15, 0]);
+
+  // Godofredo: golpea, provoca y se cubre; con él en pie los demás Cruzados reciben un 10 % menos.
+  b = bat('godofredo', 'hercules');
+  const ev = usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.equal(golpes(ev, b.unidades[0]).length, 1);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[0].efectos.egida], [2, 2]);
+  cerca(golpe('hercules', 'godofredo ricardo'), golpe('hercules', 'ricardo') * 0.9, 'Defensor del Santo Sepulcro');
+  cerca(golpe('hercules', 'godofredo aquiles'), golpe('hercules', 'aquiles'), 'solo a los Cruzados');
+
+  // Molay: Veneno y Marca, y al caer maldice a los dos enemigos con más ataque.
+  b = bat('molay', 'hercules aquiles medusa');
+  const [mol, h2, a2, m2] = b.unidades;
+  usa(b, mol, 1, h2);
+  assert.deepEqual([h2.efectos.veneno, h2.efectos.marca], [2, 2]);
+  mol.vida = 1;
+  usa(b, h2, 0, mol);
+  assert.deepEqual([a2.efectos.marca, a2.efectos.veneno, m2.efectos.marca, m2.efectos.veneno], [3, 3, 3, 3]);
+  assert.equal(h2.efectos.marca, 1);
+
+  // Ricardo: sus críticos quitan los efectos positivos, y su carga lo cubre.
+  b = bat('ricardo', 'hercules', CON_SUERTE);
+  b.unidades[1].efectos.egida = 2;
+  usa(b, b.unidades[0], 0, b.unidades[1]);
+  assert.equal(b.unidades[1].efectos.egida, undefined);
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.equal(b.unidades[0].efectos.egida, 2);
+
+  // Hospitalario: cura y cubre al más herido, y en su turno cura a los Cruzados con Égida.
+  b = bat('hospitalario ricardo templario', 'hercules');
+  const [hos, r3, t3] = b.unidades;
+  r3.vida = 100; t3.vida = 500;
+  usa(b, hos, 1, b.unidades[3]);
+  assert.equal(r3.vida, 100 + Math.round(r3.vidaMax * 0.3));
+  assert.equal(r3.efectos.egida, 2);
+  const antes = [r3.vida, t3.vida];
+  turnoDe(b, hos);
+  assert.deepEqual([r3.vida, t3.vida], [antes[0] + Math.round(r3.vidaMax * 0.05), antes[1]]);
+});
+
+test('Alemania: abren Brecha y castigan a quien la lleva', () => {
+  // Guillermo: 10 % de ataque, y un 15 % más contra la Brecha.
+  const conBrecha = (us: Unidad[]) => { us.at(-1)!.efectos.brecha = 2; };
+  cerca(golpe('federico guillermo', 'hercules'), golpe('federico', 'hercules'), 'sin Guillermo de líder no hay nada');
+  let b = bat('guillermo federico', 'hercules medusa');
+  cerca(golpes(usa(b, b.unidades[1], 0, b.unidades[3]), b.unidades[1])[0], golpe('federico', 'medusa') * 1.1, 'Un lugar bajo el sol');
+  b.unidades[3].efectos.brecha = 2;
+  b.unidades[3].vida = b.unidades[3].vidaMax;
+  cerca(golpes(usa(b, b.unidades[1], 0, b.unidades[3]), b.unidades[1])[0], golpe('federico', 'medusa', 0, conBrecha) * 1.1 * 1.15, 'contra la Brecha');
+  b = bat('guillermo', 'hercules medusa');
+  assert.equal(golpes(usa(b, b.unidades[0], 1, b.unidades[1]), b.unidades[0]).length, 2);
+  assert.deepEqual([b.unidades[1].efectos.brecha, b.unidades[2].efectos.brecha], [2, 2]);
+
+  // Bismarck: aturde a quien ya tenía Brecha, y quien la lleva le pega menos.
+  b = bat('bismarck', 'hercules');
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual([b.unidades[1].efectos.brecha, b.unidades[1].efectos.aturdimiento], [2, undefined]);
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.equal(b.unidades[1].efectos.aturdimiento, 1);
+  cerca(golpe('hercules', 'bismarck', 0, (us) => { us[0].efectos.brecha = 2; }), golpe('hercules', 'bismarck') * 0.7, 'Canciller de Hierro');
+
+  // Federico: el segundo golpe va al que menos vida tenga de los demás, y gana barra.
+  b = bat('federico', 'hercules medusa isis');
+  b.unidades[3].vida = 300;
+  const ev = usa(b, b.unidades[0], 1, b.unidades[1]).filter((e) => e.tipo === 'golpe');
+  assert.deepEqual(ev.map((e) => e.tipo === 'golpe' && e.a), [1, 3]);
+  assert.equal(b.unidades[0].barra, 20);
+
+  // El Barón Rojo: pasa por encima del que provoca, y cada derribo le da Furia y barra.
+  b = bat('baronrojo', 'hercules medusa');
+  b.unidades[1].efectos.provocacion = 2;
+  b.unidades[2].vida = 1;
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.equal(b.unidades[2].vida, 0);
+  assert.deepEqual([b.unidades[0].efectos.furia, b.unidades[0].barra], [2, 30]);
+  usa(b, b.unidades[0], 0, b.unidades[1]);
+  assert.equal(b.unidades[0].barra, 30, 'sin derribo no hay premio');
+
+  // Hildegarda: cura y limpia, y en su turno cura a los de Alemania.
+  b = bat('hildegarda federico aquiles', 'hercules');
+  const [hil, fed, aqu] = b.unidades;
+  fed.vida = 100; fed.efectos.veneno = 2; aqu.vida = 400;
+  usa(b, hil, 1, b.unidades[3]);
+  assert.deepEqual([fed.vida, fed.efectos.veneno], [100 + Math.round(fed.vidaMax * 0.3), undefined]);
+  const antes = [fed.vida, aqu.vida];
+  turnoDe(b, hil);
+  assert.deepEqual([fed.vida, aqu.vida], [antes[0] + Math.round(fed.vidaMax * 0.04), antes[1]]);
+
+  // El caballero teutónico: Brecha a quien lo golpea y al enemigo con más ataque.
+  b = bat('teutonico', 'hercules aquiles');
+  usa(b, b.unidades[1], 0, b.unidades[0]);
+  assert.equal(b.unidades[1].efectos.brecha, 1);
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[2].efectos.brecha], [2, 2]);
+});
+
+test('Bizantinos: retrasan las habilidades del enemigo y adelantan las suyas', () => {
+  // Constantino: ataque a Bizantinos y romanos, vida solo a los Bizantinos.
+  let b = bat('constantino belisario cesar aquiles', 'hercules');
+  const base = (id: string) => estadisticas(HEROES[id], { nivel: 1 });
+  assert.deepEqual(b.unidades.slice(1, 4).map((u) => [Math.round(u.ataque), u.vidaMax]), [
+    [Math.round(base('belisario').ataque * 1.1), Math.round(base('belisario').vida * 1.1)],
+    [Math.round(base('cesar').ataque * 1.1), base('cesar').vida], [base('aquiles').ataque, base('aquiles').vida]]);
+  usa(b, b.unidades[0], 1, b.unidades[4]);
+  assert.deepEqual(b.unidades[4].recargas, [1]);
+
+  // Belisario: un 5 % más por cada enemigo en pie, y al derrotar adelanta las recargas de los suyos.
+  cerca(golpe('belisario', 'medusa isis hercules'), golpe('belisario', 'hercules') * 1.15 / 1.05, 'Con pocos basta');
+  b = bat('belisario teodora aquiles', 'hercules medusa');
+  b.unidades[1].recargas = [3]; b.unidades[2].recargas = [3];
+  b.unidades[4].vida = 1;
+  usa(b, b.unidades[0], 1, b.unidades[4]);
+  assert.deepEqual([b.unidades[1].recargas, b.unidades[2].recargas], [[2], [3]]);
+
+  // Justiniano: las especiales del enemigo tardan un turno más; Santa Sofía cura, protege y cubre.
+  b = bat('aquiles', 'justiniano');
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual(b.unidades[0].recargas, [HEROES.aquiles.especiales[0].recarga + 1]);
+  b = bat('justiniano belisario', 'hercules', SIN_SUERTE, 30);
+  const bel = b.unidades[1];
+  bel.vida = 100; bel.proteccion = 0;
+  usa(b, b.unidades[0], 1, b.unidades[2]);
+  assert.deepEqual([bel.vida, bel.proteccion, bel.efectos.egida], [100 + Math.round((bel.vidaMax + bel.proteccionMax) * 0.1), Math.round(bel.proteccionMax * 0.1), 2]);
+
+  // Teodora: quita lo positivo y retrasa dos turnos; al bajar de media vida, Furia para todos una sola vez.
+  b = bat('teodora belisario', 'hercules');
+  const [teo, be2, her] = b.unidades;
+  her.efectos.egida = 2;
+  usa(b, teo, 1, her);
+  assert.deepEqual([her.efectos.egida, her.recargas], [undefined, [2]]);
+  teo.vida = Math.round(teo.vidaMax / 2) + 5;
+  usa(b, her, 0, teo);
+  assert.deepEqual([teo.efectos.furia, be2.efectos.furia], [2, 2]);
+  delete be2.efectos.furia;
+  usa(b, her, 0, teo);
+  assert.equal(be2.efectos.furia, undefined);
+
+  // La guardia varega: aguanta más mientras su líder siga en pie; su hacha provoca y retrasa.
+  cerca(golpe('hercules', 'aquiles varego'), golpe('hercules', 'varego') * 0.8, 'Juramento varego');
+  cerca(golpe('hercules', 'aquiles varego', 0, (us) => { us[1].vida = 0; }), golpe('hercules', 'varego'), 'sin líder');
+  b = bat('varego', 'hercules');
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[1].recargas], [2, [1]]);
+
+  // Ana Comnena: cura y adelanta la recarga del herido; en su turno cura al Bizantino más herido.
+  b = bat('ana belisario aquiles', 'hercules');
+  const [ana, be3, aq3] = b.unidades;
+  be3.vida = 100; be3.recargas = [3]; aq3.vida = 50;
+  aq3.vida = 500;
+  usa(b, ana, 1, b.unidades[3]);
+  assert.deepEqual([be3.vida, be3.recargas], [100 + Math.round(be3.vidaMax * 0.3), [2]]);
+  const antes = [be3.vida, aq3.vida];
+  turnoDe(b, ana);
+  assert.deepEqual([be3.vida, aq3.vida], [antes[0] + Math.round(be3.vidaMax * 0.05), antes[1]]);
+});
+
+test('Rusia: el invierno quita velocidad al enemigo y ellos castigan al lento', () => {
+  // Iván: vida, un 10 % más de daño a los más lentos, y quien los golpea pierde velocidad sin bajar de 80.
+  let b = bat('ivan pedro', 'hercules gengis');
+  const [iva, ped, her, lok] = b.unidades;
+  assert.equal(ped.vidaMax, Math.round(estadisticas(HEROES.pedro, { nivel: 1 }).vida * 1.1));
+  cerca(golpes(usa(b, ped, 0, her), ped)[0], golpe('pedro', 'hercules') * 1.1, 'a los más lentos');
+  cerca(golpes(usa(b, ped, 0, lok), ped)[0], golpe('pedro', 'gengis'), 'a los más rápidos, no');
+  const v = her.velocidad;
+  usa(b, her, 0, ped);
+  assert.equal(her.velocidad, v - 2);
+  her.velocidad = 81;
+  usa(b, her, 0, ped);
+  assert.equal(her.velocidad, 80);
+  // Opríchnina: golpea a todos y aturde al más lento.
+  const ev = usa(b, iva, 1, her);
+  assert.equal(golpes(ev, iva).length, 2);
+  assert.deepEqual([her.efectos.aturdimiento, lok.efectos.aturdimiento], [1, undefined]);
+
+  // Nevski: frena a todos sin bajar de 80, y los más lentos que él le pegan menos.
+  b = bat('nevski', 'hercules aquiles medusa');
+  b.unidades[1].velocidad = 82; b.unidades[2].velocidad = 70;
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual(b.unidades.slice(1).map((u) => u.velocidad), [80, 70, HEROES.medusa.velocidad - 5]);
+  assert.equal(b.unidades[0].efectos.provocacion, 2);
+  cerca(golpe('hercules', 'nevski'), golpe('aquiles', 'nevski') * 0.8 * HEROES.hercules.ataque / HEROES.aquiles.ataque, 'Príncipe de Nóvgorod');
+
+  // Pedro: Brecha solo al más lento que él, y cada especial le da velocidad.
+  b = bat('pedro', 'hercules gengis');
+  usa(b, b.unidades[0], 1, b.unidades[2]);
+  assert.equal(b.unidades[2].efectos.brecha, undefined);
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.equal(b.unidades[1].efectos.brecha, 2);
+  assert.equal(b.unidades[0].velocidad, HEROES.pedro.velocidad + 8);
+
+  // Catalina: barra para los de Rusia al empezar; su especial limpia y enfurece.
+  b = crearBatalla(eq('catalina pedro aquiles'), eq('hercules'), CON_SUERTE);
+  assert.deepEqual(b.unidades.map((u) => u.barra), [15, 15, 0, 0]);
+  b.unidades[1].efectos.veneno = 2;
+  usa(b, b.unidades[0], 1, b.unidades[3]);
+  assert.deepEqual([b.unidades[1].efectos.veneno, b.unidades[1].efectos.furia, b.unidades[2].efectos.furia], [undefined, 2, 2]);
+
+  // Rasputín: ningún golpe le quita más del 30 % de su vida máxima.
+  b = bat('aquiles', 'rasputin', CON_SUERTE);
+  b.unidades[0].ataque *= 5;
+  assert.deepEqual(golpes(usa(b, b.unidades[0], 1, b.unidades[1]), b.unidades[0]), [Math.round(b.unidades[1].vidaMax * 0.3)]);
+
+  // Iliá: gana 6 de velocidad en cada turno suyo, hasta 120.
+  b = bat('ilia', 'hercules');
+  turnoDe(b, b.unidades[0]);
+  assert.equal(b.unidades[0].velocidad, HEROES.ilia.velocidad + 6);
+  for (let i = 0; i < 6; i++) turnoDe(b, b.unidades[0]);
+  assert.equal(b.unidades[0].velocidad, 120);
 });
