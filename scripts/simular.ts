@@ -80,6 +80,8 @@ const DE_ETIQUETA = {
   Egipto: 'ramses cleopatra isis anubis momia', 'Edad Media': 'arturo gengis cid juana templario',
   'Nórdicos': 'odin thor loki valquiria escudera', 'Japón': 'amaterasu tomoe musashi samurai ninja',
   'España': 'isabel capitan viriato pelayo dama', 'Edad Moderna': 'isabel capitan quijote lezo tercio',
+  'Horda de Oro': 'batu gengis subotai khutulun chamana', Aztecas: 'moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl',
+  Deidad: 'zeus thor loki isis amaterasu',
 };
 for (const nivel of [1, NIVEL_MAX]) {
   for (const [etiqueta, equipo] of Object.entries(DE_ETIQUETA)) {

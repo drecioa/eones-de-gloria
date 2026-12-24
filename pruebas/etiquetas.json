@@ -4,7 +4,7 @@
     {"click": "[data-a=jugar]"},
     {"click": "[data-a=b0]"},
     {"click": "[data-id=isis]"},
-    {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto"]},
+    {"expectText": [".ficha .etiquetas", "Antigüedad · Egipto · Deidad"]},
     {"capture": "ficha-con-etiquetas"}
   ]
 }

@@ -192,9 +192,10 @@ const ARMA_DE: Record<string, Grabacion> = {
   odin: 'lanza', thor: 'martillo', loki: 'espada', valquiria: 'lanza', ragnar: 'hacha', escudera: 'hacha',
   amaterasu: 'magia', tomoe: 'lanza', musashi: 'espada', samurai: 'espada', ninja: 'shuriken',
   dama: 'magia', isabel: 'magia', almogavar: 'lanza', quijote: 'lanza', tercio: 'lanza', lezo: 'mosquete',
+  subotai: 'arco', khutulun: 'maza', cuauhtemoc: 'maza', jaguar: 'maza', huitzilopochtli: 'lanza', quetzalcoatl: 'magia', zeus: 'magia',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
-const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina']);
+const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina', 'khutulun', 'chamana']);
 
 // Voz propia de quien no grita como una persona.
 const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
@@ -273,6 +274,7 @@ export function sonar(e: Evento, unidades: Quien[]) {
       break;
     }
     case 'veneno': if (!grabacion('veneno', t, 0.5, v)) { soplo('efectos', 5000 * v, 3000, t, 0.3, 0.2, 'highpass'); tono('efectos', 220 * v, 110, t, 0.25, 0.12); } break;
+    case 'sacrificio': tambor('efectos', t, 0.6, 70); break;
     case 'cura': if (!grabacion('cura', t, 0.6)) arpa([69, 74, 78, 81]); break;
     case 'proteccion': metal('efectos', 420 * v, t, 0.3, 0.2); metal('efectos', 630 * v, t + 0.05, 0.25, 0.12); break;
     case 'efecto':

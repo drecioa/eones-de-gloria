@@ -1,8 +1,9 @@
 // Datos de los héroes. Los efectos de cada habilidad están en combate.ts, por id de héroe.
 export type Bando = 'Mitología' | 'Historia';
 export type Papel = 'Apoyo' | 'Atacante' | 'Tanque' | 'Control' | 'Sanadora';
-/** Época o pueblo del héroe. Se suman al bando y un héroe puede tener varias. */
-export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media' | 'Nórdicos' | 'Japón' | 'Edad Moderna' | 'España';
+/** Época, pueblo o naturaleza del héroe. Se suman al bando y un héroe puede tener varias. */
+export type Etiqueta = 'Antigüedad' | 'Grecia' | 'Imperio Romano' | 'Egipto' | 'Edad Media' | 'Nórdicos' | 'Japón' | 'Edad Moderna' | 'España'
+  | 'Horda de Oro' | 'Aztecas' | 'Deidad';
 
 /** Habilidad que se pulsa. El `id` elige su icono y su regla en combate.ts: la primera lleva el del héroe y las demás añaden su número. */
 export interface Especial { id: string; nombre: string; recarga: number; texto: string; aEnemigo: boolean }
@@ -81,6 +82,17 @@ const DESCRIPCIONES: Record<string, string> = {
   lezo: 'Almirante español, cojo, manco y tuerto. Defendió Cartagena de Indias en 1741 frente a una flota inglesa muy superior, y venció.',
   tercio: 'Soldado de los tercios españoles. Picas, espadas y arcabuces en un mismo cuadro que dominó los campos de Europa durante siglo y medio.',
   agustina: 'Heroína de los Sitios de Zaragoza. Disparó un cañón abandonado cuando la batería había caído y detuvo el asalto francés.',
+  batu: 'Nieto de Gengis Kan y fundador de la Horda de Oro. Arrasó Rusia, Polonia y Hungría, y gobernó la estepa desde su capital de tiendas a orillas del Volga.',
+  subotai: 'El mejor general de Gengis Kan. Hijo de un herrero, ganó más de sesenta batallas coordinando ejércitos separados por cientos de kilómetros.',
+  khutulun: 'Princesa mongola, bisnieta de Gengis Kan. Retaba a luchar a sus pretendientes y ninguno la venció: ganó diez mil caballos y cabalgaba a la guerra junto a su padre.',
+  chamana: 'Mediadora entre la Horda y los espíritus. Con su tambor invoca a Tengri, el Cielo Eterno, antes de cada campaña.',
+  moctezuma: 'Moctezuma Xocoyotzin, huey tlatoani de los mexicas. Reinaba sobre Tenochtitlan en su mayor esplendor cuando llegaron las naves de Cortés.',
+  cuauhtemoc: 'El último tlatoani mexica; su nombre significa «águila que desciende». Defendió Tenochtitlan casa por casa durante el asedio de 1521.',
+  jaguar: 'Guerrero de élite mexica. Vestía la piel del jaguar y ganaba su rango capturando enemigos vivos para el templo.',
+  huitzilopochtli: 'Dios mexica del sol y de la guerra, patrón de Tenochtitlan. Nació armado y venció a sus cuatrocientos hermanos; cada amanecer exige sangre para seguir brillando.',
+  quetzalcoatl: 'La Serpiente Emplumada, dios del viento y de la sabiduría. Bajó al inframundo por los huesos de los muertos y les dio vida con su propia sangre.',
+  tezcatlipoca: 'El Espejo Humeante, dios de la noche y del destino. Rival eterno de Quetzalcóatl, lo ve todo en su espejo de obsidiana y da y quita la fortuna a su antojo.',
+  zeus: 'Rey de los dioses del Olimpo y señor del cielo. Derrocó a los titanes, y su rayo castiga a dioses y mortales por igual.',
 };
 
 // Nombre del ataque básico de cada héroe, por el arma con la que suena y se dibuja.
@@ -95,6 +107,9 @@ const BASICOS: Record<string, string> = {
   viriato: 'Tajo de falcata', trajano: 'Espada de Dacia', dama: 'Plegaria íbera', pelayo: 'Tajo astur', isabel: 'Mandato real',
   almogavar: 'Dardo almogávar', capitan: 'Estocada de ropera', quijote: 'Lanza en ristre', lezo: 'Tiro de mosquete', tercio: 'Golpe de pica',
   agustina: 'Sablazo',
+  batu: 'Sable de la Horda', subotai: 'Flecha del estratega', khutulun: 'Llave de lucha', chamana: 'Tambor de los espíritus',
+  moctezuma: 'Cetro del tlatoani', cuauhtemoc: 'Tajo de macuahuitl', jaguar: 'Zarpazo de obsidiana',
+  huitzilopochtli: 'Dardo solar', quetzalcoatl: 'Ráfaga de plumas', tezcatlipoca: 'Filo de obsidiana', zeus: 'Chispa del Olimpo',
 };
 
 const h = (
@@ -132,7 +147,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Veni, vidi, vici', 'Líder: los aliados de Historia ganan un 16 % de ataque.', true]),
   h('gengis', 'Gengis Kan', 'Historia', 'Atacante', 850, 310, 25, 130, 0.9,
     ['Horda', 3, '110 % de daño a todos los enemigos.', false],
-    ['Conquista', 'Gana 10 de velocidad por cada enemigo derrotado, y los demás aliados de la Edad Media ganan 5.']),
+    ['Conquista', 'Gana 10 de velocidad por cada enemigo derrotado, y los demás aliados de la Horda de Oro ganan 5.']),
   h('leonidas', 'Leónidas', 'Historia', 'Tanque', 1500, 200, 70, 100, 1,
     ['Muro de escudos', 4, 'Provoca y gana Égida 2 turnos. Los demás aliados de Grecia ganan Égida 1 turno.', false],
     ['Molon labe', '50 % de probabilidad de devolver cada golpe con su básico.']),
@@ -147,7 +162,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('hefesto', 'Hefesto', 'Mitología', 'Apoyo', 1100, 200, 45, 105, 1,
     [['Forja divina', 3, 'Todos los aliados recuperan el 25 % de su protección.', false],
       ['Martillo y yunque', 3, '140 % de daño a un enemigo y Brecha 2 turnos.', true]],
-    ['Armero de los dioses', 'Los aliados empiezan la batalla con un 20 % más de protección.']),
+    ['Armero de los dioses', 'Los aliados empiezan la batalla con un 20 % más de protección, y las Deidades, con un 30 %.']),
   h('mirmidon', 'Mirmidón', 'Mitología', 'Atacante', 950, 235, 35, 118, 1,
     ['Carga de lanzas', 3, '160 % de daño a un enemigo y recupera el 30 % de su protección.', true],
     ['Filas cerradas', 'Hace un 20 % más de daño mientras le quede protección.']),
@@ -263,19 +278,61 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
   h('agustina', 'Agustina de Aragón', 'Historia', 'Atacante', 880, 290, 28, 118, 1,
     ['Cañonazo', 3, '150 % de daño a un enemigo. Si lo deja por debajo de la mitad de la vida, lo aturde 1 turno.', true],
     ['Sitio de Zaragoza', 'Cada vez que cae un aliado gana Furia 2 turnos.']),
+  // La Horda de Oro: velocidad y barra de turno. Golpean antes y más veces que el rival.
+  h('batu', 'Batu Kan', 'Historia', 'Apoyo', 1000, 215, 40, 124, 1,
+    ['Marcha de invierno', 4, 'Todos los aliados ganan un 15 % de barra de turno, y los de la Horda de Oro, además Furia 2 turnos.', false],
+    ['Kan de la Horda de Oro', 'Líder: los aliados de la Horda de Oro ganan 8 de velocidad y, tras su ataque básico, un 10 % de barra de turno.', true]),
+  h('subotai', 'Subotai', 'Historia', 'Control', 950, 235, 35, 120, 0.9,
+    ['Tenaza', 4, '60 % de daño a todos los enemigos. Los más lentos que él quedan además con Brecha 1 turno.', false],
+    ['Perro de guerra', 'Los aliados de la Horda de Oro hacen un 15 % más de daño a los enemigos más lentos que ellos.']),
+  h('khutulun', 'Khutulun', 'Historia', 'Tanque', 1450, 200, 65, 106, 1,
+    ['Desafío', 4, 'Provoca y gana Égida 2 turnos, y un 30 % de barra de turno. Los demás aliados de la Horda de Oro ganan un 10 %.', false],
+    ['Invicta', 'Quien la golpea pierde un 10 % de barra de turno.']),
+  h('chamana', 'Chamana', 'Historia', 'Sanadora', 1050, 185, 45, 112, 0.8,
+    ['Cielo Eterno', 3, 'Cura el 35 % de la vida al aliado más herido y le da un 20 % de barra de turno.', false],
+    ['Tambor de guerra', 'Al empezar su turno, los demás aliados de la Horda de Oro ganan un 8 % de barra de turno.']),
+  // Aztecas: sacrifican vida propia a cambio de poder y se rehacen con cada enemigo que cae.
+  h('moctezuma', 'Moctezuma', 'Historia', 'Apoyo', 1000, 215, 40, 120, 1,
+    ['Tributo de sangre', 4, 'Sacrifica el 10 % de su vida: los demás aliados ganan un 20 % de barra de turno, y los Aztecas, además Furia 2 turnos.', false],
+    ['Huey tlatoani', 'Líder: los aliados Aztecas ganan un 10 % de ataque y recuperan el 8 % de su vida cada vez que cae un enemigo.', true]),
+  h('cuauhtemoc', 'Cuauhtémoc', 'Historia', 'Atacante', 900, 300, 30, 120, 1,
+    ['Águila que desciende', 3, '160 % de daño a un enemigo. Si lo derrota, recupera el 20 % de su vida.', true],
+    ['Último tlatoani', 'Hace un 10 % más de daño por cada aliado caído.']),
+  h('jaguar', 'Guerrero jaguar', 'Historia', 'Tanque', 1450, 205, 65, 102, 1,
+    ['Rugido', 4, 'Provoca 2 turnos y pone Marca 2 turnos al enemigo con más ataque.', false],
+    ['Cautivos para el templo', 'Cada vez que cae un enemigo, los aliados Aztecas ganan Égida 2 turnos.']),
+  h('huitzilopochtli', 'Huitzilopochtli', 'Mitología', 'Atacante', 950, 290, 32, 116, 1,
+    ['Serpiente de fuego', 3, 'Sacrifica el 10 % de su vida y hace un 190 % de daño a un enemigo.', true],
+    [['Sol hambriento', 'Cada vez que cae un enemigo gana Furia 2 turnos.'],
+      ['Matador de dioses', 'Hace un 25 % más de daño a las Deidades.']]),
+  h('quetzalcoatl', 'Quetzalcóatl', 'Mitología', 'Apoyo', 1050, 205, 42, 118, 1,
+    [['Sangre que da vida', 4, 'Sacrifica el 10 % de su vida: los demás aliados recuperan el 15 % de la suya.', false],
+      ['Viento del este', 5, 'Todos los aliados ganan un 10 % de barra de turno, y las Deidades, además Égida 2 turnos.', false]],
+    ['Estrella de la mañana', 'Las Deidades aliadas empiezan la batalla con un 15 % de barra de turno.']),
+  h('tezcatlipoca', 'Tezcatlipoca', 'Mitología', 'Control', 950, 235, 35, 116, 0.9,
+    ['Espejo humeante', 4, '120 % de daño a un enemigo y le roba los efectos positivos.', true],
+    ['Rival eterno', 'Cada vez que otra Deidad, aliada o enemiga, usa una habilidad especial, gana un 10 % de barra de turno.']),
+  // El rey de los dioses: reúne a las Deidades de cualquier panteón.
+  h('zeus', 'Zeus', 'Mitología', 'Atacante', 950, 285, 35, 114, 1,
+    [['Rayo', 3, '160 % de daño a un enemigo y Marca 2 turnos.', true],
+      ['Cólera del Olimpo', 5, '60 % de daño a todos los enemigos, más un 10 % por cada otra Deidad aliada.', false]],
+    ['Rey de los dioses', 'Líder: las Deidades aliadas ganan un 10 % de ataque y un 10 % de vida.', true]),
 ].map((x) => [x.id, x]));
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {
-  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero viriato trajano dama',
-  'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon',
+  'Antigüedad': 'atenea aquiles hercules medusa isis cesar leonidas cleopatra hefesto mirmidon adriano legionario anubis ramses momia arquero viriato trajano dama zeus',
+  'Grecia': 'atenea aquiles hercules medusa leonidas hefesto mirmidon zeus',
   'Imperio Romano': 'cesar adriano legionario trajano',
   'Egipto': 'isis cleopatra anubis ramses momia arquero',
-  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera pelayo isabel almogavar',
+  'Edad Media': 'gengis juana arturo cid templario jinete ragnar escudera pelayo isabel almogavar batu subotai khutulun chamana',
   'Nórdicos': 'odin thor loki valquiria ragnar escudera',
   'Japón': 'amaterasu tomoe musashi samurai ninja',
-  'Edad Moderna': 'musashi capitan quijote lezo tercio agustina',
+  'Edad Moderna': 'musashi capitan quijote lezo tercio agustina moctezuma cuauhtemoc',
   'España': 'cid viriato trajano dama pelayo isabel almogavar capitan quijote lezo tercio agustina',
+  'Horda de Oro': 'gengis jinete batu subotai khutulun chamana',
+  'Aztecas': 'moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca',
+  'Deidad': 'atenea hefesto isis anubis odin thor loki amaterasu zeus huitzilopochtli quetzalcoatl tezcatlipoca',
 };
 for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.split(' ')) HEROES[id].etiquetas.push(etiqueta as Etiqueta);
 
@@ -283,6 +340,7 @@ for (const [etiqueta, ids] of Object.entries(ETIQUETAS)) for (const id of ids.sp
 const PIDE_LIDER: Record<string, (Bando | Etiqueta)[][]> = {
   atenea: [['Mitología']], cesar: [['Historia']], ramses: [['Egipto']], arturo: [['Edad Media']], odin: [['Nórdicos']],
   amaterasu: [['Japón']], isabel: [['España']], trajano: [['España', 'Imperio Romano']],
+  batu: [['Horda de Oro']], moctezuma: [['Aztecas']], zeus: [['Deidad']],
 };
 /** Cuánto de la habilidad de líder recibe el héroe: toda, parte (cumple solo algunas condiciones) o ninguna. */
 export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {

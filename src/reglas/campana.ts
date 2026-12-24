@@ -32,6 +32,10 @@ export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'El puente Bifröst', enemigos: ['odin', 'thor', 'loki', 'valquiria', 'escudera'], nivel: 28, escenario: 'Mitología' },
   { nombre: 'El sol naciente', enemigos: ['amaterasu', 'tomoe', 'musashi', 'samurai', 'ninja'], nivel: 28, escenario: 'Mitología' },
   { nombre: 'El ocaso de los dioses', enemigos: ['odin', 'thor', 'aquiles', 'samurai', 'amaterasu'], nivel: 28, escenario: 'Mitología' },
+  // Al final, para no mover de sitio las estrellas de batalla ya guardadas.
+  { nombre: 'La Horda de Oro', enemigos: ['batu', 'gengis', 'subotai', 'khutulun', 'chamana'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La caída de Tenochtitlan', enemigos: ['moctezuma', 'cuauhtemoc', 'jaguar', 'huitzilopochtli', 'tezcatlipoca'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La asamblea de los dioses', enemigos: ['zeus', 'quetzalcoatl', 'thor', 'isis', 'anubis'], nivel: 28, escenario: 'Mitología' },
 ];
 
 export const TAM_EQUIPO = 5;
