@@ -342,7 +342,7 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   assert.equal(gengis.proteccion, 0);
   legionario.vida = gengis.vida = 1;
   b.activa = juana;
-  actuar(b, 1, juana);
+  actuar(b, 2, juana);
   assert.ok(legionario.vida > 1 && gengis.vida > 1);
   assert.equal(adriano.vida, adriano.vidaMax);
 
@@ -358,7 +358,7 @@ test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los 
   b = crearBatalla(eq('atenea aquiles juana', 5), eq('hercules', 5), azar(23));
   for (const u of b.unidades) u.proteccion = 0;
   b.activa = b.unidades[0];
-  actuar(b, 1, b.unidades[0]);
+  actuar(b, 2, b.unidades[0]);
   assert.equal(b.unidades[1].proteccion, Math.round(b.unidades[1].proteccionMax * 0.15));
   assert.equal(b.unidades[2].proteccion, 0);
 });
@@ -422,7 +422,7 @@ test('Egipto y Edad Media: los ocho personajes nuevos hacen lo que dice su texto
   for (const u of b.unidades.slice(0, 4)) u.vida = 1;
   b.activa = b.unidades[2];
   actuar(b, 0, b.unidades[3]);
-  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.vida), [96, 96, 1]);
+  assert.deepEqual(b.unidades.slice(0, 3).map((u) => u.vida), [144, 144, 1]);
 
   // Carga de Qadesh y Lluvia de flechas alcanzan a todos; el Arquero pega más al que tiene Brecha.
   b = crearBatalla(eq('ramses arquero'), eq('hercules leonidas legionario'), azar(33));
@@ -736,6 +736,54 @@ test('España: los once personajes hacen lo que dice su texto', () => {
   b.activa = b.unidades[1];
   actuar(b, 1, b.unidades[4]);
   assert.deepEqual(b.unidades.slice(0, 4).map((u) => u.efectos.egida), [1, undefined, 1, undefined]);
+});
+
+test('rebalanceo de los originales: las habilidades nuevas hacen lo que dice su texto', () => {
+  // Las nuevas de Atenea y Juana van delante para que el automático las use después, pero conservan su id y su icono.
+  assert.deepEqual(['atenea', 'juana', 'cesar'].flatMap((id) => HEROES[id].especiales.map((e) => e.id)), ['atenea1', 'atenea', 'juana1', 'juana', 'cesar', 'cesar1']);
+
+  // Limes: con Adriano todos empiezan con Égida. Lanza de Palas marca y Martillo y yunque abre Brecha.
+  let b = crearBatalla(eq('atenea hefesto adriano'), eq('hercules momia'), azar(40));
+  const [atenea, hefesto, , hercules, momia] = b.unidades;
+  assert.deepEqual(b.unidades.map((u) => u.efectos.egida), [2, 2, 2, undefined, undefined]);
+  b.activa = atenea;
+  actuar(b, 1, hercules);
+  assert.equal(hercules.efectos.marca, 1);
+  b.activa = hefesto;
+  actuar(b, 2, hercules);
+  assert.equal(hercules.efectos.brecha, 2);
+
+  // Divide et impera: Brecha al objetivo y fuera los efectos positivos de todos los enemigos.
+  b = crearBatalla(eq('cesar'), eq('hercules momia'), azar(41));
+  for (const u of b.unidades.slice(1)) { u.efectos.provocacion = 2; u.efectos.egida = 2; }
+  b.activa = b.unidades[0];
+  actuar(b, 2, b.unidades[1]);
+  assert.deepEqual(b.unidades.slice(1).map((u) => u.efectos), [{ brecha: 2 }, {}]);
+
+  // Voces del cielo cura y da Égida; Nudo de Isis limpia y devuelve protección.
+  b = crearBatalla(eq('juana isis aquiles', 5), eq('hercules', 5), azar(42));
+  const [juana, isis, aquiles] = b.unidades;
+  aquiles.vida = 1;
+  aquiles.proteccion = 0;
+  aquiles.efectos.veneno = aquiles.efectos.marca = 2;
+  b.activa = juana;
+  actuar(b, 1, juana);
+  assert.deepEqual([aquiles.vida, aquiles.proteccion, aquiles.efectos.egida], [1 + Math.round((aquiles.vidaMax + aquiles.proteccionMax) * 0.1), Math.round(aquiles.proteccionMax * 0.1), 1]);
+  b.activa = isis;
+  actuar(b, 2, isis);
+  assert.deepEqual([aquiles.proteccion, aquiles.efectos.veneno, aquiles.efectos.marca], [Math.round(aquiles.proteccionMax * 0.1) + Math.round(aquiles.proteccionMax * 0.15), undefined, undefined]);
+
+  // Con el azar fijo todo golpe es crítico: el talón de Aquiles le cuesta un 25 % frente a Loki, que tiene su misma defensa.
+  const golpe = (de: string, a: string, vida = 1) => {
+    const x = crearBatalla(eq(de), eq(a), () => 0);
+    x.unidades[1].vida = Math.round(x.unidades[1].vidaMax * vida);
+    x.activa = x.unidades[0];
+    const g = actuar(x, 0, x.unidades[1])[0];
+    return g.tipo === 'golpe' ? g.cantidad : 0;
+  };
+  assert.ok(Math.abs(golpe('hercules', 'aquiles') / golpe('hercules', 'loki') - 1.25) < 0.02);
+  // Chacal: Anubis pega un 30 % más al que está por debajo de la mitad de la vida.
+  assert.ok(Math.abs(golpe('anubis', 'hercules', 0.4) / golpe('anubis', 'hercules') - 1.3) < 0.02);
 });
 
 test('la afinidad con el líder dice quién recibe su habilidad, y todo héroe tiene descripción', () => {

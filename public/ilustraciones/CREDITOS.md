@@ -1,8 +1,8 @@
 # Créditos de las ilustraciones
 
-Ilustraciones de las habilidades activas. Las generó Diego con una herramienta de inteligencia artificial a partir de descripciones escritas para el proyecto, y `scripts/enmarcar.py` las redujo a 256 px y les puso el marco dorado.
+Ilustraciones de las habilidades. Las generó Diego con una herramienta de inteligencia artificial a partir de descripciones escritas para el proyecto, y `scripts/enmarcar.py` las redujo a 256 px y les puso el marco: dorado en las activas y azul claro en las pasivas.
 
-El archivo se llama como el héroe para su habilidad especial y `heroe-basico` para su ataque básico. Si tiene una segunda especial, esta acaba en `1`.
+El archivo se llama como el héroe para su habilidad especial y `heroe-basico` para su ataque básico. Si tiene una segunda especial, esta acaba en `1`. Las pasivas, que tienen todos los héroes y no se listan en la tabla, se llaman `heroe-pasiva`, y `heroe1-pasiva` la segunda.
 
 | Héroe | Archivos |
 | --- | --- |
@@ -10,15 +10,15 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Medusa | `medusa-basico`, `medusa` |
 | Ramsés II | `ramses-basico`, `ramses` |
 | Momia | `momia-basico`, `momia` |
-| Atenea | `atenea-basico`, `atenea` |
+| Atenea | `atenea-basico`, `atenea`, `atenea1` |
 | Hércules | `hercules-basico`, `hercules` |
-| Isis | `isis-basico`, `isis` |
-| Julio César | `cesar-basico`, `cesar` |
+| Isis | `isis-basico`, `isis`, `isis1` |
+| Julio César | `cesar-basico`, `cesar`, `cesar1` |
 | Gengis Kan | `gengis-basico`, `gengis` |
 | Leónidas | `leonidas-basico`, `leonidas` |
 | Cleopatra | `cleopatra-basico`, `cleopatra` |
-| Juana de Arco | `juana-basico`, `juana` |
-| Hefesto | `hefesto-basico`, `hefesto` |
+| Juana de Arco | `juana-basico`, `juana`, `juana1` |
+| Hefesto | `hefesto-basico`, `hefesto`, `hefesto1` |
 | Mirmidón | `mirmidon-basico`, `mirmidon` |
 | Adriano | `adriano-basico`, `adriano` |
 | Legionario | `legionario-basico`, `legionario` |
