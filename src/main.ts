@@ -1,13 +1,14 @@
 // Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
 import Phaser from 'phaser';
 import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
-import { TEXTO_MARCA, iconoBasico, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
+import { TEXTO_MARCA, iconoBasico, iconoGema, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
-import { controlesSonido, fanfarria, musica } from './sonido.ts';
-import { CAMPANA, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
+import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
+import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
+import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
 
 const CLAVE = 'eones-de-gloria', CLAVE_TEMA = 'eones-de-gloria-tema';
 const pantalla = document.querySelector<HTMLElement>('#pantalla')!;
@@ -81,7 +82,14 @@ function dondeSeGana(da: (i: number) => boolean) {
   const cuales = CAMPANA.flatMap((_, i) => (da(i) ? [String(i + 1)] : []));
   return cuales.length ? `${cuales.length > 1 ? 'Lo dan las batallas' : 'Lo da la batalla'} ${lista.format(cuales)}.` : 'Todavía no lo da ninguna batalla.';
 }
-const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${r.cantidad} piezas de cada tipo de grado ${ROMANOS[r.grado - 1]} (${GRADOS[r.grado - 1][1]})`;
+const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${r.gemas} gemas, ${r.cantidad} piezas de cada tipo de grado ${ROMANOS[r.grado - 1]} (${GRADOS[r.grado - 1][1]})`;
+/** Lo que el jugador lleva encima: oro, gemas y energía, con lo que falta para la siguiente unidad. */
+function bolsa() {
+  const ahora = Date.now(), espera = Math.ceil(esperaEnergia(progreso, ahora) / 60_000);
+  return `<b class="bolsa oro">${progreso.oro} de oro</b><b class="bolsa gemas">${progreso.gemas} gemas</b>` +
+    `<b class="bolsa energia" title="${espera ? `Una más en ${espera} min` : 'Llena'}">Energía ${energia(progreso, ahora)}/${ENERGIA_MAX}</b>`;
+}
+const SIN_ENERGIA = `Cada batalla cuesta ${COSTE_BATALLA} de energía. Vuelve sola con el tiempo.`;
 const textoNivel = (h: Heroe) => `Nivel ${progreso.niveles[h.id]}${progreso.niveles[h.id] === NIVEL_MAX ? ' (máximo)' : ''}`;
 
 /** Cambia de pantalla. Todo el HTML sale de datos del propio juego, nunca de texto del jugador. */
@@ -108,10 +116,11 @@ function inicio() {
       <button class="redondo" data-a="ajustes" aria-label="Ajustes">${ICONO_AJUSTES}</button>
       <div><h1>Eones de Gloria</h1><p>${tema.nombre}</p></div>
       <button class="sala" data-a="ajustes">Cambiar de sala</button>
-      <b class="bolsa">${progreso.oro} de oro</b>
+      ${bolsa()}
     </header>
     <button class="lugar" data-a="jugar" data-foco><b>Campaña</b><small>★ ${ganadas}/${CAMPANA.length * ESTRELLAS_BATALLA}</small></button>
     <button class="lugar" data-a="coleccion"><b>Colección</b><small>${misHeroes().length} personajes</small></button>
+    <button class="lugar" data-a="tienda"><b>Tienda</b><small>${hayGratis(progreso, Date.now()) ? 'Sobre gratis' : 'Sobres'}</small></button>
     <dialog aria-labelledby="titulo-ajustes">
       <h2 id="titulo-ajustes">Ajustes</h2>
       <div class="fila temas" role="group" aria-label="Sala">${TEMAS.map((t) => `<button data-a="tema" data-id="${t.id}" aria-pressed="${t === tema}"><img src="${fondoUrl(t)}" alt="">${t.nombre}</button>`).join('')}</div>
@@ -122,6 +131,7 @@ function inicio() {
     </dialog>`, {
     jugar: () => campana(),
     coleccion: () => coleccion(inicio),
+    tienda: () => tienda(inicio),
     ajustes: () => ajustes(`[data-id=${tema.id}]`),
     cerrar: () => pantalla.querySelector('dialog')!.close(),
     tema: (boton) => {
@@ -153,9 +163,10 @@ function ajustes(foco: string) {
 
 /** `aviso` cuenta lo que acaba de dar una simulación, y `foco` devuelve el foco a su botón. */
 function campana(aviso = '', foco = '') {
+  const conEnergia = puedeLuchar(progreso, Date.now());
   pintar('', `
-    <h1>Campaña</h1>
-    <p class="cobro" role="status">${aviso}</p>
+    <header class="fila"><h1>Campaña</h1>${bolsa()}</header>
+    <p class="cobro" role="status">${aviso || (conEnergia ? '' : SIN_ENERGIA)}</p>
     <ol class="batallas">${CAMPANA.map((b, i) => {
       const ganada = i < progreso.ganadas, abierta = i <= progreso.ganadas, n = progreso.estrellasBatalla[i];
       return `<li><button data-a="b${i}" class="${ganada ? 'ganada' : ''}" ${abierta ? '' : 'disabled'} ${i === Math.min(progreso.ganadas, CAMPANA.length - 1) ? 'data-foco' : ''}>
@@ -164,22 +175,26 @@ function campana(aviso = '', foco = '') {
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id], '', mejorasEnemigo(b.nivel).grado)).join('')}</span>
         <small>Enemigos de ${fuerzaEnemiga(b.nivel)}: ${nombres(b.enemigos)}.</small>
         <small class="botin">Botín: ${botin(recompensa(b, i, CAMPANA.length))}, y fragmentos de cada enemigo.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
-      </button>${n === ESTRELLAS_BATALLA ? `<button class="simular" data-a="s${i}" aria-label="Simular la batalla ${i + 1}">Simular</button>` : ganada ? '<small>Gánala sin bajas para poder simularla.</small>' : ''}</li>`;
+      </button>${n === ESTRELLAS_BATALLA ? `<button class="simular" data-a="s${i}" aria-label="Simular la batalla ${i + 1}" ${conEnergia ? '' : 'disabled'}>Simular</button>` : ganada ? '<small>Gánala sin bajas para poder simularla.</small>' : ''}</li>`;
     }).join('')}</ol>
-    <div class="fila fin"><button data-a="inicio">Inicio</button><button data-a="coleccion">Colección</button></div>`,
+    <div class="fila fin"><button data-a="inicio">Inicio</button><button data-a="tienda">Tienda</button><button data-a="coleccion">Colección</button></div>`,
     {
       inicio,
       coleccion: () => coleccion(campana),
+      tienda: () => tienda(campana),
       ...Object.fromEntries(CAMPANA.map((_, i) => [`b${i}`, () => equipo(i)])),
       ...Object.fromEntries(CAMPANA.map((b, i) => [`s${i}`, () => {
-        const r = simular(progreso, i);
+        const r = simular(progreso, i, Date.now());
         if (!r) return;
         guardar();
-        campana(`Simulación de «${b.nombre}»: ganas ${botin(r)}, y ${fragmentosGanados(r.fragmentos)}. Tienes ${progreso.oro} de oro.`, `[data-a=s${i}]`);
+        campana(`Simulación de «${b.nombre}»: ganas ${botin(r)}, y ${fragmentosGanados(r.fragmentos)}. Tienes ${progreso.oro} de oro.`, conEnergiaTras(i));
       }])),
     });
   if (foco) pantalla.querySelector<HTMLElement>(foco)?.focus();
 }
+
+/** Tras simular, el foco vuelve al botón, salvo que la energía se haya acabado y esté desactivado. */
+const conEnergiaTras = (i: number) => (puedeLuchar(progreso, Date.now()) ? `[data-a=s${i}]` : `[data-a=b${i}]`);
 
 const ICONO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L6 12L15 20Z" fill="currentColor"/></svg>';
 const ICONO_INICIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12H5V21H10V15H14V21H19V12H22Z" fill="currentColor"/></svg>';
@@ -226,8 +241,8 @@ function equipo(i: number) {
 
   /** Redibuja la pantalla y devuelve el foco al control que se acaba de usar. */
   function dibujar(foco: string) {
-    const cuantos = elegidos.filter(Boolean).length, lleno = cuantos === TAM_EQUIPO;
-    const ayuda = casilla === null
+    const cuantos = elegidos.filter(Boolean).length, lleno = cuantos === TAM_EQUIPO, conEnergia = puedeLuchar(progreso, Date.now());
+    const ayuda = !conEnergia ? SIN_ENERGIA : casilla === null
       ? lleno ? 'Toca una casilla para cambiar a su personaje.' : 'Toca un personaje para añadirlo.'
       : elegidos[casilla] ? 'Elige un personaje, o tócala otra vez para vaciarla.' : 'Elige un personaje para la casilla.';
     const desplazado = pantalla.querySelector('.plantel')?.scrollTop ?? 0;
@@ -256,7 +271,7 @@ function equipo(i: number) {
         <aside class="ficha" tabindex="0" aria-label="Ficha del personaje">${ficha()}</aside>
         <button data-a="vaciar" ${cuantos ? '' : 'disabled'}>Vaciar equipo</button>
         <button data-a="lider" ${elegidos.indexOf(visto) > 0 ? '' : 'disabled'}>Hacer líder</button>
-        <button class="luchar" data-a="luchar" ${lleno ? '' : 'disabled'}>Luchar</button>
+        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>Luchar<small>${COSTE_BATALLA} de energía</small></button>
       </section>`, {
       volver: () => campana(),
       inicio,
@@ -312,7 +327,7 @@ function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
       <div><h1>Colección</h1><p>Toca un personaje para ver su detalle y mejorarlo</p></div>
-      <b class="bolsa">${progreso.oro} de oro</b>
+      ${bolsa()}
       <b aria-live="polite">${vistos.length === mios.length ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
@@ -364,7 +379,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
       <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel"><img src="${iconoPapel(h.papel)}" alt="">${h.papel}</span>${h.talentos.some((t) => t.lider) ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
-      <b class="bolsa">${progreso.oro} de oro</b>
+      ${bolsa()}
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
     <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
@@ -398,7 +413,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       : m.nivel >= NIVEL_MAX ? 'Ya está en el nivel máximo.' : `Cuesta ${costeNivel(m.nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`),
     estrella: () => mejorar('[data-a=estrella]', subirEstrella(progreso, id) ? `${h.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
       : m.estrellas >= ESTRELLAS_MAX ? 'Ya tiene todas las estrellas.'
-      : `Necesitas ${costeEstrella} fragmentos de ${h.nombre} y tienes ${fragmentos}. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(id))}`),
+      : `Necesitas ${costeEstrella} fragmentos de ${h.nombre} y tienes ${fragmentos}. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(id))} También salen en los sobres de la tienda.`),
     pieza: (boton) => {
       const t = Number(boton.dataset.t), p = PIEZAS[t], pieza = p.grados[m.grado - 1], puesta = `${pieza} (${p.nombre.toLowerCase()}): ${p.da}.`;
       const texto = m.puestas.includes(t) ? `Lleva ${puesta}`
@@ -408,6 +423,56 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     },
   });
   pantalla.querySelector<HTMLElement>(foco)?.focus();
+}
+
+/** Una carta recién sacada de un sobre. La rareza va escrita, no solo en el color. */
+function naipe(c: Carta, n: number) {
+  const [icono, nombre] = 'heroe' in c ? [medallonUrl(HEROES[c.heroe]), `Fragmentos de ${HEROES[c.heroe].nombre}`] : [iconoPieza(c.tipo, c.grado), PIEZAS[c.tipo].grados[c.grado - 1]];
+  return `<li class="naipe r${c.rareza}" style="--n:${n}"><small>${RAREZAS[c.rareza]}</small><img src="${icono}" alt=""><b>×${c.cantidad}</b><span>${nombre}</span></li>`;
+}
+
+/** La tienda de sobres. `abierto` es el sobre que se acaba de abrir, con sus cartas, que se enseñan en un diálogo. */
+function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] }) {
+  const ahora = Date.now();
+  const precio = (s: Sobre) => (s === SOBRE_GRATIS && hayGratis(progreso, ahora) ? 'Gratis hoy' : `${s.precio} ${s.moneda === 'oro' ? 'de oro' : 'gemas'}`);
+  const boton = (s: Sobre, texto: string, extra = '') => `<button class="principal" data-a="abrir" data-id="${s.id}" ${extra} ${puedeAbrir(progreso, s, ahora) ? '' : 'disabled'}>${texto}</button>`;
+  pintar('tienda', `
+    <header>
+      <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
+      <div><h1>Tienda</h1><p>Cada carta trae fragmentos de un personaje o piezas de equipo. El oro lo dan las batallas; las gemas, las batallas y sus estrellas.</p></div>
+      ${bolsa()}
+      <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
+    </header>
+    <ul class="sobres">${SOBRES.map((s, n) => `<li class="${s.id}">
+      <span class="dibujo" aria-hidden="true"></span>
+      <h2>${s.nombre}</h2>
+      <b>${s.cartas} cartas</b>
+      <dl>${RAREZAS.map((r, i) => `<div class="r${i}"><dt>${r}</dt><dd>${s.pesos[i]} %</dd></div>`).join('')}</dl>
+      ${boton(s, precio(s), n ? '' : 'data-foco')}
+    </li>`).join('')}</ul>
+    <small>Probabilidad de cada carta. La mitad son fragmentos y la mitad piezas, de los grados que ya da la campaña. Solo salen fragmentos de personajes a los que todavía les sirven. El sobre de bronce es gratis una vez al día.</small>
+    <dialog class="apertura" aria-labelledby="titulo-apertura">${abierto ? `
+      <h2 id="titulo-apertura">${abierto.sobre.nombre}</h2>
+      <ul class="naipes">${abierto.cartas.map(naipe).join('')}</ul>
+      <div class="fila">${boton(abierto.sobre, `Abrir otro: ${precio(abierto.sobre)}`)}<button data-a="cerrar">Recoger</button></div>` : ''}
+    </dialog>`, {
+    volver,
+    inicio,
+    cerrar: () => tienda(volver),
+    abrir: (b) => {
+      const sobre = SOBRES.find((s) => s.id === b.dataset.id)!, cartas = abrirSobre(progreso, sobre, Date.now());
+      if (!cartas) return tienda(volver);
+      guardar();
+      sonarCartas(cartas.map((c) => c.rareza));
+      tienda(volver, { sobre, cartas });
+    },
+  });
+  if (!abierto) return;
+  const dialogo = pantalla.querySelector('dialog')!;
+  // Con Escape también se recogen las cartas: ya están guardadas.
+  dialogo.onclose = () => tienda(volver);
+  dialogo.showModal();
+  dialogo.querySelector<HTMLElement>('[data-a=cerrar]')!.focus();
 }
 
 function luchar(i: number) {
@@ -431,7 +496,7 @@ function luchar(i: number) {
 const premiado = (icono: string, cuanto: number, nombre: string) => `<li><img src="${icono}" alt=""><b>${cuanto}</b><small>${nombre}</small></li>`;
 
 function resultado(i: number, victoria: boolean, bajas: number) {
-  const cambios = victoria ? ganar(progreso, i, bajas) : null, n = estrellasPorBajas(bajas);
+  const cambios = victoria ? ganar(progreso, i, bajas, Date.now()) : null, n = estrellasPorBajas(bajas);
   if (cambios) guardar();
   const ultima = i === CAMPANA.length - 1;
   fanfarria(victoria);
@@ -441,9 +506,11 @@ function resultado(i: number, victoria: boolean, bajas: number) {
     ${cambios?.premio ? `${medallon(HEROES[cambios.premio])}<p><b>${HEROES[cambios.premio].nombre}</b> se une a tu equipo.</p>` : ''}
     ${cambios ? `<section class="recompensas" aria-label="Recompensas"><h2>Recompensas</h2><ul>
       ${premiado(iconoOro, cambios.oro, 'Oro')}
+      ${premiado(iconoGema, cambios.gemas, 'Gemas')}
       ${PIEZAS.map((p, t) => premiado(iconoPieza(t, cambios.grado), cambios.cantidad, p.grados[cambios.grado - 1])).join('')}
       ${cambios.fragmentos.map((id) => premiado(medallonUrl(HEROES[id]), FRAGMENTOS_POR_VICTORIA, `Fragmentos de ${HEROES[id].nombre}`)).join('')}
     </ul></section>` : ''}
+    ${victoria && !cambios ? `<p>Sin energía no hay botín. ${SIN_ENERGIA}</p>` : ''}
     ${victoria && ultima ? '<p>Has completado la campaña de la versión piloto. ¡Gracias por jugar!</p>' : ''}
     ${victoria ? '' : '<p>Prueba otro equipo u otro líder, o repite una batalla anterior para ganar oro, fragmentos y piezas con los que mejorar a tus personajes.</p>'}
     <div class="fila">
@@ -451,8 +518,10 @@ function resultado(i: number, victoria: boolean, bajas: number) {
       <button data-a="repetir" ${victoria ? '' : 'class="principal" data-foco'}>${victoria ? 'Repetir' : 'Reintentar'}</button>
       <button data-a="campana" ${victoria && ultima ? 'data-foco' : ''}>Campaña</button>
       <button data-a="coleccion">Mejorar personajes</button>
+      <button data-a="tienda">Tienda</button>
     </div>`, {
     coleccion: () => coleccion(campana),
+    tienda: () => tienda(campana),
     siguiente: () => equipo(i + 1),
     repetir: () => equipo(i),
     campana: () => campana(),

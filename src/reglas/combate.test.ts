@@ -1,8 +1,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro, type Unidad } from './combate.ts';
-import { CAMPANA, colocar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
+import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, MS_POR_ENERGIA, colocar, energia, esperaEnergia, puedeLuchar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
 import { HEROES, afinidad } from './heroes.ts';
+import { FRAGMENTOS_CARTA, PIEZAS_CARTA, RAREZAS, SOBRES, abrirSobre, hayGratis, puedeAbrir } from './tienda.ts';
 import { FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
@@ -220,11 +221,11 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
 test('campaña: se empieza con todos los héroes, y ganar da oro, fragmentos y piezas y desbloquea la siguiente', () => {
   const p = progresoNuevo();
   assert.deepEqual(Object.keys(p.niveles).sort(), Object.keys(HEROES).sort());
-  assert.deepEqual(ganar(p, 0, 2), { oro: 100, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined });
+  assert.deepEqual(ganar(p, 0, 2, 0), { oro: 100, gemas: 35, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined });
   assert.equal(p.niveles.atenea, 1);
-  assert.deepEqual([p.oro, p.fragmentos.leonidas, p.piezas.slice(0, 7)], [100, 5, [2, 2, 2, 2, 2, 2, 0]]);
+  assert.deepEqual([p.oro, p.gemas, p.fragmentos.leonidas, p.piezas.slice(0, 7)], [100, 35, 2, [2, 2, 2, 2, 2, 2, 0]]);
   assert.equal(p.ganadas, 1);
-  ganar(p, 0, 0);
+  ganar(p, 0, 0, 0);
   assert.equal(p.ganadas, 1);
   assert.equal(enemigosDe(CAMPANA[5]).length, 5);
   for (const b of CAMPANA) for (const id of [...b.enemigos, ...(b.premio ? [b.premio] : [])]) assert.ok(id in HEROES, id);
@@ -291,12 +292,16 @@ test('equipo: colocar llena un hueco, sustituye o intercambia, sin repetir héro
 
 test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', () => {
   const p = progresoNuevo();
-  ganar(p, 0, 0);
+  ganar(p, 0, 0, 0);
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
   p.estrellas.leonidas = 2;
   p.puestas.atenea = [0, 1];
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
-  const malos = [null, '', '{', '[]', '{"version":2}', '{"version":3}',
+  const malos = [null, '', '{', '[]', '{"version":2}', '{"version":3}', '{"version":4}',
+    JSON.stringify({ ...p, gemas: -1 }),
+    JSON.stringify({ ...p, energia: 1.5 }),
+    JSON.stringify({ ...p, energiaEn: 'ayer' }),
+    JSON.stringify({ ...p, sobreGratis: null }),
     JSON.stringify({ ...p, oro: -1 }),
     JSON.stringify({ ...p, piezas: [1, 2] }),
     JSON.stringify({ ...p, puestas: { atenea: [0, 1, 2, 3, 4, 5] } }),
@@ -369,9 +374,9 @@ test('nivel 10: la protección sigue creciendo y un progreso guardado antiguo si
   assert.equal(u.proteccionMax, Math.round(u.vidaMax * 1.2));
   const viejo = { version: 1, niveles: { atenea: 5, aquiles: 5, hercules: 5, medusa: 5, isis: 5, mirmidon: 5 }, ganadas: 9, equipo: ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'] };
   const p = leerProgreso(JSON.stringify(viejo))!;
-  assert.deepEqual(p, { ...progresoNuevo(), ...viejo, version: 3, estrellasBatalla: CAMPANA.map((_, i) => (i < 9 ? 1 : 0)), niveles: { ...progresoNuevo().niveles, ...viejo.niveles } });
+  assert.deepEqual(p, { ...progresoNuevo(), ...viejo, version: 4, estrellasBatalla: CAMPANA.map((_, i) => (i < 9 ? 1 : 0)), niveles: { ...progresoNuevo().niveles, ...viejo.niveles } });
   assert.equal(p.niveles.cesar, 1);
-  assert.equal(ganar(p, 8, 0).oro, 900);
+  assert.equal(ganar(p, 8, 0, 0)!.oro, 900);
   assert.equal(p.niveles.atenea, 5);
 });
 
@@ -810,7 +815,7 @@ test('una partida guardada con el antiguo grado máximo sigue valiendo y puede s
 test('piezas por grado: un guardado de la versión 2 conserva sus piezas como grado I, y en el grado X los huecos se llenan sin pasar al XI', () => {
   const p = progresoNuevo();
   const leida = leerProgreso(JSON.stringify({ ...p, version: 2, piezas: [1, 2, 3, 4, 5, 6] }))!;
-  assert.deepEqual([leida.version, leida.piezas.length, leida.piezas.slice(0, 7)], [3, 60, [1, 2, 3, 4, 5, 6, 0]]);
+  assert.deepEqual([leida.version, leida.piezas.length, leida.piezas.slice(0, 7)], [4, 60, [1, 2, 3, 4, 5, 6, 0]]);
   p.grados.atenea = GRADO_MAX;
   p.piezas.fill(GRADO_MAX);
   const antes = estadisticas(HEROES.atenea, miembro(p, 'atenea'));
@@ -824,15 +829,15 @@ test('piezas por grado: un guardado de la versión 2 conserva sus piezas como gr
 test('estrellas de batalla: salen de las bajas, se guarda la mejor y solo con tres se puede simular', () => {
   assert.deepEqual([0, 1, 2, 5].map(estrellasPorBajas), [3, 2, 1, 1]);
   const p = progresoNuevo();
-  assert.equal(simular(p, 0), null);
-  ganar(p, 0, 1);
+  assert.equal(simular(p, 0, 0), null);
+  ganar(p, 0, 1, 0);
   assert.equal(p.estrellasBatalla[0], 2);
-  assert.equal(simular(p, 0), null);
-  ganar(p, 0, 0);
-  ganar(p, 0, 3);
+  assert.equal(simular(p, 0, 0), null);
+  ganar(p, 0, 0, 0);
+  ganar(p, 0, 3, 0);
   assert.equal(p.estrellasBatalla[0], 3);
   const oro = p.oro;
-  assert.deepEqual(simular(p, 0), { oro: 100, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined });
+  assert.deepEqual(simular(p, 0, 0), { oro: 100, gemas: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined });
   assert.deepEqual([p.oro, p.ganadas, p.estrellasBatalla[0], p.estrellasBatalla[1]], [oro + 100, 1, 3, 0]);
   // Un guardado con menos batallas que la campaña actual se completa con ceros.
   assert.deepEqual(leerProgreso(JSON.stringify({ ...p, estrellasBatalla: [3] })), p);
@@ -842,4 +847,61 @@ test('cada héroe tiene un ataque básico con nombre propio', () => {
   const nombres = Object.values(HEROES).map((h) => h.nombreBasico);
   assert.ok(nombres.every(Boolean));
   assert.equal(new Set(nombres).size, nombres.length);
+});
+
+test('energía: cada victoria o simulación la gasta, vuelve con el tiempo hasta el tope y sin ella no se cobra', () => {
+  const p = progresoNuevo(), T = 1e12;
+  assert.equal(energia(p, T), ENERGIA_MAX);
+  for (let n = 0; n < ENERGIA_MAX / COSTE_BATALLA; n++) assert.ok(ganar(p, 0, 0, T));
+  assert.deepEqual([energia(p, T), puedeLuchar(p, T), esperaEnergia(p, T)], [0, false, MS_POR_ENERGIA]);
+  const antes = structuredClone(p);
+  assert.equal(ganar(p, 0, 0, T), null);
+  assert.equal(simular(p, 0, T), null);
+  assert.deepEqual(p, antes);
+  // Un reloj atrasado no da energía ni la quita.
+  assert.equal(energia(p, T - 1e9), 0);
+  const t = T + COSTE_BATALLA * MS_POR_ENERGIA + 1000;
+  assert.deepEqual([energia(p, t - 1001), energia(p, t), esperaEnergia(p, t)], [COSTE_BATALLA - 1, COSTE_BATALLA, MS_POR_ENERGIA - 1000]);
+  // Al gastar, el segundo ya contado hacia la siguiente unidad no se pierde.
+  assert.ok(simular(p, 0, t));
+  assert.deepEqual([energia(p, t), energia(p, t + MS_POR_ENERGIA - 1000)], [0, 1]);
+  assert.deepEqual([energia(p, t + 1e12), esperaEnergia(p, t + 1e12)], [ENERGIA_MAX, 0]);
+  assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+});
+
+test('gemas: cada victoria da unas pocas y cada estrella de batalla nueva paga una sola vez', () => {
+  const p = progresoNuevo();
+  assert.deepEqual([ganar(p, 0, 1, 0)!.gemas, ganar(p, 0, 0, 0)!.gemas, ganar(p, 0, 0, 0)!.gemas, ganar(p, 0, 5, 0)!.gemas, p.gemas], [60, 35, 10, 10, 115]);
+});
+
+test('tienda: los sobres se pagan, hay uno gratis al día y las cartas dan lo que dicen', () => {
+  for (const s of SOBRES) assert.deepEqual([s.pesos.length, s.pesos.reduce((a, b) => a + b)], [RAREZAS.length, 100], s.id);
+  const [bronce, plata, oro] = SOBRES, DIA = 86_400_000, p = progresoNuevo();
+  // El de bronce sale gratis una vez al día; después cuesta oro.
+  assert.deepEqual([hayGratis(p, DIA), puedeAbrir(p, plata, DIA)], [true, false]);
+  assert.equal(abrirSobre(p, bronce, DIA, azar(1))!.length, bronce.cartas);
+  assert.deepEqual([hayGratis(p, DIA), abrirSobre(p, bronce, DIA), abrirSobre(p, plata, DIA), hayGratis(p, 2 * DIA)], [false, null, null, true]);
+  p.oro = bronce.precio;
+  assert.ok(abrirSobre(p, bronce, DIA, azar(2)));
+  assert.equal(p.oro, 0);
+  // Lo que traen las cartas es justo lo que se suma al progreso, y nunca piezas de un grado que la campaña aún no da.
+  const q = progresoNuevo();
+  q.sobreGratis = 1;
+  q.gemas = 100 * oro.precio;
+  const frag: Record<string, number> = {}, piezas = q.piezas.map(() => 0), rarezas = RAREZAS.map(() => 0), r = azar(7);
+  for (let n = 0; n < 100; n++) for (const c of abrirSobre(q, oro, DIA, r)!) {
+    rarezas[c.rareza]++;
+    if ('heroe' in c) { assert.equal(c.cantidad, FRAGMENTOS_CARTA[c.rareza]); frag[c.heroe] = (frag[c.heroe] ?? 0) + c.cantidad; }
+    else { assert.deepEqual([c.cantidad, c.grado], [PIEZAS_CARTA[c.rareza], 1]); piezas[indicePieza(c.grado, c.tipo)] += c.cantidad; }
+  }
+  assert.deepEqual([q.gemas, q.fragmentos, q.piezas], [0, frag, piezas]);
+  // El sobre de oro no trae comunes, y las legendarias salen más o menos una de cada siete cartas.
+  assert.ok(rarezas[0] === 0 && rarezas[3] > 60 && rarezas[3] < 120, String(rarezas));
+  // A un héroe con todos los fragmentos que necesita no le salen más: si no queda ninguno, todo son piezas.
+  for (const id of Object.keys(q.niveles)) q.fragmentos[id] = 120;
+  q.gemas = plata.precio;
+  q.ganadas = CAMPANA.length;
+  const cartas = abrirSobre(q, plata, DIA, r)!;
+  assert.ok(cartas.every((c) => 'grado' in c && c.grado >= GRADO_MAX - 2));
+  assert.deepEqual(leerProgreso(JSON.stringify(q)), q);
 });

@@ -1,4 +1,4 @@
-// Progresión de los héroes: nivel, estrellas y equipamiento. Todo sale de ganar batallas, sin azar ni compras.
+// Progresión de los héroes: nivel, estrellas y equipamiento. Lo que cuestan sale de ganar batallas y de los sobres de la tienda (tienda.ts).
 import { NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
 import type { BatallaDeCampana, Progreso } from './campana.ts';
 import type { Miembro } from './combate.ts';
@@ -6,7 +6,9 @@ import type { Miembro } from './combate.ts';
 export const ESTRELLAS_MAX = 7;
 /** Fragmentos que cuesta pasar de la estrella n a la n + 1, en la posición n - 1. */
 export const FRAGMENTOS = [5, 10, 15, 20, 30, 40];
-export const FRAGMENTOS_POR_VICTORIA = 5;
+/** Pocos, porque los fragmentos salen sobre todo de los sobres. */
+export const FRAGMENTOS_POR_VICTORIA = 2;
+export const GEMAS_POR_VICTORIA = 10;
 /** Cada estrella por encima de la primera añade un 8 % de vida y de ataque. */
 const POR_ESTRELLA = 0.08;
 
@@ -65,12 +67,12 @@ export const costeNivel = (nivel: number) => 20 * nivel;
 export const costePieza = (grado: number) => grado;
 
 /**
- * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, fragmentos de cada enemigo y `cantidad` piezas de cada tipo de un grado.
+ * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, fragmentos de cada enemigo y `cantidad` piezas de cada tipo de un grado.
  * Los grados se reparten por la campaña, del I en las primeras batallas al X en la última.
  */
 export function recompensa(b: BatallaDeCampana, i: number, total: number) {
   // shortcut: los seis tipos en cada batalla, porque 17 batallas no dan para repartir 60 piezas de dos en dos; con unas 30 batallas, volver a dos tipos por batalla.
-  return { oro: 100 * b.nivel, fragmentos: [...new Set(b.enemigos)], grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * b.nivel };
+  return { oro: 100 * b.nivel, gemas: GEMAS_POR_VICTORIA, fragmentos: [...new Set(b.enemigos)], grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * b.nivel };
 }
 
 // Las mejoras devuelven false, sin cambiar nada, si no se puede pagar o ya está al máximo.

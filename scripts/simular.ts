@@ -1,6 +1,7 @@
 // Simulación de equilibrio: `npm run simular`. Usa las reglas reales con los dos equipos en automático.
 import { batallaAutomatica, crearBatalla, type Miembro } from '../src/reglas/combate.ts';
-import { CAMPANA, enemigosDe } from '../src/reglas/campana.ts';
+import { CAMPANA, enemigosDe, progresoNuevo } from '../src/reglas/campana.ts';
+import { SOBRES, abrirSobre } from '../src/reglas/tienda.ts';
 import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
 import { mejorasEnemigo } from '../src/reglas/progresion.ts';
 
@@ -85,4 +86,15 @@ for (const nivel of [1, NIVEL_MAX]) {
     medir(`${etiqueta} contra Mitología (${nivel})`, eq(equipo, nivel), eq(MITO, nivel));
     medir(`${etiqueta} contra Historia (${nivel})`, eq(equipo, nivel), eq(HISTORIA, nivel));
   }
+}
+
+// Sobres: lo que trae de media cada uno a un jugador que empieza, para comparar precios.
+console.log(`\nSobres, media de ${N} aperturas`);
+for (const s of SOBRES) {
+  let fragmentos = 0, piezas = 0;
+  for (let i = 0; i < N; i++) {
+    const p = { ...progresoNuevo(), oro: s.precio, gemas: s.precio };
+    for (const c of abrirSobre(p, s, 0)!) 'heroe' in c ? (fragmentos += c.cantidad) : (piezas += c.cantidad);
+  }
+  console.log(`${s.nombre.padEnd(34)} ${s.precio} ${s.moneda.padEnd(6)} fragmentos ${(fragmentos / N).toFixed(1).padStart(5)}   piezas ${(piezas / N).toFixed(1).padStart(5)}`);
 }

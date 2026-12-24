@@ -37,7 +37,7 @@ export const CAMPANA: BatallaDeCampana[] = [
 export const TAM_EQUIPO = 5;
 
 export interface Progreso {
-  version: 3;
+  version: 4;
   /** Nivel de cada héroe que el jugador tiene. */
   niveles: Record<string, number>;
   /** Estrellas y grado de equipamiento de cada héroe. El que no aparece tiene 1. */
@@ -48,6 +48,13 @@ export interface Progreso {
   /** Huecos del grado actual ya llenos, por tipo de pieza. */
   puestas: Record<string, number[]>;
   oro: number;
+  /** Pagan los sobres de plata y de oro. */
+  gemas: number;
+  /** Energía que había en el instante `energiaEn` (milisegundos). La de ahora la da `energia`. */
+  energia: number;
+  energiaEn: number;
+  /** Día, contado como `dia`, en que se abrió el último sobre gratis. */
+  sobreGratis: number;
   /** Piezas sin poner, por grado y tipo: la posición la da `indicePieza`. */
   piezas: number[];
   /** Número de batallas de la campaña ya ganadas. */
@@ -66,10 +73,36 @@ const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromE
 
 const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: Array<number>(GRADO_MAX * PIEZAS.length).fill(0) });
 
+export const ENERGIA_MAX = 120, COSTE_BATALLA = 10, MS_POR_ENERGIA = 5 * 60_000;
+/** Cada estrella de batalla que se consigue por primera vez. */
+export const GEMAS_POR_ESTRELLA = 25;
+const sinEconomia = () => ({ gemas: 0, energia: ENERGIA_MAX, energiaEn: 0, sobreGratis: 0 });
+
+/** Energía en el instante `ahora`: sube una cada `MS_POR_ENERGIA` hasta el tope. Lo que pasa del tope (un guardado antiguo no lo tiene) se conserva. */
+export function energia(p: Progreso, ahora: number) {
+  // Un reloj atrasado no da ni quita nada.
+  return Math.max(p.energia, Math.min(ENERGIA_MAX, p.energia + Math.max(0, Math.floor((ahora - p.energiaEn) / MS_POR_ENERGIA))));
+}
+/** Milisegundos hasta la próxima unidad de energía, o 0 si está llena. */
+export const esperaEnergia = (p: Progreso, ahora: number) =>
+  energia(p, ahora) >= ENERGIA_MAX ? 0 : MS_POR_ENERGIA - (ahora < p.energiaEn ? 0 : (ahora - p.energiaEn) % MS_POR_ENERGIA);
+/** Cobra una batalla. Devuelve false, sin cobrar, si no llega la energía. */
+function gastarEnergia(p: Progreso, ahora: number): boolean {
+  const antes = energia(p, ahora);
+  if (antes < COSTE_BATALLA) return false;
+  // El tiempo ya contado hacia la siguiente unidad no se pierde, salvo que estuviera llena o el reloj haya ido hacia atrás.
+  const sobra = antes >= ENERGIA_MAX || ahora < p.energiaEn ? 0 : (ahora - p.energiaEn) % MS_POR_ENERGIA;
+  p.energia = antes - COSTE_BATALLA;
+  p.energiaEn = ahora - sobra;
+  return true;
+}
+export const puedeLuchar = (p: Progreso, ahora: number) => energia(p, ahora) >= COSTE_BATALLA;
+
 export const progresoNuevo = (): Progreso => ({
-  version: 3,
+  version: 4,
   ...todos({}),
   ...sinMejoras(),
+  ...sinEconomia(),
   ganadas: 0,
   estrellasBatalla: CAMPANA.map(() => 0),
   equipo: [...INICIALES],
@@ -90,11 +123,18 @@ export const ESTRELLAS_BATALLA = 3;
 /** Estrellas de una victoria según los aliados caídos al acabar: 3 sin bajas (heroica), 2 con una (ajustada) y 1 con dos o más (pírrica). */
 export const estrellasPorBajas = (bajas: number) => Math.max(1, ESTRELLAS_BATALLA - bajas);
 
-/** Aplica una victoria en la batalla `i` con ese número de bajas. Devuelve lo ganado, para la pantalla de resultado. */
-export function ganar(p: Progreso, i: number, bajas: number): ReturnType<typeof recompensa> & { premio?: string } {
-  const b = CAMPANA[i], r = recompensa(b, i, CAMPANA.length);
-  p.estrellasBatalla[i] = Math.max(p.estrellasBatalla[i], estrellasPorBajas(bajas));
+/**
+ * Aplica una victoria en la batalla `i` con ese número de bajas y cobra su energía. Devuelve lo ganado, para la pantalla de resultado,
+ * o null, sin cambiar nada, si no hay energía: quien empieza una batalla comprueba antes `puedeLuchar`.
+ */
+export function ganar(p: Progreso, i: number, bajas: number, ahora: number): (ReturnType<typeof recompensa> & { premio?: string }) | null {
+  if (!gastarEnergia(p, ahora)) return null;
+  const b = CAMPANA[i], r = recompensa(b, i, CAMPANA.length), n = estrellasPorBajas(bajas);
+  // Las estrellas nuevas pagan una sola vez.
+  r.gemas += GEMAS_POR_ESTRELLA * Math.max(0, n - p.estrellasBatalla[i]);
+  p.estrellasBatalla[i] = Math.max(p.estrellasBatalla[i], n);
   p.oro += r.oro;
+  p.gemas += r.gemas;
   for (const id of r.fragmentos) p.fragmentos[id] = (p.fragmentos[id] ?? 0) + FRAGMENTOS_POR_VICTORIA;
   PIEZAS.forEach((_, tipo) => (p.piezas[indicePieza(r.grado, tipo)] += r.cantidad));
   let premio: string | undefined;
@@ -104,8 +144,8 @@ export function ganar(p: Progreso, i: number, bajas: number): ReturnType<typeof 
   return { ...r, premio };
 }
 
-/** Cobra la batalla `i` sin jugarla. Solo vale con tres estrellas, y entonces no se puede perder. Devuelve null si no se puede simular. */
-export const simular = (p: Progreso, i: number) => (p.estrellasBatalla[i] === ESTRELLAS_BATALLA ? ganar(p, i, 0) : null);
+/** Cobra la batalla `i` sin jugarla. Solo vale con tres estrellas, y entonces no se puede perder. Devuelve null si no se puede simular o falta energía. */
+export const simular = (p: Progreso, i: number, ahora: number) => (p.estrellasBatalla[i] === ESTRELLAS_BATALLA ? ganar(p, i, 0, ahora) : null);
 
 const TOPE = 1e9;
 const entero = (x: unknown, min: number, max: number): x is number => Number.isInteger(x) && (x as number) >= min && (x as number) <= max;
@@ -128,7 +168,9 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (p?.version === 1) p = { ...p, ...sinMejoras(), version: 3 };
     // Versión 2: una pieza genérica por tipo. Las que tenía sin poner pasan a ser las del grado I.
     if (p?.version === 2 && Array.isArray(p.piezas) && p.piezas.length === PIEZAS.length) p = { ...p, piezas: [...p.piezas, ...sinMejoras().piezas.slice(PIEZAS.length)], version: 3 };
-    if (p?.version !== 3) return null;
+    // Versión 3: sin gemas, energía ni tienda. Empieza con la energía llena.
+    if (p?.version === 3) p = { ...p, ...sinEconomia(), version: 4 };
+    if (p?.version !== 4) return null;
     const niveles = porHeroe(p.niveles, entre(1, NIVEL_MAX));
     const estrellas = porHeroe(p.estrellas, entre(1, ESTRELLAS_MAX)), grados = porHeroe(p.grados, entre(1, GRADO_MAX));
     const fragmentos = porHeroe(p.fragmentos, entre(0, TOPE)), puestas = porHeroe(p.puestas, huecos);
@@ -136,13 +178,14 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!entero(p.oro, 0, TOPE) || !Array.isArray(p.piezas) || p.piezas.length !== GRADO_MAX * PIEZAS.length || !p.piezas.every(entre(0, TOPE))) return null;
     // Los seis huecos llenos solo se quedan así en el último grado: en los demás ya habría subido.
     if (Object.entries(puestas).some(([id, v]) => v.length === PIEZAS.length && grados[id] !== GRADO_MAX)) return null;
+    if (!entero(p.gemas, 0, TOPE) || !entero(p.energia, 0, TOPE) || !entero(p.energiaEn, 0, Number.MAX_SAFE_INTEGER) || !entero(p.sobreGratis, 0, TOPE)) return null;
     if (!entero(p.ganadas, 0, CAMPANA.length)) return null;
     // Los guardados anteriores a estas estrellas no dicen cuántas bajas hubo: sus batallas ganadas valen una.
     const eb: unknown = p.estrellasBatalla ?? CAMPANA.map((_, i) => (i < p.ganadas ? 1 : 0));
     if (!Array.isArray(eb) || eb.length > CAMPANA.length || !eb.every(entre(0, ESTRELLAS_BATALLA))) return null;
     if (!Array.isArray(p.equipo) || p.equipo.length !== TAM_EQUIPO || new Set(p.equipo).size !== TAM_EQUIPO) return null;
     if (!p.equipo.every((id: unknown) => typeof id === 'string' && Object.hasOwn(niveles, id))) return null;
-    return { version: 3, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
+    return { version: 4, ...todos(niveles), estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo };
   } catch {
     return null;
   }
