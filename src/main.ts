@@ -39,11 +39,11 @@ const unidad = (id: string): Heroe => HEROES[id] ?? BARCOS[id];
 const nombres = (ids: string[]) => ids.map((id) => unidad(id).nombre).join(', ');
 const misHeroes = () => Object.keys(progreso.niveles).map((id) => HEROES[id]);
 const pasa = (h: Heroe, filtro: string) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta);
-/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. */
+/** Desplegable para filtrar una lista de héroes o de barcos por bando, papel o etiqueta. */
 function selectFiltro(heroes: Heroe[], filtro: string) {
   const opciones = (nombre: string, valores: string[]) => `<optgroup label="${nombre}">${[...new Set(valores)]
     .map((v) => `<option ${v === filtro ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`;
-  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', heroes.map((h) => h.bando))}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
+  return `<select aria-label="Filtrar"><option value="">Todos</option>${opciones('Bando', heroes.map((h) => h.bando))}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
 }
 /** Estadísticas del héroe en el nivel que tiene el jugador, como lista de definiciones. */
 function estadisticas(h: Heroe, m = miembro(progreso, h.id)) {
@@ -365,6 +365,7 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
   const b = i === null ? null : CAMPANA_NAVAL[i];
   let elegidos: (string | null)[] = b ? [...progreso.flota] : [...(progreso.escuadras[n] ?? progreso.flota.map(() => null))];
   let casilla: number | null = null;
+  let filtro = '';
   let visto = elegidos[0] ?? progreso.flota[0];
   /** Todos los insignias tienen habilidad de líder. Con uno elegido, los demás barcos enseñan si la reciben. */
   const marca = (x: Barco) => (x.insignia ? imgMarca('lider') : elegidos[0] ? imgMarca(afinidad(BARCOS[elegidos[0]], x)) : '');
@@ -387,13 +388,14 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
       </header>
       <section class="lateral" aria-label="Tus barcos">
         <div class="lider">${lider ? `<img src="${iconoPasiva(lider.id)}" alt=""><div><b>${lider.nombre}</b><small>${lider.texto}</small></div>` : '<div><b>Habilidad de líder</b><small>Elige un buque insignia</small></div>'}</div>
-        <ul class="plantel">${misBarcos().filter((x) => casilla === null || !!x.insignia === !casilla).map((x) => {
+        ${selectFiltro(misBarcos(), filtro)}
+        <ul class="plantel">${misBarcos().filter((x) => pasa(x, filtro) && (casilla === null || !!x.insignia === !casilla)).map((x) => {
           const m = miembroBarco(progreso, x.id), puesto = elegidos.indexOf(x.id);
           return `<li><button class="heroe" data-a="barco" data-id="${x.id}" aria-pressed="${puesto >= 0}">
             ${medallon(x, '', m.grado)}${marca(x)}<span>${x.nombre}</span><small>Nivel ${m.nivel} · ${ROMANOS[m.grado! - 1]}</small>${estrellas(m.estrellas!)}
             ${puesto >= 0 ? `<span class="puesto">${nombrePuesto(puesto)}</span>` : ''}
           </button></li>`;
-        }).join('')}</ul>
+        }).join('') || '<li>Ningún barco con ese filtro.</li>'}</ul>
       </section>
       <section class="tablero" aria-label="Tu escuadra">
         ${elegidos.map((id, n) => {
@@ -458,6 +460,11 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
         else luchar(i, true);
       },
     });
+    const lista = pantalla.querySelector('select')!;
+    lista.onchange = () => {
+      filtro = lista.value;
+      dibujar('select');
+    };
     pantalla.querySelector('.plantel')!.scrollTop = desplazado;
     pantalla.querySelector<HTMLElement>(foco)?.focus();
   }
@@ -466,12 +473,13 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
 
 const PESTANAS = ['Personajes', 'Equipos', 'Embarcaciones', 'Escuadras'];
 /** Lo que se está viendo en la colección. Dura la sesión: al volver del detalle sigue igual. */
-const vista = { pestana: PESTANAS[0], filtro: '', criterio: 'Poder', descendente: true };
+const vista = { pestana: PESTANAS[0], filtro: '', filtroBarcos: '', criterio: 'Poder', descendente: true };
 
 /** Colección: los personajes del jugador y su equipo. `volver` es la pantalla desde la que se abrió. */
 function coleccion(volver: () => void, foco = '') {
   const mios = misHeroes(), barcos = misBarcos(), deEscuadras = vista.pestana === 'Escuadras', deBarcos = vista.pestana === 'Embarcaciones' || deEscuadras;
   const guardados = deEscuadras ? progreso.escuadras : progreso.equipos;
+  const barcosVistos = barcos.filter((x) => pasa(x, vista.filtroBarcos));
   const vistos = ordenar(mios.filter((h) => pasa(h, vista.filtro)), progreso, vista.criterio, vista.descendente);
   // La carta ya enseña el nivel y el grado: con esos criterios, la cifra es el poder.
   const cifra = vista.criterio.startsWith('Nivel') ? 'Poder' : vista.criterio;
@@ -487,19 +495,19 @@ function coleccion(volver: () => void, foco = '') {
     </div>${galeria()}`
     : vista.pestana === 'Equipos' || deEscuadras ? `${filasEquipos(guardados, 'editar', foco)}
       <button data-a="nuevo" ${guardados.length < EQUIPOS_MAX ? '' : 'disabled'}>${deEscuadras ? 'Nueva escuadra' : 'Nuevo equipo'}${guardados.length < EQUIPOS_MAX ? '' : `<small>Caben ${EQUIPOS_MAX}</small>`}</button>`
-    : `<ul class="galeria">${barcos.map((x, n) => {
+    : `<div class="orden">${selectFiltro(barcos, vista.filtroBarcos)}</div><ul class="galeria">${barcosVistos.map((x, n) => {
       const m = miembroBarco(progreso, x.id);
       return `<li><button class="carta" data-a="barco" data-id="${x.id}" ${x.id === foco || (!foco && !n) ? 'data-foco' : ''}>
     <b>${x.nombre}</b>${medallon(x, '', m.grado)}<span class="nivel">${m.nivel}</span>${estrellas(m.estrellas!)}<small>${x.insignia ? 'Insignia' : x.papel} · ${HEROES[x.capitan].nombre}</small><small>Poder ${poder(x, m)}</small>
     ${planosPara(x.id) ? '<span class="puesto">Mejora</span>' : ''}
   </button></li>`;
-    }).join('')}</ul>`;
+    }).join('') || '<li>Ningún barco con ese filtro.</li>'}</ul>`;
   pintar('coleccion', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
       <div><h1>Colección</h1><p>${deEscuadras ? 'Toca una escuadra para cambiarla' : `Toca un ${deBarcos ? 'barco' : 'personaje'} para ver su detalle y mejorarlo`}</p></div>
       ${bolsa()}
-      <b aria-live="polite">${deBarcos ? `${barcos.length} barcos` : vistos.length === mios.length || vista.pestana !== 'Personajes' ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
+      <b aria-live="polite">${deBarcos ? `${deEscuadras || barcosVistos.length === barcos.length ? '' : `${barcosVistos.length} de `}${barcos.length} barcos` : vistos.length === mios.length || vista.pestana !== 'Personajes' ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
     <nav aria-label="Secciones">${PESTANAS.map((v) => `<button data-a="pestana" data-v="${v}" aria-pressed="${v === vista.pestana}">${v}</button>`).join('')}</nav>
@@ -525,11 +533,12 @@ function coleccion(volver: () => void, foco = '') {
       pantalla.querySelector<HTMLElement>('.fila-equipo, [data-a=nuevo]')?.focus();
     },
     ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, id)),
-    barco: (boton) => detalleBarco(boton.dataset.id!, barcos.map((x) => x.id), (id) => coleccion(volver, id)),
+    barco: (boton) => detalleBarco(boton.dataset.id!, barcosVistos.map((x) => x.id), (id) => coleccion(volver, id)),
   });
   pantalla.querySelectorAll('select').forEach((lista, n) => {
     lista.onchange = () => {
       if (lista.dataset.s) vista.criterio = lista.value;
+      else if (deBarcos) vista.filtroBarcos = lista.value;
       else vista.filtro = lista.value;
       coleccion(volver);
       pantalla.querySelectorAll('select')[n].focus();
