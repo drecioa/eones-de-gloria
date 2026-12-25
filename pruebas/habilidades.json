@@ -1,0 +1,22 @@
+{
+  "viewport": [1280, 720],
+  "steps": [
+    {"click": "[data-a=coleccion]"},
+    {"click": "[data-id=aquiles]"},
+    {"expectText": ["#pantalla h1", "Aquiles"]},
+    {"expectText": [".elegida .mejora", "Nivel 0 de 7."]},
+    {"expectText": ["[data-a=mejorar]", "Pide el nivel 4 del personaje"]},
+    {"click": "[data-a=mejorar]"},
+    {"expectText": [".aviso", "Pide el nivel 4 del personaje."]},
+    {"capture": "habilidad-personaje"},
+    {"click": "[data-a=volver]"},
+    {"click": "[data-v=Embarcaciones]"},
+    {"click": "[data-id=venganza]"},
+    {"click": "[data-a=habilidad][data-n='1']"},
+    {"visible": "[data-n='1'] .capitan img[alt^=\"Depende de Barbanegra\"]"},
+    {"expectText": ["[data-a=mejorar]", "Pide a Barbanegra al nivel 4"]},
+    {"click": "[data-a=habilidad][data-n='0']"},
+    {"expectText": ["[data-a=mejorar]", "Pide el nivel 4 del barco"]},
+    {"capture": "habilidad-barco"}
+  ]
+}

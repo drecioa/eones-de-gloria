@@ -256,6 +256,13 @@ dialog .fila { justify-content: center; }
 .habilidades img { width: 3.6em; height: 3.6em; flex: none; }
 .habilidades b, .habilidades small { display: block; }
 .habilidades small { color: var(--cian); }
+/* Nivel de la habilidad, en la esquina de su icono; y en un barco, el capitán del que depende, con su nivel. */
+.habilidades .icono, .habilidades .capitan { position: relative; flex: none; display: flex; }
+.habilidades .capitan { margin-left: auto; }
+.habilidades .capitan img { width: 3em; height: 3em; }
+.habilidades .niv { position: absolute; right: -0.3em; bottom: -0.2em; min-width: 1.5em; padding: 0 0.2em; border-radius: 0.8em; background: var(--oro); color: #1a1408; font-size: 0.8em; text-align: center; }
+.elegida .mejora { color: var(--oro); margin: 0.4em 0; }
+.elegida button { width: 100%; }
 .retrato { position: relative; margin: 0; background: none; }
 .retrato::before { content: ''; position: absolute; inset: 15% 10% 0; border-radius: 50% 50% 0 0; background: inherit; filter: blur(2em); opacity: 0.8; }
 .retrato.Mitología::before { background: #2c4a94; }

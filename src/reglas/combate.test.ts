@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro, type Unidad } from './combate.ts';
 import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, MS_POR_ENERGIA, colocar, energia, esperaEnergia, nivelPedido, puedeLuchar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
-import { HEROES, NIVEL_MAX, afinidad, nivelDeAntes } from './heroes.ts';
+import { HABILIDAD_MAX, HEROES, NIVEL_MAX, afinidad, recargaReal, nivelDeAntes } from './heroes.ts';
 import { FRAGMENTOS_CARTA, PIEZAS_CARTA, RAREZAS, SOBRES, abrirSobre, hayGratis, puedeAbrir } from './tienda.ts';
-import { CRITERIOS, FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
+import { CRITERIOS, FRAGMENTOS, GRADO_MAX, PIEZAS, costeHabilidad, costeNivel, cuantasHabilidades, estadisticas, subirHabilidad, topeHabilidad, indicePieza, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
 export function azar(semilla: number) {
@@ -287,7 +287,8 @@ test('progresión: nivel, estrellas y piezas se pagan con lo ganado y no se pasa
   // La batalla usa esas mismas cifras, y un enemigo de nivel alto llega con estrellas y grado.
   const [u, e] = crearBatalla([miembro(p, 'hercules'), miembro(p, 'atenea')], enemigosDe(CAMPANA[8]), azar(3)).unidades.filter((x) => x.heroe.id === 'atenea');
   assert.deepEqual([u.vidaMax, u.proteccionMax, u.defensa], [tope.vida, tope.proteccion, 94]);
-  assert.equal(e.vidaMax, Math.round(1000 * 1.64 * 1.16 * 1.16));
+  // Y con sus habilidades al nivel 6: su pasiva le da un 6 % más de vida.
+  assert.equal(e.vidaMax, Math.round(1000 * 1.64 * 1.16 * 1.16 * 1.06));
 });
 
 test('equipo: colocar llena un hueco, sustituye o intercambia, sin repetir héroes', () => {
@@ -1116,4 +1117,69 @@ test('colección: ordena por el criterio y el sentido elegidos, con los favorito
   assert.deepEqual(ids('Salud', true), ['atenea', 'leonidas', 'aquiles']);
   assert.deepEqual(ids('Salud', false), ['atenea', 'aquiles', 'leonidas']);
   for (const c of Object.keys(CRITERIOS)) assert.equal(ids(c, true).length, 3);
+});
+
+test('habilidades: suben de 0 a 7 con oro, sin pasar de lo que deja el nivel, y refuerzan lo que hacen', () => {
+  const p = progresoNuevo();
+  p.oro = 1e6;
+  // Al nivel 1 no sube ninguna: el nivel 1 de habilidad pide el nivel 4 del personaje.
+  assert.equal(subirHabilidad(p, 'aquiles', 0), false);
+  p.niveles.aquiles = 8;
+  assert.equal(topeHabilidad(p, 'aquiles', 0), 2);
+  assert.ok(subirHabilidad(p, 'aquiles', 0) && subirHabilidad(p, 'aquiles', 0));
+  assert.equal(p.oro, 1e6 - costeHabilidad(0) - costeHabilidad(1));
+  assert.equal(subirHabilidad(p, 'aquiles', 0), false);
+  assert.deepEqual(p.habilidades.aquiles, [2, ...Array(cuantasHabilidades('aquiles') - 1).fill(0)]);
+  p.niveles.aquiles = NIVEL_MAX;
+  while (subirHabilidad(p, 'aquiles', 0));
+  assert.equal(p.habilidades.aquiles[0], HABILIDAD_MAX);
+  // Sin oro no sube.
+  p.oro = 0;
+  assert.equal(subirHabilidad(p, 'aquiles', 1), false);
+  // El guardado las conserva, y rechaza un nivel imposible.
+  assert.deepEqual(leerProgreso(JSON.stringify(p))?.habilidades, p.habilidades);
+  assert.equal(leerProgreso(JSON.stringify({ ...p, habilidades: { aquiles: [8] } })), null);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, habilidades: undefined }))?.habilidades, {});
+
+  // La básica al nivel 7 pega un 35 % más: mismo azar, mismo golpe, salvo la potencia.
+  const golpe = (habilidades: number[]) => {
+    const b = crearBatalla([{ id: 'hercules', nivel: 10, habilidades }], [{ id: 'adriano', nivel: 10 }], azar(5));
+    for (empezarTurno(b); b.activa!.bando !== 0; empezarTurno(b)) actuar(b, 0, objetivos(b, b.activa!)[0]);
+    return actuar(b, 0, objetivos(b, b.activa!)[0]).find((e) => e.tipo === 'golpe')!.cantidad;
+  };
+  assert.ok(Math.abs(golpe([7]) / golpe([]) - 1.35) < 0.01);
+  // Una pasiva al nivel 5 da un 5 % de vida y de ataque.
+  const con = estadisticas(HEROES.hercules, { nivel: 10, habilidades: [0, 0, 5] }), sin = estadisticas(HEROES.hercules, { nivel: 10 });
+  assert.equal(HEROES.hercules.especiales.length, 1);
+  assert.equal(con.vida, Math.round(sin.vida * 1.05));
+  // Al máximo, una especial de recarga 3 o más se recarga un turno antes.
+  assert.equal(recargaReal({ id: '', nombre: '', recarga: 3, texto: '', aEnemigo: true }, 7), 2);
+  assert.equal(recargaReal({ id: '', nombre: '', recarga: 2, texto: '', aEnemigo: true }, 7), 2);
+});
+
+test('la básica de los sanadores pacíficos cura al aliado más herido y no golpea', () => {
+  const b = crearBatalla([{ id: 'nightingale', nivel: 10 }, { id: 'hercules', nivel: 10 }], [{ id: 'adriano', nivel: 10 }], azar(2));
+  const [enfermera, herido] = b.unidades;
+  herido.vida = Math.round(herido.vidaMax / 2);
+  for (empezarTurno(b); b.activa !== enfermera; empezarTurno(b)) actuar(b, 0, objetivos(b, b.activa!)[0]);
+  const antes = herido.vida, ev = actuar(b, 0, b.unidades[2]);
+  assert.ok(herido.vida > antes);
+  assert.ok(ev.some((e) => e.tipo === 'cura' && e.a === herido.n) && !ev.some((e) => e.tipo === 'golpe'));
+  assert.deepEqual(Object.values(HEROES).filter((h) => h.cura).map((h) => h.id).sort(), ['averroes', 'enheduanna', 'hildegarda', 'nightingale']);
+});
+
+test('quien no ataca abandona la batalla cuando no le queda ningún aliado que luche', () => {
+  const b = crearBatalla([{ id: 'nightingale', nivel: 10 }, { id: 'hildegarda', nivel: 10 }, { id: 'hercules', nivel: 10 }], [{ id: 'adriano', nivel: 10 }], azar(4));
+  const [enfermera, abadesa, hercules, adriano] = b.unidades;
+  for (empezarTurno(b); b.activa !== adriano; empezarTurno(b)) actuar(b, 0, adriano);
+  // Cae Hércules, el único que luchaba: las dos se retiran y la batalla acaba.
+  hercules.vida = 1; hercules.proteccion = 0;
+  const ev = actuar(b, 0, hercules);
+  assert.deepEqual([enfermera.vida, abadesa.vida, b.ganador], [0, 0, 1]);
+  assert.equal(ev.filter((e) => e.tipo === 'derrota').length, 3);
+  assert.equal(ev.filter((e) => e.tipo === 'fin').length, 1);
+  assert.match(HEROES.nightingale.talentos[0].texto, /abandona la batalla/);
+  // Y nunca golpean, ni con la fatiga.
+  const c = batallaAutomatica(crearBatalla([{ id: 'averroes', nivel: 10 }, { id: 'teutonico', nivel: 10 }], [{ id: 'enheduanna', nivel: 10 }, { id: 'adriano', nivel: 10 }], azar(4)));
+  assert.notEqual(c.ganador, null);
 });

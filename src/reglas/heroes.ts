@@ -24,6 +24,8 @@ export interface Heroe {
   velocidad: number;
   /** Multiplicador del ataque básico. */
   basico: number;
+  /** Quien la tiene no ataca nunca: su básica cura esta parte de la vida al aliado más herido, y abandona la batalla cuando no le queda ningún aliado que luche. */
+  cura?: number;
   nombreBasico: string;
   /** Habilidades con recarga, al menos una. Las últimas son las que la decisión automática usa antes. */
   especiales: Especial[];
@@ -685,6 +687,11 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['El Comentador', 3, 'Cura el 22 % de la vida al aliado más herido y el 6 % a los demás aliados de Al-Ándalus.', false],
     ['Colliget', 'Las curaciones que reciben los aliados de Al-Ándalus son un 15 % mayores.']),
 ].map((x) => [x.id, x]));
+// Los que nunca empuñaron un arma: su básica cura en vez de golpear, y su pasiva lo avisa.
+for (const id of ['nightingale', 'hildegarda', 'averroes', 'enheduanna']) {
+  HEROES[id].cura = 0.1;
+  HEROES[id].talentos[0].texto += ' No ataca: abandona la batalla si no le queda ningún aliado que luche.';
+}
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {
@@ -738,6 +745,13 @@ export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {
 }
 
 export const NIVEL_MAX = 30;
+/** Las habilidades suben de 0 a 7. Cada nivel de una básica o una especial añade un 5 % a su daño y a lo que cura y protege. */
+export const HABILIDAD_MAX = 7;
+export const potenciaHabilidad = (nivel: number) => 1 + 0.05 * nivel;
+/** Al nivel máximo, una especial de recarga 3 o más se recarga un turno antes. La definitiva de un buque insignia no cambia. */
+export const recargaReal = (e: Especial, nivel: number) => e.recarga - (nivel >= HABILIDAD_MAX && e.recarga >= 3 && !e.definitiva ? 1 : 0);
+/** Cada nivel de una pasiva añade un 1 % de vida y de ataque. */
+export const POR_NIVEL_PASIVA = 0.01;
 /** Nivel de ahora que vale lo mismo que uno de los diez de antes: el 1 sigue siendo el 1 y el 10 es el 28. Los dos últimos pasan de ahí. */
 export const nivelDeAntes = (n: number) => 3 * n - 2;
 /** El nivel medido en los escalones de antes, que es en lo que están hechas las cuentas del combate. */
@@ -749,3 +763,6 @@ export const parteProteccion = (nivel: number) => 0.15 * Math.max(0, escalon(niv
 // El ataque crece lo mismo que el aguante (vida más protección). Así las batallas entre niveles iguales
 // duran lo mismo y los golpes que deciden un duelo lo siguen decidiendo en cualquier nivel.
 export const factorAtaque = (nivel: number) => factorNivel(nivel) * (1 + parteProteccion(nivel));
+
+/** Lo que hace la básica, para las pantallas. */
+export const textoBasico = (h: Heroe) => (h.cura ? `Cura el ${Math.round(h.cura * 100)} % de la vida al aliado más herido.` : `${Math.round(h.basico * 100)} % de daño a un enemigo.`);

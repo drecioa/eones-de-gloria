@@ -5,7 +5,7 @@ import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetiv
 import { BARCOS, EN_LINEA, EN_RESERVA } from './barcos.ts';
 import { HEROES } from './heroes.ts';
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, enemigosDe, esFlota, flotaDe, ganar, leerProgreso, nivelPedido, progresoNuevo, simular } from './campana.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, costeNivel, estadisticas, miembroBarco, recompensa, subirEstrellaBarco, subirNivelBarco } from './progresion.ts';
+import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, costeNivel, delCapitan, estadisticas, miembroBarco, subirHabilidad, topeHabilidad, recompensa, subirEstrellaBarco, subirNivelBarco } from './progresion.ts';
 
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
 const SIN_SUERTE = () => 0.5;
@@ -39,7 +39,7 @@ test('los datos de los barcos están completos', () => {
 test('el barco tiene nivel y estrellas propios, y lleva el equipamiento de su capitán', () => {
   const p = progresoNuevo();
   p.niveles.barbanegra = 3; p.estrellas.barbanegra = 4; p.grados.barbanegra = 2; p.puestas.barbanegra = [0];
-  assert.deepEqual(miembroBarco(p, 'venganza'), { id: 'venganza', nivel: 1, estrellas: 1, grado: 2, puestas: [0] });
+  assert.deepEqual(miembroBarco(p, 'venganza'), { id: 'venganza', nivel: 1, estrellas: 1, grado: 2, puestas: [0], habilidades: [] });
   // Sube con oro, sin pasar del nivel de su capitán.
   p.oro = costeNivel(1) + costeNivel(2) + costeNivel(3);
   assert.ok(subirNivelBarco(p, 'venganza') && subirNivelBarco(p, 'venganza'));
@@ -244,4 +244,23 @@ test('el guardado conserva la flota y rechaza las mal formadas', () => {
     ['trirreme', 'argo', 'argo', 'barcasolar', 'clewbay', 'naglfar'], ['trirreme', 'argo', 'dromon'], ['trirreme', 'argo', 'dromon', 'barcasolar', 'clewbay', 'aquiles'], 'trirreme'];
   for (const f of malas) assert.equal(leerProgreso(JSON.stringify({ ...p, flota: f })), null, JSON.stringify(f));
   assert.equal(leerProgreso(JSON.stringify({ ...p, estrellasNaval: [4] })), null);
+});
+
+test('la habilidad del barco que depende del capitán sube con el nivel y las estrellas de él', () => {
+  const p = progresoNuevo();
+  p.oro = 1e6;
+  const i = delCapitan('venganza');
+  assert.equal(BARCOS.venganza.especiales[i - 1].nombre, 'Fuego a discreción');
+  assert.equal(BARCOS.galicia.especiales[delCapitan('galicia') - 1].definitiva, true);
+  // Barbanegra al nivel 12 dejaría el nivel 3, pero con una estrella solo deja el 1.
+  p.niveles.barbanegra = 12;
+  assert.equal(topeHabilidad(p, 'venganza', i), 1);
+  p.estrellas.barbanegra = 5;
+  assert.equal(topeHabilidad(p, 'venganza', i), 3);
+  // Las demás habilidades del barco van con el nivel del propio barco.
+  assert.equal(topeHabilidad(p, 'venganza', 0), 0);
+  p.nivelesBarco.venganza = 8;
+  assert.equal(topeHabilidad(p, 'venganza', 0), 2);
+  assert.ok(subirHabilidad(p, 'venganza', i));
+  assert.deepEqual(miembroBarco(p, 'venganza').habilidades, [0, 1, 0]);
 });
