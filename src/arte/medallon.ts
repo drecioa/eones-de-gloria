@@ -483,7 +483,7 @@ const BUSTOS: Record<string, Busto> = {
 };
 
 /** Busto del héroe, sin marco, en un lienzo de 100 × 100. */
-// Provisional: lo que no tiene busto es un barco, y todos llevan el mismo dibujo hasta que tengan su pintura.
+// Lo que no tiene busto es un barco: este dibujo queda para un barco nuevo que aún no tenga su pintura.
 const BARCO = `<g stroke="${TINTA}" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round">` +
   p('M50 16V70', 'none') + p('M53 20Q76 40 53 62Z', LINO) + p('M47 28Q30 46 47 62Z', LINO) +
   p('M18 70H82L72 86H28Z', BRONCE) + p('M10 92Q20 86 30 92T50 92T70 92T90 92', 'none', 'stroke="#8fc8ff"') + '</g>';
@@ -520,7 +520,8 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
   'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
   'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos ' +
-  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia').split(' '));
+  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia ' +
+  'galicia juncorojo trirreme venganza goldenhind clewbay drakkar naglfar argo dromon barcasolar shtandart').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */

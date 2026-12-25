@@ -71,6 +71,7 @@ const imagenes = Promise.all([
   ...[...Object.values(HEROES), ...Object.values(BARCOS)].map((h) => [h.id, medallonUrl(h)]),
   ...GRADOS.map((_, i) => [`aro${i + 1}`, aroUrl(i + 1)]),
   ...EFECTOS.map((e) => [`efecto-${e}`, iconoEfecto(e)]),
+  ['fondo-mar', 'retratos/mar.webp'],
 ].map(async ([clave, url]) => {
   const img = new Image();
   img.src = url;
@@ -753,16 +754,18 @@ export class EscenaBatalla extends Phaser.Scene {
   private fondo() {
     const g = this.add.graphics();
     const mito = this.datos.escenario === 'Mitología';
+    if (this.datos.escenario === 'Mar') {
+      // Pintura del mar (public/retratos/CREDITOS.md), algo oscurecida para que resalten los barcos.
+      this.add.image(ANCHO / 2, 280, 'fondo-mar').setDisplaySize(ANCHO, 720).setTint(0xb8b8c8).setDepth(-1);
+      g.fillStyle(0x0a0d1c).fillRect(0, 560, ANCHO, 160);
+      g.fillStyle(0xe2b23c, 0.5).fillRect(0, 560, ANCHO, 3);
+      return;
+    }
     g.fillGradientStyle(0x0b1030, 0x0b1030, mito ? 0x2a3a7a : 0x5a2a3a, mito ? 0x2a3a7a : 0x5a2a3a).fillRect(0, 0, ANCHO, 720);
     g.fillStyle(0xf1ead8, 0.9).fillCircle(mito ? 1010 : 250, 120, 44);
     for (let i = 0; i < 40; i++) g.fillStyle(0xffffff, 0.5).fillCircle((i * 397) % ANCHO, (i * 151) % 300, i % 3 === 0 ? 2 : 1.2);
     g.fillStyle(0x10142a, 0.85);
-    if (this.datos.escenario === 'Mar') {
-      // Mar abierto: el horizonte y unas crestas de ola.
-      g.fillStyle(0x14365a).fillRect(0, 300, ANCHO, 260);
-      g.lineStyle(3, 0x8fc8ff, 0.35);
-      for (let i = 0; i < 26; i++) { const x = (i * 211) % ANCHO, y = 320 + (i * 83) % 230; g.lineBetween(x, y, x + 46, y); }
-    } else if (mito) {
+    if (mito) {
       // Templo: columnas y frontón.
       for (let i = 0; i < 6; i++) g.fillRect(340 + i * 110, 250, 44, 330);
       g.fillTriangle(300, 250, 980, 250, 640, 150).fillRect(300, 250, 680, 26);

@@ -29,7 +29,9 @@ RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (
            'hospitalario': (0.5, 0.4, 0.62), 'guillermo': (0.5, 0.42, 0.62), 'federico': (0.5, 0.4, 0.62), 'teutonico': (0.5, 0.4, 0.62), 'belisario': (0.5, 0.4, 0.62), 'justiniano': (0.5, 0.4, 0.62), 'teodora': (0.5, 0.4, 0.62), 'ivan': (0.5, 0.42, 0.62), 'pedro': (0.5, 0.4, 0.62), 'catalina': (0.5, 0.38, 0.62), 'varego': (0.5, 0.37, 0.62), 'ilia': (0.5, 0.37, 0.62),
            'balduino': (0.49, 0.41, 0.66), 'godofredo': (0.52, 0.38, 0.62), 'molay': (0.5, 0.37, 0.66), 'ricardo': (0.5, 0.38, 0.66), 'bismarck': (0.47, 0.4, 0.66), 'baronrojo': (0.47, 0.43, 0.62), 'hildegarda': (0.5, 0.42, 0.62), 'constantino': (0.44, 0.43, 0.62), 'ana': (0.46, 0.36, 0.62), 'nevski': (0.5, 0.38, 0.66), 'rasputin': (0.52, 0.43, 0.62)}
 aqui = os.path.dirname(os.path.abspath(__file__))
-PAPEL = dict(re.findall(r"h\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas/heroes.ts'), encoding='utf-8').read()))
+leer = lambda f: re.findall(r"\w\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas', f), encoding='utf-8').read())
+BARCOS = dict(leer('barcos.ts'))
+PAPEL = {**dict(leer('heroes.ts')), **BARCOS}
 T, S = 256, 4
 N = T * S
 k = N / 100
@@ -38,7 +40,7 @@ for f in sorted(glob.glob(sys.argv[1] + '/*-retrato.png')):
     im = Image.open(f).convert('RGB')
     w = im.width
     im.resize((512, round(512 * im.height / w)), Image.LANCZOS).save(os.path.join(sys.argv[2], id + '.webp'), quality=85)
-    cx, cy, lado = RECORTE.get(id, (0.5, 0.33, 0.6))
+    cx, cy, lado = RECORTE.get(id, (0.5, 0.56, 1) if id in BARCOS else (0.5, 0.33, 0.6))  # el barco entero, no una cabeza
     x, y, l = (cx - lado / 2) * w, max(0, (cy - lado / 2) * w), lado * w
     cara = im.resize((round(84 * k), round(84 * k)), Image.LANCZOS, box=(x, y, x + l, y + l))
     m = Image.new('RGBA', (N, N), (0, 0, 0, 0))
