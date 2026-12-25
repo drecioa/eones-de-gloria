@@ -2,9 +2,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, vivos, type Miembro, type Unidad } from './combate.ts';
 import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, MS_POR_ENERGIA, colocar, energia, esperaEnergia, nivelPedido, puedeLuchar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
-import { HEROES, NIVEL_MAX, afinidad, nivelDeAntes } from './heroes.ts';
+import { HABILIDAD_MAX, HEROES, NIVEL_MAX, afinidad, recargaReal, nivelDeAntes } from './heroes.ts';
 import { FRAGMENTOS_CARTA, PIEZAS_CARTA, RAREZAS, SOBRES, abrirSobre, hayGratis, puedeAbrir } from './tienda.ts';
-import { CRITERIOS, FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
+import { CRITERIOS, FRAGMENTOS, GRADO_MAX, PIEZAS, costeHabilidad, costeNivel, cuantasHabilidades, estadisticas, subirHabilidad, topeHabilidad, indicePieza, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
 export function azar(semilla: number) {
@@ -287,7 +287,8 @@ test('progresión: nivel, estrellas y piezas se pagan con lo ganado y no se pasa
   // La batalla usa esas mismas cifras, y un enemigo de nivel alto llega con estrellas y grado.
   const [u, e] = crearBatalla([miembro(p, 'hercules'), miembro(p, 'atenea')], enemigosDe(CAMPANA[8]), azar(3)).unidades.filter((x) => x.heroe.id === 'atenea');
   assert.deepEqual([u.vidaMax, u.proteccionMax, u.defensa], [tope.vida, tope.proteccion, 94]);
-  assert.equal(e.vidaMax, Math.round(1000 * 1.64 * 1.16 * 1.16));
+  // Y con sus habilidades al nivel 6: su pasiva le da un 6 % más de vida.
+  assert.equal(e.vidaMax, Math.round(1000 * 1.64 * 1.16 * 1.16 * 1.06));
 });
 
 test('equipo: colocar llena un hueco, sustituye o intercambia, sin repetir héroes', () => {
@@ -1116,4 +1117,42 @@ test('colección: ordena por el criterio y el sentido elegidos, con los favorito
   assert.deepEqual(ids('Salud', true), ['atenea', 'leonidas', 'aquiles']);
   assert.deepEqual(ids('Salud', false), ['atenea', 'aquiles', 'leonidas']);
   for (const c of Object.keys(CRITERIOS)) assert.equal(ids(c, true).length, 3);
+});
+
+test('habilidades: suben de 0 a 7 con oro, sin pasar de lo que deja el nivel, y refuerzan lo que hacen', () => {
+  const p = progresoNuevo();
+  p.oro = 1e6;
+  // Al nivel 1 no sube ninguna: el nivel 1 de habilidad pide el nivel 4 del personaje.
+  assert.equal(subirHabilidad(p, 'aquiles', 0), false);
+  p.niveles.aquiles = 8;
+  assert.equal(topeHabilidad(p, 'aquiles', 0), 2);
+  assert.ok(subirHabilidad(p, 'aquiles', 0) && subirHabilidad(p, 'aquiles', 0));
+  assert.equal(p.oro, 1e6 - costeHabilidad(0) - costeHabilidad(1));
+  assert.equal(subirHabilidad(p, 'aquiles', 0), false);
+  assert.deepEqual(p.habilidades.aquiles, [2, ...Array(cuantasHabilidades('aquiles') - 1).fill(0)]);
+  p.niveles.aquiles = NIVEL_MAX;
+  while (subirHabilidad(p, 'aquiles', 0));
+  assert.equal(p.habilidades.aquiles[0], HABILIDAD_MAX);
+  // Sin oro no sube.
+  p.oro = 0;
+  assert.equal(subirHabilidad(p, 'aquiles', 1), false);
+  // El guardado las conserva, y rechaza un nivel imposible.
+  assert.deepEqual(leerProgreso(JSON.stringify(p))?.habilidades, p.habilidades);
+  assert.equal(leerProgreso(JSON.stringify({ ...p, habilidades: { aquiles: [8] } })), null);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, habilidades: undefined }))?.habilidades, {});
+
+  // La básica al nivel 7 pega un 35 % más: mismo azar, mismo golpe, salvo la potencia.
+  const golpe = (habilidades: number[]) => {
+    const b = crearBatalla([{ id: 'hercules', nivel: 10, habilidades }], [{ id: 'adriano', nivel: 10 }], azar(5));
+    for (empezarTurno(b); b.activa!.bando !== 0; empezarTurno(b)) actuar(b, 0, objetivos(b, b.activa!)[0]);
+    return actuar(b, 0, objetivos(b, b.activa!)[0]).find((e) => e.tipo === 'golpe')!.cantidad;
+  };
+  assert.ok(Math.abs(golpe([7]) / golpe([]) - 1.35) < 0.01);
+  // Una pasiva al nivel 5 da un 5 % de vida y de ataque.
+  const con = estadisticas(HEROES.hercules, { nivel: 10, habilidades: [0, 0, 5] }), sin = estadisticas(HEROES.hercules, { nivel: 10 });
+  assert.equal(HEROES.hercules.especiales.length, 1);
+  assert.equal(con.vida, Math.round(sin.vida * 1.05));
+  // Al máximo, una especial de recarga 3 o más se recarga un turno antes.
+  assert.equal(recargaReal({ id: '', nombre: '', recarga: 3, texto: '', aEnemigo: true }, 7), 2);
+  assert.equal(recargaReal({ id: '', nombre: '', recarga: 2, texto: '', aEnemigo: true }, 7), 2);
 });

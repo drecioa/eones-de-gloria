@@ -4,9 +4,9 @@ import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
-import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
+import { HABILIDAD_MAX, HEROES, NIVEL_MAX, afinidad, recargaReal, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { BARCOS, EN_LINEA } from './reglas/barcos.ts';
-import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
+import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, costeHabilidad, delCapitan, nivelParaHabilidad, subirHabilidad, topeHabilidad, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, ENERGIA_MAX, EQUIPOS_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, flotaDe, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
@@ -462,6 +462,43 @@ function coleccion(volver: () => void, foco = '') {
 }
 
 /** Detalle de un personaje. Las flechas recorren `ids`, la lista que se estaba viendo en la colección. */
+/** Lo que da el nivel `n` de la habilidad `i`: las pasivas suben la vida y el ataque, y las demás, lo que hacen. */
+function efectoNivel(id: string, i: number, n: number) {
+  const u = unidad(id), especial = u.especiales[i - 1];
+  if (i > u.especiales.length) return `+${n} % de vida y de ataque`;
+  return `+${5 * n} % a su daño y a lo que cura y protege` + (especial && n >= HABILIDAD_MAX && recargaReal(especial, n) < especial.recarga ? ', y se recarga un turno antes' : '');
+}
+/** Por qué la habilidad `i` no puede subir más por ahora, o '' si puede. */
+function frenoHabilidad(id: string, i: number, nivel: number) {
+  if (nivel >= HABILIDAD_MAX) return 'Máximo';
+  if (nivel < topeHabilidad(progreso, id, i)) return '';
+  const pide = nivelParaHabilidad(nivel + 1), barco = BARCOS[id];
+  if (barco && i === delCapitan(id)) {
+    // Solo lo que le falta al capitán: el nivel, las estrellas o las dos cosas.
+    const falta = [progreso.niveles[barco.capitan] < pide && `al nivel ${pide}`, (progreso.estrellas[barco.capitan] ?? 1) <= nivel && `con ${nivel + 1} estrellas`].filter(Boolean);
+    return `Pide a ${HEROES[barco.capitan].nombre} ${falta.join(' y ')}`;
+  }
+  return `Pide el nivel ${pide} ${barco ? 'del barco' : 'del personaje'}`;
+}
+/** Las habilidades del detalle con su nivel, y debajo la elegida con el botón de mejorarla. En un barco, la que depende del capitán lo lleva al lado. */
+function panelHabilidades(id: string, habilidades: string[][], elegida: number) {
+  const niveles = progreso.habilidades[id] ?? [], nivel = niveles[elegida] ?? 0, freno = frenoHabilidad(id, elegida, nivel);
+  const capitan = BARCOS[id] && HEROES[BARCOS[id].capitan];
+  return `<div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
+      <span class="icono"><img src="${icono}" alt=""><b class="niv">${niveles[i] ?? 0}</b></span><span><b>${nombre}</b><small>${tipo} · ${(niveles[i] ?? 0) >= HABILIDAD_MAX ? 'Nivel máximo' : `Nivel ${niveles[i] ?? 0}`}</small></span>
+      ${capitan && i === delCapitan(id) ? `<span class="capitan" title="Sube con el nivel y las estrellas de ${capitan.nombre}"><img src="${medallonUrl(capitan)}" alt="Depende de ${capitan.nombre}, de nivel ${progreso.niveles[capitan.id]} y ${progreso.estrellas[capitan.id] ?? 1} estrellas"><b class="niv">${progreso.niveles[capitan.id]}</b></span>` : ''}
+    </button></li>`).join('')}</ul>
+      <div class="elegida" aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p>
+        <p class="mejora">Nivel ${nivel} de ${HABILIDAD_MAX}${nivel ? `: ${efectoNivel(id, elegida, nivel)}` : ''}.</p>
+        <button class="${!freno && progreso.oro >= costeHabilidad(nivel) ? 'lista' : ''}" data-a="mejorar">${freno || `Mejorar: ${costeHabilidad(nivel)} de oro`}</button></div></div>`;
+}
+/** Sube la habilidad `i` y devuelve lo que hay que contarle al jugador. */
+function mejorarHabilidad(id: string, i: number, nombre: string) {
+  const nivel = progreso.habilidades[id]?.[i] ?? 0, freno = frenoHabilidad(id, i, nivel);
+  if (subirHabilidad(progreso, id, i)) return `${nombre} sube al nivel ${nivel + 1}: ${efectoNivel(id, i, nivel + 1)}.`;
+  return freno === 'Máximo' ? `${nombre} ya está al nivel máximo.` : freno ? `${freno}.` : `Cuesta ${costeHabilidad(nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`;
+}
+
 function detalle(id: string, ids: string[], volver: (id: string) => void, elegida = 1, foco = '[data-a=volver]', aviso = '') {
   const h = HEROES[id], n = ids.indexOf(id), m = miembro(progreso, id) as Required<ReturnType<typeof miembro>>;
   const fragmentos = progreso.fragmentos[id] ?? 0, costeEstrella = FRAGMENTOS[m.estrellas - 1];
@@ -478,7 +515,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
   };
   const habilidades = [
     [iconoBasico(h.id), h.nombreBasico, 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
-    ...h.especiales.map((e) => [iconoHabilidad(e.id), e.nombre, `Especial · Recarga ${e.recarga}`, e.texto]),
+    ...h.especiales.map((e, i) => [iconoHabilidad(e.id), e.nombre, `Especial · Recarga ${recargaReal(e, m.habilidades[i + 1] ?? 0)}`, e.texto]),
     ...h.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Pasiva', t.texto]),
   ];
   const ir = (paso: number, boton: string) => () => detalle(ids[(n + paso + ids.length) % ids.length], ids, volver, elegida, `[data-a=${boton}]`);
@@ -490,10 +527,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <button class="redondo favorito" data-a="favorito" aria-pressed="${progreso.favoritos.includes(id)}" aria-label="Favorito" title="Los favoritos salen los primeros en la colección">${ICONO_FAVORITO}</button>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
-    <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
-      <img src="${icono}" alt=""><span><b>${nombre}</b><small>${tipo}</small></span>
-    </button></li>`).join('')}</ul>
-      <div class="elegida" aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p></div></div>
+    ${panelHabilidades(id, habilidades, elegida)}
     <figure class="retrato ${h.bando}"><img src="${retratoUrl(h)}" alt="">
       <div class="cima">
         <button class="${pagaEstrella ? 'lista' : ''}" data-a="estrella">${estrellas(m.estrellas)}<small>${m.estrellas < ESTRELLAS_MAX ? `Fragmentos ${fragmentos}/${costeEstrella}` : 'Máximo'}</small></button>
@@ -513,6 +547,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     volver: () => volver(id),
     inicio,
     habilidad: (boton) => detalle(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
+    mejorar: () => mejorar('[data-a=mejorar]', mejorarHabilidad(id, elegida, habilidades[elegida][1])),
     grado: () => detalle(id, ids, volver, elegida, '[data-a=grado]', `Equipo de grado ${ROMANOS[m.grado - 1]} (${GRADOS[m.grado - 1][1]}). ` +
       `Lleva ${m.puestas.length} de ${PIEZAS.length} piezas${m.grado < GRADO_MAX ? `: complétalas para subir al grado ${ROMANOS[m.grado]}.` : '. Es el grado máximo.'}`),
     favorito: () => {
@@ -549,7 +584,7 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
   };
   const habilidades = [
     [iconoBasico(x.id), x.nombreBasico, 'Básica', `${Math.round(x.basico * 100)} % de daño a un enemigo.`],
-    ...x.especiales.map((e) => [iconoHabilidad(e.id), e.nombre, e.definitiva ? `Definitiva · Se carga con ${e.recarga} turnos de tus barcos` : `Especial · Recarga ${e.recarga}`, e.texto]),
+    ...x.especiales.map((e, i) => [iconoHabilidad(e.id), e.nombre, e.definitiva ? `Definitiva · Se carga con ${e.recarga} turnos de tus barcos` : `Especial · Recarga ${recargaReal(e, m.habilidades[i + 1] ?? 0)}`, e.texto]),
     ...x.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Refuerzo', t.texto]),
   ];
   const ir = (paso: number, boton: string) => () => detalleBarco(ids[(n + paso + ids.length) % ids.length], ids, volver, elegida, `[data-a=${boton}]`);
@@ -560,10 +595,7 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
       ${bolsa()}
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
-    <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
-      <img src="${icono}" alt=""><span><b>${nombre}</b><small>${tipo}</small></span>
-    </button></li>`).join('')}</ul>
-      <div class="elegida" aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p></div></div>
+    ${panelHabilidades(id, habilidades, elegida)}
     <figure class="retrato ${x.bando}"><img src="${retratoUrl(x)}" alt="">
       <div class="cima">
         <button class="${planosPara(id) ? 'lista' : ''}" data-a="estrella">${estrellas(m.estrellas)}<small>${m.estrellas < ESTRELLAS_MAX ? `Planos ${planos}/${costeEstrella}` : 'Máximo'}</small></button>
@@ -582,6 +614,7 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
     volver: () => volver(id),
     inicio,
     habilidad: (boton) => detalleBarco(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
+    mejorar: () => mejorar('[data-a=mejorar]', mejorarHabilidad(id, elegida, habilidades[elegida][1])),
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
     nivel: () => mejorar('[data-a=nivel]', subirNivelBarco(progreso, id) ? `${x.nombre} sube al nivel ${m.nivel + 1}.`

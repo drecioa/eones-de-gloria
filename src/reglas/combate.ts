@@ -1,6 +1,6 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
 import { BARCOS, EN_LINEA } from './barcos.ts';
-import { HEROES, afinidad, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
+import { HEROES, afinidad, parteProteccion, potenciaHabilidad, recargaReal, type Etiqueta, type Heroe } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
 
 // Furia: hace un 30 % más de daño. Marca: recibe un 25 % más. Sigilo: no se le puede elegir mientras quede un compañero a la vista.
@@ -35,6 +35,8 @@ export interface Unidad {
   recargas: number[];
   /** Probabilidad de crítico. */
   critico: number;
+  /** Niveles de sus habilidades, como en `Miembro`. */
+  habilidades: number[];
   efectos: Partial<Record<Efecto, number>>;
   /** Talento de un solo uso (Isis, Juana) todavía disponible. */
   unaVez: boolean;
@@ -70,6 +72,9 @@ export interface Batalla {
   /** Acciones jugadas: marca la fatiga de las curaciones. */
   acciones: number;
   rnd: () => number;
+  /** Quién usa una habilidad ahora mismo y cuánto la refuerza su nivel: multiplica sus golpes y lo que cura y protege. */
+  actor: Unidad | null;
+  potencia: number;
 }
 
 export interface Miembro {
@@ -81,6 +86,8 @@ export interface Miembro {
   grado?: number;
   /** Huecos del grado actual ya llenos, por tipo de pieza. */
   puestas?: number[];
+  /** Nivel de cada habilidad, de 0 a 7: la básica, las especiales y las pasivas, en ese orden. La que falta está a 0. */
+  habilidades?: number[];
 }
 
 // Las curaciones valen la mitad desde la acción 50 y nada desde la 80, para que dos sanadores no eternicen la batalla.
@@ -99,12 +106,12 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
         n: unidades.length, heroe, bando: bando as 0 | 1, nivel: m.nivel, grado: m.grado ?? 1, lider: i === 0,
         vida: e.vida, vidaMax: e.vida, proteccion: e.proteccion, proteccionMax: e.proteccion, proteccionBase: e.proteccion,
         ataque: e.ataque, defensa: e.defensa, velocidad: e.velocidad,
-        barra: rnd() * 10, recargas: heroe.especiales.map((e) => (e.definitiva ? e.recarga : 0)), critico: heroe.id === 'thor' ? 0.25 : ['bonny', 'ricardo', 'patton'].includes(heroe.id) ? 0.2 : 0.1, efectos: {}, unaVez: true,
+        barra: rnd() * 10, recargas: heroe.especiales.map((e) => (e.definitiva ? e.recarga : 0)), critico: heroe.id === 'thor' ? 0.25 : ['bonny', 'ricardo', 'patton'].includes(heroe.id) ? 0.2 : 0.1, efectos: {}, unaVez: true, habilidades: m.habilidades ?? [],
         ...(nave && (i === 0 ? { puesto: 'insignia' as const } : i > EN_LINEA && { puesto: 'reserva' as const })),
       });
     });
   }
-  const bat: Batalla = { unidades, activa: null, ganador: null, acciones: 0, rnd };
+  const bat: Batalla = { unidades, activa: null, ganador: null, acciones: 0, rnd, actor: null, potencia: 1 };
   for (const u of unidades) {
     const lider = unidades.find((x) => x.bando === u.bando && x.lider)!;
     // La habilidad de líder solo llega a quien cumple todo lo que pide (heroes.ts).
@@ -211,7 +218,7 @@ const fatiga = (b: Batalla) => (b.acciones >= FATIGA_TOTAL ? 0 : b.acciones >= F
 function sanar(b: Batalla, ev: Evento[], a: Unidad, puntos: number) {
   if (a.efectos.veneno && vivos(b, rival(a)).some((x) => x.heroe.id === 'sherman')) puntos /= 2;
   if (es(a, 'Al-Ándalus') && vivos(b, a.bando).some((x) => x.heroe.id === 'averroes')) puntos *= 1.15;
-  const cantidad = Math.min(a.vidaMax - a.vida, Math.round(puntos * fatiga(b)));
+  const cantidad = Math.min(a.vidaMax - a.vida, Math.round(puntos * fatiga(b) * b.potencia));
   if (cantidad <= 0 || a.vida <= 0) return;
   a.vida += cantidad;
   ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida });
@@ -276,7 +283,7 @@ function sacrificar(ev: Evento[], u: Unidad, parte: number) {
 /** Devuelve una parte de la protección máxima. Con `aumenta`, antes sube la máxima en esa cantidad, hasta el doble de la del nivel. */
 function proteger(b: Batalla, ev: Evento[], a: Unidad, parte: number, aumenta = false) {
   if (a.vida <= 0) return;
-  const n = Math.round(a.proteccionMax * parte * fatiga(b));
+  const n = Math.round(a.proteccionMax * parte * fatiga(b) * b.potencia);
   if (aumenta) a.proteccionMax = Math.min(a.proteccionMax + n, Math.round(a.vidaMax * parteProteccion(a.nivel) * 2));
   const cantidad = Math.min(a.proteccionMax - a.proteccion, n);
   if (cantidad <= 0) return;
@@ -354,7 +361,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   const critico = b.rnd() < (de.heroe.id === 'aquiles' ? 0.3 + 0.03 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Grecia')).length : de.critico);
   const lider = b.unidades.find((x) => x.bando === a.bando && x.lider)!;
   const bruto = Math.max(1, Math.round(
-    de.ataque * mult * (critico ? (de.heroe.id === 'patton' ? 2 : 1.5) : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a) * (conLider(b, de, 'soliman') ? 0.65 : 1))
+    de.ataque * mult * (de === b.actor ? b.potencia : 1) * (critico ? (de.heroe.id === 'patton' ? 2 : 1.5) : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a) * (conLider(b, de, 'soliman') ? 0.65 : 1))
       * (de.heroe.id === 'mirmidon' && de.proteccion > 0 ? 1.2 : 1) * (a.heroe.id === 'adriano' && a.proteccion > 0 ? 0.8 : 1)
       * (de.heroe.id === 'arquero' && a.efectos.brecha ? 1.25 : 1)
       * (critico && a.heroe.id === 'aquiles' ? 1.25 : 1) * (de.heroe.id === 'anubis' && a.vida < a.vidaMax / 2 ? 1.3 : 1)
@@ -446,6 +453,8 @@ function terminarTurno(b: Batalla, u: Unidad) {
   // La definitiva no se carga con los turnos del buque insignia, sino con los de sus barcos.
   const insignia = b.unidades.find((x) => x.puesto === 'insignia' && x.bando === u.bando);
   if (insignia && insignia !== u) baja(insignia, true);
+  b.actor = null;
+  b.potencia = 1;
   for (const k of Object.keys(u.efectos) as Efecto[]) {
     if (k !== 'frenesi' && --u.efectos[k]! <= 0) delete u.efectos[k];
   }
@@ -497,6 +506,9 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   if (habilidad && !especial) throw new Error('Habilidad desconocida');
   if (especial && u.recargas[habilidad - 1] > 0) throw new Error('La habilidad especial está en recarga');
   const ev: Evento[] = [];
+  const nivel = u.habilidades[habilidad] ?? 0;
+  b.actor = u;
+  b.potencia = potenciaHabilidad(nivel);
   const aliados = vivos(b, u.bando), enemigos = vivos(b, rival(u));
   const aUnEnemigo = !especial || especial.aEnemigo;
   if (aUnEnemigo && !objetivos(b, u).includes(objetivo)) throw new Error('Objetivo no válido');
@@ -523,7 +535,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   } else {
     ev.push({ tipo: 'habilidad', u: u.n, nombre: especial.nombre });
     // +1: la recarga y los efectos propios se descuentan al acabar este mismo turno.
-    u.recargas[habilidad - 1] = especial.definitiva ? especial.recarga : especial.recarga + 1 + (enemigos.some((e) => e.heroe.id === 'justiniano') ? 1 : 0);
+    u.recargas[habilidad - 1] = especial.definitiva ? especial.recarga : recargaReal(especial, nivel) + 1 + (enemigos.some((e) => e.heroe.id === 'justiniano') ? 1 : 0);
     if (u.heroe.id === 'federico') u.barra += 20;
     if (u.heroe.id === 'pedro') u.velocidad += 4;
     if (es(u, 'Francia')) for (const x of aliados) if (x !== u && x.heroe.id === 'dartagnan') x.barra += 10;
@@ -883,6 +895,9 @@ export function reforzar(b: Batalla, a: Unidad): Evento[] {
   delete a.puesto;
   a.barra = 100;
   const ev: Evento[] = [{ tipo: 'refuerzo', a: a.n }];
+  // El efecto de entrada es la pasiva del barco, y sube con su nivel.
+  b.actor = a;
+  b.potencia = potenciaHabilidad(a.habilidades[1 + a.heroe.especiales.length] ?? 0);
   const aliados = vivos(b, a.bando), enemigos = vivos(b, rival(a));
   switch (a.heroe.id) {
     case 'venganza': poner(ev, a, 'furia', 2); break;

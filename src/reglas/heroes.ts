@@ -738,6 +738,13 @@ export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {
 }
 
 export const NIVEL_MAX = 30;
+/** Las habilidades suben de 0 a 7. Cada nivel de una básica o una especial añade un 5 % a su daño y a lo que cura y protege. */
+export const HABILIDAD_MAX = 7;
+export const potenciaHabilidad = (nivel: number) => 1 + 0.05 * nivel;
+/** Al nivel máximo, una especial de recarga 3 o más se recarga un turno antes. La definitiva de un buque insignia no cambia. */
+export const recargaReal = (e: Especial, nivel: number) => e.recarga - (nivel >= HABILIDAD_MAX && e.recarga >= 3 && !e.definitiva ? 1 : 0);
+/** Cada nivel de una pasiva añade un 1 % de vida y de ataque. */
+export const POR_NIVEL_PASIVA = 0.01;
 /** Nivel de ahora que vale lo mismo que uno de los diez de antes: el 1 sigue siendo el 1 y el 10 es el 28. Los dos últimos pasan de ahí. */
 export const nivelDeAntes = (n: number) => 3 * n - 2;
 /** El nivel medido en los escalones de antes, que es en lo que están hechas las cuentas del combate. */
