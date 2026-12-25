@@ -1,0 +1,81 @@
+{
+  "viewport": [
+    844,
+    390
+  ],
+  "touch": true,
+  "steps": [
+    {
+      "visible": "dialog[open]"
+    },
+    {
+      "tap": "[data-a=mar]"
+    },
+    {
+      "expectText": [
+        "#titulo",
+        "Batalla naval"
+      ]
+    },
+    {
+      "visible": "dialog:not([inert])"
+    },
+    {
+      "expectText": [
+        "#cambio",
+        "Insignia: Galicia. Toca a quien quieras poner en su lugar."
+      ]
+    },
+    {
+      "tap": "[data-a=hueco][data-n='01']"
+    },
+    {
+      "tap": "[data-a=heroe][data-n=goldenhind]"
+    },
+    {
+      "expectText": [
+        "#cambio",
+        "En línea 1: Golden Hind. Toca a quien quieras poner en su lugar."
+      ]
+    },
+    {
+      "capture": "flotas"
+    },
+    {
+      "tap": "[data-a=jugar]"
+    },
+    {
+      "visible": "#botones [data-n='1'][aria-disabled=false]"
+    },
+    {
+      "capture": "turno"
+    },
+    {
+      "tap": "[data-a=otro]"
+    },
+    {
+      "tap": "#botones [data-n='1']"
+    },
+    {
+      "visible": "#botones [data-n='1'][aria-disabled=true]"
+    },
+    {
+      "capture": "habilidad"
+    },
+    {
+      "tap": "[data-a=rapido]"
+    },
+    {
+      "tap": "[data-a=auto]"
+    },
+    {
+      "expectText": [
+        "[data-a=auto][aria-pressed=true]",
+        "Auto"
+      ]
+    },
+    {
+      "capture": "automatico"
+    }
+  ]
+}

@@ -1,17 +1,23 @@
-// Prototipo desechable: ¿aguanta el estilo 3D una batalla de verdad, con sus habilidades, animaciones y partículas? Ver BRIEF.md.
+// Prototipo desechable: ¿aguanta el estilo 3D una batalla de verdad, en tierra y en el mar, con sus habilidades, animaciones y partículas? Ver BRIEF.md.
 import * as THREE from 'three';
 import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, type Batalla, type Miembro, type Unidad } from '../../src/reglas/combate.ts';
-import { HEROES } from '../../src/reglas/heroes.ts';
+import { iconoBasico, iconoHabilidad } from '../../src/arte/iconos.ts';
+import { BARCOS, EN_LINEA } from '../../src/reglas/barcos.ts';
+import { actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos, type Batalla, type Miembro, type Unidad } from '../../src/reglas/combate.ts';
+import { HEROES, type Heroe } from '../../src/reglas/heroes.ts';
 import { controlesSonido, fanfarria, musica } from '../../src/sonido.ts';
-import { actualizarEfectos, calentar, marcaFija } from './efectos.ts';
-import { camera, lienzo, renderer, scene } from './escenario.ts';
-import { colorVida, Luchador, type Ficha } from './luchador.ts';
+import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
+import { camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
+import { colorVida } from './combatiente.ts';
+import { Luchador, type Ficha } from './luchador.ts';
+import { actualizarMar } from './mar.ts';
+import { entrarDeRefuerzo, jugarNaval, oleaje } from './naval.ts';
+import { aparejar, Nave, soplar } from './nave.ts';
 import { ambiente, aplicar, campo, empezarCampo, jugar, sincronizar } from './poderes.ts';
 import { avanzarTiempo, espera, mundo } from './tiempo.ts';
 
-/** Un modelo por personaje: `modelos/<id del héroe>.glb`. */
+/** Un modelo por personaje o barco: `modelos/<id>.glb`. */
 const MODELOS = import.meta.glob<string>('./modelos/*.glb', { query: '?url', import: 'default', eager: true });
 const HABILIDADES = import.meta.glob<string>(['../../public/ilustraciones/*.webp', '!../../public/ilustraciones/*-pasiva.webp'], { query: '?url', import: 'default', eager: true });
 const RETRATOS = import.meta.glob<string>('../../public/retratos/*-medallon.webp', { query: '?url', import: 'default', eager: true });
@@ -44,8 +50,17 @@ const PUESTOS: [number, number][][] = [
   [[-2.4, 0.1], [-1.5, 2.1], [-3.2, -1.6], [-3.8, 1.9], [-4.7, 0.5]],
   [[2.2, -0.4], [1.9, -3.1], [3.9, 1.1], [3.7, -2.1], [5.8, -1.5]],
 ];
-/** Los elegidos: el tuyo y el rival. El primero de cada equipo es el líder. */
-const equipos = [['odin', 'thor', 'ragnar', 'escudera', 'valquiria'], ['isabel', 'capitan', 'quijote', 'lezo', 'tercio']];
+/** Sitios de cada flota, en el orden de las reglas: el buque insignia detrás, tres en línea y la reserva, a lo lejos. */
+const FONDEOS: [number, number][][] = [
+  [[-10.4, -3], [-4.7, 4.2], [-2.3, -1], [-5.6, -8], [-12.4, -19], [-3.8, -21]],
+  [[10.2, -3.4], [4.7, 3.9], [2.6, -1.5], [6, -8.4], [12.4, -20], [4.2, -22]],
+];
+/** Los elegidos: el tuyo y el rival. El primero de cada equipo es el líder; el de cada flota, el buque insignia. */
+const FLOTAS = [['galicia', 'venganza', 'argo', 'drakkar', 'shtandart', 'barcasolar'], ['trirreme', 'dromon', 'clewbay', 'naglfar', 'goldenhind', 'argo']];
+let equipos = [['odin', 'thor', 'ragnar', 'escudera', 'valquiria'], ['isabel', 'capitan', 'quijote', 'lezo', 'tercio']];
+const EJERCITOS = equipos;
+/** Se está en el mar, con flotas en vez de equipos. */
+let naval = false;
 const FUERZA = { nivel: 35, estrellas: 4, grado: 4 }; // con estos números cada bando gana la mitad de las veces y salen unas 65 acciones
 
 const buscar = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -57,7 +72,7 @@ const aroActivo = marcaFija('ONDA', '#ffd24a', 1.5), aroObjetivo = marcaFija('MI
 let batalla: Batalla, auto = true;
 let objetivo: Unidad | null = null, fijado: Unidad | null = null;
 /** Resuelve la decisión del jugador cuando le toca a uno de los suyos. */
-let decision: ((d: { habilidad: number; objetivo: Unidad }) => void) | null = null;
+let decision: ((d: { habilidad: number; objetivo: Unidad; refuerzo?: Unidad }) => void) | null = null;
 
 campo.decir = (texto) => { estado.textContent = texto; };
 campo.anunciar = (texto, bando) => {
@@ -68,7 +83,7 @@ campo.anunciar = (texto, bando) => {
 
 // ---- Batalla ----
 
-/** Carga los modelos que falten y coloca a los diez en el campo. */
+/** Carga los modelos que falten y coloca a todos en el campo. */
 async function formar() {
   // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría los ciento treinta y ocho.
   for (const [id, m] of modelos) {
@@ -81,28 +96,35 @@ async function formar() {
     });
     modelos.delete(id);
   }
-  const faltan = equipos.flat().filter((id) => !modelos.has(id));
+  const faltan = [...new Set(equipos.flat())].filter((id) => !modelos.has(id)); // las dos flotas pueden llevar el mismo barco
   let listos = 0;
-  if (faltan.length) estado.textContent = 'Cargando personajes…';
+  if (faltan.length) estado.textContent = naval ? 'Cargando barcos…' : 'Cargando personajes…';
   await Promise.all(faltan.map(async (id) => {
     const url = MODELOS[`./modelos/${id}.glb`];
     // La página de muestra no puede servir archivos .glb: allí los modelos van incrustados en el código (vite --assetsInlineLimit 9000000).
     modelos.set(id, url.startsWith('data:')
       ? await cargador.parseAsync(Uint8Array.from(atob(url.split(',')[1]), (c) => c.charCodeAt(0)).buffer, '')
       : await cargador.loadAsync(url));
-    estado.textContent = `Cargando personajes: ${++listos} de ${faltan.length}.`;
+    if (naval) aparejar(modelos.get(id)!.scene);
+    estado.textContent = `Cargando ${naval ? 'barcos' : 'personajes'}: ${++listos} de ${faltan.length}.`;
   }));
   batalla = crearBatalla(...(equipos.map((e) => e.map((id) => ({ id, ...FUERZA }))) as [Miembro[], Miembro[]]));
   campo.luchadores = batalla.unidades.map((u) => {
-    const { scene: raiz, animations } = modelos.get(u.heroe.id)!, cerca = [...equipos[u.bando]].sort((a, b) => Number(!FICHAS[a].alcance) - Number(!FICHAS[b].alcance));
+    const { scene: raiz, animations } = modelos.get(u.heroe.id)!;
+    if (naval) return new Nave(u, raiz, FONDEOS[u.bando][u.n % equipos[0].length]);
+    const cerca = [...equipos[u.bando]].sort((a, b) => Number(!FICHAS[a].alcance) - Number(!FICHAS[b].alcance));
     return new Luchador(u, raiz, animations, { ...FICHAS[u.heroe.id], puesto: PUESTOS[u.bando][cerca.indexOf(u.heroe.id)] });
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   estado.textContent = '';
 }
-async function pelear() {
+/** Vacía el campo: mientras se cargan modelos no hay nadie. */
+function despejar() {
   for (const l of campo.luchadores) l.quitar();
-  campo.luchadores = []; // mientras se cargan modelos no hay nadie en el campo
+  campo.luchadores = [];
+}
+async function pelear() {
+  despejar();
   empezarCampo();
   await formar();
   objetivo = fijado = decision = null;
@@ -117,11 +139,17 @@ async function pelear() {
     const d = u.bando === 0 ? await decidirJugador(u) : (await espera(0.35), decidir(batalla, u));
     objetivo = d.objetivo;
     pintarBotones(null);
-    await jugar(actuar(batalla, d.habilidad, d.objetivo), u, d.habilidad, d.objetivo);
+    if (d.refuerzo) await entrarDeRefuerzo(reforzar(batalla, d.refuerzo), u, huecoEnLinea(u.bando, d.refuerzo));
+    else await (naval ? jugarNaval : jugar)(actuar(batalla, d.habilidad, d.objetivo), u, d.habilidad, d.objetivo);
     comprobar();
     await espera(0.12);
   }
   terminar(batalla.ganador === 0);
+}
+/** Sitio de la línea que ha quedado libre, para el barco que entra. */
+function huecoEnLinea(bando: number, entra: Unidad) {
+  const ocupados = campo.luchadores.filter((l) => l.u.bando === bando && l.u !== entra && !l.caido).map((l) => l.casa), sitios = FONDEOS[bando].slice(1, 1 + EN_LINEA).map(([x, z]) => v3(x, 0, z));
+  return sitios.find((s) => !ocupados.some((o) => o.equals(s)))!;
 }
 /** Cada acción debe dejar las barras donde dicen las reglas. Si no, falta representar algún suceso. */
 function comprobar() {
@@ -131,16 +159,16 @@ function decidirJugador(u: Unidad) {
   objetivo = objetivoInicial(batalla, u, fijado);
   pintarBotones(u);
   if (auto) return espera(0.35).then(() => decidir(batalla, u));
-  estado.textContent = `Turno de ${u.heroe.nombre}: elige una habilidad.`;
-  return new Promise<{ habilidad: number; objetivo: Unidad }>((r) => { decision = (d) => { decision = null; r(d); }; });
+  estado.textContent = `Turno de ${u.heroe.nombre}: elige una habilidad${refuerzos(batalla).length ? ' o llama a un barco de la reserva' : ''}.`;
+  return new Promise<{ habilidad: number; objetivo: Unidad; refuerzo?: Unidad }>((r) => { decision = (d) => { decision = null; r(d); }; });
 }
 function terminar(victoria: boolean) {
   fanfarria(victoria);
   estado.textContent = victoria ? 'Victoria.' : 'Derrota.';
   pintarBotones(null);
-  for (const l of campo.luchadores) if (!l.caido) l.animar('victoria');
-  // El último en caer tarda 3,1 s en deshacerse y su modelo se reutiliza en la batalla siguiente.
-  void espera(3.3).then(() => abrir(victoria ? 'Victoria' : 'Derrota', victoria ? 'Tu equipo sigue en pie.' : 'Esta vez ha ganado el rival.'));
+  for (const l of campo.luchadores) if (l instanceof Luchador && !l.caido) l.animar('victoria');
+  // El último en caer tarda unos 3 s en deshacerse y su modelo se reutiliza en la batalla siguiente.
+  void espera(3.3).then(() => abrir(victoria ? 'Victoria' : 'Derrota', victoria ? (naval ? 'Tu flota domina el mar.' : 'Tu equipo sigue en pie.') : 'Esta vez ha ganado el rival.'));
 }
 
 // ---- Mandos ----
@@ -160,18 +188,30 @@ function pintarBotones(u: Unidad | null) {
     for (const b of botones.children) b.setAttribute('aria-disabled', 'true');
     return pintarObjetivo();
   }
-  const h = u.heroe, lista = [{ img: `${h.id}-basico`, r: 0, texto: `${h.nombreBasico}: ${Math.round(h.basico * 100)} % de daño.` },
-    ...h.especiales.map((e, i) => ({ img: e.id, r: u.recargas[i], texto: `${e.nombre}: ${e.texto} ${u.recargas[i] ? `En recarga: ${turnos(u.recargas[i])}.` : `Recarga: ${turnos(e.recarga)}.`}` }))];
-  botones.replaceChildren(...lista.map(({ img, r, texto }, i) => {
+  const h = u.heroe, lista = [{ img: `${h.id}-basico`, titulo: h.nombreBasico, r: 0, texto: `${h.nombreBasico}: ${Math.round(h.basico * 100)} % de daño.` },
+    ...h.especiales.map((e, i) => ({ img: e.id, titulo: e.nombre, r: u.recargas[i], texto: `${e.nombre}: ${e.texto} ${u.recargas[i] ? `En recarga: ${turnos(u.recargas[i])}.` : `Recarga: ${turnos(e.recarga)}${e.definitiva ? ' de tus barcos' : ''}.`}` }))];
+  botones.replaceChildren(...lista.map(({ img, titulo, r, texto }, i) => {
     const b = document.createElement('button'), foto = new Image();
-    foto.src = ilustracion(img);
+    foto.src = ilustracion(img) ?? (i ? iconoHabilidad(img) : iconoBasico(h.id)); // los barcos aún no tienen ilustraciones: comparten icono y llevan el nombre
     foto.alt = '';
     b.append(foto, r ? String(r) : '');
+    if (naval) { const s = document.createElement('small'); s.textContent = titulo; b.append(s); }
     b.dataset.n = String(i);
     b.dataset.ayuda = texto;
     b.setAttribute('aria-label', texto);
     // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que lo explica.
     b.setAttribute('aria-disabled', String(auto || r > 0));
+    return b;
+  }), ...refuerzos(batalla).map((x) => { // un hueco en la línea: el buque insignia puede cubrirlo
+    const b = document.createElement('button'), foto = new Image(), texto = `Llamar a ${x.heroe.nombre} de refuerzo. Al entrar: ${x.heroe.talentos[0].texto}`;
+    foto.src = retrato(x.heroe.id);
+    foto.alt = '';
+    b.append(foto);
+    b.className = 'refuerzo';
+    b.dataset.refuerzo = String(x.n);
+    b.dataset.ayuda = texto;
+    b.setAttribute('aria-label', texto);
+    b.setAttribute('aria-disabled', String(auto));
     return b;
   }));
   buscar<HTMLImageElement>('#quien img').src = retrato(u.heroe.id);
@@ -198,19 +238,22 @@ function usar(n: number) {
   const u = batalla.activa;
   if (decision && u && objetivo && !(n && u.recargas[n - 1])) decision({ habilidad: n, objetivo });
 }
+function llamar(n: number) {
+  const refuerzo = refuerzos(batalla).find((x) => x.n === n);
+  if (decision && refuerzo) decision({ habilidad: 0, objetivo: refuerzo, refuerzo });
+}
 const alternar = (b: HTMLElement, si: boolean) => b.setAttribute('aria-pressed', String(si));
 function ponerAuto(si: boolean) {
   auto = si;
   alternar(buscar('[data-a=auto]'), si);
   if (si && decision) decision(decidir(batalla, batalla.activa!));
 }
-function abrir(titulo: string, texto: string) {
-  dialogo.querySelector('h2')!.textContent = titulo;
-  buscar('#resultado').textContent = texto;
+function abrir(titulo?: string, texto?: string) {
+  titular(titulo, texto);
   dialogo.showModal();
 }
 
-// Elección de equipos: siempre están los diez puestos llenos. Poner a alguien que ya estaba en otro hueco los intercambia.
+// Elección de equipos: siempre están todos los puestos llenos. Poner a alguien que ya estaba en otro hueco los intercambia; en el mar, solo dentro de la misma flota.
 let hueco: [number, number] = [0, 0];
 const medallon = (id: string, dentro: string) => {
   const b = document.createElement('button'), i = new Image();
@@ -220,20 +263,27 @@ const medallon = (id: string, dentro: string) => {
   b.setAttribute('aria-label', dentro);
   return b;
 };
-const nombre = (id: string) => HEROES[id].nombre;
+const plantel = (): Record<string, Heroe> => (naval ? BARCOS : HEROES);
+const nombre = (id: string) => plantel()[id].nombre;
+const puesto = (n: number) => (naval ? (n === 0 ? 'Insignia' : n <= EN_LINEA ? `En línea ${n}` : `Reserva ${n - EN_LINEA}`) : n ? `Puesto ${n + 1}` : 'Líder');
+const cabe = (id: string, n: number) => !naval || !!BARCOS[id].insignia === (n === 0);
 function pintarEquipos() {
   equipos.forEach((e, bando) => buscar(`#equipo${bando}`).replaceChildren(...e.map((id, n) => {
-    const b = medallon(id, `${n ? `Puesto ${n + 1}` : 'Líder'}: ${nombre(id)}`);
+    const b = medallon(id, `${puesto(n)}: ${nombre(id)}`);
     alternar(b, hueco[0] === bando && hueco[1] === n);
     b.dataset.a = 'hueco';
     b.dataset.n = `${bando}${n}`;
-    if (!n) b.append('Líder');
+    if (!n) b.append(naval ? 'Insignia' : 'Líder');
+    else if (naval && n > EN_LINEA) b.append('Reserva');
     return b;
   })));
   const [bando, n] = hueco;
-  buscar('#cambio').textContent = `${n ? '' : 'Líder: '}${nombre(equipos[bando][n])}. Toca a quien quieras poner en su lugar.`;
-  buscar('#elegir').replaceChildren(...Object.keys(HEROES).map((id) => { // en el orden del juego: por civilizaciones
-    const b = medallon(id, nombre(id)), en = equipos.findIndex((e) => e.includes(id));
+  buscar('#cambio').textContent = `${n && !naval ? '' : `${puesto(n)}: `}${nombre(equipos[bando][n])}. Toca a quien quieras poner en su lugar.`;
+  alternar(buscar('[data-a=tierra]'), !naval);
+  alternar(buscar('[data-a=mar]'), naval);
+  buscar('#titulo-0').textContent = naval ? 'Tu flota' : 'Tu equipo';
+  buscar('#elegir').replaceChildren(...Object.keys(plantel()).filter((id) => cabe(id, n)).map((id) => { // en el orden del juego: por civilizaciones
+    const b = medallon(id, nombre(id)), en = naval ? (equipos[bando].includes(id) ? bando : -1) : equipos.findIndex((e) => e.includes(id));
     alternar(b, equipos[bando][n] === id);
     b.className = ['tuyo', 'rival'][en] ?? '';
     b.dataset.a = 'heroe';
@@ -243,11 +293,29 @@ function pintarEquipos() {
 }
 function poner(id: string) {
   const [bando, n] = hueco, sale = equipos[bando][n];
-  for (const e of equipos) if (e.includes(id)) e[e.indexOf(id)] = sale;
+  for (const e of naval ? [equipos[bando]] : equipos) if (e.includes(id)) e[e.indexOf(id)] = sale;
   equipos[bando][n] = id;
   pintarEquipos();
   buscar(`#elegir [data-n=${id}]`).focus(); // los botones se han rehecho
 }
+
+/** Pasa del templo al mar o al revés, con sus equipos. */
+async function cambiarCampo(alMar: boolean) {
+  if (alMar === naval) return;
+  dialogo.inert = true;
+  despejar();
+  naval = alMar;
+  equipos = alMar ? FLOTAS : EJERCITOS;
+  hueco = [0, 0];
+  Object.assign(piso, alMar ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : { y: 0.02, polvo: '#8f8577', k: 1 });
+  lienzo.setAttribute('aria-label', alMar ? 'Batalla naval en 3D entre dos flotas' : 'Batalla en 3D de cinco héroes contra otros cinco');
+  ponerCampo(alMar);
+  await formar();
+  titular();
+  pintarEquipos();
+  dialogo.inert = false;
+}
+const titular = (texto = naval ? 'Batalla naval' : 'Batalla 5 contra 5', debajo = '') => { buscar('#titulo').textContent = texto; buscar('#resultado').textContent = debajo; };
 
 let mantenido = false, reloj = 0;
 const explicar = (e: Event) => { ayuda.textContent = (e.target as HTMLElement).closest<HTMLElement>('[data-ayuda]')?.dataset.ayuda ?? ''; };
@@ -261,7 +329,7 @@ for (const s of ['pointerup', 'pointercancel', 'pointerleave', 'focusout']) boto
 botones.addEventListener('contextmenu', (e) => e.preventDefault()); // la pulsación larga no debe abrir el menú del navegador
 botones.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest('button');
-  if (b && !mantenido) usar(Number(b.dataset.n));
+  if (b && !mantenido) { if (b.dataset.refuerzo) llamar(Number(b.dataset.refuerzo)); else usar(Number(b.dataset.n)); }
 });
 document.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]');
@@ -279,6 +347,7 @@ document.addEventListener('click', (e) => {
       pintarEquipos();
       buscar(`#equipo${hueco[0]} [aria-pressed=true]`).focus();
       break;
+    case 'tierra': case 'mar': cambiarCampo(b.dataset.a === 'mar').catch(avisar); break;
     case 'heroe': poner(b.dataset.n!); break;
     case 'jugar': case 'mirar':
       dialogo.close();
@@ -293,7 +362,7 @@ buscar('#volumen').innerHTML = controlesSonido();
 const rayo = new THREE.Raycaster(), caja = new THREE.Box3();
 lienzo.addEventListener('pointerdown', (e) => {
   rayo.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
-  const tocados = campo.luchadores.filter((l) => l.u.bando === 1 && !l.caido && rayo.ray.intersectsBox(caja.setFromCenterAndSize(l.pecho(1.1), new THREE.Vector3(1, 2.4, 1))));
+  const tocados = campo.luchadores.filter((l) => l.u.bando === 1 && !l.caido && rayo.ray.intersectsBox(caja.setFromCenterAndSize(l.pecho(naval ? 1.2 : 1.1), naval ? new THREE.Vector3(3, 2.6, 1.6) : new THREE.Vector3(1, 2.4, 1))));
   tocados.sort((a, b) => a.casa.distanceTo(camera.position) - b.casa.distanceTo(camera.position));
   if (tocados.length) apuntar(tocados[0].u);
 });
@@ -301,10 +370,10 @@ lienzo.addEventListener('pointerdown', (e) => {
 // ---- Carga y bucle ----
 
 async function cargar() {
-  await formar();
+  if (location.hash === '#mar') await cambiarCampo(true); else await formar();
   await calentar();
   pintarEquipos();
-  abrir('Batalla 5 contra 5', '');
+  abrir();
 }
 
 let cuadros = 0, lapso = 0;
@@ -314,10 +383,15 @@ function cuadro(real: number) {
   for (const [aro, u] of [[aroActivo, activa], [aroObjetivo, decision ? objetivo : null]] as const) {
     const l = u && campo.luchadores[u.n];
     aro.visible = !!l;
-    if (l) aro.position.copy(l.raiz.position).setY(0.03);
+    if (l) aro.position.copy(l.raiz.position).setY(piso.y + 0.01);
   }
-  aroActivo.scale.setScalar(1.5 + 0.1 * Math.sin(mundo.t * 5));
-  ambiente();
+  aroActivo.scale.setScalar((naval ? 5 : 1.5) + 0.1 * Math.sin(mundo.t * 5));
+  aroObjetivo.scale.setScalar(naval ? 5 : 1.7);
+  if (naval) {
+    soplar();
+    oleaje();
+    actualizarMar(renderer, dt);
+  } else ambiente();
   actualizarEfectos();
   renderer.render(scene, camera);
   cuadros++;
@@ -336,9 +410,9 @@ renderer.setAnimationLoop(() => {
 });
 function avisar(e: unknown) {
   console.error(e);
-  estado.textContent = 'No se han podido cargar los personajes. Recarga la página.';
+  estado.textContent = 'No se han podido cargar los modelos. Recarga la página.';
 }
 cargar().catch(avisar);
 
 // Para las pruebas automáticas y la consola: permiten parar el bucle, dibujar cuadros sueltos y ver cada habilidad.
-Object.assign(window, { renderer, scene, camera, cuadro, campo, mundo, jugar, actuar, batalla: () => batalla });
+Object.assign(window, { renderer, scene, camera, cuadro, campo, mundo, jugar, jugarNaval, entrarDeRefuerzo, actuar, reforzar, aplicar, batalla: () => batalla });
