@@ -4,7 +4,7 @@ import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetiv
 import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, MS_POR_ENERGIA, colocar, energia, esperaEnergia, nivelPedido, puedeLuchar, enemigosDe, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
 import { HEROES, NIVEL_MAX, afinidad, nivelDeAntes } from './heroes.ts';
 import { FRAGMENTOS_CARTA, PIEZAS_CARTA, RAREZAS, SOBRES, abrirSobre, hayGratis, puedeAbrir } from './tienda.ts';
-import { FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
+import { CRITERIOS, FRAGMENTOS, GRADO_MAX, PIEZAS, costeNivel, estadisticas, indicePieza, miembro, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirNivel } from './progresion.ts';
 
 // Generador con semilla (mulberry32): las pruebas dan siempre el mismo resultado.
 export function azar(semilla: number) {
@@ -222,7 +222,7 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
 test('campaña: se empieza con todos los héroes, y ganar da oro, fragmentos y piezas y desbloquea la siguiente', () => {
   const p = progresoNuevo();
   assert.deepEqual(Object.keys(p.niveles).sort(), Object.keys(HEROES).sort());
-  assert.deepEqual(ganar(p, 0, 2, 0), { oro: 50, gemas: 55, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined, subidas: 1 });
+  assert.deepEqual(ganar(p, 0, 2, 0), { oro: 50, gemas: 55, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], planos: [], grado: 1, cantidad: 2, premio: undefined, subidas: 1 });
   assert.equal(p.niveles.atenea, 1);
   assert.deepEqual([p.oro, p.gemas, p.fragmentos.leonidas, p.piezas.slice(0, 7)], [50, 55, 2, [2, 2, 2, 2, 2, 2, 0]]);
   assert.equal(p.ganadas, 1);
@@ -304,9 +304,17 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
   p.estrellas.leonidas = 2;
   p.puestas.atenea = [0, 1];
+  p.favoritos = ['isis'];
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, favoritos: undefined }))?.favoritos, []);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, equipos: undefined }))?.equipos, [p.equipo]);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, equipos: [] }))?.equipos, []);
   const malos = [null, '', '{', '[]', '{"version":2}', '{"version":3}', '{"version":4}',
     JSON.stringify({ ...p, gemas: -1 }),
+    JSON.stringify({ ...p, favoritos: ['nadie'] }),
+    JSON.stringify({ ...p, equipos: [['atenea', 'aquiles']] }),
+    JSON.stringify({ ...p, equipos: Array(11).fill(p.equipo) }),
+    JSON.stringify({ ...p, favoritos: ['isis', 'isis'] }),
     JSON.stringify({ ...p, energia: 1.5 }),
     JSON.stringify({ ...p, energiaEn: 'ayer' }),
     JSON.stringify({ ...p, sobreGratis: null }),
@@ -330,7 +338,7 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
 test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los aliados que las comparten', () => {
   for (const h of Object.values(HEROES)) assert.ok(h.etiquetas.length, h.id);
   assert.deepEqual(HEROES.leonidas.etiquetas, ['Antigüedad', 'Grecia']);
-  assert.deepEqual(HEROES.juana.etiquetas, ['Edad Media']);
+  assert.deepEqual(HEROES.juana.etiquetas, ['Edad Media', 'Francia']);
 
   // Isis cura más a Egipto; Leónidas da Égida solo a los demás de Grecia.
   let b = crearBatalla(eq('isis cleopatra leonidas aquiles'), eq('hercules'), azar(20));
@@ -845,7 +853,7 @@ test('estrellas de batalla: salen de las bajas, se guarda la mejor y solo con tr
   ganar(p, 0, 3, 0);
   assert.equal(p.estrellasBatalla[0], 3);
   const oro = p.oro;
-  assert.deepEqual(simular(p, 0, 0), { oro: 50, gemas: 10, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], grado: 1, cantidad: 2, premio: undefined, subidas: 0 });
+  assert.deepEqual(simular(p, 0, 0), { oro: 50, gemas: 10, experiencia: 10, fragmentos: ['leonidas', 'cleopatra', 'juana'], planos: [], grado: 1, cantidad: 2, premio: undefined, subidas: 0 });
   assert.deepEqual([p.oro, p.ganadas, p.estrellasBatalla[0], p.estrellasBatalla[1]], [oro + 50, 1, 3, 0]);
   // Un guardado con menos batallas que la campaña actual se completa con ceros.
   assert.deepEqual(leerProgreso(JSON.stringify({ ...p, estrellasBatalla: [3] })), p);
@@ -1087,4 +1095,25 @@ test('Horda de Oro, Aztecas y Deidades: los personajes nuevos hacen lo que dice 
 
   // Las tres batallas nuevas van al final de la campaña.
   assert.deepEqual(CAMPANA.slice(17, 20).map((x) => x.nombre), ['La Horda de Oro', 'La caída de Tenochtitlan', 'La asamblea de los dioses']);
+});
+
+test('colección: ordena por el criterio y el sentido elegidos, con los favoritos delante', () => {
+  const p = progresoNuevo(), tres = ['atenea', 'aquiles', 'leonidas'].map((id) => HEROES[id]);
+  const ids = (criterio: string, desc: boolean) => ordenar(tres, p, criterio, desc).map((h) => h.id);
+  assert.deepEqual(ids('Salud', true), ['leonidas', 'atenea', 'aquiles']);
+  assert.deepEqual(ids('Salud', false), ['aquiles', 'atenea', 'leonidas']);
+  assert.deepEqual(ids('Daño', true), ['aquiles', 'atenea', 'leonidas']);
+  assert.deepEqual(ids('Velocidad', true), ['atenea', 'aquiles', 'leonidas']);
+  // Con todo igual, el orden no cambia; una mejora lo cambia.
+  assert.deepEqual(ids('Nivel', true), ['atenea', 'aquiles', 'leonidas']);
+  p.niveles.leonidas = 5;
+  assert.deepEqual(ids('Nivel', true), ['leonidas', 'atenea', 'aquiles']);
+  p.puestas.aquiles = [0];
+  assert.deepEqual(ids('Nivel de equipo', true), ['aquiles', 'atenea', 'leonidas']);
+  assert.ok(poder(HEROES.leonidas, miembro(p, 'leonidas')) > poder(HEROES.leonidas, { nivel: 1 }));
+  // El favorito va delante en los dos sentidos.
+  p.favoritos = ['atenea'];
+  assert.deepEqual(ids('Salud', true), ['atenea', 'leonidas', 'aquiles']);
+  assert.deepEqual(ids('Salud', false), ['atenea', 'aquiles', 'leonidas']);
+  for (const c of Object.keys(CRITERIOS)) assert.equal(ids(c, true).length, 3);
 });
