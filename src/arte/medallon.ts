@@ -63,7 +63,7 @@ const perilla = (color: string) => bigote(color) + p('M46 62L50 74L54 62Z', colo
 const AZUL_UNION = '#2f4a7a', CAQUI = '#7a7448', PIEL_MORENA = '#e0b088';
 
 const BUSTOS: Record<string, Busto> = {
-  // Bustos provisionales de Estados Unidos, Francia, Inglaterra, los Otomanos y Al-Ándalus, hasta que tengan retrato pintado.
+  // Bustos de Estados Unidos, Francia, Inglaterra, los Otomanos y Al-Ándalus, de antes de tener retrato pintado.
   lincoln: { piel: '#e3b089', ropa: NEGRO, delante: copa(3) + barba(NEGRO) + collar(LINO), sinBoca: true },
   grant: { piel: PIEL_CELTA, ropa: AZUL_UNION, delante: gorra(AZUL_UNION) + barba(CASTANO) + collar(ORO), sinBoca: true },
   sherman: { piel: PIEL_CELTA, ropa: AZUL_UNION, delante: peloCorto(PELIRROJO) + barba(PELIRROJO) + collar(ORO), sinBoca: true },
@@ -566,7 +566,8 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
   'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
   'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos ' +
-  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia').split(' '));
+  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia ' +
+  'lincoln grant sherman tubman brigada eisenhower patton macarthur marine rosie napoleon luis carlomagno richelieu dartagnan tudor enrique nelson wellington nightingale soliman mehmed jenizaro barbarroja derviche abderraman almanzor tariq wallada averroes').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */

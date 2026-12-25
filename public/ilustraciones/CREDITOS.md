@@ -114,3 +114,33 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 | Catalina la Grande | `catalina-basico`, `catalina` |
 | Rasputín | `rasputin-basico`, `rasputin` |
 | Iliá Múromets | `ilia-basico`, `ilia` |
+| Abraham Lincoln | `lincoln-basico`, `lincoln` |
+| Ulysses S. Grant | `grant-basico`, `grant` |
+| William T. Sherman | `sherman-basico`, `sherman` |
+| Harriet Tubman | `tubman-basico`, `tubman` |
+| Brigada de Hierro | `brigada-basico`, `brigada` |
+| Dwight D. Eisenhower | `eisenhower-basico`, `eisenhower` |
+| George S. Patton | `patton-basico`, `patton` |
+| Douglas MacArthur | `macarthur-basico`, `macarthur` |
+| Marine | `marine-basico`, `marine` |
+| Rosie la Remachadora | `rosie-basico`, `rosie` |
+| Napoleón Bonaparte | `napoleon-basico`, `napoleon` |
+| Luis XIV | `luis-basico`, `luis` |
+| Carlomagno | `carlomagno-basico`, `carlomagno` |
+| Cardenal Richelieu | `richelieu-basico`, `richelieu` |
+| D’Artagnan | `dartagnan-basico`, `dartagnan` |
+| Isabel I de Inglaterra | `tudor-basico`, `tudor` |
+| Enrique V | `enrique-basico`, `enrique` |
+| Horatio Nelson | `nelson-basico`, `nelson` |
+| Duque de Wellington | `wellington-basico`, `wellington` |
+| Florence Nightingale | `nightingale-basico`, `nightingale` |
+| Solimán el Magnífico | `soliman-basico`, `soliman` |
+| Mehmed II | `mehmed-basico`, `mehmed` |
+| Jenízaro | `jenizaro-basico`, `jenizaro` |
+| Barbarroja | `barbarroja-basico`, `barbarroja` |
+| Derviche | `derviche-basico`, `derviche` |
+| Abderramán III | `abderraman-basico`, `abderraman` |
+| Almanzor | `almanzor-basico`, `almanzor` |
+| Táriq ibn Ziyad | `tariq-basico`, `tariq` |
+| Wallada | `wallada-basico`, `wallada` |
+| Averroes | `averroes-basico`, `averroes` |
