@@ -312,9 +312,15 @@ export class EscenaBatalla extends Phaser.Scene {
         }
         case 'habilidad': {
           const v = this.vistas[e.u];
-          this.flotar(v, e.nombre, ORO, 26);
+          const definitiva = v.u.heroe.especiales.some((s) => s.nombre === e.nombre && s.definitiva);
+          this.flotar(v, e.nombre, ORO, definitiva ? 34 : 26);
           this.decir(`${v.u.heroe.nombre} usa ${e.nombre}.`);
-          await this.espera(450);
+          if (definitiva) {
+            // La definitiva se anuncia: onda dorada y, sin «reducir movimiento», un temblor.
+            this.onda(v, 0xffd75e);
+            if (!this.calma) this.cameras.main.shake(260, 0.007);
+          }
+          await this.espera(definitiva ? 700 : 450);
           // Los contragolpes y las asistencias también llegan como habilidad: no interrumpen la que está en curso.
           if (v.u.heroe.especiales.some((s) => s.nombre === e.nombre)) {
             this.enUso = { u: e.u, nombre: e.nombre, golpes: 0 };
@@ -408,11 +414,12 @@ export class EscenaBatalla extends Phaser.Scene {
       v.x = hundido.x;
       v.y = hundido.y;
     }
-    v.caja.setPosition(v.x, v.y).setDepth(v.y / 720).setAlpha(0).setVisible(true);
-    this.flotar(v, '¡Refuerzo!', ORO, 26);
+    // Llega navegando desde fuera de su lado y frena en el puesto.
+    v.caja.setPosition(v.x + (v.u.bando === 0 ? -260 : 260), v.y).setDepth(v.y / 720).setAlpha(0).setVisible(true);
     this.decir(`${v.u.heroe.nombre} entra de refuerzo.`);
+    await this.tween({ targets: v.caja, x: v.x, alpha: 1, duration: 520, ease: 'Cubic.easeOut' });
+    this.flotar(v, '¡Refuerzo!', ORO, 26);
     this.onda(v, 0xffd75e);
-    await this.tween({ targets: v.caja, alpha: 1, duration: 350 });
   }
 
   private async golpe(e: Extract<Evento, { tipo: 'golpe' }>) {
