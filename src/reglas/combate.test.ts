@@ -1168,7 +1168,18 @@ test('la básica de los sanadores pacíficos cura al aliado más herido y no gol
   assert.deepEqual(Object.values(HEROES).filter((h) => h.cura).map((h) => h.id).sort(), ['averroes', 'enheduanna', 'hildegarda', 'nightingale']);
 });
 
-test('dos equipos de sanadores pacíficos acaban la batalla: sin nadie que ataque, golpean ellos', () => {
-  const b = batallaAutomatica(crearBatalla([{ id: 'nightingale', nivel: 10 }, { id: 'hildegarda', nivel: 10 }], [{ id: 'averroes', nivel: 10 }, { id: 'enheduanna', nivel: 10 }], azar(4)));
-  assert.notEqual(b.ganador, null);
+test('quien no ataca abandona la batalla cuando no le queda ningún aliado que luche', () => {
+  const b = crearBatalla([{ id: 'nightingale', nivel: 10 }, { id: 'hildegarda', nivel: 10 }, { id: 'hercules', nivel: 10 }], [{ id: 'adriano', nivel: 10 }], azar(4));
+  const [enfermera, abadesa, hercules, adriano] = b.unidades;
+  for (empezarTurno(b); b.activa !== adriano; empezarTurno(b)) actuar(b, 0, adriano);
+  // Cae Hércules, el único que luchaba: las dos se retiran y la batalla acaba.
+  hercules.vida = 1; hercules.proteccion = 0;
+  const ev = actuar(b, 0, hercules);
+  assert.deepEqual([enfermera.vida, abadesa.vida, b.ganador], [0, 0, 1]);
+  assert.equal(ev.filter((e) => e.tipo === 'derrota').length, 3);
+  assert.equal(ev.filter((e) => e.tipo === 'fin').length, 1);
+  assert.match(HEROES.nightingale.talentos[0].texto, /abandona la batalla/);
+  // Y nunca golpean, ni con la fatiga.
+  const c = batallaAutomatica(crearBatalla([{ id: 'averroes', nivel: 10 }, { id: 'teutonico', nivel: 10 }], [{ id: 'enheduanna', nivel: 10 }, { id: 'adriano', nivel: 10 }], azar(4)));
+  assert.notEqual(c.ganador, null);
 });

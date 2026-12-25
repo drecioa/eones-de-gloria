@@ -439,10 +439,14 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
 function comprobarFin(b: Batalla, ev: Evento[]) {
   if (b.ganador !== null) return;
   for (const bando of [0, 1] as const) {
+    // Quien no ataca abandona la batalla cuando no le queda ningún aliado que luche: así siempre acaba.
+    const quedan = vivos(b, bando);
+    if (quedan.every((u) => u.heroe.cura)) for (const u of quedan) { u.vida = 0; ev.push({ tipo: 'derrota', a: u.n }); }
     if (!vivos(b, bando).length) {
       b.ganador = (1 - bando) as 0 | 1;
       b.activa = null;
       ev.push({ tipo: 'fin', ganador: b.ganador });
+      return;
     }
   }
 }
@@ -510,8 +514,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   b.actor = u;
   b.potencia = potenciaHabilidad(nivel);
   const aliados = vivos(b, u.bando), enemigos = vivos(b, rival(u));
-  // Quien cura con la básica golpea si no queda ningún aliado que ataque o si la fatiga ya anula las curaciones: así la batalla siempre acaba.
-  const sana = !especial && !!u.heroe.cura && fatiga(b) > 0 && aliados.some((x) => !x.heroe.cura);
+  const sana = !especial && !!u.heroe.cura;
   const aUnEnemigo = especial ? especial.aEnemigo : !sana;
   if (aUnEnemigo && !objetivos(b, u).includes(objetivo)) throw new Error('Objetivo no válido');
   // Para el «ojo por ojo» de Hammurabi: qué efectos tenía cada enemigo antes de esta acción.
