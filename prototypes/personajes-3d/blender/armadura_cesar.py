@@ -22,7 +22,7 @@ for l in 'lr':
     hombrera('pteruge', 'tiras', l, 1.2, .17, 2, .030, 'oro'); aro('brazal', l, 'lowerarm', 'hand', .28, .95, .010, 'bronce_c', 'oro')
     aro('greba', l, 'calf', 'foot', .08, .90, .012, 'bronce_c', 'oro'); sandalia(l)
     cupula('rodillera_' + l, H['calf_' + l] + V((0, -.018, 0)), V((0, -1, 0)), (.058, .066, .050), 1.4, 'bronce_c', lambda p, l=l: {'thigh_' + l: .5, 'calf_' + l: .5})
-capa([arbol, *superficie('coraza')], lambda a: talle(a, ZC) + .05, ZH - 1.53, 1.03, .20, 'rojo')
+capa([arbol, *superficie('coraza')], lambda a: talle(a, ZC) + .05, ZH - 1.53, 1.03, .015, 'rojo')
 def embozo(u, v):  # el manto cruza de hombro a hombro por delante
     a = math.radians(mezcla(-118, 118, u)); r = mezcla(.098, .185, v); x = r * 1.18 * math.sin(a); y = -.012 - r * .95 * math.cos(a); k = caer(x, y, .034, [arbol, arbP])
     return V((x, y - .012 * v - .008 * math.sin(v * 16), min(ZN - .005 - .035 * math.cos(a), max(ZH - .115 - .03 * math.cos(a), k)) - .020 * v + .004 * math.sin(v * 16)))

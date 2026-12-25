@@ -57,6 +57,28 @@ FICHAS = {
         macro=dict(gender=1.0, age=0.52, muscle=0.85, weight=0.4, proportions=0.8, height=0.48), piel='young_asian_male/young_asian_male', pelo=None, raza='asian',
         rasgos={'nose/nose-scale-vert-decr': .8, 'nose/nose-width1-incr': .8, 'mouth/mouth-scale-horiz-incr': .6, 'eyebrows/eyebrows-trans-down': .3}),
 }
+def gente(piel, pelo=None, edad=.58, musculo=.85, peso=.5, alto=.62, prop=.85, busto=.45, **rasgos):
+    """Ficha corta: la piel dice la edad, la raza y el sexo; de los rasgos se dan solo los que lo distinguen."""
+    e, raza, sexo = piel.split('_')[:3]; mujer = sexo == 'female'
+    JUNTOS = {'pomulos': [f'cheek/{l}-cheek-bones-incr' for l in 'lr'], 'cejas': ['eyebrows/eyebrows-trans-down'], 'nariz': ['nose/nose-greek-incr'], 'menton': ['chin/chin-width-incr'], 'cuello': ['neck/measure-neck-circ-incr'], 'cuadrada': ['head/head-rectangular'], 'ovalada': ['head/head-oval', 'chin/chin-width-decr'], 'labios': ['mouth/mouth-lowerlip-volume-incr', 'mouth/mouth-upperlip-volume-incr'], 'ojos': [f'eyes/{l}-eye-scale-incr' for l in 'lr'], 'tripa': ['stomach/stomach-tone-decr'], 'ancha': ['nose/nose-width1-incr']}
+    r = {t: w for k, w in rasgos.items() if k != 'fuerte' for t in JUNTOS[k]}
+    return dict(macro=dict(gender=float(not mujer), age=edad, muscle=musculo, weight=peso, proportions=prop, height=alto, **({'cupsize': busto} if mujer else {})), raza=raza, pelo=pelo, rasgos={**r, **(MUSCULO if rasgos.get('fuerte') else {})}, piel=f'{e}_{raza}_{sexo}/{piel}')
+YC, MC, OC, FC = 'young_caucasian_male', 'middleage_caucasian_male', 'old_caucasian_male', 'young_caucasian_female'
+FICHAS.update(
+    atenea=gente(FC, 'long01', .55, .75, .42, .70, 1, nariz=.35, pomulos=.4), hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
+    isis=gente('young_african_female', None, .54, .5, .40, .62, 1, .5, ovalada=.5, labios=.4, ojos=.4), leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
+    hefesto=gente(MC, 'short04', .72, 1, .90, .52, .6, fuerte=1, cejas=.6, cuadrada=.4, cuello=.6), adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
+    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), ramses=gente('young_african_male', None, .60, .9, .42, .70, .95, nariz=.6, pomulos=.5, fuerte=1), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
+    cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),
+    odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
+    escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
+    tomoe=gente('young_asian_female', 'ponytail01', .54, .75, .42, .58, .9, .35, pomulos=.3), musashi=gente('middleage_asian_male', None, .62, .9, .52, .60, .8, cejas=.6, cuadrada=.3), ninja=gente('young_asian_male', None, .53, .85, .38, .50, .85),
+    viriato=gente(MC, 'short04', .60, .95, .52, .56, cejas=.5, nariz=.3, fuerte=1), isabel=gente('middleage_caucasian_female', None, .62, .45, .55, .56, .85, .5, ovalada=.3), capitan=gente(MC, 'short01', .62, .8, .54, .60, nariz=.4, pomulos=.3),
+    quijote=gente(OC, 'short01', .82, .45, .12, .80, .7, pomulos=1, nariz=.8, ovalada=.8), lezo=gente(MC, None, .62, .7, .55, .54, nariz=.5), tercio=gente(YC, 'short01', .56, .85, .55, .58, cejas=.3),
+    cuauhtemoc=gente('young_asian_male', None, .52, 1, .46, .58, .9, fuerte=1, nariz=.7, pomulos=.5), moctezuma=gente('middleage_asian_male', None, .62, .8, .55, .56, nariz=.7, pomulos=.4), quetzalcoatl=gente('young_asian_male', None, .55, .95, .42, .74, 1, fuerte=1, nariz=.8, pomulos=.6),
+    inmortal=gente('young_caucasian_male', None, .55, .8, .50, .62, nariz=.4, cejas=.4), guanyu=gente('middleage_asian_male', None, .64, .95, .72, .80, .85, cejas=.5, fuerte=1, cuadrada=.3), mulan=gente('young_asian_female', None, .52, .75, .42, .54, .9, .3, ovalada=.3, pomulos=.2),
+    terracota=gente('middleage_asian_male', None, .60, .8, .60, .62, cuadrada=.4, pomulos=.3), gilgamesh=gente(MC, None, .60, 1, .72, .80, .95, fuerte=1, nariz=.6, cejas=.4, cuello=.6), boudica=gente(FC, None, .57, .85, .55, .70, .9, .55, cejas=.4, pomulos=.4, menton=.2),
+    druida=gente('young_caucasian_female', None, .56, .45, .42, .56, .9, .4, ovalada=.4), morrigan=gente(FC, None, .56, .6, .34, .70, 1, .45, pomulos=.9, cejas=.5, ovalada=.4), bonny=gente(FC, None, .54, .7, .44, .56, .9, .5, pomulos=.3, labios=.3))
 F = FICHAS[PERSONAJE]
 m = T.get_default_macro_info_dict()
 m.update(F['macro'], race={r: float(r == F.get('raza', 'caucasian')) for r in ('asian', 'caucasian', 'african')})

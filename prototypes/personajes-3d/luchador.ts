@@ -46,6 +46,10 @@ export class Luchador {
   /** Lo que marcarán las barras cuando terminen de moverse. */
   meta: { vida: number; proteccion: number };
   caido = false;
+  /** La barra de turno la última vez que se miró, para avisar de lo que gana o pierde. */
+  barra = 0;
+  /** Número de la habilidad que está usando, como en las reglas. */
+  habilidad = 0;
   private mezclador: THREE.AnimationMixer;
   private acciones: Record<string, THREE.AnimationAction>;
   private actual: THREE.AnimationAction;
@@ -171,13 +175,9 @@ export class Luchador {
   }
   /** Cae y se deshace en luz. */
   async caer() {
-    this.petrificar(false);
-    this.caido = true;
-    this.efectos = {};
-    this.animar('derrota');
-    await espera(1.1);
-    polvo(this.raiz.position, 12, 2);
-    await espera(0.7);
+    void espera(1.1).then(() => polvo(this.raiz.position, 12, 2));
+    await this.desplomarse();
+    await espera(0.4);
     for (const { o, propio } of this.mallas) { propio.alphaHash = propio.needsUpdate = true; o.castShadow = false; }
     let motas = 0;
     await durante(1.3, (k) => {
@@ -185,6 +185,18 @@ export class Luchador {
       if (k > motas) { motas += 0.08; subir(this.raiz.position, '#ffd98a', 5, 0.7); }
     });
     this.raiz.visible = this.barras.visible = false;
+  }
+  /** Cae, pero va a volver a la vida. */
+  desplomarse() {
+    this.petrificar(false);
+    this.caido = true;
+    this.efectos = {};
+    this.animar('derrota');
+    return espera(1.4);
+  }
+  levantarse() {
+    this.caido = false;
+    this.descansar();
   }
   /** Un número o un aviso que sube y se apaga. */
   flotar(texto: string, color: string, clase = '') {

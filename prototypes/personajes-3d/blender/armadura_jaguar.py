@@ -32,7 +32,7 @@ plumas('plumas1', 17, (.42, .030, .014), .40, .5, .019, .060); plumas('plumas2',
 
 # --- cuerpo
 collar('collar', 'collar_t', .072, .150, .014, ribete='oro', anillos=('oro', 'verde', 'verde', 'rojo_l', 'oro', 'verde', 'verde', 'crema'))
-capa([arbol], lambda a: talle(a, ZC) + .02, ZH - 1.53, .98, .11, 'jaguar')
+capa([arbol], lambda a: talle(a, ZC) + .02, ZH - 1.53, .98, .015, 'jaguar')
 r = []
 g, w = collar('piel', 'jaguar', .125, .205, .020)
 for i in range(420):

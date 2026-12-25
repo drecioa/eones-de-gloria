@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
     <title>Prototipo de personajes 3D · Eones de Gloria</title>
-    <meta name="claude:search" content="Prototipo de batalla en 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Se eligen los dos equipos entre dieciséis personajes, como Zeus, Julio César, el rey Arturo, una valquiria, Barbanegra, Sun Wukong, Aquiles, Thor o Medusa, y pelean en un templo de columnas, con sus habilidades especiales, efectos y recargas; se puede jugar o dejar en automático." />
+    <meta name="claude:search" content="Prototipo de batalla en 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Se eligen los dos equipos entre cincuenta y cuatro personajes, como Zeus, Julio César, el rey Arturo, una valquiria, Barbanegra, Sun Wukong, Aquiles, Thor o Medusa, y pelean en un templo de columnas, con sus habilidades especiales, efectos y recargas; se puede jugar o dejar en automático." />
     <link rel="icon" href="data:," />
     <style>
       * { box-sizing: border-box; }
@@ -58,6 +58,8 @@
       dialog div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
       dialog .equipos { gap: 4px 28px; margin: 0; }
       dialog .medallones { gap: 6px; margin: 0; }
+      /* Con cincuenta y cuatro, la lista se desplaza y los botones de empezar siguen a la vista. */
+      #elegir { max-height: calc(96dvh - 240px); padding: 5px; overflow-y: auto; overscroll-behavior: contain; }
       .medallones button { position: relative; width: 48px; height: 48px; padding: 0; border-color: #7d7768; border-radius: 50%; font-size: 0.65rem; font-weight: 700; }
       .medallones button[aria-pressed="true"] { outline: 3px solid #ffe3a0; background: #15131fd9; color: inherit; }
       .medallones button:focus-visible { outline: 3px solid #fff; }
@@ -65,7 +67,7 @@
       .medallones button { isolation: isolate; align-content: end; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
       #equipo0 button, .medallones .tuyo { border-color: #58b4ff; }
       #equipo1 button, .medallones .rival { border-color: #ff7a5c; }
-      @media (max-width: 620px) { #medidas { top: 110px; } #orden { top: 60px; } #cartel { top: 112px; } #estado { bottom: 92px; max-width: 90vw; } #quien b { display: none; } }
+      @media (max-width: 620px) { #medidas { top: 110px; } #orden { top: 60px; } #cartel { top: 112px; } #estado { bottom: 92px; max-width: 90vw; } #quien b { display: none; } #elegir { max-height: calc(96dvh - 340px); } }
       @media (prefers-reduced-motion: reduce) { #cartel { animation-name: aparece; } #numeros span { animation-name: aparece; transform: translate(-50%, -20px); } }
       @keyframes aparece { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
     </style>

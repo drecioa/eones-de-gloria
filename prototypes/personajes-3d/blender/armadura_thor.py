@@ -29,7 +29,7 @@ for l in 'lr':
         r.append((q + d * ((h[3] if h[0] else .06) + .010), d * .6 + V((0, 0, -1)), .055))
     pesar(mechones('bota' + l, r, (.20, .135, .085), .006, 0, .5), lambda p, l=l: {'calf_' + l: 1})
 
-capa([arbol], lambda a: talle(a, ZC) + .03, ZH - 1.53, 1.02, .19, 'rojo')
+capa([arbol], lambda a: talle(a, ZC) + .03, ZH - 1.53, 1.02, .015, 'rojo')
 g, w = collar('manto', 'cuero_t', .085, .225, .022, .01, sobre=superficie('jubon'))
 r = []
 for i in range(2100):

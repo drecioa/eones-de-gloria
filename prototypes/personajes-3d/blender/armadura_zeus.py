@@ -21,7 +21,7 @@ def himation(ancho, sep, mat, nombre):
 himation(.30, .030, 'lino', 'himation')
 banda('cinto', 'greca', ZT + .030, ZT - .030, .036, .010, 'oro')
 esfera('broche', V((.135, -.125, ZH - .015)), .040, 'oro', rigido, (1, .5, 1))
-capa([arbol, *superficie('himation1')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .17, 'noche')
+capa([arbol, *superficie('himation1')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .015, 'noche')
 for l in 'lr':
     aro('brazal', l, 'lowerarm', 'hand', .30, .95, .009, 'oro', 'oro'); aro('pulsera', l, 'upperarm', 'lowerarm', .50, .62, .007, 'oro', 'oro'); sandalia(l)
 

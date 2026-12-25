@@ -24,5 +24,7 @@ construir() {
     --simplify true --simplify-ratio 0.2 --simplify-error 0.002 \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
-[ $# -gt 0 ] || set -- aquiles juana cleopatra thor merlin samurai jaguar medusa gengis anubis zeus cesar arturo valquiria barbanegra wukong
+[ $# -gt 0 ] || set -- aquiles juana cleopatra thor merlin samurai jaguar medusa gengis anubis zeus cesar arturo valquiria barbanegra wukong \
+  atenea hercules isis leonidas hefesto adriano legionario ramses momia cid templario jinete odin loki ragnar escudera amaterasu \
+  tomoe musashi ninja viriato isabel capitan quijote lezo tercio cuauhtemoc moctezuma quetzalcoatl inmortal guanyu mulan terracota gilgamesh boudica druida morrigan bonny
 for p; do construir "$p"; done

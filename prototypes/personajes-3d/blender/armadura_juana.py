@@ -105,7 +105,7 @@ for l, s in (('l', 1), ('r', -1)):
     escarpe(l)
 
 # --- capa con broches
-capa([arbol, arbC], cadera, -.135, .86, .125)
+capa([arbol, arbC], cadera, -.135, .86)
 for s in (1, -1):
     k = arbC.ray_cast(V((s * .105, -.5, 1.385)), V((0, 1, 0))); p = k[0] or V((s * .105, -.08, 1.385))
     pesar(torno('broche', [(0, .012), (.014, .011), (.018, .007), (.026, .009), (.031, .005), (.032, 0)], 20, 'bronce', Matrix.Translation(p) @ V((0, -1, .35)).to_track_quat('Z', 'Y').to_matrix().to_4x4()), rigido)

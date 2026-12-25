@@ -43,7 +43,7 @@ for l in 'lr':
     for _ in range(110):
         t = random.uniform(.86, 1.04); q_ = H['lowerarm_' + l].lerp(H['hand_' + l], t); d = (H['hand_' + l] - H['lowerarm_' + l]).normalized(); a = random.uniform(0, 6.283); o_ = d.orthogonal().normalized(); e = o_ * math.cos(a) + d.cross(o_) * math.sin(a); r.append((q_ + e * .026, e * .5 + d, .045))
     pesar(mechones('muneca' + l, r, PELO, .006), lambda p, l=l: {'hand_' + l: .5, 'lowerarm_' + l: .5})
-capa([arbol, *superficie('mono')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .17, 'rojo')
+capa([arbol, *superficie('mono')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .015, 'rojo')
 g, w = collar('panuelo', 'rojo', .070, .128, .034, .004, sobre=superficie('mono'))
 k = g(0, .55); esfera('nudo', k + V((0, -.022, 0)), .030, 'rojo', rigido, (1.2, .8, .9))
 for s in (1, -1): pesar(rejilla('cabo', lambda u, v, s=s: k + V((s * (.018 + .055 * v) + (u - .5) * .050 * (.6 + v), -.030 - .008 * math.sin(u * 7), -.015 - .150 * v)), 5, 8, 'rojo'), rigido)

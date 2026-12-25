@@ -3,7 +3,7 @@ import * as THREE from 'three';
 
 const COLUMNAS = 3, FILAS = 6; // la primera fila va cosida a los hombros
 const PASO = 1 / 60;
-const GRAVEDAD = 9.8, AIRE = 0.95; // lo que conserva de su velocidad en cada paso
+const GRAVEDAD = 9.8, AIRE = 0.97; // lo que conserva de su velocidad en cada paso
 /** Tramos del cuerpo que la tela no atraviesa: de un hueso a otro, con su radio en metros. */
 const CUERPO: [string, string, number][] = [
   ['thigh_l', 'calf_l', 0.1], ['thigh_r', 'calf_r', 0.1], ['calf_l', 'foot_l', 0.075], ['calf_r', 'foot_r', 0.075], ['upperarm_l', 'lowerarm_l', 0.06], ['upperarm_r', 'lowerarm_r', 0.06],
@@ -125,7 +125,7 @@ export class Capa {
         for (const { hueso, dir } of this.espaldas) {
           const pecho = hueso === this.pecho;
           if (pecho ? alto > 0.5 : alto < 0.3) continue;
-          const dentro = a.copy(pecho ? enPecho : enCadera).applyMatrix4(hueso.matrixWorld).sub(p).dot(dir) - 0.02;
+          const dentro = a.copy(pecho ? enPecho : enCadera).applyMatrix4(hueso.matrixWorld).sub(p).dot(dir) + 0.012; // el margen salva el cinturón, que se mueve entre los dos huesos
           if (dentro > 0) p.addScaledVector(dir, dentro);
         }
         for (const [x, y, r] of this.tramos) {

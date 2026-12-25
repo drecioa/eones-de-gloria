@@ -15,7 +15,7 @@ for z, r in ((ZT - .006, .044), (ZH - .15, .050)):
 for l in 'lr':
     hombrera('hombrera', 'lamas', l, 1.15, .24, 4, .046, 'oro'); aro('brazal', l, 'lowerarm', 'hand', .30, .95, .013, 'cuero_g', 'oro')
     escarpe(l, 'cuero_g', 0); aro('bota', l, 'calf', 'foot', .16, 1.02, .018, 'cuero_g', 'oro')
-capa([arbol, *superficie('mono')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .20, 'granate')
+capa([arbol, *superficie('mono')], lambda a: talle(a, ZC) + .04, ZH - 1.53, .98, .015, 'granate')
 g, w = collar('manto', 'cuero_g', .080, .200, .036, .0, sobre=superficie('mono')); r = []
 for i in range(2000):
     u, v = random.random(), random.random() ** .8; p = g(u, v); c = V((p.x, p.y + .018, 0)).normalized()

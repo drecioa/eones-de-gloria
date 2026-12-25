@@ -1,0 +1,9 @@
+# Viste al Tercio: morrión de acero, peto, jubón y greguescos acuchillados con la cruz de Borgoña, banda roja y pica.
+from ropero import *
+coleto('ocre', 'rojo', True, 'cuero_c'); prenda('peto', 'placa', ZT - .03, ZN - .025, .032, -.05, (.086, .10), 14, lambda c, n: .014 * math.exp(-(c.x / .045) ** 2) * (c.y < 0), 'laton'); sup = superficie('peto')[0]; correa('rojo', sup, -.115, ZH - .01, .135, ZT + .02, .070, .020); escarcelas('placa', 'laton', (36, -36), 3, .24, .058, 26, .050); lazo_cinto('cuero_n', 'laton', 0, .054, .030)
+for l in 'lr': aro('guante', l, 'lowerarm', 'hand', .62, 1.0, .018, 'cuero_c', 'cuero_n', .022)
+botas('cuero_c', .10, None, .014, 'cuero_c'); gorguera('blanco', .108, -.002, .010); capote('pardo', ('peto',), .84, .04)
+casco('placa', .058, .030, .030, 70, .026, 'laton'); pesar(tubo('cresta', [V((0, CR.y - (CY + .036) * math.cos(a), CR.z + (CZ + .044) * math.sin(a))) for a in [math.pi * i / 24 for i in range(3, 22)]], .01, 'placa', False, 8, [.006 + .014 * math.sin(math.pi * i / 18) for i in range(19)]), cabeza)
+o = rejilla('ala_m', lambda u, v: V(((CX + .024 + .034 * v * abs(math.sin(a := 2 * math.pi * u)) + .012 * v) * math.sin(a), CR.y - (CY + .024 + .085 * v * abs(math.cos(a)) ** 1.5 + .012 * v) * math.cos(a), ZO + .052 + v * (.052 * abs(math.cos(a)) ** 3 - .030 * abs(math.sin(a)) ** 2))), 96, 6, 'placa', True); grosor(o, .004); pesar(o, cabeza); pelaje('pluma', [(V((random.uniform(-.008, .008), CR.y + CY + .024, ZO + .085)), V((random.uniform(-.25, .25), .8, .9))) for _ in range(130)], (.44, .03, .02), .22, cabeza, .010, .13)
+barba_corta((.070, .042, .026)); bigotes((.070, .042, .026), .045, 50, -.2)
+pesar(tubo('vaina_r', [cen(math.radians(70), talle(1.2, ZT) + .07, ZT + .02).lerp(cen(math.radians(125), .62, ZT - .42), i / 10) for i in range(11)], .012, 'cuero_n', False, 8), en('pelvis')); lanza('r', 1.35, .95, (.20, .024), 'hoja', 'madera', 'hierro', (.42, .03, .02)); fin(1.9, True, craneo_=.085)
