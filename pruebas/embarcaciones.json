@@ -14,7 +14,7 @@
     {"capture": "detalle-insignia"},
     {"click": "[data-a=volver]"},
     {"click": "[data-id=venganza]"},
-    {"expectText": [".chapas span:last-child", "Capitán: Barbanegra"]},
+    {"expectText": [".chapas span:nth-child(2)", "Capitán: Barbanegra"]},
     {"expectText": ["[data-a=nivel] small", "Tope del nivel de su capitán"]},
     {"click": "[data-a=nivel]"},
     {"expectText": [".aviso", "Ningún barco pasa del nivel de su capitán: Barbanegra tiene el 1."]},

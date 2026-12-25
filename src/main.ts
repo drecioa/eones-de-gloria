@@ -366,8 +366,8 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
   let elegidos: (string | null)[] = b ? [...progreso.flota] : [...(progreso.escuadras[n] ?? progreso.flota.map(() => null))];
   let casilla: number | null = null;
   let visto = elegidos[0] ?? progreso.flota[0];
-  /** Todos los insignias tienen habilidad de líder, y la reciben todos los demás barcos de su escuadra (combate.ts). */
-  const marca = (x: Barco) => (x.insignia ? imgMarca('lider') : elegidos[0] ? imgMarca('toda') : '');
+  /** Todos los insignias tienen habilidad de líder. Con uno elegido, los demás barcos enseñan si la reciben. */
+  const marca = (x: Barco) => (x.insignia ? imgMarca('lider') : elegidos[0] ? imgMarca(afinidad(BARCOS[elegidos[0]], x)) : '');
 
   /** Redibuja la pantalla y devuelve el foco al control que se acaba de usar. */
   function dibujar(foco: string) {
@@ -406,6 +406,7 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
         }).join('')}
         <aside class="ficha" tabindex="0" aria-label="Ficha del barco"><h2>${x.nombre}</h2>
           <small>${x.insignia ? 'Buque insignia' : x.papel} · Capitán: ${HEROES[x.capitan].nombre}</small>
+          <small class="etiquetas">${x.etiquetas.join(' · ')}</small>
           ${estadisticas(x, miembroBarco(progreso, x.id))}
           ${x.especiales.map((e) => `<p><b>${e.nombre}</b> (${e.definitiva ? `definitiva, se carga con ${e.recarga} turnos de tus barcos` : `recarga ${e.recarga}`}): ${e.texto}</p>`).join('')}
           ${x.talentos.map((t) => `<p><b>${t.nombre}</b>: ${t.texto}</p>`).join('')}</aside>
@@ -666,7 +667,7 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
   pintar('detalle', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
-      <div><h1>${x.nombre}</h1><p class="chapas"><span class="papel"><img src="${iconoPapel(x.papel)}" alt="">${x.papel}</span>${x.insignia ? '<span>Buque insignia</span>' : ''}<span>Capitán: ${capitan.nombre}</span></p></div>
+      <div><h1>${x.nombre}</h1><p class="chapas"><span class="papel"><img src="${iconoPapel(x.papel)}" alt="">${x.papel}</span>${x.insignia ? '<span>Buque insignia</span>' : ''}<span>Capitán: ${capitan.nombre}</span>${x.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
       ${bolsa()}
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>

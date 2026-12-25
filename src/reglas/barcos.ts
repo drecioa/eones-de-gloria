@@ -2,7 +2,7 @@
 import { HEROES, type Heroe, type Papel } from './heroes.ts';
 
 export interface Barco extends Heroe {
-  /** Héroe que lo manda. El barco se tiene si se tiene al capitán: pelea con su equipamiento y no pasa de su nivel. */
+  /** Héroe que lo manda. El barco se tiene si se tiene al capitán: lleva sus etiquetas, pelea con su equipamiento y no pasa de su nivel. */
   capitan: string;
   /** Buque insignia: manda la flota, no se le puede atacar y su última especial es la definitiva. */
   insignia?: true;
@@ -19,7 +19,7 @@ const barco = (
   id: string, nombre: string, capitan: string, papel: Papel, vida: number, ataque: number, defensa: number, velocidad: number,
   nombreBasico: string, especial: Hab, entrada: string, descripcion: string, basico = 1,
 ): Barco => ({
-  id, nombre, capitan, papel, bando: HEROES[capitan].bando, etiquetas: [], vida, ataque, defensa, velocidad, basico, nombreBasico, descripcion,
+  id, nombre, capitan, papel, bando: HEROES[capitan].bando, etiquetas: HEROES[capitan].etiquetas, vida, ataque, defensa, velocidad, basico, nombreBasico, descripcion,
   especiales: [{ id, nombre: especial[0], recarga: especial[1], texto: especial[2], aEnemigo: especial[3] }],
   talentos: [{ id, nombre: 'Al entrar de refuerzo', texto: entrada }],
 });
@@ -42,17 +42,17 @@ export const BARCOS: Record<string, Barco> = Object.fromEntries([
   insignia('galicia', 'Galicia', 'lezo', 'Apoyo', 220, 116, 'Cañonazo',
     ['Cerrar la bocana', 3, 'Los barcos aliados ganan Égida 2 turnos y recuperan el 15 % de su protección.', false],
     ['Andanada de Cartagena', '150 % de daño a todos los enemigos y Brecha 2 turnos.', false],
-    ['Ni un palmo', 'Líder: los barcos de la escuadra ganan un 15 % de vida.'],
+    ['Ni un palmo', 'Líder: los barcos de la Edad Moderna ganan un 15 % de vida.'],
     'Navío de setenta cañones, insignia de Blas de Lezo en la defensa de Cartagena de Indias en 1741.'),
   insignia('juncorojo', 'Junco de la Bandera Roja', 'chingshih', 'Apoyo', 215, 118, 'Lanzas de fuego',
     ['Código de la flota', 3, 'Los barcos aliados ganan Furia 2 turnos. Roba un 15 % de barra de turno al enemigo más rápido.', false],
     ['Abordaje general', '100 % de daño a todos los enemigos. Los barcos aliados recuperan el 15 % de su vida.', false],
-    ['Mil velas', 'Líder: los barcos de la escuadra ganan un 10 % de ataque.'],
+    ['Mil velas', 'Líder: los barcos Piratas ganan un 10 % de ataque.'],
     'El junco desde el que Ching Shih mandó la flota de la Bandera Roja, la mayor escuadra pirata que ha surcado el mar de la China.'),
   insignia('trirreme', 'Trirreme de Halicarnaso', 'artemisia', 'Control', 230, 116, 'Jabalinas',
     ['Falsa bandera', 3, '100 % de daño a un enemigo y Marca 2 turnos.', true],
     ['Espolón de bronce', '250 % de daño a un enemigo y Aturdimiento 1 turno.', true],
-    ['Reina de Caria', 'Líder: los barcos de la escuadra ganan 8 de velocidad.'],
+    ['Reina de Caria', 'Líder: los barcos de la Antigüedad ganan 12 de velocidad.'],
     'La nave de Artemisia en Salamina. Acorralada, embistió a un aliado para que los griegos la tomaran por suya, y escapó.'),
   barco('venganza', 'Venganza de la Reina Ana', 'barbanegra', 'Atacante', 900, 300, 30, 118, 'Andanada',
     ['Fuego a discreción', 3, '170 % de daño a un enemigo y Veneno 2 turnos.', true],
