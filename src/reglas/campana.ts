@@ -109,8 +109,10 @@ export interface Progreso {
   planos: Record<string, number>;
   /** Nivel de las habilidades de cada personaje y de cada barco, de 0 a 7: la básica, las especiales y las pasivas, en ese orden. Quien no aparece las tiene a 0. */
   habilidades: Record<string, number[]>;
-  /** La flota del jugador: el buque insignia, los barcos en línea y la reserva. */
+  /** Última escuadra elegida: el buque insignia, los barcos en línea y la reserva. */
   flota: string[];
+  /** Escuadras guardadas en la colección, completas, para cargarlas antes de una batalla naval. */
+  escuadras: string[][];
   /** Estrellas de cada batalla de la campaña naval, como `estrellasBatalla`. Está abierta la que sigue a la última ganada. */
   estrellasNaval: number[];
 }
@@ -121,10 +123,11 @@ const INICIALES = ['atenea', 'aquiles', 'hercules', 'medusa', 'isis'];
 // Para volver a ganarlos en la campaña, que devuelva solo los iniciales cuando `niveles` venga vacío.
 const todos = (niveles: Record<string, number>) => ({ niveles: { ...Object.fromEntries(Object.keys(HEROES).map((id) => [id, 1])), ...niveles } });
 
-const sinBarcos = () => ({ habilidades: {} as Record<string, number[]>, nivelesBarco: {}, estrellasBarco: {}, planos: {}, flota: ['galicia', 'venganza', 'clewbay', 'barcasolar', 'drakkar', 'argo'], estrellasNaval: CAMPANA_NAVAL.map(() => 0) });
+const INICIALES_MAR = ['galicia', 'venganza', 'clewbay', 'barcasolar', 'drakkar', 'argo'];
+const sinBarcos = () => ({ habilidades: {} as Record<string, number[]>, nivelesBarco: {}, estrellasBarco: {}, planos: {}, flota: [...INICIALES_MAR], escuadras: [[...INICIALES_MAR]], estrellasNaval: CAMPANA_NAVAL.map(() => 0) });
 const sinMejoras = () => ({ estrellas: {}, grados: {}, fragmentos: {}, puestas: {}, oro: 0, piezas: Array<number>(GRADO_MAX * PIEZAS.length).fill(0) });
 
-/** Equipos que caben guardados en la colección. */
+/** Equipos que caben guardados en la colección, y otras tantas escuadras. */
 export const EQUIPOS_MAX = 10;
 export const ENERGIA_MAX = 120, COSTE_BATALLA = 10, MS_POR_ENERGIA = 5 * 60_000;
 /** Cada estrella de batalla que se consigue por primera vez. */
@@ -277,7 +280,10 @@ export function leerProgreso(texto: string | null): Progreso | null {
     if (!habilidades) return null;
     const flota: unknown = p.flota ?? sinBarcos().flota, en: unknown = p.estrellasNaval ?? [];
     if (!esFlota(flota) || !Array.isArray(en) || en.length > CAMPANA_NAVAL.length || !en.every(entre(0, ESTRELLAS_BATALLA))) return null;
-    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos, habilidades, nivelesBarco, estrellasBarco, planos, flota, estrellasNaval: CAMPANA_NAVAL.map((_, i) => en[i] ?? 0) };
+    // Los guardados anteriores a las escuadras de la colección empiezan con la flota que usaban.
+    const escuadras: unknown = p.escuadras ?? [flota];
+    if (!Array.isArray(escuadras) || escuadras.length > EQUIPOS_MAX || !escuadras.every(esFlota)) return null;
+    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos, habilidades, nivelesBarco, estrellasBarco, planos, flota, escuadras, estrellasNaval: CAMPANA_NAVAL.map((_, i) => en[i] ?? 0) };
   } catch {
     return null;
   }

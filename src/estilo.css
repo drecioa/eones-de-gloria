@@ -121,6 +121,10 @@ dialog .fila { justify-content: center; }
 .tablero { display: grid; grid-template: repeat(2, minmax(0, 1fr)) auto / repeat(3, minmax(0, 1fr)); gap: 0.6em; min-height: 0; }
 .tablero > button:not(.casilla) { background: linear-gradient(#1f7a9c, #12465e); border-color: var(--cian); font-weight: 700; text-transform: uppercase; }
 .tablero > button.luchar { background: linear-gradient(#3f9a3a, #1f5c22); border-color: #8be070; }
+/* Una escuadra son seis barcos: el insignia y la línea arriba, la reserva y la ficha debajo. */
+.naval .tablero { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.naval .ficha { grid-column: span 2; }
+.naval .tablero > :is(.luchar, [data-a='vaciar']:has(+ .luchar)) { grid-column: span 2; }
 .casilla { position: relative; min-height: 0; padding: 0; overflow: hidden; border-color: #4fc3e8a0; border-radius: 0.4em; color: var(--claro); }
 .casilla.vacia { background: #0a142699; border-style: dashed; color: var(--cian); }
 .casilla[aria-pressed='true'] { color: var(--claro); border: 0.2em solid var(--oro); box-shadow: 0 0 0.9em #e2b23c90; }
@@ -131,7 +135,7 @@ dialog .fila { justify-content: center; }
 .casilla > img { position: absolute; left: 50%; bottom: 0; height: 96%; transform: translateX(-50%); }
 /* El retrato pintado llena la casilla, encuadrado en la cabeza. */
 .casilla > img[src$='.webp'] { inset: 0; width: 100%; height: 100%; transform: none; object-fit: cover; object-position: 50% 12%; }
-.casilla .puesto { left: 0.5em; right: auto; top: 0.5em; }
+.casilla .puesto { left: 0.5em; right: auto; top: 0.5em; z-index: 1; }
 .casilla .datos { position: absolute; right: 0.6em; top: 0.4em; text-align: right; font-weight: 700; text-shadow: 0 0 0.3em #000; }
 .casilla .datos small { display: block; color: var(--claro); font-weight: 400; }
 .casilla > b { position: absolute; inset: auto 0 0; padding: 1em 0.6em 0.3em; text-align: right; font-size: 1.1em; background: linear-gradient(transparent, #000c); }
@@ -240,13 +244,6 @@ dialog .fila { justify-content: center; }
 .plaza .medallon { width: 3em; height: 3em; }
 .plaza .nivel { margin-top: -0.8em; }
 .coleccion [data-a='nuevo'] { align-self: flex-start; background: #17607d; border-color: var(--cian); color: #fff; }
-.flota { display: flex; gap: 0.4em; }
-.flota button { flex: 1; min-width: 0; padding: 0.3em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.2em; line-height: 1.2; }
-.flota .medallon { width: 4.2em; height: 4.2em; }
-.flota b { max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 0.9em; }
-.flota + .pronto { margin: 0.4em auto; font-size: 1em; }
-.flota [aria-pressed='true'] small { color: inherit; }
-.pronto { margin: auto; max-width: 28em; text-align: center; color: var(--cian); font-size: 1.2em; }
 .coleccion select { width: 13em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
 .coleccion select:focus-visible { outline: 0.2em solid #fff; }
 .galeria { list-style: none; margin: 0; padding: 0.3em; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 0.8em 0.4em; align-content: start; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }

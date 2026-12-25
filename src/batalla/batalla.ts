@@ -146,7 +146,7 @@ export async function combatir(d: DatosBatalla) {
   Object.assign(piso, d.naval ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : { y: 0.02, polvo: '#8f8577', k: 1 });
   empezarCampo();
   ponerCampo(d.naval);
-  lienzo.setAttribute('aria-label', d.naval ? 'Batalla naval entre dos flotas' : 'Campo de batalla');
+  lienzo.setAttribute('aria-label', d.naval ? 'Batalla naval entre dos escuadras' : 'Campo de batalla');
   d.hud.innerHTML = '<p class="hud-carga" role="status"></p>';
   renderer.setAnimationLoop(latido);
   try {
