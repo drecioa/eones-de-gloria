@@ -35,7 +35,7 @@ test('las seis batallas nuevas van al final de la campaña y sacan a los treinta
   assert.equal(nuevas.length, 6);
   const ids = Object.keys(HEROES);
   assert.deepEqual([...new Set(nuevas.flatMap((x) => x.enemigos))].sort(), ids.slice(ids.indexOf('ciro'), ids.indexOf('balduino')).sort());
-  for (const etiqueta of ['Persia', 'Mesopotamia', 'Celtas', 'Piratas'] as const) assert.equal(ids.filter((id) => HEROES[id].etiquetas.includes(etiqueta)).length, 6);
+  for (const etiqueta of ['Persia', 'Mesopotamia', 'Celtas', 'Piratas'] as const) assert.equal(ids.filter((id) => HEROES[id].etiquetas.includes(etiqueta)).length, etiqueta === 'Piratas' ? 7 : 6);
   assert.deepEqual(HEROES.chingshih.etiquetas, ['Edad Moderna', 'China', 'Piratas']);
   assert.deepEqual(HEROES.anahita.etiquetas, ['Deidad', 'Persia']);
   assert.deepEqual(HEROES.artemisia.etiquetas, ['Antigüedad', 'Grecia', 'Persia']);
@@ -366,17 +366,17 @@ const turnoDe = (b: Batalla, u: Unidad): Evento[] => { b.activa = null; for (con
 const con = (b: Batalla, id: string) => b.unidades.find((u) => u.heroe.id === id)!;
 
 test('las cinco batallas de los imperios van al final de la campaña y sacan a los veintitrés personajes', () => {
-  const nuevas = CAMPANA.slice(26);
+  const nuevas = CAMPANA.slice(26, 31);
   assert.equal(nuevas.length, 5);
   const ids = Object.keys(HEROES), salen = new Set(nuevas.flatMap((x) => x.enemigos));
-  assert.deepEqual(ids.slice(ids.indexOf('balduino')).filter((id) => !salen.has(id)), []);
+  assert.deepEqual(ids.slice(ids.indexOf('balduino'), ids.indexOf('lincoln')).filter((id) => !salen.has(id)), []);
   const cuantos = (etiqueta: string) => ids.filter((id) => (HEROES[id].etiquetas as string[]).includes(etiqueta)).length;
-  assert.deepEqual(['Cruzados', 'Alemania', 'Bizantinos', 'Rusia', 'Imperio Romano'].map(cuantos), [7, 6, 6, 6, 5]);
+  assert.deepEqual(['Cruzados', 'Alemania', 'Bizantinos', 'Rusia', 'Imperio Romano'].map(cuantos), [7, 7, 6, 6, 5]);
   assert.deepEqual(HEROES.templario.etiquetas, ['Edad Media', 'Cruzados']);
   assert.deepEqual(HEROES.teutonico.etiquetas, ['Edad Media', 'Cruzados', 'Alemania']);
   assert.deepEqual(HEROES.constantino.etiquetas, ['Antigüedad', 'Imperio Romano', 'Bizantinos']);
   assert.deepEqual(HEROES.varego.etiquetas, ['Edad Media', 'Nórdicos', 'Bizantinos']);
-  assert.deepEqual(HEROES.guillermo.etiquetas, ['Edad Contemporánea', 'Alemania']);
+  assert.deepEqual(HEROES.guillermo.etiquetas, ['Edad Contemporánea', 'Alemania', 'Guerras Mundiales']);
 });
 
 test('Cruzados: se cubren con Égida y pegan más mientras la llevan', () => {
@@ -598,4 +598,308 @@ test('Rusia: el invierno quita velocidad al enemigo y ellos castigan al lento', 
   assert.equal(b.unidades[0].velocidad, HEROES.ilia.velocidad + 6);
   for (let i = 0; i < 6; i++) turnoDe(b, b.unidades[0]);
   assert.equal(b.unidades[0].velocidad, 120);
+});
+
+// Estados Unidos, Francia, Inglaterra, Otomanos y Al-Ándalus.
+const cura = (u: Unidad, parte: number, antes = 100) => antes + Math.round((u.vidaMax + u.proteccionMax) * parte);
+
+test('las seis batallas de las naciones van al final de la campaña y sacan a los treinta personajes', () => {
+  const nuevas = CAMPANA.slice(31);
+  assert.equal(nuevas.length, 6);
+  const ids = Object.keys(HEROES);
+  assert.deepEqual(nuevas.flatMap((x) => x.enemigos).sort(), ids.slice(ids.indexOf('lincoln')).sort());
+  const cuantos = (etiqueta: string) => ids.filter((id) => (HEROES[id].etiquetas as string[]).includes(etiqueta)).length;
+  assert.deepEqual(['Estados Unidos', 'Guerra de Secesión', 'Guerras Mundiales', 'Francia', 'Inglaterra', 'Otomanos', 'Al-Ándalus'].map(cuantos), [10, 5, 7, 7, 8, 5, 5]);
+  assert.deepEqual(HEROES.patton.etiquetas, ['Edad Contemporánea', 'Estados Unidos', 'Guerras Mundiales']);
+  assert.deepEqual(HEROES.carlomagno.etiquetas, ['Edad Media', 'Alemania', 'Francia']);
+  assert.deepEqual(HEROES.barbarroja.etiquetas, ['Edad Moderna', 'Piratas', 'Otomanos']);
+  assert.deepEqual(HEROES.ricardo.etiquetas, ['Edad Media', 'Cruzados', 'Inglaterra']);
+});
+
+test('Guerra de Secesión: los efectos negativos duran menos y nadie se queda atrás', () => {
+  // Lincoln: un turno menos de cada efecto negativo, y el de un turno no llega a ponerse.
+  let b = bat('lincoln grant aquiles', 'medusa');
+  const [lin, gra, aqu, med] = b.unidades;
+  usa(b, med, 0, gra);
+  usa(b, med, 0, aqu);
+  assert.deepEqual([gra.efectos.veneno, aqu.efectos.veneno], [1, 2]);
+  assert.ok(usa(b, med, 1, gra).some((e) => e.tipo === 'resiste' && e.a === gra.n));
+  assert.equal(gra.efectos.aturdimiento, undefined);
+  usa(b, lin, 1, med);
+  assert.deepEqual([lin, gra, aqu].map((u) => u.efectos.furia), [2, 2, 2]);
+  assert.deepEqual([lin.barra, gra.barra, aqu.barra], [15, 15, 0]);
+
+  // Grant: remata al que está a media vida y castiga al que lleva un efecto negativo.
+  const base = golpe('grant', 'hercules');
+  cerca(golpe('grant', 'hercules', 1), base * 1.5, 'Rendición incondicional');
+  cerca(golpe('grant', 'hercules', 1, (us) => { us[1].vida = 700; }), base * 2, 'a media vida');
+  cerca(golpe('grant', 'hercules', 0, (us) => { us[1].efectos.veneno = 2; }), base * 1.25, 'Guerra de desgaste');
+
+  // Sherman: quema a todos, y el envenenado se cura la mitad.
+  b = bat('sherman', 'isis hercules');
+  const [she, isi, her] = b.unidades;
+  assert.equal(golpes(usa(b, she, 1, her), she).length, 2);
+  assert.deepEqual([isi.efectos.veneno, her.efectos.veneno], [2, 2]);
+  her.vida = 100;
+  usa(b, isi, 1, she);
+  assert.equal(her.vida, cura(her, 0.15 / 2));
+
+  // Tubman: cura, limpia y esconde; y una vez salva a otro de un golpe mortal.
+  b = bat('tubman grant', 'hercules');
+  const [tub, g2, h2] = b.unidades;
+  g2.vida = 100; g2.efectos.veneno = 2;
+  usa(b, tub, 1, h2);
+  assert.deepEqual([g2.vida, g2.efectos.veneno, g2.efectos.sigilo], [cura(g2, 0.3), undefined, 2]);
+  delete g2.efectos.sigilo;
+  g2.vida = 1;
+  assert.ok(usa(b, h2, 0, g2).some((e) => e.tipo === 'resiste'));
+  assert.equal(g2.vida, 1);
+  usa(b, h2, 0, g2);
+  assert.equal(g2.vida, 0);
+
+  // Brigada de Hierro: aguanta más cuantos más de Estados Unidos quedan.
+  b = bat('brigada', 'hercules');
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[0].efectos.egida], [2, 2]);
+  cerca(golpe('hercules', 'grant patton brigada'), golpe('hercules', 'brigada') * 0.88, 'Firmes como el hierro');
+  cerca(golpe('hercules', 'aquiles brigada'), golpe('hercules', 'brigada'), 'solo cuentan los de Estados Unidos');
+});
+
+test('Guerras Mundiales: la metralla de las especiales salpica a los demás enemigos', () => {
+  // Eisenhower: ataque, y metralla cuando la especial golpea a un solo enemigo.
+  let b = bat('eisenhower patton aquiles', 'hercules medusa');
+  const [eis, pat, aqu, her, med] = b.unidades;
+  const basico = golpes(usa(b, pat, 0, her), pat);
+  assert.equal(basico.length, 1);
+  cerca(basico[0], golpe('patton', 'hercules') * 1.15, 'Comandante supremo');
+  const ev = usa(b, pat, 1, her);
+  const [directo, metralla] = golpes(ev, pat);
+  assert.equal(metralla, Math.round(directo * 0.3));
+  assert.ok(ev.some((e) => e.tipo === 'golpe' && e.a === med.n && e.reflejo));
+  assert.equal(pat.barra, 30);
+  assert.equal(golpes(usa(b, aqu, 1, her), aqu).length, 1);
+  assert.equal(golpes(usa(b, eis, 1, her), eis).length, 2);
+  assert.deepEqual([eis.barra, pat.barra, aqu.barra], [0, 45, 0]);
+
+  // Patton: sus críticos hacen el doble.
+  b = bat('patton', 'hercules', CON_SUERTE);
+  cerca(golpes(usa(b, b.unidades[0], 0, b.unidades[1]), b.unidades[0])[0], golpe('patton', 'hercules') * 0.9 * 2, 'Sangre y agallas');
+
+  // MacArthur: salta al de más ataque aunque otro provoque, y una vez vuelve de la media vida.
+  b = bat('macarthur', 'hercules aquiles');
+  const [mac, h2, a2] = b.unidades;
+  h2.efectos.provocacion = 2;
+  usa(b, mac, 1, h2);
+  assert.deepEqual([h2.vida === h2.vidaMax, a2.vida < a2.vidaMax, a2.efectos.aturdimiento], [true, true, 1]);
+  mac.vida = Math.round(mac.vidaMax / 2) + 10;
+  delete h2.efectos.provocacion;
+  const curas = usa(b, a2, 0, mac).filter((e) => e.tipo === 'cura');
+  assert.deepEqual([curas.length, mac.efectos.sigilo, mac.unaVez], [1, 2, false]);
+
+  // Marine: provoca, cubre a los de Estados Unidos y se rehace cuando cae un aliado.
+  b = bat('marine patton aquiles', 'hercules');
+  const [mar, p3, a3, h3] = b.unidades;
+  usa(b, mar, 1, h3);
+  assert.deepEqual([mar.efectos.provocacion, mar.efectos.egida, p3.efectos.egida, a3.efectos.egida], [2, 2, 1, undefined]);
+  mar.vida = 100; p3.vida = 1;
+  delete mar.efectos.provocacion;
+  usa(b, h3, 0, p3);
+  assert.equal(mar.vida, cura(mar, 0.2));
+
+  // Rosie: cura y repara la protección, y en su turno cuida a los de Estados Unidos.
+  b = bat('rosie patton aquiles', 'hercules', SIN_SUERTE, 30);
+  const [ros, p4, a4] = b.unidades;
+  p4.vida = 100; p4.proteccion = 0;
+  usa(b, ros, 1, b.unidades[3]);
+  assert.deepEqual([p4.vida, p4.proteccion], [cura(p4, 0.35), Math.round(p4.proteccionMax * 0.15)]);
+  p4.vida = a4.vida = 100; p4.proteccion = 0;
+  turnoDe(b, ros);
+  assert.deepEqual([p4.vida, p4.proteccion, a4.vida], [cura(p4, 0.03), Math.round(p4.proteccionMax * 0.02), 100]);
+});
+
+test('Francia: se cargan de efectos positivos y pegan más por cada uno', () => {
+  // Napoleón: un 4 % más por efecto positivo, y Furia para los suyos si Austerlitz derrota a alguien.
+  let b = bat('napoleon dartagnan aquiles', 'hercules medusa');
+  const [nap, dar, aqu, her, med] = b.unidades;
+  dar.efectos.sigilo = dar.efectos.provocacion = 2;
+  cerca(golpes(usa(b, dar, 0, her), dar)[0], golpe('dartagnan', 'hercules') * 1.08, 'Emperador de los franceses');
+  usa(b, aqu, 1, her);
+  assert.equal(dar.barra, 0);
+  med.vida = 1;
+  usa(b, nap, 1, med);
+  assert.deepEqual([nap.efectos.furia, dar.efectos.furia, aqu.efectos.furia, dar.barra], [2, 2, undefined, 10]);
+
+  // Luis XIV: los de Francia empiezan con Égida, y Versalles les da además Furia.
+  b = bat('luis napoleon aquiles', 'hercules');
+  const [lui, n2, a2] = b.unidades;
+  assert.deepEqual([lui, n2, a2].map((u) => u.efectos.egida), [2, 2, undefined]);
+  for (const u of b.unidades) u.efectos = {};
+  usa(b, lui, 1, b.unidades[3]);
+  assert.deepEqual([lui, n2, a2].map((u) => [u.efectos.egida, u.efectos.furia]), [[2, 2], [2, 2], [2, undefined]]);
+
+  // Carlomagno: golpea, provoca y se enfurece, y cada efecto positivo le quita daño.
+  b = bat('carlomagno', 'hercules');
+  assert.equal(golpes(usa(b, b.unidades[0], 1, b.unidades[1]), b.unidades[0]).length, 1);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[0].efectos.furia], [2, 2]);
+  cerca(golpe('hercules', 'carlomagno', 0, (us) => { us[1].efectos.furia = us[1].efectos.sigilo = 2; }), golpe('hercules', 'carlomagno') * 0.88, 'Padre de Europa');
+
+  // Richelieu: marca, roba los efectos positivos y con ellos recibe menos daño.
+  b = bat('richelieu', 'hercules');
+  b.unidades[1].efectos.egida = 2;
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual([b.unidades[1].efectos.marca, b.unidades[1].efectos.egida, b.unidades[0].efectos.egida], [2, undefined, 2]);
+  cerca(golpe('hercules', 'richelieu', 0, (us) => { us[1].efectos.furia = 2; }), golpe('hercules', 'richelieu') * 0.8, 'Eminencia Roja');
+
+  // D'Artagnan: tres estocadas.
+  b = bat('dartagnan', 'hercules');
+  assert.equal(golpes(usa(b, b.unidades[0], 1, b.unidades[1]), b.unidades[0]).length, 3);
+});
+
+test('Inglaterra: ponen Marca y sacan partido de cada golpe al marcado', () => {
+  // Isabel I: marca a todos, y los suyos ganan ataque y barra al golpear al marcado.
+  let b = bat('tudor enrique aquiles', 'hercules medusa');
+  const [tud, enr, aqu, her, med] = b.unidades;
+  usa(b, tud, 1, her);
+  assert.deepEqual([her.efectos.marca, med.efectos.marca], [2, 2]);
+  assert.deepEqual([tud.barra, enr.barra, aqu.barra], [15, 15, 0]);
+  cerca(golpes(usa(b, enr, 0, her), enr)[0], golpe('enrique', 'hercules') * 1.1 * 1.25 * 1.06, 'Gloriana y Banda de hermanos');
+  usa(b, aqu, 0, her);
+  assert.deepEqual([enr.barra, aqu.barra], [25, 0]);
+
+  // Enrique V: sus flechas pegan más al marcado.
+  b = bat('enrique', 'hercules medusa');
+  b.unidades[2].efectos.marca = 2;
+  const g = golpes(usa(b, b.unidades[0], 1, b.unidades[1]), b.unidades[0]);
+  cerca(g[0], golpe('enrique', 'hercules') * 0.75, 'Azincourt');
+  cerca(g[1], golpe('enrique', 'medusa') * 1.1 * 1.25, 'Azincourt al marcado');
+
+  // Nelson: marca, aturde al que ya lo estaba y al caer enardece a los suyos.
+  b = bat('nelson enrique aquiles', 'hercules');
+  const [nel, e2, a2, h2] = b.unidades;
+  usa(b, nel, 1, h2);
+  assert.deepEqual([h2.efectos.marca, h2.efectos.aturdimiento], [2, undefined]);
+  usa(b, nel, 1, h2);
+  assert.equal(h2.efectos.aturdimiento, 1);
+  nel.vida = 1;
+  usa(b, h2, 0, nel);
+  assert.deepEqual([e2.efectos.furia, e2.barra, a2.efectos.furia, a2.barra], [2, 20, undefined, 0]);
+
+  // Wellington: provoca, se cubre, marca al de más ataque y aguanta al marcado.
+  b = bat('wellington', 'hercules aquiles');
+  usa(b, b.unidades[0], 1, b.unidades[1]);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[0].efectos.egida, b.unidades[1].efectos.marca, b.unidades[2].efectos.marca], [2, 2, undefined, 2]);
+  cerca(golpe('hercules', 'wellington', 0, (us) => { us[0].efectos.marca = 2; }), golpe('hercules', 'wellington') * 0.75, 'Duque de Hierro');
+
+  // Nightingale: cura más a los graves, y los de Inglaterra se curan al golpear al marcado.
+  b = bat('nightingale enrique aquiles', 'hercules');
+  const [nig, e3, a3, h3] = b.unidades;
+  e3.vida = 100; a3.vida = 600;
+  usa(b, nig, 1, h3);
+  assert.deepEqual([e3.vida, a3.vida], [cura(e3, 0.3), cura(a3, 0.12, 600)]);
+  e3.vida = a3.vida = 100;
+  h3.efectos.marca = 2;
+  usa(b, e3, 0, h3);
+  usa(b, a3, 0, h3);
+  assert.deepEqual([e3.vida, a3.vida], [cura(e3, 0.04), 100]);
+});
+
+test('Otomanos: pasan por alto la defensa y derriban las protecciones', () => {
+  // Solimán: vida, y los golpes ignoran el 35 % de la defensa.
+  let b = bat('soliman mehmed aquiles', 'hercules');
+  const [sol, meh, aqu, her] = b.unidades;
+  assert.equal(meh.vidaMax, Math.round(estadisticas(HEROES.mehmed, { nivel: 1 }).vida * 1.1));
+  cerca(golpes(usa(b, meh, 0, her), meh)[0], golpe('mehmed', 'hercules') * (100 + her.defensa) / (100 + her.defensa * 0.65), 'El Magnífico');
+  cerca(golpes(usa(b, aqu, 0, her), aqu)[0], golpe('aquiles', 'hercules'), 'solo a los Otomanos');
+  meh.efectos.veneno = aqu.efectos.veneno = 2;
+  usa(b, sol, 1, her);
+  assert.deepEqual([meh.efectos.veneno, meh.efectos.furia, aqu.efectos.veneno, aqu.efectos.furia], [undefined, 2, undefined, undefined]);
+
+  // Mehmed: la bombarda quita antes los efectos positivos, y cada enemigo caído le da ataque.
+  b = bat('mehmed', 'hercules medusa');
+  const [m2, h2, med] = b.unidades;
+  h2.efectos.egida = h2.efectos.provocacion = 2;
+  cerca(golpes(usa(b, m2, 1, h2), m2)[0], golpe('mehmed', 'hercules') * 1.6, 'Gran bombarda');
+  assert.deepEqual(h2.efectos, {});
+  const ataque = m2.ataque;
+  med.vida = 1;
+  usa(b, m2, 0, med);
+  cerca(m2.ataque, ataque * 1.08, 'El Conquistador');
+
+  // Jenízaro: dispara, abre Brecha y provoca; mientras provoca, los demás Otomanos pegan más.
+  b = bat('jenizaro mehmed', 'hercules');
+  const [jen, m3, h3] = b.unidades;
+  const sin = golpes(usa(b, m3, 0, h3), m3)[0];
+  assert.equal(golpes(usa(b, jen, 1, h3), jen).length, 1);
+  assert.deepEqual([h3.efectos.brecha, jen.efectos.provocacion], [2, 2]);
+  delete h3.efectos.brecha;
+  cerca(golpes(usa(b, m3, 0, h3), m3)[0], sin * 1.1, 'Mehterán');
+
+  // Barbarroja: roba barra a todos y pega más al que provoca o se cubre.
+  b = bat('barbarroja', 'hercules medusa');
+  for (const u of b.unidades) u.barra = 50;
+  assert.equal(golpes(usa(b, b.unidades[0], 1, b.unidades[1]), b.unidades[0]).length, 2);
+  assert.deepEqual(b.unidades.map((u) => u.barra), [70, 40, 40]);
+  cerca(golpe('barbarroja', 'hercules', 0, (us) => { us[1].efectos.provocacion = 2; }), golpe('barbarroja', 'hercules') * 1.2, 'Almirante del sultán');
+
+  // Derviche: cura y adelanta a todos, y en su turno cuida al Otomano más herido.
+  b = bat('derviche mehmed aquiles', 'hercules');
+  const [der, m4, a4] = b.unidades;
+  m4.vida = 100;
+  usa(b, der, 1, b.unidades[3]);
+  assert.equal(m4.vida, cura(m4, 0.12));
+  assert.deepEqual([der.barra, m4.barra, a4.barra], [10, 10, 10]);
+  m4.vida = 100; a4.vida = 50;
+  turnoDe(b, der);
+  assert.deepEqual([m4.vida, a4.vida], [cura(m4, 0.05), 50]);
+});
+
+test('Al-Ándalus: se curan mucho y pegan más mientras conservan la vida', () => {
+  // Abderramán: un 12 % más de daño con el 70 % de la vida o más.
+  let b = bat('abderraman almanzor aquiles', 'hercules');
+  const [abd, alm, aqu, her] = b.unidades;
+  const base = golpe('almanzor', 'hercules');
+  cerca(golpes(usa(b, alm, 0, her), alm)[0], base * 1.12, 'Califa de Córdoba');
+  alm.vida = Math.round(alm.vidaMax * 0.6);
+  cerca(golpes(usa(b, alm, 0, her), alm)[0], base, 'sin el esplendor');
+  alm.vida = aqu.vida = 100;
+  usa(b, abd, 1, her);
+  assert.deepEqual([alm.vida, aqu.vida], [cura(alm, 0.1), cura(aqu, 0.06)]);
+  assert.deepEqual([abd, alm, aqu].map((u) => u.efectos.egida), [2, 2, 2]);
+
+  // Almanzor: su aceifa cura a los de Al-Ándalus, y sano recibe menos daño.
+  b = bat('almanzor tariq aquiles', 'hercules');
+  const [al2, tar, a2, h2] = b.unidades;
+  tar.vida = a2.vida = 100;
+  usa(b, al2, 1, h2);
+  assert.deepEqual([tar.vida, a2.vida], [cura(tar, 0.05), 100]);
+  cerca(golpe('hercules', 'almanzor'), golpe('hercules', 'almanzor', 0, (us) => { us[1].vida = 500; }) * 0.8, 'El Victorioso');
+
+  // Táriq: provoca y enfurece a los suyos, y se rehace el doble mientras provoca.
+  tar.vida = 100;
+  turnoDe(b, tar);
+  assert.equal(tar.vida, cura(tar, 0.02));
+  usa(b, tar, 1, h2);
+  assert.deepEqual([tar.efectos.provocacion, al2.efectos.furia, a2.efectos.furia], [2, 1, undefined]);
+  tar.vida = 100;
+  turnoDe(b, tar);
+  assert.equal(tar.vida, cura(tar, 0.04));
+
+  // Wallada: marca, aturde si está sana, y su básico quita un efecto positivo.
+  b = bat('wallada', 'hercules');
+  const [wal, h3] = b.unidades;
+  usa(b, wal, 1, h3);
+  assert.deepEqual([h3.efectos.marca, h3.efectos.aturdimiento], [2, 1]);
+  h3.efectos = { egida: 2, furia: 2 };
+  wal.vida = 500;
+  usa(b, wal, 1, h3);
+  assert.equal(h3.efectos.aturdimiento, undefined);
+  usa(b, wal, 0, h3);
+  assert.deepEqual([h3.efectos.egida, h3.efectos.furia], [undefined, 2]);
+
+  // Averroes: cura al más herido y a los demás de Al-Ándalus, que reciben un 15 % más.
+  b = bat('averroes almanzor aquiles', 'hercules');
+  const [ave, al4, a4] = b.unidades;
+  al4.vida = 100; a4.vida = 50;
+  usa(b, ave, 1, b.unidades[3]);
+  assert.deepEqual([a4.vida, al4.vida], [cura(a4, 0.22, 50), cura(al4, 0.06 * 1.15)]);
 });

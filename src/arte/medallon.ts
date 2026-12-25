@@ -52,7 +52,59 @@ const bigote = (color: string) => p('M38 55Q44 52 50 56Q56 52 62 55L63 61Q56 57 
 const perlas = [36, 64].map((x) => [52, 58, 64].map((y) => `<circle cx="${x}" cy="${y}" r="2" fill="${LINO}"/>`).join('')).join('');
 const PURPURA = '#6a3a8a', ACERO = '#9aa7b8', CANO = '#e8e8ee';
 
+const ala = (color: string) => p('M26 36Q50 27 74 36L74 31Q50 22 26 31Z', color);
+const copa = (alto: number) => p(`M38 32L38 ${alto}L62 ${alto}L62 32Z`, NEGRO) + ala(NEGRO);
+const gorra = (color: string) => p('M31 33Q50 8 69 33Z', color) + ala(NEGRO);
+const bicornio = p('M18 35Q50 2 82 35Q50 25 18 35Z', NEGRO);
+const cascoM1 = (color: string) => p('M29 39Q29 17 50 17Q71 17 71 39Q50 33 29 39Z', color);
+const turbante = (color: string, joya = ROJO) => p('M29 39Q26 13 50 11Q74 13 71 39Q50 30 29 39Z', color) + `<circle cx="50" cy="22" r="4" fill="${joya}"/>`;
+const gorroAlto = (color: string) => p('M37 34L39 5L61 5L63 34Z', color);
+const perilla = (color: string) => bigote(color) + p('M46 62L50 74L54 62Z', color);
+const AZUL_UNION = '#2f4a7a', CAQUI = '#7a7448', PIEL_MORENA = '#e0b088';
+
 const BUSTOS: Record<string, Busto> = {
+  // Bustos de Estados Unidos, Francia, Inglaterra, los Otomanos y Al-Ándalus, de antes de tener retrato pintado.
+  lincoln: { piel: '#e3b089', ropa: NEGRO, delante: copa(3) + barba(NEGRO) + collar(LINO), sinBoca: true },
+  grant: { piel: PIEL_CELTA, ropa: AZUL_UNION, delante: gorra(AZUL_UNION) + barba(CASTANO) + collar(ORO), sinBoca: true },
+  sherman: { piel: PIEL_CELTA, ropa: AZUL_UNION, delante: peloCorto(PELIRROJO) + barba(PELIRROJO) + collar(ORO), sinBoca: true },
+  tubman: { piel: '#7a4a2e', ropa: '#5a4a3a', delante: p('M33 40Q33 20 50 20Q67 20 67 40Q50 31 33 40Z', '#a23a2a') + collar(LINO) },
+  brigada: { piel: PIEL_CELTA, ropa: AZUL_UNION, delante: copa(13) + bigote(CASTANO) + collar('#8fb0d8'), sinBoca: true },
+  eisenhower: { piel: PIEL_CELTA, ropa: CAQUI, delante: gorra(CAQUI) + `<circle cx="50" cy="24" r="3" fill="${ORO}"/>` + collar('#5a5636') },
+  patton: { piel: PIEL_CELTA, ropa: CAQUI, delante: cascoM1('#4a5a3a') + [42, 50, 58].map((x) => `<circle cx="${x}" cy="26" r="2.4" fill="${LINO}"/>`).join('') + collar('#5a5636') },
+  macarthur: { piel: PIEL_CELTA, ropa: CAQUI, delante: gorra(CAQUI) + `<circle cx="50" cy="24" r="3" fill="${ORO}"/>` + p('M56 61L73 65L73 58L78 58L78 69L56 65Z', '#c9a36a') },
+  marine: { piel: '#d9a882', ropa: '#5a6a4a', delante: cascoM1('#5a6a4a') + collar('#3a4a32') },
+  rosie: {
+    piel: PIEL_CELTA, ropa: '#2f5f9f',
+    delante: flequillo(CASTANO) + p('M33 37Q33 17 50 17Q67 17 67 37Q50 27 33 37Z', ROJO) + [[41, 25], [50, 21], [59, 25]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="2" fill="${LINO}"/>`).join('') + collar('#2a4a7a'),
+  },
+  napoleon: { piel: PIEL_CELTA, ropa: '#2f4a6a', delante: bicornio + `<circle cx="50" cy="20" r="3.5" fill="${ROJO}"/>` + collar(ROJO) },
+  luis: { piel: PIEL_CELTA, ropa: '#2f4a9f', atras: melena(CASTANO, 92) + `<circle cx="34" cy="26" r="9" fill="${CASTANO}"/><circle cx="66" cy="26" r="9" fill="${CASTANO}"/>`, delante: flequillo(CASTANO) + collar(ORO) },
+  carlomagno: { piel: PIEL_CELTA, ropa: ROJO, delante: peloCorto(CANO) + corona(ORO) + barbaLarga(CANO, 84), sinBoca: true },
+  richelieu: { piel: PIEL_CELTA, ropa: ROJO, delante: peloCorto(CANO) + p('M36 31Q50 14 64 31Z', ROJO) + perilla(CANO) + collar(LINO), sinBoca: true },
+  dartagnan: {
+    piel: PIEL_CELTA, ropa: '#2f5f9f', atras: melena(CASTANO, 70),
+    delante: p('M36 32Q50 12 64 32Z', '#3a3a4a') + ala('#3a3a4a') + `<ellipse cx="66" cy="18" rx="5" ry="13" fill="${LINO}" transform="rotate(35 66 18)"/>` + perilla(CASTANO) + cruz(LINO),
+    sinBoca: true,
+  },
+  tudor: {
+    piel: '#f4e4d8', ropa: '#b8862a',
+    atras: `<ellipse cx="50" cy="72" rx="31" ry="10" fill="${LINO}"/>` + melena(PELIRROJO, 58),
+    delante: flequillo(PELIRROJO) + corona(ORO) + perlas,
+  },
+  enrique: { piel: PIEL_CELTA, ropa: ROJO, delante: peloCorto(CASTANO) + corona(ORO) + collar('#2f4a9f') },
+  nelson: { piel: PIEL_CELTA, ropa: '#1f2f5a', atras: melena(CANO, 60), delante: bicornio + collar(ORO) },
+  wellington: { piel: PIEL_CELTA, ropa: ROJO, delante: bicornio + p('M44 12L50 3L56 12Z', LINO) + collar(ORO) },
+  nightingale: { piel: PIEL_CELTA, ropa: NEGRO, atras: melena(CASTANO, 60), delante: flequillo(CASTANO) + cinta(LINO) + collar(LINO) },
+  soliman: { piel: '#d9a882', ropa: '#a23a2a', delante: turbante(LINO) + p('M44 12L50 0L56 12Z', ORO) + barba(CASTANO) + collar(ORO), sinBoca: true },
+  mehmed: { piel: '#d9a882', ropa: '#2f6a4a', delante: turbante(LINO, ORO) + `<circle cx="50" cy="10" r="6" fill="${ROJO}"/>` + barba('#7a4a2a'), sinBoca: true },
+  jenizaro: { piel: '#d9a882', ropa: ROJO, delante: gorroAlto(LINO) + p('M36 35L64 35L64 28L36 28Z', ORO) + bigote(NEGRO), sinBoca: true },
+  barbarroja: { piel: '#d9a273', ropa: '#2f5f8f', delante: turbante(LINO, TURQUESA) + barbaLarga(PELIRROJO, 90), sinBoca: true },
+  derviche: { piel: '#d9a882', ropa: LINO, delante: gorroAlto('#b08a5a') + barba(NEGRO), sinBoca: true },
+  abderraman: { piel: PIEL_MORENA, ropa: LINO, delante: turbante('#e8e0c8', ORO) + barba(PELIRROJO) + collar(ORO), sinBoca: true },
+  almanzor: { piel: PIEL_MORENA, ropa: '#2f6a4a', delante: cascoDePunta(ACERO) + barba(NEGRO), sinBoca: true },
+  tariq: { piel: '#b97a4e', ropa: '#8a5a2a', delante: turbante('#3a4a8a', '#3a4a8a') + barba(NEGRO), sinBoca: true },
+  wallada: { piel: PIEL_MORENA, ropa: '#8a2a6a', atras: melena(NEGRO, 86), delante: flequillo(NEGRO) + cinta(ORO) + collar(ORO) },
+  averroes: { piel: PIEL_MORENA, ropa: '#3a5a8a', delante: turbante(LINO, '#3a5a8a') + barbaLarga(CANO, 84), sinBoca: true },
   balduino: { piel: '#c9ccd6', ropa: LINO, atras: p('M30 50Q28 22 50 20Q72 22 70 50L70 76L30 76Z', LINO), delante: corona(ORO) + cruz(ORO), sinBoca: true },
   godofredo: { piel: PIEL_CELTA, ropa: '#3a5fa8', delante: casco(ACERO) + barba(RUBIO) + cruz(ORO), sinBoca: true },
   molay: { piel: '#e3b089', ropa: LINO, delante: peloCorto(CANO) + barbaLarga(CANO, 76) + cruz(ROJO), sinBoca: true },
@@ -520,7 +572,8 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'batu subotai khutulun chamana moctezuma cuauhtemoc jaguar huitzilopochtli quetzalcoatl tezcatlipoca zeus ' +
   'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
   'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos ' +
-  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia').split(' '));
+  'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia ' +
+  'lincoln grant sherman tubman brigada eisenhower patton macarthur marine rosie napoleon luis carlomagno richelieu dartagnan tudor enrique nelson wellington nightingale soliman mehmed jenizaro barbarroja derviche abderraman almanzor tariq wallada averroes').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */

@@ -20,9 +20,9 @@ export interface Ataque {
 
 // Ataque básico de cada personaje, agrupado por forma para ver de un vistazo quién comparte animación.
 const BASICOS: Partial<Record<Forma, string>> = {
-  tajo: 'juana adriano arturo cid templario ragnar escudera tomoe musashi samurai viriato trajano pelayo agustina batu cuauhtemoc tezcatlipoca artemisia suntzu guanyu mulan terracota gilgamesh vercingetorix druida chingshih barbanegra matasanos balduino godofredo molay ricardo guillermo bismarck constantino belisario varego nevski pedro',
-  estocada: 'atenea aquiles cesar leonidas cleopatra mirmidon legionario loki capitan tercio ciro inmortal boudica cuchulainn grace teutonico teodora',
-  contundente: 'hercules hefesto anubis momia thor khutulun moctezuma jerjes rostam wukong enkidu hammurabi marduk hospitalario federico justiniano ivan ilia',
+  tajo: 'juana adriano arturo cid templario ragnar escudera tomoe musashi samurai viriato trajano pelayo agustina batu cuauhtemoc tezcatlipoca artemisia suntzu guanyu mulan terracota gilgamesh vercingetorix druida chingshih barbanegra matasanos balduino godofredo molay ricardo guillermo bismarck constantino belisario varego nevski pedro grant napoleon carlomagno enrique nelson wellington mehmed jenizaro barbarroja almanzor',
+  estocada: 'atenea aquiles cesar leonidas cleopatra mirmidon legionario loki capitan tercio ciro inmortal boudica cuchulainn grace teutonico teodora brigada dartagnan tariq',
+  contundente: 'hercules hefesto anubis momia thor khutulun moctezuma jerjes rostam wukong enkidu hammurabi marduk hospitalario federico justiniano ivan ilia lincoln rosie luis tudor soliman abderraman',
   zarpazo: 'medusa jaguar morrigan',
   carga: 'quijote',
   sableYPistola: 'bonny',
@@ -30,8 +30,8 @@ const BASICOS: Partial<Record<Forma, string>> = {
   lanza: 'odin valquiria',
   dardo: 'almogavar huitzilopochtli',
   kunai: 'ninja',
-  polvora: 'lezo drake baronrojo',
-  conjuro: 'isis amaterasu dama isabel chamana quetzalcoatl zeus anahita nuwa enheduanna merlin hildegarda ana catalina rasputin',
+  polvora: 'lezo drake baronrojo sherman eisenhower patton macarthur marine',
+  conjuro: 'isis amaterasu dama isabel chamana quetzalcoatl zeus anahita nuwa enheduanna merlin hildegarda ana catalina rasputin tubman richelieu nightingale derviche wallada averroes',
 };
 export const BASICO: Record<string, Forma> = {};
 for (const [forma, ids] of Object.entries(BASICOS)) for (const id of ids.split(' ')) BASICO[id] = forma as Forma;
@@ -42,6 +42,7 @@ const COLOR: Record<string, number> = {
   isis: 0x7fc8ff, amaterasu: 0xffd75e, dama: 0xf1ead8, isabel: 0xffd75e, chamana: 0xb9a0ff, quetzalcoatl: 0x5fd08a, zeus: 0xbfe4ff,
   anahita: 0x4fb4e6, nuwa: 0xb08050, enheduanna: 0xffb8e0, merlin: 0x6f8cff,
   hildegarda: 0x8fd08a, ana: 0xc79bf0, catalina: 0xffd75e, rasputin: 0x9a8cff,
+  tubman: 0xffd75e, richelieu: 0xc8402f, nightingale: 0xffe9a8, derviche: 0xf1ead8, wallada: 0xc79bf0, averroes: 0x7fc8ff,
 };
 
 type Datos = [Forma, number?, true?];
@@ -68,6 +69,10 @@ export const HABILIDAD: Record<string, Datos> = {
   'Hierro y sangre': ['tajo', 0xff5a4a], 'Orden oblicuo': ['polvora', BLANCO, true], Picado: ['aguila'],
   'In hoc signo vinces': ['tajo', 0xfff3b0], Reconquista: ['carga'], 'Intriga palaciega': ['estocada', 0xc79bf0], 'Hacha danesa': ['tajo'],
   Opríchnina: ['estampida'], Poltava: ['canon'], 'Maza de cuarenta puds': ['contundente'],
+  'Rendición incondicional': ['tajo'], 'Marcha hacia el mar': ['barrido', 0xff7a2a], 'Día D': ['andanada'], 'Tercer Ejército': ['canon'],
+  'Salto de isla en isla': ['aguila'], Austerlitz: ['canon'], Joyeuse: ['tajo', 0xfff3b0], 'Razón de Estado': ['conjuro', 0xc8402f],
+  'Uno para todos': ['estocada'], Azincourt: ['lluvia'], 'El toque de Nelson': ['canon'], 'Gran bombarda': ['canon'],
+  'Descarga cerrada': ['polvora'], Preveza: ['andanada'], Aceifa: ['carga'], 'Versos bordados': ['conjuro', 0xc79bf0],
 };
 
 /** Animación del golpe de un héroe: la de la habilidad que está usando o, si no tiene una propia, la de su ataque básico. */
