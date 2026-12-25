@@ -1156,3 +1156,19 @@ test('habilidades: suben de 0 a 7 con oro, sin pasar de lo que deja el nivel, y 
   assert.equal(recargaReal({ id: '', nombre: '', recarga: 3, texto: '', aEnemigo: true }, 7), 2);
   assert.equal(recargaReal({ id: '', nombre: '', recarga: 2, texto: '', aEnemigo: true }, 7), 2);
 });
+
+test('la básica de los sanadores pacíficos cura al aliado más herido y no golpea', () => {
+  const b = crearBatalla([{ id: 'nightingale', nivel: 10 }, { id: 'hercules', nivel: 10 }], [{ id: 'adriano', nivel: 10 }], azar(2));
+  const [enfermera, herido] = b.unidades;
+  herido.vida = Math.round(herido.vidaMax / 2);
+  for (empezarTurno(b); b.activa !== enfermera; empezarTurno(b)) actuar(b, 0, objetivos(b, b.activa!)[0]);
+  const antes = herido.vida, ev = actuar(b, 0, b.unidades[2]);
+  assert.ok(herido.vida > antes);
+  assert.ok(ev.some((e) => e.tipo === 'cura' && e.a === herido.n) && !ev.some((e) => e.tipo === 'golpe'));
+  assert.deepEqual(Object.values(HEROES).filter((h) => h.cura).map((h) => h.id).sort(), ['averroes', 'enheduanna', 'hildegarda', 'nightingale']);
+});
+
+test('dos equipos de sanadores pacíficos acaban la batalla: sin nadie que ataque, golpean ellos', () => {
+  const b = batallaAutomatica(crearBatalla([{ id: 'nightingale', nivel: 10 }, { id: 'hildegarda', nivel: 10 }], [{ id: 'averroes', nivel: 10 }, { id: 'enheduanna', nivel: 10 }], azar(4)));
+  assert.notEqual(b.ganador, null);
+});

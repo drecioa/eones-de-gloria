@@ -510,11 +510,17 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   b.actor = u;
   b.potencia = potenciaHabilidad(nivel);
   const aliados = vivos(b, u.bando), enemigos = vivos(b, rival(u));
-  const aUnEnemigo = !especial || especial.aEnemigo;
+  // Quien cura con la básica golpea si no queda ningún aliado que ataque o si la fatiga ya anula las curaciones: así la batalla siempre acaba.
+  const sana = !especial && !!u.heroe.cura && fatiga(b) > 0 && aliados.some((x) => !x.heroe.cura);
+  const aUnEnemigo = especial ? especial.aEnemigo : !sana;
   if (aUnEnemigo && !objetivos(b, u).includes(objetivo)) throw new Error('Objetivo no válido');
   // Para el «ojo por ojo» de Hammurabi: qué efectos tenía cada enemigo antes de esta acción.
   const antes = enemigos.map((e) => ({ ...e.efectos }));
-  if (!especial) {
+  if (sana) {
+    // Se anuncia como una habilidad y cura al aliado más herido.
+    ev.push({ tipo: 'habilidad', u: u.n, nombre: u.heroe.nombreBasico });
+    curar(b, ev, masHerido(aliados), u.heroe.cura!);
+  } else if (!especial) {
     const hecho = golpear(b, ev, u, objetivo, u.heroe.basico);
     if (u.heroe.id === 'grace') saquear(b, ev, u, hecho / 2);
     if (u.heroe.id === 'ishtar' && objetivo.vida > 0) objetivo.barra -= 10;

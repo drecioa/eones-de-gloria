@@ -5,7 +5,7 @@ import {
   NEGATIVOS, actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos, vivos,
   type Batalla, type Efecto, type Evento, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
-import { HEROES } from '../reglas/heroes.ts';
+import { HEROES, textoBasico } from '../reglas/heroes.ts';
 import { BARCOS } from '../reglas/barcos.ts';
 import { GRADOS, aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoEfecto, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
@@ -932,7 +932,7 @@ export class EscenaBatalla extends Phaser.Scene {
       (boton as HTMLElement).dataset.ayuda = texto;
       boton.setAttribute('aria-label', texto);
     };
-    poner(botones.children[0], iconoBasico(h.id), `${h.nombreBasico} (básico): ${Math.round(h.basico * 100)} % de daño al objetivo.`);
+    poner(botones.children[0], iconoBasico(h.id), `${h.nombreBasico} (básico): ${textoBasico(h)}`);
     h.especiales.forEach((e, i) => {
       const boton = botones.children[i + 1], r = u.recargas[i];
       poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${e.texto}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));

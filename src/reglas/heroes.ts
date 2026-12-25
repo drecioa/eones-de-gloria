@@ -24,6 +24,8 @@ export interface Heroe {
   velocidad: number;
   /** Multiplicador del ataque básico. */
   basico: number;
+  /** Quien la tiene no ataca con la básica: cura esta parte de la vida al aliado más herido. Solo golpea si no le queda ningún aliado que ataque o si la fatiga anula las curaciones. */
+  cura?: number;
   nombreBasico: string;
   /** Habilidades con recarga, al menos una. Las últimas son las que la decisión automática usa antes. */
   especiales: Especial[];
@@ -685,6 +687,8 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['El Comentador', 3, 'Cura el 22 % de la vida al aliado más herido y el 6 % a los demás aliados de Al-Ándalus.', false],
     ['Colliget', 'Las curaciones que reciben los aliados de Al-Ándalus son un 15 % mayores.']),
 ].map((x) => [x.id, x]));
+// Los que nunca empuñaron un arma: su básica cura en vez de golpear.
+for (const id of ['nightingale', 'hildegarda', 'averroes', 'enheduanna']) HEROES[id].cura = 0.1;
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {
@@ -756,3 +760,6 @@ export const parteProteccion = (nivel: number) => 0.15 * Math.max(0, escalon(niv
 // El ataque crece lo mismo que el aguante (vida más protección). Así las batallas entre niveles iguales
 // duran lo mismo y los golpes que deciden un duelo lo siguen decidiendo en cualquier nivel.
 export const factorAtaque = (nivel: number) => factorNivel(nivel) * (1 + parteProteccion(nivel));
+
+/** Lo que hace la básica, para las pantallas. */
+export const textoBasico = (h: Heroe) => (h.cura ? `Cura el ${Math.round(h.cura * 100)} % de la vida al aliado más herido. Si no queda ningún aliado que ataque, golpea a un enemigo con el ${Math.round(h.basico * 100)} % de daño.` : `${Math.round(h.basico * 100)} % de daño a un enemigo.`);

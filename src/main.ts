@@ -4,7 +4,7 @@ import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
 import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
-import { HABILIDAD_MAX, HEROES, NIVEL_MAX, afinidad, recargaReal, type Etiqueta, type Heroe } from './reglas/heroes.ts';
+import { HABILIDAD_MAX, HEROES, NIVEL_MAX, afinidad, recargaReal, textoBasico, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { BARCOS, EN_LINEA } from './reglas/barcos.ts';
 import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, costeHabilidad, delCapitan, nivelParaHabilidad, subirHabilidad, topeHabilidad, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
@@ -514,7 +514,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <img src="${iconoPieza(t, m.grado)}" alt="">${puesta ? '' : `<small>${tengo}/${coste}</small>`}</button>`;
   };
   const habilidades = [
-    [iconoBasico(h.id), h.nombreBasico, 'Básica', `${Math.round(h.basico * 100)} % de daño a un enemigo.`],
+    [iconoBasico(h.id), h.nombreBasico, 'Básica', textoBasico(h)],
     ...h.especiales.map((e, i) => [iconoHabilidad(e.id), e.nombre, `Especial · Recarga ${recargaReal(e, m.habilidades[i + 1] ?? 0)}`, e.texto]),
     ...h.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Pasiva', t.texto]),
   ];
@@ -583,7 +583,7 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
     detalleBarco(id, ids, volver, elegida, boton, texto);
   };
   const habilidades = [
-    [iconoBasico(x.id), x.nombreBasico, 'Básica', `${Math.round(x.basico * 100)} % de daño a un enemigo.`],
+    [iconoBasico(x.id), x.nombreBasico, 'Básica', textoBasico(x)],
     ...x.especiales.map((e, i) => [iconoHabilidad(e.id), e.nombre, e.definitiva ? `Definitiva · Se carga con ${e.recarga} turnos de tus barcos` : `Especial · Recarga ${recargaReal(e, m.habilidades[i + 1] ?? 0)}`, e.texto]),
     ...x.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Refuerzo', t.texto]),
   ];
