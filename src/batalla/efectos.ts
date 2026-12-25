@@ -1,0 +1,438 @@
+// Partículas, estelas, ondas, rayos y proyectiles. Sin imágenes que descargar: las texturas se dibujan en un lienzo.
+import * as THREE from 'three';
+import { camera, luzEfectos, oscurecer, renderer, scene } from './escenario.ts';
+import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
+
+type V = THREE.Vector3;
+export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const azar = (a: number, b: number) => a + Math.random() * (b - a);
+const suave = (k: number) => k * k * (3 - 2 * k);
+
+/** Cómo es el campo: a qué altura van los dibujos del suelo, de qué color es lo que se levanta y cuánto crecen partículas y destellos. En el mar la cámara está más lejos. */
+export const piso = { y: 0.02, polvo: '#8f8577', k: 1 };
+
+// ---- Partículas: la tarjeta gráfica calcula el vuelo a partir de cómo salió cada una, así que aquí solo se escriben al nacer ----
+
+const MAX = 2600;
+class Nube {
+  puntos: THREE.Points;
+  private a: Record<'position' | 'vel' | 'datos' | 'tinte' | 'fuerza', THREE.BufferAttribute>;
+  private n = 0;
+  constructor(mezcla: THREE.Blending) {
+    const atributo = (lado: number) => new THREE.BufferAttribute(new Float32Array(MAX * lado), lado).setUsage(THREE.DynamicDrawUsage);
+    this.a = { position: atributo(3), vel: atributo(3), datos: atributo(4), tinte: atributo(4), fuerza: atributo(2) };
+    const g = new THREE.BufferGeometry();
+    for (const [n, at] of Object.entries(this.a)) g.setAttribute(n, at);
+    this.puntos = new THREE.Points(g, new THREE.ShaderMaterial({
+      uniforms: { t: { value: 0 }, alto: { value: 1 } },
+      vertexShader: `uniform float t, alto; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec2 fuerza; varying vec4 c;
+        void main() {
+          float e = t - datos.x, k = e / max(datos.y, .001);
+          if (k < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
+          vec3 p = position + vel * (fuerza.y > 0. ? (1. - exp(-fuerza.y * e)) / fuerza.y : e);
+          p.y = max(.03, p.y - .5 * fuerza.x * e * e);
+          vec4 m = viewMatrix * vec4(p, 1.);
+          gl_Position = projectionMatrix * m;
+          gl_PointSize = mix(datos.z, datos.w, k) * alto * projectionMatrix[1][1] / -m.z * .5;
+          c = vec4(tinte.rgb, tinte.a * smoothstep(0., .08, k) * (1. - k * k));
+        }`,
+      fragmentShader: `varying vec4 c;
+        void main() {
+          float d = length(gl_PointCoord - .5) * 2., a = pow(max(0., 1. - d), 1.6);
+          gl_FragColor = vec4(${mezcla === THREE.AdditiveBlending ? 'c.rgb + a * a * a * .8' : 'c.rgb'}, a * c.a);
+          #include <colorspace_fragment>
+        }`,
+      transparent: true, depthWrite: false, blending: mezcla,
+    }));
+    this.puntos.frustumCulled = false;
+    this.puntos.renderOrder = 5;
+    scene.add(this.puntos);
+  }
+  /** `tam` y `hasta` son el diámetro en metros al nacer y al morir; `peso`, la gravedad (negativa sube); `freno`, el rozamiento. */
+  nace(p: V, vel: V, vida: number, tam: number, hasta: number, color: THREE.Color, alfa: number, peso: number, freno: number) {
+    const i = this.n++ % MAX, { position, vel: ve, datos, tinte, fuerza } = this.a;
+    position.setXYZ(i, p.x, p.y, p.z);
+    ve.setXYZ(i, vel.x, vel.y, vel.z);
+    datos.setXYZW(i, mundo.t, vida, tam, hasta);
+    tinte.setXYZW(i, color.r, color.g, color.b, alfa);
+    fuerza.setXY(i, peso, freno);
+    for (const at of Object.values(this.a)) at.needsUpdate = true;
+  }
+}
+const luces = new Nube(THREE.AdditiveBlending), humos = new Nube(THREE.NormalBlending);
+const tono = new THREE.Color(), sale = v3(), rumbo = v3();
+
+interface Chorro { color: string; n: number; fuerza?: number; vida?: number; tam?: number; hasta?: number; peso?: number; freno?: number; radio?: number; sube?: number; alfa?: number; humo?: boolean; hacia?: V }
+/** Suelta `n` partículas alrededor de un punto, en todas direcciones o hacia `hacia`. */
+export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hasta = 0, peso = 0, freno = 2, radio = 0.05, sube = 0, alfa = 1, humo = false, hacia }: Chorro) {
+  tono.set(color);
+  for (let i = 0; i < n; i++) {
+    rumbo.randomDirection();
+    sale.copy(p).addScaledVector(rumbo, radio * Math.random());
+    rumbo.multiplyScalar(fuerza * azar(0.35, 1));
+    if (hacia) rumbo.multiplyScalar(0.5).addScaledVector(hacia, fuerza * azar(0.5, 1));
+    rumbo.y += sube * azar(0.6, 1);
+    (humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * piso.k * azar(0.6, 1.2), hasta * piso.k, tono, alfa, peso, freno);
+  }
+}
+/** Motas que nacen en un aro del suelo y suben: curas, auras y caídas. */
+export function subir(p: V, color: string, n: number, radio = 0.5, vida = 1.1, tam = 0.09) {
+  for (let i = 0; i < n; i++) {
+    const a = azar(0, 6.283);
+    soltar(sale.clone().set(p.x + Math.cos(a) * radio, azar(0.05, 0.7), p.z + Math.sin(a) * radio), { color, n: 1, fuerza: 0.15, sube: 1.5, vida, tam, freno: 0.6 });
+  }
+}
+export const polvo = (p: V, n = 8, fuerza = 1.6) => soltar(v3(p.x, 0.1, p.z), { color: piso.polvo, n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 });
+
+// ---- Texturas ----
+
+function dibujo(lado: number, pinta: (g: CanvasRenderingContext2D, r: number) => void) {
+  const c = document.createElement('canvas');
+  c.width = c.height = lado;
+  const g = c.getContext('2d')!;
+  g.translate(lado / 2, lado / 2);
+  pinta(g, lado / 2);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
+}
+const degradado = (g: CanvasRenderingContext2D, r: number, pasos: [number, string][]) => {
+  const d = g.createRadialGradient(0, 0, 0, 0, 0, r);
+  for (const [en, c] of pasos) d.addColorStop(en, c);
+  g.fillStyle = d;
+  g.fillRect(-r, -r, 2 * r, 2 * r);
+};
+const circulo = (g: CanvasRenderingContext2D, r: number) => { g.beginPath(); g.arc(0, 0, r, 0, 7); g.stroke(); };
+const HALO = dibujo(128, (g, r) => degradado(g, r, [[0, '#fff'], [0.18, '#fffd'], [0.45, '#fff5'], [1, '#fff0']]));
+const ONDA = dibujo(256, (g, r) => degradado(g, r, [[0, '#fff0'], [0.62, '#fff0'], [0.88, '#fffa'], [0.93, '#fff'], [1, '#fff0']]));
+const DESTELLO = dibujo(256, (g, r) => {
+  degradado(g, r, [[0, '#fff'], [0.12, '#fffa'], [0.4, '#fff1'], [1, '#fff0']]);
+  for (let i = 0; i < 11; i++) {
+    g.rotate(0.571 + (i % 3) * 0.12);
+    const l = r * (i % 2 ? 0.62 : 0.97);
+    g.fillStyle = '#fffc';
+    g.beginPath(); g.moveTo(0, -r * 0.045); g.lineTo(l, 0); g.lineTo(0, r * 0.045); g.fill();
+  }
+});
+const RUNAS = dibujo(512, (g, r) => {
+  g.strokeStyle = g.fillStyle = '#fff';
+  g.shadowColor = '#fff';
+  g.shadowBlur = 10;
+  g.lineWidth = 5; circulo(g, r * 0.93);
+  g.lineWidth = 2.5; circulo(g, r * 0.74); circulo(g, r * 0.4);
+  g.beginPath();
+  for (let i = 0; i <= 7; i++) { const a = (i * 3 * 6.2832) / 7; g.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74); }
+  g.stroke();
+  // Muescas del alfabeto ogámico, el de los druidas, dibujadas a mano para no depender de una fuente.
+  for (let i = 0; i < 28; i++) {
+    g.rotate(6.2832 / 28);
+    for (let j = 0; j <= i % 4; j++) { g.beginPath(); g.moveTo(j * 7 - 10, -r * (i % 3 ? 0.88 : 0.84)); g.lineTo(j * 7 - 10 + (i % 5 ? 0 : 6), -r * 0.79); g.stroke(); }
+  }
+});
+const GRIETAS = dibujo(512, (g, r) => {
+  g.strokeStyle = '#fff';
+  const rama = (x: number, y: number, a: number, l: number, w: number) => {
+    if (l < 8 || w < 0.6) return;
+    const x1 = x + Math.cos(a) * l, y1 = y + Math.sin(a) * l;
+    g.lineWidth = w; g.beginPath(); g.moveTo(x, y); g.lineTo(x1, y1); g.stroke();
+    rama(x1, y1, a + azar(-0.5, 0.5), l * azar(0.7, 0.95), w * 0.78);
+    if (Math.random() < 0.45) rama(x1, y1, a + azar(-1.2, 1.2), l * 0.6, w * 0.6);
+  };
+  for (let i = 0; i < 11; i++) rama(0, 0, (i * 6.283) / 11 + azar(-0.2, 0.2), r * 0.26, 15);
+});
+const MIRA = dibujo(128, (g, r) => {
+  g.strokeStyle = '#fff'; g.lineWidth = 8; circulo(g, r * 0.66);
+  for (let i = 0; i < 4; i++) { g.rotate(1.5708); g.beginPath(); g.moveTo(r * 0.45, 0); g.lineTo(r * 0.95, 0); g.stroke(); }
+});
+/** Perfil de las cintas: centro casi blanco y bordes que se pierden. */
+const FILO = dibujo(64, (g, r) => {
+  const d = g.createLinearGradient(0, -r, 0, r);
+  for (const [en, c] of [[0, '#0000'], [0.35, '#fff6'], [0.5, '#fff'], [0.65, '#fff6'], [1, '#0000']]) d.addColorStop(en as number, c as string);
+  g.fillStyle = d;
+  g.fillRect(-r, -r, 2 * r, 2 * r);
+});
+const COLUMNA = dibujo(128, (g, r) => {
+  const d = g.createLinearGradient(-r, 0, r, 0), v = g.createLinearGradient(0, -r, 0, r);
+  for (const [en, c] of [[0, '#fff0'], [0.3, '#fff5'], [0.5, '#fffd'], [0.7, '#fff5'], [1, '#fff0']]) d.addColorStop(en as number, c as string);
+  for (const [en, c] of [[0, '#0000'], [0.75, '#000c'], [0.95, '#000'], [1, '#0000']]) v.addColorStop(en as number, c as string);
+  g.fillStyle = d;
+  g.fillRect(-r, -r, 2 * r, 2 * r);
+  g.globalCompositeOperation = 'destination-in';
+  g.fillStyle = v;
+  g.fillRect(-r, -r, 2 * r, 2 * r);
+});
+const DIBUJOS = { HALO, ONDA, DESTELLO, RUNAS, GRIETAS, MIRA };
+type Dibujo = keyof typeof DIBUJOS;
+
+// ---- Figuras sueltas: nacen, duran lo suyo y se retiran ----
+
+const plano = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
+const brillante = (map: THREE.Texture, color: string) =>
+  new THREE.MeshBasicMaterial({ map, color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+function calcomania(dibujo: Dibujo, color: string) {
+  const m = brillante(DIBUJOS[dibujo], color);
+  if (dibujo === 'GRIETAS') m.blending = THREE.NormalBlending;
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -2;
+  const o = new THREE.Mesh(plano, m);
+  o.renderOrder = 2;
+  return o;
+}
+/** Dibujo en el suelo que crece de `de` a `a` metros y se apaga. `gira` en vueltas por segundo. */
+export async function enSuelo(dibujo: Dibujo, p: V, color: string, de: number, a: number, dura: number, gira = 0, alfa = 1) {
+  const o = calcomania(dibujo, color);
+  o.position.set(p.x, piso.y, p.z);
+  scene.add(o);
+  await durante(dura, (k) => {
+    o.scale.setScalar(de + (a - de) * (1 - (1 - k) ** 3));
+    o.rotation.y = gira * k * dura * 6.283;
+    o.material.opacity = alfa * Math.min(1, k * 8) * (1 - k ** 3);
+  });
+  scene.remove(o);
+  o.material.dispose();
+}
+/** Aro o señal que se queda en el suelo hasta que se le quita la visibilidad. */
+export function marcaFija(dibujo: Dibujo, color: string, tam: number) {
+  const o = calcomania(dibujo, color);
+  o.scale.setScalar(tam);
+  o.visible = false;
+  scene.add(o);
+  return o;
+}
+/** Dibujo que mira a la cámara: destellos, ondas de rugido, dianas. */
+export async function alAire(dibujo: Dibujo, p: V, color: string, de: number, a: number, dura: number, alfa = 1) {
+  const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: DIBUJOS[dibujo], color, transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, toneMapped: false, fog: false, rotation: dibujo === 'DESTELLO' ? azar(0, 6) : 0 }));
+  o.position.copy(p);
+  o.renderOrder = 6;
+  scene.add(o);
+  await durante(dura, (k) => {
+    o.scale.setScalar(piso.k * (de + (a - de) * (1 - (1 - k) ** 2)));
+    o.material.opacity = alfa * (1 - k * k);
+  });
+  scene.remove(o);
+  o.material.dispose();
+}
+const pie = new THREE.PlaneGeometry(2.6, 1).translate(0, 0.5, 0);
+/** Columna de luz que baja del cielo. Es un plano de cara a la cámara, que no se mueve. */
+export async function columna(p: V, color: string, radio: number, alto: number, dura: number) {
+  const m = brillante(COLUMNA, color), o = new THREE.Mesh(pie, m);
+  o.position.set(p.x, -0.1, p.z);
+  o.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
+  o.renderOrder = 4;
+  scene.add(o);
+  await durante(dura, (k) => {
+    const r = radio * (0.4 + 0.6 * suave(Math.min(1, k * 4))) * (1 - 0.6 * k * k);
+    o.scale.set(r, alto, r);
+    m.opacity = 0.75 * Math.min(1, k * 7) * (1 - k * k);
+  });
+  scene.remove(o);
+  m.dispose();
+}
+const bola = new THREE.IcosahedronGeometry(1, 3);
+/** Escudo que envuelve a un personaje: solo se ve el borde. */
+export async function burbuja(p: V, color: string, dura: number, alto = 1.15, ancho = 0.72) {
+  const m = new THREE.ShaderMaterial({
+    uniforms: { color: { value: new THREE.Color(color) }, alfa: { value: 0 } },
+    vertexShader: 'varying float b; void main() { vec4 m = modelViewMatrix * vec4(position, 1.); b = 1. - abs(dot(normalize(normalMatrix * normal), normalize(-m.xyz))); gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'uniform vec3 color; uniform float alfa; varying float b; void main() { gl_FragColor = vec4(color, alfa * (.06 + b * b * b)); }',
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  }), o = new THREE.Mesh(bola, m);
+  o.position.set(p.x, 0.95, p.z);
+  o.renderOrder = 4;
+  scene.add(o);
+  await durante(dura, (k) => {
+    const s = 0.75 + 0.25 * suave(Math.min(1, k * 5));
+    o.scale.set(ancho * s, alto * s, ancho * s);
+    m.uniforms.alfa.value = Math.min(1, k * 8) * (1 - k * k);
+  });
+  scene.remove(o);
+  m.dispose();
+}
+let turnoLuz = 0;
+/** Ilumina de golpe a los personajes cercanos. */
+export function fogonazo(p: V, color: string, fuerza: number, dura = 0.3) {
+  const mio = ++turnoLuz;
+  luzEfectos.color.set(color);
+  luzEfectos.position.set(p.x, Math.max(0.8, p.y), p.z + 0.5);
+  return durante(dura, (k) => { if (mio === turnoLuz) luzEfectos.intensity = (calma ? 0.4 : 1) * fuerza * (1 - k) ** 1.5; });
+}
+let penumbra = 0;
+/** Baja la luz del templo, espera y la devuelve. */
+export async function atardecer(dura: number, k = 1) {
+  if (calma) return;
+  const mio = ++penumbra;
+  await durante(0.35, (x) => mio === penumbra && oscurecer(k * x));
+  await espera(dura);
+  await durante(0.45, (x) => mio === penumbra && oscurecer(k * (1 - x)));
+}
+
+// ---- Cintas: estelas de las armas, rayos y haces ----
+
+class Cinta {
+  malla: THREE.Mesh<THREE.BufferGeometry, THREE.MeshBasicMaterial>;
+  private pos: THREE.BufferAttribute;
+  private col: THREE.BufferAttribute;
+  private c = new THREE.Color();
+  private max: number;
+  constructor(max: number, color: string) {
+    this.max = max;
+    const g = new THREE.BufferGeometry(), uv = new Float32Array(max * 4), idx: number[] = [];
+    for (let i = 0; i < max; i++) uv.set([0.5, 0, 0.5, 1], i * 4);
+    for (let i = 0; i < max - 1; i++) idx.push(2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 1, 2 * i + 3, 2 * i + 2);
+    this.pos = new THREE.BufferAttribute(new Float32Array(max * 6), 3);
+    this.col = new THREE.BufferAttribute(new Float32Array(max * 6), 3);
+    g.setAttribute('position', this.pos).setAttribute('color', this.col).setAttribute('uv', new THREE.BufferAttribute(uv, 2)).setIndex(idx);
+    this.malla = new THREE.Mesh(g, brillante(FILO, '#fff'));
+    this.malla.material.vertexColors = true;
+    this.malla.frustumCulled = false;
+    this.malla.renderOrder = 5;
+    this.c.set(color);
+    scene.add(this.malla);
+  }
+  /** Dos bordes por punto; `brillo` apaga cada tramo, de 0 a 1. */
+  bordes(lados: [V, V][], brillo: (i: number) => number) {
+    lados.slice(0, this.max).forEach(([a, b], i) => {
+      const k = brillo(i);
+      this.pos.setXYZ(2 * i, a.x, a.y, a.z).setXYZ(2 * i + 1, b.x, b.y, b.z);
+      this.col.setXYZ(2 * i, this.c.r * k, this.c.g * k, this.c.b * k).setXYZ(2 * i + 1, this.c.r * k, this.c.g * k, this.c.b * k);
+    });
+    this.pos.needsUpdate = this.col.needsUpdate = true;
+    this.malla.geometry.setDrawRange(0, Math.max(0, Math.min(lados.length, this.max) - 1) * 6);
+  }
+  /** Línea con grosor que siempre mira a la cámara. */
+  linea(pts: V[], ancho: (i: number) => number, brillo: (i: number) => number) {
+    const d = v3(), n = v3();
+    this.bordes(pts.map((p, i) => {
+      d.copy(pts[Math.min(i + 1, pts.length - 1)]).sub(pts[Math.max(i - 1, 0)]);
+      n.copy(camera.position).sub(p).cross(d).setLength(ancho(i) / 2);
+      return [p.clone().add(n), p.clone().sub(n)] as [V, V];
+    }), brillo);
+  }
+  quitar() {
+    scene.remove(this.malla);
+    this.malla.geometry.dispose();
+    this.malla.material.dispose();
+  }
+}
+/** Estela que deja un arma: `bordes` da la punta y la base en cada cuadro. Se apaga sola al pasar `dura` segundos. */
+export function estela(bordes: () => [V, V], color: string, dura: number, cola = 0.16) {
+  const cinta = new Cinta(40, color), muestras: { t: number; b: [V, V] }[] = [], fin = mundo.t + dura;
+  return cadaCuadro(() => {
+    if (mundo.t < fin) muestras.unshift({ t: mundo.t, b: bordes() });
+    while (muestras.length > 40 || (muestras.length && mundo.t - muestras.at(-1)!.t > cola)) muestras.pop();
+    cinta.bordes(muestras.map((m) => m.b), (i) => (1 - (mundo.t - muestras[i].t) / cola) ** 1.5 * 0.9);
+    if (mundo.t < fin || muestras.length) return false;
+    cinta.quitar();
+    return true;
+  });
+}
+/** Línea entre dos puntos que pueden moverse. `temblor` son los metros que se desvía: 0 es un haz recto. */
+export async function haz(a: () => V, b: () => V, color: string, ancho: number, temblor: number, dura: number) {
+  const fuera = new Cinta(16, color), dentro = new Cinta(16, '#ffffff');
+  let desvios: V[] = [], cambio = 0;
+  await durante(dura, (k) => {
+    const de = a(), hasta = b();
+    if (mundo.t >= cambio) {
+      cambio = mundo.t + 0.05;
+      desvios = Array.from({ length: 16 }, (_, i) => v3().randomDirection().multiplyScalar(temblor * Math.random() * Math.sin((i / 15) * Math.PI) ** 0.5));
+    }
+    const pts = desvios.map((d, i) => de.clone().lerp(hasta, i / 15).add(d)), luz = Math.min(1, k * 10) * (1 - k ** 4);
+    fuera.linea(pts, () => ancho * (0.8 + 0.3 * Math.random()), () => luz);
+    dentro.linea(pts, () => ancho * 0.28, () => luz);
+  });
+  fuera.quitar();
+  dentro.quitar();
+}
+export function relampago(b: V, color = '#7fb6ff', ancho = 0.5) {
+  const a = v3(b.x + azar(-1.5, 1.5), 9, b.z - 1);
+  void haz(() => a, () => b, color, ancho, 0.5, 0.4);
+  void alAire('DESTELLO', b, color, 0.6, 2.2, 0.25);
+  void enSuelo('ONDA', b, color, 0.3, 2.4, 0.4);
+  soltar(b, { color, n: 26, fuerza: 5, vida: 0.5, tam: 0.09, peso: 9, freno: 1 });
+  void fogonazo(b, color, 60, 0.35);
+}
+
+// ---- Proyectiles ----
+
+const metal = new THREE.MeshStandardMaterial({ color: '#b9bec8', metalness: 1, roughness: 0.3 }), madera = new THREE.MeshStandardMaterial({ color: '#7a5532' }), pluma = new THREE.MeshStandardMaterial({ color: '#d8d2c2', side: THREE.DoubleSide });
+function hacerFlecha() {
+  const f = new THREE.Group(), punta = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6).rotateX(Math.PI / 2).translate(0, 0, 0.45), metal);
+  f.add(punta, new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.8, 6).rotateX(Math.PI / 2), madera));
+  for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, -0.32).rotateZ(z), pluma));
+  return f;
+}
+const flechas = Array.from({ length: 36 }, () => { const f = hacerFlecha(); f.visible = false; scene.add(f); return f; });
+let nFlecha = 0;
+/** Flecha de `a` a `b`. Con `clavada` se queda en el sitio esos segundos. */
+export async function flecha(a: V, b: V, rapidez = 17, clavada = 0) {
+  const f = flechas[nFlecha++ % flechas.length];
+  f.position.copy(a);
+  f.lookAt(b);
+  f.visible = true;
+  const lados = () => { const o = v3(0, 0.012, 0).add(f.position); return [o, f.position.clone().sub(v3(0, 0.012, 0))] as [V, V]; };
+  const dura = a.distanceTo(b) / rapidez;
+  if (!clavada) void estela(lados, '#ffe9b0', dura, 0.12);
+  await durante(dura, (k) => f.position.lerpVectors(a, b, k));
+  if (clavada) void espera(clavada).then(() => { f.visible = false; });
+  else f.visible = false;
+}
+/** Bola de energía con cola de chispas. `ondula` en metros la hace serpentear. */
+export async function orbe(a: V, b: V, color: string, tam: number, rapidez = 13, ondula = 0) {
+  const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  o.scale.setScalar(tam);
+  o.position.copy(a);
+  scene.add(o);
+  const lado = b.clone().sub(a).setY(0).normalize().cross(v3(0, 1, 0)), dura = a.distanceTo(b) / rapidez, d = v3(0, tam * 0.16, 0);
+  void estela(() => [o.position.clone().add(d), o.position.clone().sub(d)], color, dura, ondula ? 0.42 : 0.22);
+  await durante(dura, (k) => {
+    o.position.lerpVectors(a, b, k).addScaledVector(lado, Math.sin(k * 22) * ondula * (1 - k));
+    soltar(o.position, { color, n: 2, fuerza: 0.5, vida: 0.4, tam: tam * 0.18 });
+  });
+  scene.remove(o);
+  o.material.dispose();
+}
+const balas = Array.from({ length: 24 }, () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshStandardMaterial({ color: '#17171b', metalness: 0.6, roughness: 0.5 })); b.visible = false; scene.add(b); return b; });
+let nBala = 0;
+/** Bala de cañón que cae en parábola. `alza` son los metros que sube a mitad de camino. */
+export async function bala(a: V, b: V, rapidez = 16, alza = 0.6, humo = '#b9b2ac') {
+  const o = balas[nBala++ % balas.length], antes = v3();
+  o.visible = true;
+  o.position.copy(a);
+  void estela(() => [o.position.clone().add(v3(0, 0.03, 0)), o.position.clone().sub(v3(0, 0.03, 0))], '#ffcf9a', a.distanceTo(b) / rapidez, 0.1);
+  await durante(a.distanceTo(b) / rapidez, (k) => {
+    antes.copy(o.position);
+    o.position.lerpVectors(a, b, k).y += alza * 4 * k * (1 - k);
+    if (antes.distanceTo(o.position) > 0.12) soltar(o.position, { color: humo, n: 1, fuerza: 0.1, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.3, humo: true });
+  });
+  o.visible = false;
+}
+/** Copia suelta del martillo de Thor, para lanzarlo. */
+export const martillo = new THREE.Group();
+{
+  const hierro = new THREE.MeshStandardMaterial({ color: '#8d929c', metalness: 0.9, roughness: 0.35 }), bronce = new THREE.MeshStandardMaterial({ color: '#b98a3a', metalness: 1, roughness: 0.35 }), cuero = new THREE.MeshStandardMaterial({ color: '#4a2f1e' });
+  martillo.add(new THREE.Mesh(new THREE.BoxGeometry(0.27, 0.135, 0.135), hierro), new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 0.46, 8).translate(0, -0.27, 0), cuero));
+  for (const x of [-0.1, 0.1]) martillo.add(new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.143, 0.143).translate(x, 0, 0), bronce));
+  martillo.visible = false;
+  scene.add(martillo);
+}
+
+/** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
+export async function calentar() {
+  const p = v3(0, -5, 0), nada = Promise.all([
+    enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
+  ]);
+  martillo.visible = true;
+  for (const f of [...flechas, ...balas]) f.visible = true;
+  await renderer.compileAsync(scene, camera);
+  martillo.visible = false;
+  for (const f of [...flechas, ...balas]) f.visible = false;
+  return nada;
+}
+export function actualizarEfectos() {
+  for (const nube of [luces, humos]) {
+    const { t, alto } = (nube.puntos.material as THREE.ShaderMaterial).uniforms;
+    t.value = mundo.t;
+    alto.value = renderer.domElement.height;
+  }
+}

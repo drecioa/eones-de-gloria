@@ -1,0 +1,5 @@
+# Viste a Wellington: casaca roja con cordones de oro, banda, bicornio de delante atrás, capa marina y sable.
+from ropero import *
+ACABADO['pelo'] = (.62, .46, .34); pantalon('blanco', None, -.02); sup = guerrera('rojo', 'dorado', 'oro', (-.045, .045), ZR + .16, .060, 'marino', None, 'blanco', None, -.02, 'marino', 8, n=8); banda('fajin', 'granate', ZT + .030, ZT - .040, .036, .010); charreteras(); correa('azul', sup, .118, ZH - .01, -.13, ZT + .04, .058, .012); medalla(ante(sup, .098, ZH - .15, .012), (0, -1, 0), .038, 'plata', rigido, 'laca_r'); medalla(ante(sup, .098, ZH - .23, .012), (0, -1, 0), .022, 'oro', rigido)
+for i in range(3): pesar(tubo('cordones', [ante(sup, -.03 - .12 * t, ZH - .02 - (.09 + .03 * i) * math.sin(math.pi * t * .85), .014) for t in [k / 14 for k in range(15)]], .005, 'oro', False), rigido)
+capote('marino', ('guerrera',), 1.02, .06); dobladillo('rojo', .09); bicornio('negro', 'negro', 'laca_n', .130, .200, False, (.72, .70, .66)); espada('r', .86, .025, -.06, None, 'cuero_n', None, cazoleta='oro'); fin(1.9, True, .085)

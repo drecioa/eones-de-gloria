@@ -1,0 +1,11 @@
+# Viste a Vercingétorix: yelmo galo alado de oro, cota de malla, bracas, capa verde, torque, espada larga y escudo.
+from ropero import *
+ACABADO['pelo'] = (2.0, 1.30, .62); ACABADO['cejas'] = (1.3, .85, .5); PIEL = (.20, .14, .085)
+pantalon('oliva', None, .50); teñir(bpy.data.objects['pantalon'], 'ocre', lambda p: math.sin(p.z * 60) > .55 or math.sin(p.x * 90) > .75); prenda('camisa', 'verde', ZC, ZN - .01, .008, 1.4, (.074, .06), 6); faldon('falda', 'verde', ZT, ZR + .10, .070, 14, .014, .012); prenda('cota', 'malla', ZT - .05, ZN - .03, .018, .45, (.086, .09), 5); faldon('cota_f', 'malla', ZT, ZR + .18, .060, 12, .008, .026); sup = superficie('cota')[0]
+correa('cuero_c', sup, .13, ZH - .01, -.13, ZT + .03, .045); lazo_cinto('cuero_c', 'oro', 0, .046, .040); capote('esmeralda', ('cota',), 1.04, .05); manto_piel(PIEL, .195, .058, 1700, [sup]); broches('oro', .12, -.03, .034, superficie('manto')[0], 'laca_v')
+pesar(tubo('torque', [V((.080 * math.sin(a), -.012 - .076 * math.cos(a), ZN - .006 - .018 * math.cos(a))) for a in [mezcla(.35, 2 * math.pi - .35, i / 30) for i in range(31)]], .011, 'oro', False, 8), en('neck_01', 'spine_03')); brazales('cuero_c', 'oro', .30); botas('cuero_c', .50)
+casco('oro', .056, .010, -.070, 76, .024, 'laton'); cinta('banda', 'laton', ZO + .070, .022, .028, 'oro'); esfera('remate', V((0, CR.y, CR.z + CZ + .040)), .020, 'oro', cabeza)
+for s in (1, -1):
+    for i in range(9): t = i / 8; b = V((s * (CX + .026), CR.y - .030 + .060 * t, ZO + .074)); d = V((s * (.24 + .10 * t), .25 + .60 * t, 1.2 - .50 * t)).normalized(); L = mezcla(.24, .11, t); lat = d.cross(V((s, 0, 0))).normalized(); pesar(rejilla('ala_c', lambda u, v, b=b, d=d, L=L, lat=lat: b + d * L * v + V((s * .10 * L * v * v, 0, 0)) + lat * (u * 2 - 1) * .018 * (.4 + .6 * min(1, v * 3)) * (1 if v < .75 else math.sqrt(max(.001, 1 - ((v - .75) / .25) ** 2))), 2, 6, 'oro'), cabeza)
+    medalla(V((s * (CX + .030), CR.y - .010, ZO + .076)), (s, -.2, 0), .030, 'oro', cabeza, 'laca_v')
+bigotes((.50, .32, .13), .085, 110, -1.0); espada('r', .90, .034, 0, ('oro', .10), 'cuero_c', 'oro'); adarga('laca_v', 'oro', .24, .95, lambda x, y: abs(x) < .05 or abs(math.hypot(x, (y - .5) * 2.4) - .55) < .10, 'oro', False, .05, 'oro'); fin(1.5, True)

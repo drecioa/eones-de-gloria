@@ -1,6 +1,4 @@
-// Arranque del juego y pantallas de menú en HTML. La batalla la dibuja Phaser (batalla/EscenaBatalla.ts).
-import Phaser from 'phaser';
-import { EscenaBatalla, type DatosBatalla } from './batalla/EscenaBatalla.ts';
+// Arranque del juego y pantallas de menú en HTML. La batalla en 3D está en batalla/batalla.ts y se descarga al jugar la primera.
 import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, iconoLider, iconoOro, iconoPapel, iconoPasiva, iconoPieza, type MarcaLider } from './arte/iconos.ts';
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
@@ -32,18 +30,6 @@ function guardar() {
     seGuarda = false;
   }
 }
-
-const juego = new Phaser.Game({
-  type: Phaser.AUTO,
-  parent: 'lienzo',
-  width: 1280,
-  height: 720,
-  backgroundColor: '#101426',
-  scale: { mode: Phaser.Scale.FIT },
-  audio: { noAudio: true }, // el sonido lo lleva sonido.ts con su propio contexto
-  scene: [],
-});
-juego.scene.add('batalla', EscenaBatalla, false);
 
 /** Medallón con el aro de su grado y la chapita de su papel. Sin grado, el que tiene el héroe del jugador. */
 const medallon = (h: Heroe, alt = '', grado = miembro(progreso, h.id).grado!) => `<span class="medallon"><img src="${medallonUrl(h)}" alt="${alt}" width="256" height="256">` +
@@ -676,21 +662,32 @@ function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] })
   dialogo.querySelector<HTMLElement>('[data-a=cerrar]')!.focus();
 }
 
-function luchar(i: number, mar = false) {
+async function luchar(i: number, mar = false) {
   const b = (mar ? CAMPANA_NAVAL : CAMPANA)[i];
   musica('batalla');
   pantalla.className = 'hud';
   pantalla.onclick = null;
-  pantalla.replaceChildren();
-  const datos: DatosBatalla = {
-    nombre: `Batalla ${i + 1}: ${b.nombre}`,
-    aliados: mar ? flotaDe(progreso) : equipoDe(progreso),
-    enemigos: enemigosDe(b),
-    escenario: b.escenario,
-    hud: pantalla,
-    alTerminar: (victoria, bajas) => resultado(i, victoria, bajas, mar),
-  };
-  juego.scene.start('batalla', datos);
+  pantalla.innerHTML = '<p class="hud-carga" role="status">Preparando la batalla…</p>';
+  try {
+    const { combatir } = await import('./batalla/batalla.ts');
+    await combatir({
+      nombre: `Batalla ${i + 1}: ${b.nombre}`,
+      aliados: mar ? flotaDe(progreso) : equipoDe(progreso),
+      enemigos: enemigosDe(b),
+      naval: mar,
+      hud: pantalla,
+      alTerminar: (victoria, bajas) => resultado(i, victoria, bajas, mar),
+    });
+  } catch (e) {
+    console.error(e);
+    pintar('centro', `
+      <h1>Sin batalla</h1>
+      <p>No se ha podido cargar. Comprueba la conexión y recarga la página. Si sigue fallando, puede que tu navegador no admita gráficos 3D (WebGL).</p>
+      <div class="fila"><button class="principal" data-a="repetir" data-foco>Reintentar</button><button data-a="campana">Campaña</button></div>`, {
+      repetir: () => void luchar(i, mar),
+      campana: () => campana(),
+    });
+  }
 }
 
 /** Una casilla del recuadro de recompensas: icono, cantidad y nombre. */

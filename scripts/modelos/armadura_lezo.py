@@ -1,0 +1,15 @@
+# Viste a Blas de Lezo: casaca azul de almirante con galones, peluca blanca, tricornio, parche, pata de palo y trabuco.
+from ropero import *
+prenda('calzon', 'blanco', ZR - .06, ZC + .05, .010); sup = casaca('marino', 'rojo', 'oro', 'blanco', -.14, .150, 26, 'rojo'); lazo_cinto('cuero_n', 'oro', 0, .046, .032); correa('rojo', sup, .115, ZH - .01, -.13, ZT + .04, .070, .014); medalla(ante(sup, -.085, ZH - .12, .010), (0, -1, 0), .030, 'oro', rigido, 'laca_r')
+for s in (1, -1):  # charreteras
+    c = V((s * .175, -.005, ZH + .038)); esfera('charretera', c, .050, 'oro', rigido, (1.15, 1, .30)); pelaje('fleco_c', [(c + V((s * .040 * math.sin(a) + s * .012, .046 * math.cos(a), -.006)), V((s * math.sin(a) * .5, math.cos(a) * .4, -1))) for a in [random.uniform(0, 3.14) for _ in range(110)]], (.70, .46, .15), .055, rigido, .006, 0)
+collar('corbata', 'blanco', .052, .078, .030, .02); pesar(rejilla('chorrera', lambda u, v: ante(sup, (u - .5) * (.030 + .050 * v), ZH + .03 - .13 * v, .010 + .010 * math.sin(v * 22)), 6, 22, 'blanco'), rigido); capote('marino', ('jubon',), .92, .05)
+aro('media', 'r', 'calf', 'foot', -.05, .95, .008, 'blanco'); escarpe('r', 'negro', 0); bloque('hebilla', 'oro', Matrix.Translation(V((H['foot_r'].x, H['ball_r'].y + .02, .085))), (.040, .014, .030), en('foot_r'), .004)
+k, t = H['calf_l'], H['foot_l']; pal = V((t.x, t.y - .01, 0)); pesar(tubo('pata', [k.lerp(pal, i / 10) + V((0, 0, -.05 * (1 - i / 10))) for i in range(11)], .03, 'madera', False, 12, [.052, .056, .050, .036, .030, .028, .026, .025, .024, .027, .030]), en('calf_l')); pesar(tubo('zuncho', [k.lerp(pal, .27) + V((0, 0, -.04)), k.lerp(pal, .31) + V((0, 0, -.04))], .040, 'hierro', False, 12), en('calf_l'))
+r = tinte_pelo((.66, .63, .58)); concha('peluca', r, lambda g: ZO + (.062 if abs(g) < 46 else mezcla(.062, -.100, paso(46, 70, abs(g)))), .016); trenza(r, V((0, CR.y + CY + .010, ZO - .05)), V((0, CR.y + CY + .040, ZH - .10)), .018, (0, .02, 0), None)
+for s in (1, -1):
+    for i in range(2): z = ZO - .030 - .036 * i; pesar(tubo('bucle_p', [V((s * (CX + .020), CR.y - .050 + .085 * t, z)) for t in (0, .5, 1)], .019, r, False, 12), cabeza)
+sombrero('negro', ala_=.150, alza=lambda a: .125 * (1 - .72 * max(math.exp(-(((a - c + math.pi) % (2 * math.pi) - math.pi) / .42) ** 2) for c in (0, 2.1, 4.19))), ribete='oro', sep=.030, z=.066); medalla(V((-.070, CR.y - CY - .060, ZO + .125)), (-.4, -1, .1), .022, 'laca_r', cabeza)
+oj = [v.co for v in bpy.data.objects['Eyes'].data.vertices if v.co.x > 0]; c = sum(oj, V()) / len(oj); esfera('parche', V((c.x + .002, CR.y - CY - .002, c.z)), .025, 'cuero_n', cabeza, (1, .45, .95)); pesar(tubo('cinta_p', [V(((CX + .006) * math.sin(a), CR.y - (CY + .006) * math.cos(a), c.z + .006 + .034 * (.32 - a))) for a in [mezcla(-1.5, 1.5, i / 30) for i in range(31)]], .003, 'cuero_n', False), cabeza)
+bigotes((.22, .19, .16), .022, 26); pistola('r', .46, .019, 2.1, .24)
+fin(1.7, True, craneo_=.085, tapa=lambda p: p.x > .02 and p.z < k.z - .02 or p.x < 0 and .12 < p.z < k.z + .05)

@@ -1,0 +1,7 @@
+# Viste a Alejandro Nevski: yelmo puntiagudo ruso, armadura de escamas doradas, capa roja, espada y escudo de almendra.
+from ropero import *
+material('escama', 'metal', (.36, .22, .07), (.74, .52, .20), escamas=58); ACABADO['pelo'] = (1.7, 1.12, .58)
+prenda('mono', 'rojo', .10, ZN + .01, .009, 1.95, (.066, .05), 6); faldon('falda', 'rojo', ZT, ZR, .085, 16, .016, .014); prenda('cota', 'malla', ZT - .04, ZN - .005, .015, .95, (.072, .07), 5); prenda('coraza', 'escama', ZT - .05, ZN - .035, .024, -.03, (.098, .11), 8, None, 'oro'); faldon('coraza_f', 'escama', ZT, ZR + .16, .070, 10, .008, .030); sup = superficie('coraza')[0]; lazo_cinto('cuero_r', 'oro', 0, .050, .040); medalla(ante(sup, 0, ZH - .13, .004), (0, -1, 0), .038, 'oro', rigido, 'laca_r')
+for l in 'lr': hombrera('hombrera', 'placa', l, 1.2, .16, 3, .042, 'oro')
+capote('rojo', ('coraza',), 1.05, .05); broches('oro', .12, -.02, .030, sup); brazales('placa', 'oro'); grebas('placa', 'oro', pie='cuero_r'); conico('placa', 'oro', 2, .110, .058); cinta('banda', 'oro', ZO + .070, .022, .028); medalla(V((0, CR.y - CY - .034, ZO + .100)), (0, -1, .2), .024, 'oro', cabeza)
+barba((.36, .21, .085), lambda p: .030 + .5 * max(0, ZO - .080 - p.z), 5, .006); bigotes((.36, .21, .085), .034, 50); espada('r', .90, .031, 0, ('oro', .17), 'cuero_r', 'oro'); adarga('laca_r', 'oro', .25, .98, lambda x, y: abs(x) < .10 and .06 < y < .80 or abs(y - .30) < .04 and abs(x) < .70 or abs(y - .20) < .025 and abs(x) < .35, 'oro', True, .07); fin(1.9, True)

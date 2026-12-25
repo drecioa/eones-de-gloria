@@ -11,7 +11,7 @@ Videojuego de navegador inspirado en Galaxy of Heroes, con personajes histórico
 - Las tres primeras las instala `.claude/instalar.sh` desde el entorno de nube «eones-de-gloria». Si falta alguna en una sesión, avisa en vez de seguir sin ella.
 - Prueba los cambios del juego en un navegador real con `web-game-playtest`.
 
-El motor es Phaser 4 (`phaser-core`). Las reglas del juego van en `src/reglas/`, sin importar Phaser, y se prueban con `npm test`. Tras tocar números de combate, ejecuta `npm run simular` y revisa la tabla.
+Las batallas son en 3D con three.js (`threejs-scene-setup`, `threejs-materials-lighting`, `threejs-gltf-loading`), en `src/batalla/`, y los menús, HTML. La cámara de la batalla no se mueve nunca. Los modelos están en `public/modelos/` y se rehacen con `scripts/modelos/construir.sh`. Los prototipos van en `prototypes/`, sin que el juego importe nada de ellos (`prototype-fast`). Las reglas del juego van en `src/reglas/`, sin importar three.js, y se prueban con `npm test`. Tras tocar números de combate, ejecuta `npm run simular` y revisa la tabla.
 
 Antes de entregar: `npm test`, `npm run build` y los recorridos de `pruebas/` contra `npm run preview`.
 

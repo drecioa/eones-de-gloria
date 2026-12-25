@@ -5,8 +5,12 @@ body { display: grid; place-items: center; }
 
 /* El juego vive en un marco 16:9; todo lo de dentro se mide en proporción a su ancho. */
 #marco { position: relative; width: min(100vw, calc(100dvh * 16 / 9)); aspect-ratio: 16 / 9; container-type: size; background: var(--noche); overflow: hidden; }
-#lienzo, #pantalla { position: absolute; inset: 0; }
-#pantalla { font-size: max(1.25cqw, 11.5px); padding: 1.5em 2em; display: flex; flex-direction: column; gap: 1em; background: radial-gradient(ellipse at 50% 0, #24306a, var(--noche) 70%); overflow: auto; }
+#lienzo, #numeros, #pantalla { position: absolute; inset: 0; }
+#lienzo { width: 100%; height: 100%; }
+#numeros { overflow: hidden; pointer-events: none; }
+/* En horizontal, la batalla llena la ventana. */
+@media (orientation: landscape) { #marco:has(> .hud) { width: 100vw; height: 100dvh; aspect-ratio: auto; } }
+#pantalla { font-size: max(min(1.25cqw, 2.22cqh), 11.5px); padding: 1.5em 2em; display: flex; flex-direction: column; gap: 1em; background: radial-gradient(ellipse at 50% 0, #24306a, var(--noche) 70%); overflow: auto; }
 #gira { display: none; }
 @media (orientation: portrait) and (max-width: 700px) {
   #gira { display: block; position: fixed; inset: auto 0 12vh; margin: 0; padding: 0 1rem; text-align: center; color: var(--tenue); }
@@ -140,6 +144,21 @@ dialog .fila { justify-content: center; }
 /* Batalla: los botones flotan sobre el lienzo y el resto deja pasar los toques. */
 #pantalla.hud { background: none; pointer-events: none; padding: 0; overflow: hidden; }
 .hud > * { position: absolute; pointer-events: auto; }
+.hud-carga { inset: auto 0 12%; text-align: center; font-size: 1.2em; text-shadow: 0 0 0.3em #000; }
+.hud > :is(.hud-orden, .hud-cartel) { pointer-events: none; }
+.hud-orden { left: 50%; top: 0.8em; transform: translateX(-50%); display: flex; gap: 0.3em; align-items: center; }
+.hud-orden img { width: 2.4em; height: 2.4em; border: 0.15em solid #4f8fe6; border-radius: 50%; }
+.hud-orden img:first-child { width: 3.4em; height: 3.4em; margin-right: 0.4em; }
+.hud-orden .rival { border-color: #e0604f; }
+.hud-cartel { left: 0; right: 0; top: 2.6em; font: 700 2em/1.2 Georgia, serif; text-align: center; color: #ffe3a0; text-shadow: 0 0.1em 0.3em #000, 0 0 0.6em #000; opacity: 0; animation: cartel 1.6s ease-out; }
+.hud-cartel.rival { color: #ffb09a; }
+@keyframes cartel { 0% { opacity: 0; transform: scale(1.25); } 12%, 70% { opacity: 1; transform: none; } 100% { opacity: 0; } }
+#numeros span { position: absolute; font-weight: 800; white-space: nowrap; text-shadow: 0 0 3px #000, 0 2px 4px #000, 0 0 2px #000; animation: subir 1.1s ease-out forwards; }
+#numeros .golpe { font-size: 1.35rem; }
+#numeros .critico { font-size: 1.9rem; }
+@keyframes subir { 0% { transform: translate(-50%, 0) scale(0.6); } 15% { transform: translate(-50%, -14px) scale(1.15); } 30% { transform: translate(-50%, -18px); opacity: 1; } 100% { transform: translate(-50%, -58px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hud-cartel { animation-name: aparece; } #numeros span { animation-name: aparece; transform: translate(-50%, -20px); } }
+@keyframes aparece { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
 .hud-izq { left: 1em; top: 0.8em; display: flex; gap: 0.6em; }
 .hud-izq button { width: 3.2em; height: 3.2em; min-height: 0; padding: 0.6em; border-radius: 50%; background: #1a2140cc; }
 .hud-izq button[aria-pressed='true'] { background: var(--oro); }
@@ -181,6 +200,7 @@ dialog .fila { justify-content: center; }
 .hud-reserva [aria-disabled='true'] img { filter: grayscale(1) brightness(0.55); }
 .hud-botones { display: flex; gap: 0.6em; }
 .hud-botones button { position: relative; width: 6em; height: 6em; min-height: 0; padding: 0; border: 0; background: none; border-radius: 1em; }
+.hud-botones small { position: absolute; inset: auto 0.3em 0.4em; font-size: 0.8em; font-weight: 700; line-height: 1.05; color: #fff; text-shadow: 0 0 0.3em #000, 0 0 0.3em #000; pointer-events: none; }
 .hud-botones [aria-disabled='true'] { cursor: default; }
 .hud-botones [aria-disabled='true'] img { filter: grayscale(1) brightness(0.55); }
 .hud-botones [aria-disabled='false']:hover img { filter: brightness(1.25); }

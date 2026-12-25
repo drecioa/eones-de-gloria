@@ -1,0 +1,943 @@
+// Lo que se ve en cada acción. Las reglas la resuelven de golpe y devuelven sucesos; aquí se reparten sobre la animación.
+import * as THREE from 'three';
+import type { Evento, Unidad } from '../reglas/combate.ts';
+import { sonar } from '../sonido.ts';
+import { alAire, atardecer, columna, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, v3 } from './efectos.ts';
+import { EFECTOS, type Combatiente } from './combatiente.ts';
+import type { Luchador } from './luchador.ts';
+import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
+
+/** Segundo de la animación de ataque en el que el arma llega o sale el disparo. */
+const IMPACTO = 0.7;
+export const COLOR: Record<string, string> = {
+  aquiles: '#ffb03a', juana: '#ffe9a8', cleopatra: '#5dff8a', thor: '#8cc4ff', merlin: '#6fa8ff', samurai: '#ff5a4a', jaguar: '#ffb24a', medusa: '#8dff4a', gengis: '#ffe0a0', anubis: '#b06cff',
+  zeus: '#ffd75a', cesar: '#ff6a4a', arturo: '#6fb0ff', valquiria: '#cfe4ff', barbanegra: '#ff7a2a', wukong: '#ffc23a',
+  atenea: '#ffe08a', hercules: '#ffb060', isis: '#5fe0d0', leonidas: '#ff6a4a', hefesto: '#ff8a2a', adriano: '#d9a0ff', legionario: '#ff5a4a', ramses: '#ffd24a', momia: '#b8d070', cid: '#ffcf6a', templario: '#ffffff', jinete: '#ffc27a', odin: '#8fb8ff', loki: '#5dff7a',
+  ragnar: '#ff7a4a', escudera: '#7fb0ff', amaterasu: '#ffd76a', tomoe: '#ff8aa0', musashi: '#bfe0ff', ninja: '#b48cff', viriato: '#ffb86a', isabel: '#ffd98a', capitan: '#ff6a5a', quijote: '#ffe6b0', lezo: '#ffa04a', tercio: '#ff7a5a',
+  cuauhtemoc: '#ffb24a', moctezuma: '#4affc0', quetzalcoatl: '#4aff9a', inmortal: '#e0a8ff', guanyu: '#5dff8a', mulan: '#ff8a7a', terracota: '#e0a070', gilgamesh: '#ffc85a', boudica: '#ff9a4a', druida: '#9aff6a', morrigan: '#c06aff', bonny: '#ff7a5a',
+  mirmidon: '#ffb87a', arquero: '#ffdf8a', trajano: '#c88aff', dama: '#ff9a7a', pelayo: '#6fb8ff', almogavar: '#ffb05a', agustina: '#ff7a4a', batu: '#7ab8ff', subotai: '#ffd08a', khutulun: '#7ae0ff', chamana: '#8ae0ff', huitzilopochtli: '#4ac8ff',
+  tezcatlipoca: '#b8b0d8', ciro: '#ffd86a', jerjes: '#e0a0ff', artemisia: '#5ad0d8', rostam: '#ffa04a', anahita: '#6ad8ff', suntzu: '#ff9a5a', nuwa: '#7affc8', enkidu: '#c8d06a', hammurabi: '#6a9aff', enheduanna: '#c0a8ff', ishtar: '#ff6a9a',
+  marduk: '#7ac0ff', vercingetorix: '#8ad86a', cuchulainn: '#ff5a5a', chingshih: '#ff5a6a', drake: '#ff9a3a', grace: '#5ae0a0', matasanos: '#a0ff8a', balduino: '#fff0b0', godofredo: '#ffe08a', molay: '#ff7a3a', ricardo: '#ff6a5a', hospitalario: '#ff9a9a',
+  guillermo: '#ffb05a', bismarck: '#c0d0e0', federico: '#7aa0ff', baronrojo: '#ff4a3a', hildegarda: '#9aff8a', teutonico: '#e8f0ff', constantino: '#ffe07a', belisario: '#ffb86a', justiniano: '#d08aff', teodora: '#e06aff', varego: '#ff6a4a', ana: '#ff9ad0',
+  ivan: '#ff5a3a', nevski: '#a0e0ff', pedro: '#6ad0a0', catalina: '#8ab0ff', rasputin: '#b88aff', ilia: '#ffc06a', lincoln: '#ffe0a0', grant: '#7ab0ff', sherman: '#ff8a3a', tubman: '#ffd87a', brigada: '#6aa0ff', eisenhower: '#d8c87a',
+  patton: '#ffd06a', macarthur: '#e0d09a', marine: '#a8d06a', rosie: '#ff7a6a', napoleon: '#7a9aff', luis: '#ffe06a', carlomagno: '#ffd87a', richelieu: '#ff5a5a', dartagnan: '#6a9aff', tudor: '#ffb0d0', enrique: '#ff6a5a', nelson: '#6ab0ff',
+  wellington: '#ff6a6a', nightingale: '#ffe8a8', soliman: '#6ae0c0', mehmed: '#ff7a4a', jenizaro: '#ff6a5a', barbarroja: '#ff8a5a', derviche: '#f0f0ff', abderraman: '#8affa0', almanzor: '#7ad87a', tariq: '#ffa85a', wallada: '#ff9ae0', averroes: '#7ac8ff',
+};
+const color = (l: Combatiente) => COLOR[l.u.heroe.id];
+
+/** El campo de esta batalla: lo rellena batalla.ts. */
+export const campo = { luchadores: [] as Combatiente[], anunciar: (_: string, __: 0 | 1) => {}, decir: (_: string) => {} };
+/** A quién ha convertido en piedra Medusa: los demás aturdidos se tambalean. */
+const petrificados = new Set<number>();
+export const empezarCampo = () => petrificados.clear();
+const en = (n: number) => campo.luchadores[n];
+/** En las batallas de tierra todos son personajes. */
+const de = (n: number) => en(n) as Luchador;
+const unidades = () => campo.luchadores.map((l) => l.u);
+
+// ---- Sucesos ----
+
+type Golpe = Extract<Evento, { tipo: 'golpe' }>;
+const oidos = new WeakSet<Evento>();
+/** El sonido de un golpe tarda 0,15 s en llegar al impacto: se pide antes. Con muchos a la vez bastan dos. */
+export const adelantar = (evs: Evento[]) => { for (const e of evs.filter((x) => x.tipo === 'golpe').slice(0, 2)) { oidos.add(e); sonar(e, unidades()); } };
+/** Espera al segundo `t` de una animación que empezó en `inicio`. */
+export async function hasta(inicio: number, t: number, evs: Evento[] = []) {
+  await espera(inicio + t - 0.15 * mundo.velocidad - mundo.t);
+  adelantar(evs);
+  await espera(inicio + t - mundo.t);
+}
+
+function golpear(e: Golpe) {
+  const a = en(e.a), quien = en(e.de), p = a.pecho(), c = color(quien);
+  const hacia = p.clone().sub(quien.pecho()).normalize();
+  a.encajar(e.critico);
+  a.ponerVida(e.vida, e.proteccion);
+  a.flotar(e.critico ? `¡${e.cantidad}!` : String(e.cantidad), e.critico ? '#ffd24a' : '#fff', e.critico ? 'critico' : 'golpe');
+  campo.decir(`${quien.u.heroe.nombre} ${e.reflejo ? 'alcanza' : 'golpea'} a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
+  p.addScaledVector(hacia, -0.3);
+  void alAire('DESTELLO', p, c, 0.4, e.critico ? 2.6 : 1.5, 0.2);
+  soltar(p, { color: c, n: e.critico ? 34 : 14, fuerza: e.critico ? 6 : 4, vida: 0.45, tam: 0.09, peso: 8, freno: 1.5, hacia });
+  if (e.proteccion > 0) soltar(p, { color: '#cfe4ff', n: 8, fuerza: 3, vida: 0.35, tam: 0.12, peso: 5 });
+  polvo(a.raiz.position, e.critico ? 10 : 4);
+  void fogonazo(p, c, e.critico ? 45 : 18, 0.25);
+  if (e.critico) void enSuelo('ONDA', a.raiz.position, c, 0.4, 3, 0.45);
+  congelar(e.critico ? 0.12 : 0.05);
+}
+
+/** Enseña una tanda de sucesos. `quien` es el que actúa, para saber si el aturdido se queda de piedra. */
+export async function aplicar(evs: Evento[], quien?: Combatiente) {
+  for (const [i, e] of evs.entries()) {
+    if (!oidos.has(e)) sonar(e, unidades());
+    switch (e.tipo) {
+      case 'golpe': golpear(e); await espera(0.06); break;
+      case 'veneno': {
+        const l = en(e.a);
+        l.ponerVida(e.vida, e.proteccion);
+        l.flotar(String(e.cantidad), '#8dff5a', 'golpe');
+        l.encajar(false);
+        soltar(l.pecho(1), { color: '#7dff4a', n: 26, fuerza: 1.2, sube: 1, vida: 0.9, tam: 0.16, radio: 0.4 });
+        soltar(l.pecho(0.7), { color: '#3f7a2a', n: 8, fuerza: 0.6, sube: 0.6, vida: 1.1, tam: 0.3, hasta: 0.9, alfa: 0.35, humo: true });
+        await espera(0.6);
+        break;
+      }
+      case 'cura': {
+        const l = en(e.a);
+        l.ponerVida(e.vida);
+        l.flotar(`+${e.cantidad}`, '#7dff9a', 'golpe');
+        l.bañar('#4dff7a');
+        subir(l.raiz.position, '#7dff9a', 26, 0.5);
+        await espera(0.1);
+        break;
+      }
+      case 'proteccion': {
+        const l = en(e.a);
+        l.ponerVida(undefined, e.proteccion);
+        l.flotar(`+${e.cantidad}`, '#bfe0ff', 'golpe');
+        break;
+      }
+      case 'efecto': {
+        const l = en(e.a), p = l.raiz.position;
+        l.efectos[e.efecto] = l.u.efectos[e.efecto] ?? 1;
+        l.flotar(EFECTOS[e.efecto], '#f1ead8', 'nota');
+        if (e.efecto === 'egida') void l.escudo();
+        if (e.efecto === 'veneno') soltar(l.pecho(1), { color: '#7dff4a', n: 22, fuerza: 1.4, vida: 0.8, tam: 0.14, radio: 0.4 });
+        if (e.efecto === 'brecha') { soltar(l.pecho(), { color: '#d8c8a8', n: 18, fuerza: 3.4, vida: 0.7, tam: 0.07, peso: 9 }); void alAire('ONDA', l.pecho(), '#ff8a5a', 0.4, 1.4, 0.3, 0.6); }
+        if (e.efecto === 'furia') { subir(p, '#ff6a2a', 24, 0.5); l.bañar('#ff3a10'); }
+        if (e.efecto === 'frenesi') { subir(p, '#7fb4ff', 24, 0.5); l.bañar('#3a6aff'); }
+        if (e.efecto === 'provocacion') void enSuelo('ONDA', p, '#ff5a3a', 0.6, 2.6, 0.7);
+        if (e.efecto === 'marca') void l.diana();
+        if (e.efecto === 'sigilo') soltar(l.pecho(0.8), { color: '#5a5470', n: 26, fuerza: 1.4, sube: 0.3, vida: 1.3, tam: 0.35, hasta: 1.1, alfa: 0.4, humo: true, radio: 0.4 });
+        if (e.efecto === 'aturdimiento') {
+          if (quien?.u.heroe.id === 'medusa') { petrificados.add(e.a); l.petrificar(true); } else l.descansar();
+        }
+        await espera(0.12);
+        break;
+      }
+      case 'aturdido': en(e.u).flotar('Pierde el turno', '#ffe27a', 'nota'); await espera(0.7); break;
+      case 'resiste': {
+        const l = en(e.a);
+        l.flotar('¡Resiste!', '#ffe9a8', 'critico');
+        void columna(l.raiz.position, '#ffe9a8', 0.7, 6, 1);
+        break;
+      }
+      case 'sacrificio': {
+        const l = en(e.a);
+        l.ponerVida(e.vida);
+        l.flotar(`-${e.cantidad}`, '#ff6a6a', 'golpe');
+        soltar(l.pecho(), { color: '#ff2a3a', n: 24, fuerza: 1.6, sube: 0.8, vida: 0.9, tam: 0.1, radio: 0.3 });
+        break;
+      }
+      case 'derrota': {
+        const l = en(e.a), sigue = evs[i + 1];
+        campo.decir(`${l.u.heroe.nombre} cae.`);
+        l.ponerVida(0); // quien abandona cae sin recibir ningún golpe
+        if (sigue?.tipo === 'revive' && sigue.a === e.a) await l.desplomarse(); // no llega a deshacerse: se levanta en el suceso siguiente
+        else { void l.caer(); await espera(0.25); }
+        break;
+      }
+      case 'revive': {
+        const l = en(e.a);
+        void columna(l.raiz.position, '#fff0c0', 0.8, 9, 1.4);
+        subir(l.raiz.position, '#ffe9a8', 40, 0.6);
+        l.levantarse();
+        l.ponerVida(e.vida);
+        l.flotar('¡Vuelve a la vida!', '#ffe9a8', 'critico');
+        campo.decir(`${l.u.heroe.nombre} vuelve a la vida.`);
+        await espera(0.6);
+        break;
+      }
+    }
+  }
+}
+
+/** Las reglas no mandan sucesos al mover las barras de turno: se ve comparándolas con las de la última vez que se miraron. */
+export function avisarTurnos() {
+  for (const l of campo.luchadores) {
+    const cambia = Math.round(l.u.barra - l.barra);
+    l.barra = l.u.barra;
+    if (l.caido || l.u.vida <= 0 || l.u.puesto === 'reserva' || Math.abs(cambia) < 5) continue;
+    l.flotar(l.u.barra >= 100 ? '¡Actúa ya!' : `${cambia > 0 ? '+' : '−'}${Math.abs(cambia)} % de turno`, cambia > 0 ? '#ffd98a' : '#c0a8ff', 'nota');
+    if (cambia > 0) subir(l.raiz.position, '#ffb35a', 18, 0.5, 0.9, 0.1);
+  }
+}
+
+/** Junta los sucesos seguidos que caen sobre el mismo personaje. */
+export function porObjetivo(evs: Evento[]) {
+  const grupos: Evento[][] = [];
+  let ultimo: number | null = null;
+  for (const e of evs) {
+    const a = 'a' in e ? e.a : null;
+    if (a !== ultimo || !grupos.length || e.tipo === 'golpe') grupos.push([]);
+    grupos.at(-1)!.push(e);
+    ultimo = a;
+  }
+  return grupos;
+}
+/** Aparta los contragolpes: van desde que otro anuncia su habilidad hasta el siguiente golpe de quien actúa. */
+function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
+  const suyos: Evento[] = [], contras: Evento[][] = [];
+  let contra: Evento[] | null = null;
+  for (const e of evs) {
+    if (e.tipo === 'habilidad' && e.u !== quien) contras.push((contra = []));
+    else if (e.tipo === 'golpe' && e.de === quien) contra = null;
+    if (e.tipo !== 'fin') (contra ?? suyos).push(e);
+  }
+  return [suyos, contras];
+}
+
+// ---- Ataques básicos ----
+
+/** Mano con la que golpea y parte del brazo que no deja estela. Sin dato, la derecha con toda la hoja; a los de asta solo les brilla la punta. */
+const ARMA: Record<string, ['r' | 'l', number]> = { thor: ['r', 0.35], cleopatra: ['r', 0.7], jaguar: ['r', 0.6], anubis: ['r', 0.35], wukong: ['r', 0.5], hefesto: ['r', 0.35], ragnar: ['r', 0.35], escudera: ['r', 0.35], gilgamesh: ['r', 0.35], tomoe: ['r', 0.3], guanyu: ['r', 0.35] };
+for (const id of ['aquiles', 'valquiria', 'atenea', 'leonidas', 'odin', 'quijote', 'tercio', 'inmortal', 'terracota', 'boudica', 'mirmidon', 'teutonico', 'almogavar', 'ciro', 'constantino', 'tariq', 'cuchulainn', 'brigada']) ARMA[id] = ['r', 0.25];
+for (const id of ['rostam', 'ilia', 'enkidu', 'ricardo', 'marduk', 'varego', 'lincoln', 'hospitalario']) ARMA[id] = ['r', 0.35];
+const arma = (l: Luchador) => ARMA[l.u.heroe.id] ?? ['r', 0.85];
+const ARCO = ['gengis', 'ramses', 'jinete', 'arquero', 'subotai', 'ishtar'], BACULO = ['merlin', 'isis', 'isabel', 'moctezuma', 'quetzalcoatl', 'amaterasu',
+  'huitzilopochtli', 'tezcatlipoca', 'jerjes', 'hammurabi', 'enheduanna', 'justiniano', 'teodora', 'ivan', 'catalina', 'tudor', 'abderraman', 'soliman', 'ana', 'wallada'];
+/** Los que disparan pólvora, y cuántas balas salen en cada ataque. */
+const POLVORA: Record<string, number> = { lezo: 1, drake: 1, sherman: 1, eisenhower: 1, patton: 1, macarthur: 1, rosie: 2, baronrojo: 4, marine: 3 };
+/** Disparo de pólvora: fogonazo, humo y una bala que apenas se ve. */
+function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1) {
+  const boca = l.hueso(`punta_${mano}`);
+  for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => flecha(l.hueso(`punta_${mano}`), a, 45)); // un solo fogonazo por ráfaga, por la fotosensibilidad
+  void alAire('DESTELLO', boca, '#ffd08a', 0.3, 1.6, 0.14);
+  void fogonazo(boca, '#ffa04a', 35, 0.2);
+  soltar(boca, { color: '#ffb35a', n: 16, fuerza: 5, vida: 0.25, tam: 0.09, hacia: a.clone().sub(boca).normalize() });
+  soltar(boca, { color: '#b8b0a8', n: 14, fuerza: 1.2, sube: 0.4, vida: 1.2, tam: 0.2, hasta: 0.9, alfa: 0.4, humo: true });
+  return flecha(boca, a, 45);
+}
+/** Dónde empieza el segundo golpe del que ataca, si lo hay. */
+const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
+async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
+  const { alcance } = l.ficha, id = l.u.heroe.id;
+  if (alcance) await l.correr(a.raiz.position, alcance); else await l.mirar(a.raiz.position);
+  let inicio = mundo.t;
+  l.animar('ataque');
+  if (alcance) {
+    const [mano, parte] = arma(l);
+    void espera(IMPACTO - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
+    await hasta(inicio, IMPACTO, evs);
+    const otra = segundo(evs, l);
+    if (otra > 0) { // el segundo bastonazo de Wukong o la otra espada de Musashi
+      await aplicar(evs.slice(0, otra), l);
+      evs = evs.slice(otra);
+      soltar(l.pecho(), { color: color(l), n: 20, fuerza: 2, vida: 0.6, tam: 0.14, radio: 0.5 });
+      inicio = mundo.t - 0.3;
+      l.animar('ataque', 0.3);
+      void l.blandir(id === 'musashi' ? 'l' : mano, color(l), 0.5, parte);
+      await hasta(inicio, IMPACTO, evs);
+    }
+  } else if (id === 'zeus') {
+    await hasta(inicio, IMPACTO, evs);
+    void arrojarRayo(l, a, 0.28);
+  } else {
+    await espera(inicio + IMPACTO - mundo.t);
+    adelantar(evs);
+    const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
+    if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
+    else if (POLVORA[id]) await disparar(l, 'r', a.pecho(), POLVORA[id]);
+    else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6, 13, id === 'medusa' ? 0.25 : 0);
+  }
+  await aplicar(evs, l);
+  await espera(inicio + l.duracion('ataque') * 0.82 - mundo.t);
+}
+
+/** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
+async function arrojarRayo(l: Luchador, a: Luchador, ancho: number) {
+  const mano = l.hueso('hand_r'), pecho = a.pecho();
+  l.arma(0.001);
+  void haz(() => mano, () => pecho, '#ffd75a', ancho, 0.32, 0.3);
+  void alAire('DESTELLO', mano, '#ffe9a0', 0.4, 1.6, 0.2);
+  await espera(0.75);
+  void alAire('DESTELLO', l.hueso('hand_r'), '#ffe9a0', 0.3, 1.2, 0.25);
+  l.arma(1);
+}
+
+/** El que contragolpea devuelve su básico: en el sitio si le tiene al lado, o corriendo hasta él. */
+async function contragolpear([anuncio, ...evs]: Evento[]) {
+  const l = de((anuncio as Extract<Evento, { tipo: 'habilidad' }>).u), a = de((evs[0] as Golpe).a);
+  sonar(anuncio, unidades());
+  l.flotar((anuncio as Extract<Evento, { tipo: 'habilidad' }>).nombre, '#ff9a7a', 'nota');
+  await l.mirar(a.raiz.position);
+  await basico(l, a, evs);
+  await l.volver();
+}
+
+// ---- Habilidades especiales, por su id en src/reglas/heroes.ts ----
+
+type Poder = (l: Luchador, a: Luchador, evs: Evento[]) => Promise<void>;
+const companeros = (l: Luchador) => (campo.luchadores as Luchador[]).filter((x) => x !== l && x.u.bando === l.u.bando && !x.caido);
+const suelo = (l: Luchador) => l.raiz.position;
+/** Grietas en las losas que primero arden y luego quedan negras. */
+function abrirGrietas(p: THREE.Vector3, brasa: string, tam: number) {
+  void enSuelo('GRIETAS', p, '#070605', tam * 0.9, tam, 2.4, 0, 0.85);
+  void enSuelo('GRIETAS', p, brasa, tam * 0.9, tam, 0.9);
+}
+/** Treinta y tres flechas repartidas entre los que reciben un golpe. */
+function lluvia(evs: Evento[]) {
+  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => suelo(de(e.a)));
+  for (let i = 0; metas.length && i < 33; i++) {
+    const m = metas[i % metas.length], fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
+    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + 3.4, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
+  }
+}
+const PODERES: Record<string, Poder> = {
+  // Cólera: salta y cae con todo el peso sobre la lanza.
+  async aquiles(l, a, evs) {
+    await l.correr(suelo(a), 1.95);
+    const t = mundo.t;
+    l.animar('aquiles');
+    subir(suelo(l), '#ff5a2a', 40, 0.6, 0.8, 0.13);
+    void fogonazo(l.pecho(), '#ff5a2a', 20, 0.6);
+    polvo(suelo(l), 10);
+    void espera(0.6).then(() => l.blandir('r', '#ff8a3a', 0.45, 0.45));
+    await hasta(t, 0.95, evs);
+    const p = suelo(a);
+    abrirGrietas(p, '#ffb03a', 2.8);
+    void enSuelo('ONDA', p, '#ffb03a', 0.5, 4, 0.5);
+    polvo(p, 22, 3.4);
+    soltar(v3(p.x, 0.15, p.z), { color: '#6e655b', n: 24, fuerza: 3, sube: 3, vida: 0.9, tam: 0.12, hasta: 0.08, peso: 11, freno: 0.5, humo: true, alfa: 1 });
+    await aplicar(evs, l);
+    await hasta(t, 1.6);
+  },
+  // Estandarte: lo alza y su luz va al aliado que más la necesita.
+  async juana(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('juana');
+    await hasta(t, 0.75);
+    const p = l.hueso('punta_l');
+    void alAire('DESTELLO', p, '#ffe9a8', 0.5, 2.4, 0.5);
+    void fogonazo(p, '#ffe9a8', 30, 0.6);
+    void enSuelo('ONDA', suelo(l), '#ffe9a8', 0.5, 6, 0.7, 0, 0.7);
+    for (const g of porObjetivo(evs)) {
+      const quien = de((g[0] as { a: number }).a);
+      await orbe(p, quien.pecho(1.6), '#ffe9a8', 0.6, 11);
+      void columna(suelo(quien), '#a8ffb0', 0.6, 7, 1.1);
+      await aplicar(g, l);
+    }
+    await hasta(t, 1.7);
+  },
+  // Voces del cielo: rodilla en tierra, la espada arriba y luz para todos.
+  async juana1(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('juana1');
+    void atardecer(1.3, 0.7);
+    await hasta(t, 0.8);
+    void columna(suelo(l), '#fff0c0', 0.9, 9, 1.8);
+    void fogonazo(l.hueso('punta_r'), '#fff0c0', 40, 1.2);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#fff0c0', 0.6, 3, 0.6);
+    void enSuelo('RUNAS', suelo(l), '#ffe9a8', 1, 3, 1.6, 0.05);
+    await hasta(t, 1.15);
+    for (const g of porObjetivo(evs)) {
+      const quien = de((g[0] as { a: number }).a);
+      if (quien !== l) void columna(suelo(quien), '#fff0c0', 0.55, 8, 1.2);
+      await aplicar(g, l);
+    }
+    await hasta(t, 2.3);
+  },
+  // Áspid: del cetro sale una serpiente de luz que muerde.
+  async cleopatra(l, a, evs) {
+    const t = mundo.t;
+    void l.mirar(suelo(a));
+    l.animar('cleopatra');
+    await hasta(t, 0.4);
+    void enSuelo('ONDA', suelo(l), '#5dff8a', 1.8, 0.4, 0.4);
+    await hasta(t, 0.8);
+    const p = l.hueso('punta_l');
+    void alAire('HALO', p, '#5dff8a', 0.4, 1.6, 0.3);
+    void fogonazo(p, '#5dff8a', 25);
+    void espera(p.distanceTo(a.pecho()) / 9 - 0.15).then(() => adelantar(evs));
+    await orbe(p, a.pecho(), '#5dff8a', 0.75, 9, 0.6);
+    soltar(a.pecho(0.8), { color: '#2f6a2a', n: 14, fuerza: 1.4, sube: 0.6, vida: 1.2, tam: 0.35, hasta: 1.1, alfa: 0.4, humo: true });
+    await aplicar(evs, l);
+    await hasta(t, 1.7);
+  },
+  // Mjölnir: lo lanza, golpea entre rayos y vuelve a la mano.
+  async thor(l, a, evs) {
+    const t = mundo.t;
+    void l.mirar(suelo(a));
+    l.animar('thor');
+    void espera(0.1).then(() => soltar(l.hueso('punta_r'), { color: '#8cc4ff', n: 20, fuerza: 1.6, vida: 0.5, tam: 0.1 }));
+    await hasta(t, 0.66);
+    const vuela = async (desde: () => THREE.Vector3, meta: () => THREE.Vector3, dura: number) => {
+      const o = desde(), d = v3(0, 0.16, 0);
+      martillo.position.copy(o);
+      void estela(() => [martillo.position.clone().add(d), martillo.position.clone().sub(d)], '#8cc4ff', dura, 0.2);
+      await durante(dura, (k) => {
+        martillo.position.lerpVectors(o, meta(), k).y += Math.sin(k * Math.PI) * 0.25;
+        martillo.rotation.set(0.3, l.raiz.rotation.y, mundo.t * -26);
+        soltar(martillo.position, { color: '#8cc4ff', n: 2, fuerza: 1, vida: 0.35, tam: 0.12 });
+      });
+    };
+    l.arma(0.001);
+    martillo.visible = true;
+    void espera(0.32 - 0.15 * mundo.velocidad).then(() => adelantar(evs));
+    await vuela(() => l.hueso('punta_r'), () => a.pecho(), 0.32);
+    relampago(a.pecho(), '#8cc4ff', 0.6);
+    const efectos = aplicar(evs, l);
+    await vuela(() => a.pecho(), () => l.hueso('punta_r'), Math.max(0.2, t + 1.38 - mundo.t));
+    martillo.visible = false;
+    l.arma(1);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#8cc4ff', 0.3, 1, 0.2);
+    await efectos;
+    await hasta(t, 1.95);
+  },
+  // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
+  async thor1(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('thor1');
+    void atardecer(1.7);
+    await hasta(t, 0.45);
+    const punta = () => l.hueso('punta_r'), cielo = v3(suelo(l).x - 0.6, 9, suelo(l).z - 1);
+    for (const x of [0, 0.22]) void espera(x).then(() => { void haz(() => cielo, punta, '#7fb6ff', 0.55, 0.45, 0.4); void fogonazo(punta(), '#7fb6ff', 50, 0.35); });
+    const carga = cadaCuadro(() => { soltar(punta(), { color: '#a8d0ff', n: 3, fuerza: 2, vida: 0.3, tam: 0.11 }); return mundo.t > t + 1.35; });
+    await hasta(t, 1.4, evs);
+    await carga;
+    abrirGrietas(suelo(l), '#8cc4ff', 3.4);
+    void enSuelo('ONDA', suelo(l), '#8cc4ff', 0.5, 9, 0.8);
+    polvo(suelo(l), 24, 4);
+    for (const g of porObjetivo(evs)) {
+      if (g[0].tipo === 'golpe') relampago(de(g[0].a).pecho(0.9), '#7fb6ff', 0.6);
+      await aplicar(g, l);
+      await espera(0.16); // no más de tres fogonazos por segundo, por la fotosensibilidad
+    }
+    await hasta(t, 2.3);
+  },
+  // Encantamiento: un círculo de runas bajo Merlín y otro bajo cada aliado.
+  async merlin(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('merlin');
+    void atardecer(1.4, 0.7);
+    void enSuelo('RUNAS', suelo(l), '#7fa8ff', 0.6, 3.6, 2.3, 0.12);
+    const vaso = () => l.hueso('punta_r');
+    const giro = cadaCuadro(() => {
+      const a = mundo.t * 9, r = 1.1;
+      for (const s of [0, 3.14]) soltar(v3(suelo(l).x + Math.cos(a + s) * r, 0.2 + ((mundo.t - t) / 1.2) * 2, suelo(l).z + Math.sin(a + s) * r), { color: s ? '#b48cff' : '#7fb4ff', n: 1, fuerza: 0.2, vida: 0.7, tam: 0.16 });
+      return mundo.t > t + 1.2;
+    });
+    await giro;
+    void alAire('DESTELLO', vaso(), '#a8c4ff', 0.6, 3.4, 0.5);
+    void fogonazo(vaso(), '#7fa8ff', 50, 0.7);
+    void enSuelo('ONDA', suelo(l), '#7fa8ff', 0.5, 8, 0.8);
+    for (const g of porObjetivo(evs)) {
+      const p = suelo(de((g[0] as { a: number }).a));
+      void enSuelo('RUNAS', p, '#7fa8ff', 0.4, 1.9, 1.3, 0.2);
+      void columna(p, '#7fa8ff', 0.5, 3, 0.8);
+      await aplicar(g, l);
+    }
+    await hasta(t, 2.3);
+  },
+  // Bushido: el filo destella y se planta entre los suyos y el rival.
+  async samurai(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('samurai');
+    await hasta(t, 0.45);
+    await durante(0.3, (k) => { soltar(l.hueso('hand_r').lerp(l.hueso('punta_r'), k), { color: '#fff', n: 2, fuerza: 0.3, vida: 0.35, tam: 0.16 }); });
+    void alAire('DESTELLO', l.hueso('punta_r'), '#ffffff', 0.2, 1.8, 0.3);
+    void l.blandir('r', '#ff7a5a', 0.3, 0.85);
+    await hasta(t, 0.95);
+    void enSuelo('ONDA', suelo(l), '#ff5a3a', 0.5, 4, 0.6);
+    void fogonazo(l.pecho(), '#ff5a3a', 25, 0.5);
+    polvo(suelo(l), 14, 2.4);
+    await aplicar(evs, l);
+    await hasta(t, 1.7);
+  },
+  // Rugido: la voz se ve en ondas y señala a la presa.
+  async jaguar(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('jaguar');
+    await hasta(t, 0.68);
+    const boca = l.hueso('head');
+    for (const x of [0, 0.14, 0.28, 0.42]) void espera(x).then(() => alAire('ONDA', boca, '#ffb24a', 0.4, 4.6, 0.6, 0.55));
+    void enSuelo('ONDA', suelo(l), '#ffb24a', 0.5, 7, 0.8);
+    soltar(suelo(l), { color: '#8f8577', n: 26, fuerza: 4, vida: 0.9, tam: 0.3, hasta: 0.9, alfa: 0.25, humo: true });
+    await aplicar(evs, l);
+    await hasta(t, 1.75);
+  },
+  // Mirada pétrea: dos haces de los ojos y el rival se vuelve piedra.
+  async medusa(l, a, evs) {
+    const t = mundo.t;
+    void l.mirar(suelo(a));
+    l.animar('medusa');
+    void atardecer(1.4, 0.85);
+    const ojos = (s: number) => () => { const g = l.raiz.rotation.y; return l.hueso('head').add(v3(Math.sin(g) * 0.13 + Math.cos(g) * s, 0.09, Math.cos(g) * 0.13 - Math.sin(g) * s)); };
+    const brillo = cadaCuadro(() => { for (const s of [-0.035, 0.035]) soltar(ojos(s)(), { color: '#b4ff6a', n: 1, fuerza: 0.1, vida: 0.2, tam: 0.2, radio: 0 }); return mundo.t > t + 1.55; });
+    await hasta(t, 0.82);
+    for (const s of [-0.035, 0.035]) void haz(ojos(s), () => a.pecho(1.45), '#8dff4a', 0.2, 0.05, 0.75);
+    void cadaCuadro(() => { soltar(a.pecho(1.2), { color: '#a8ff6a', n: 2, fuerza: 1.6, vida: 0.4, tam: 0.12, radio: 0.4 }); return mundo.t > t + 1.45; });
+    void fogonazo(a.pecho(), '#8dff4a', 30, 0.9);
+    await hasta(t, 1.2, evs);
+    void enSuelo('ONDA', suelo(a), '#c8d0b8', 0.4, 2.6, 0.5);
+    await aplicar(evs, l);
+    await brillo;
+    await hasta(t, 2);
+  },
+  // Horda (y Carga de Qadesh): dispara al cielo y responde toda la estepa.
+  async gengis(l, _a, evs) {
+    const t = mundo.t;
+    l.animar(l.u.heroe.id);
+    await hasta(t, 0.88);
+    const arco = l.hueso('punta_l');
+    for (const x of [-0.3, 0, 0.3]) void flecha(arco.clone().add(v3(0, x * 0.2, x * 0.2)), arco.clone().add(v3(-4 + x, 8, x)), 20);
+    await hasta(t, 1.3);
+    lluvia(evs);
+    await hasta(t, 1.75, evs);
+    for (const g of porObjetivo(evs)) await aplicar(g, l);
+    await hasta(t, 2.5);
+  },
+  // Peso del corazón: se lo arranca, lo sostiene en la palma y lo juzga.
+  async anubis(l, a, evs) {
+    const t = mundo.t;
+    void l.mirar(suelo(a));
+    l.animar('anubis');
+    void atardecer(1.4, 0.9);
+    void enSuelo('RUNAS', suelo(a), '#b06cff', 0.6, 2.6, 1.8, -0.1);
+    await hasta(t, 0.8, evs);
+    const palma = () => l.hueso('hand_l').add(v3(0, 0.22, 0));
+    void haz(() => a.pecho(), palma, '#b06cff', 0.28, 0.16, 0.85);
+    soltar(a.pecho(), { color: '#3a1a5a', n: 18, fuerza: 1.6, vida: 1.1, tam: 0.3, hasta: 1, alfa: 0.5, humo: true });
+    await aplicar(evs, l);
+    await orbe(a.pecho(), palma(), '#ff5ab0', 0.7, 9);
+    void alAire('DESTELLO', palma(), '#ff8ad0', 0.4, 1.8, 0.4);
+    void fogonazo(palma(), '#b06cff', 30, 0.5);
+    soltar(palma(), { color: '#ff8ad0', n: 24, fuerza: 1.8, vida: 0.7, tam: 0.1 });
+    await hasta(t, 2.1);
+  },
+  // Rayo: lo arroja con todo el cuerpo y otro responde desde el cielo.
+  async zeus(l, a, evs) {
+    const t = mundo.t;
+    void l.mirar(suelo(a));
+    l.animar('zeus');
+    void atardecer(0.9, 0.8);
+    const carga = cadaCuadro(() => { soltar(l.hueso('hand_r'), { color: '#ffe28a', n: 3, fuerza: 2, vida: 0.3, tam: 0.11, radio: 0.3 }); return mundo.t > t + 0.65; });
+    await hasta(t, 0.74, evs);
+    await carga;
+    void arrojarRayo(l, a, 0.5);
+    relampago(a.pecho(), '#ffd75a', 0.7);
+    abrirGrietas(suelo(a), '#ffd75a', 2);
+    await aplicar(evs, l);
+    await hasta(t, 1.8);
+  },
+  // Cólera del Olimpo: se eleva, el cielo se cierra y cae un rayo sobre cada enemigo.
+  async zeus1(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('zeus1');
+    void atardecer(1.9);
+    await hasta(t, 0.7);
+    void enSuelo('RUNAS', suelo(l), '#ffd75a', 0.8, 3.4, 1.2, 0.12);
+    const manos = ['r', 'l'].map((m) => () => l.hueso(`hand_${m}`)), cielo = v3(suelo(l).x, 9, suelo(l).z - 1);
+    for (const mano of manos) void haz(() => cielo, mano, '#ffd75a', 0.35, 0.5, 0.6);
+    void fogonazo(l.pecho(2), '#ffd75a', 50, 0.7);
+    const carga = cadaCuadro(() => { for (const mano of manos) soltar(mano(), { color: '#ffe28a', n: 2, fuerza: 1.8, vida: 0.35, tam: 0.11 }); return mundo.t > t + 1.45; });
+    await hasta(t, 1.5, evs);
+    await carga;
+    void enSuelo('ONDA', suelo(l), '#ffd75a', 0.5, 9, 0.8);
+    polvo(suelo(l), 20, 3.5);
+    for (const g of porObjetivo(evs)) {
+      if (g[0].tipo === 'golpe') relampago(de(g[0].a).pecho(0.9), '#ffd75a', 0.6);
+      await aplicar(g, l);
+      await espera(0.16); // no más de tres fogonazos por segundo, por la fotosensibilidad
+    }
+    await hasta(t, 2.5);
+  },
+  // Alea iacta est: señala el frente y los suyos avanzan. Solo mueve los turnos, así que las reglas no mandan sucesos.
+  async cesar(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('cesar');
+    await hasta(t, 0.45);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#ffd98a', 0.4, 2.2, 0.35);
+    void fogonazo(l.hueso('punta_r'), '#ffb35a', 30, 0.5);
+    await hasta(t, 0.86);
+    void l.blandir('r', '#ff8a5a', 0.3, 0.8);
+    void enSuelo('ONDA', suelo(l), '#ff6a4a', 0.5, 9, 0.8, 0, 0.8);
+    avisarTurnos();
+    for (const x of companeros(l)) {
+      x.bañar('#ff7a3a');
+      subir(suelo(x), '#ffb35a', 26, 0.5, 0.9, 0.11);
+      void enSuelo('ONDA', suelo(x), '#ffb35a', 1.8, 0.5, 0.5);
+      await espera(0.1);
+    }
+    await aplicar(evs, l);
+    await hasta(t, 1.8);
+  },
+  // Divide et impera: aparta la guardia de un revés y clava el gladio.
+  async cesar1(l, a, evs) {
+    await l.correr(suelo(a), 1.4);
+    const t = mundo.t;
+    l.animar('cesar1');
+    void espera(0.34).then(() => l.blandir('r', '#ff8a5a', 0.7, 0.8));
+    await hasta(t, 0.5);
+    soltar(a.pecho(1.3), { color: '#ffd9a0', n: 16, fuerza: 4, vida: 0.4, tam: 0.07, peso: 8 });
+    void alAire('DESTELLO', a.pecho(1.3), '#ffd9a0', 0.3, 1.1, 0.18);
+    await hasta(t, 0.88, evs);
+    void alAire('ONDA', a.pecho(), '#ff6a4a', 0.3, 2.2, 0.35);
+    void enSuelo('ONDA', suelo(a), '#ff6a4a', 0.5, 8, 0.8, 0, 0.6);
+    await aplicar(evs, l);
+    await hasta(t, 1.7);
+  },
+  // Excalibur: la hoja recoge la luz del cielo y la descarga en un tajo.
+  async arturo(l, a, evs) {
+    await l.correr(suelo(a), 1.75);
+    const t = mundo.t;
+    l.animar('arturo');
+    void atardecer(1, 0.8);
+    await hasta(t, 0.4);
+    void columna(suelo(l), '#8cc0ff', 0.5, 9, 0.9);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#d8ecff', 0.5, 2.8, 0.5);
+    void fogonazo(l.hueso('punta_r'), '#8cc0ff', 45, 0.7);
+    const hoja = cadaCuadro(() => { soltar(l.hueso('hand_r').lerp(l.hueso('punta_r'), 0.2 + 0.8 * Math.random()), { color: '#a8d0ff', n: 3, fuerza: 0.4, vida: 0.35, tam: 0.16 }); return mundo.t > t + 1.2; });
+    await hasta(t, 0.95);
+    void l.blandir('r', '#8cc0ff', 0.4, 0.9);
+    await hasta(t, 1.2, evs);
+    await hoja;
+    abrirGrietas(suelo(a), '#8cc0ff', 2.6);
+    void enSuelo('ONDA', suelo(a), '#8cc0ff', 0.5, 5, 0.6);
+    soltar(a.pecho(), { color: '#a8d0ff', n: 40, fuerza: 5, vida: 0.6, tam: 0.12, freno: 2 });
+    polvo(suelo(a), 14, 3);
+    await aplicar(evs, l);
+    await hasta(t, 1.95);
+  },
+  // Elegida de Odín: se eleva y una lluvia de plumas de luz baja sobre el elegido.
+  async valquiria(l, _a, evs) {
+    const t = mundo.t;
+    l.animar('valquiria');
+    polvo(suelo(l), 10, 2);
+    await hasta(t, 0.66);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#e8f2ff', 0.5, 2.6, 0.5);
+    void fogonazo(l.hueso('punta_r'), '#cfe4ff', 35, 0.8);
+    void enSuelo('ONDA', suelo(l), '#cfe4ff', 0.5, 5, 0.7);
+    for (const g of porObjetivo(evs)) {
+      const quien = de((g[0] as { a: number }).a), p = suelo(quien);
+      void columna(p, '#dfeaff', 0.7, 9, 1.4);
+      const fin = mundo.t + 0.9;
+      void cadaCuadro(() => { soltar(v3(p.x, 3, p.z), { color: '#f4f8ff', n: 1, fuerza: 0.5, vida: 1.6, tam: 0.2, hasta: 0.08, peso: 0.9, radio: 1 }); return mundo.t > fin; });
+      await espera(0.35);
+      await aplicar(g, l);
+    }
+    await hasta(t, 2.2);
+  },
+  // Mechas encendidas: el humo de la barba lo envuelve y sale de él con dos tajos.
+  async barbanegra(l, a, evs) {
+    await l.correr(suelo(a), 1.4);
+    const t = mundo.t;
+    l.animar('barbanegra');
+    const cara = l.hueso('head');
+    soltar(cara, { color: '#ff8a2a', n: 40, fuerza: 2.2, sube: 1, vida: 0.7, tam: 0.1, radio: 0.3 });
+    soltar(cara, { color: '#2a2420', n: 26, fuerza: 1.8, vida: 1.5, tam: 0.35, hasta: 1.3, alfa: 0.5, humo: true, radio: 0.3 });
+    void fogonazo(cara, '#ff7a2a', 35, 0.6);
+    await hasta(t, 0.5);
+    void l.blandir('r', '#ff7a2a', 0.75, 0.85);
+    await hasta(t, 0.68);
+    soltar(a.pecho(1.1), { color: '#ffb35a', n: 16, fuerza: 4, vida: 0.4, tam: 0.08, peso: 8 });
+    a.encajar(false);
+    await hasta(t, 1, evs);
+    soltar(a.pecho(), { color: '#ff6a1a', n: 34, fuerza: 4, sube: 1.5, vida: 0.7, tam: 0.14 });
+    await aplicar(evs, l);
+    await hasta(t, 1.8);
+  },
+  // Ruyi Jingu Bang: salta, y el bastón crece mientras cae.
+  async wukong(l, a, evs) {
+    await l.correr(suelo(a), 2);
+    const t = mundo.t;
+    l.animar('wukong');
+    await hasta(t, 0.28);
+    polvo(suelo(l), 12, 2.4);
+    subir(suelo(l), '#ffc23a', 24, 0.6, 0.8, 0.12);
+    await hasta(t, 0.6);
+    void alAire('DESTELLO', l.hueso('punta_r'), '#ffd98a', 0.4, 2.2, 0.35);
+    void l.blandir('r', '#ffc23a', 0.5, 0.6);
+    adelantar(evs);
+    await durante(0.42, (k) => l.arma(1 + 0.9 * k));
+    abrirGrietas(suelo(a), '#ffc23a', 3.2);
+    void enSuelo('ONDA', suelo(a), '#ffc23a', 0.5, 6, 0.6);
+    polvo(suelo(a), 24, 3.6);
+    await aplicar(evs, l);
+    await hasta(t, 1.5);
+    await durante(0.3, (k) => l.arma(1.9 - 0.9 * k));
+    await hasta(t, 1.95);
+  },
+};
+// Los demás comparten los gestos de animar.py (GESTOS): cada uno pone el arma, la postura, el color y, si hace falta, un adorno en el impacto.
+type Adorno = (l: Luchador, a: Luchador, c: string) => void;
+/** Corre hasta el rival, blande el arma de `desde` a `impacto` y golpea. */
+const melé = (gesto: { impacto: number; fin: number; desde: number }, fuerte: boolean, adorno?: Adorno): Poder => async (l, a, evs) => {
+  await l.correr(suelo(a), l.ficha.alcance!);
+  const t = mundo.t, c = color(l), [mano, parte] = arma(l), { impacto, fin, desde } = gesto;
+  l.animar(cual(l));
+  subir(suelo(l), c, 20, 0.6, 0.8, 0.11);
+  void espera(desde).then(() => l.blandir(mano, c, impacto - desde + 0.25, parte));
+  if (gesto === COMBO) {
+    await hasta(t, 0.66);
+    soltar(a.pecho(1.1), { color: c, n: 16, fuerza: 4, vida: 0.4, tam: 0.08, peso: 8 });
+    a.encajar(false);
+    if (l.u.heroe.id === 'musashi') void l.blandir('l', c, 0.5, parte);
+  }
+  await hasta(t, impacto, evs);
+  void enSuelo('ONDA', suelo(a), c, 0.5, fuerte ? 5 : 3.5, 0.5);
+  void alAire('ONDA', a.pecho(), c, 0.3, 2, 0.3);
+  if (fuerte) { abrirGrietas(suelo(a), c, 2.6); polvo(suelo(a), 18, 3.2); }
+  adorno?.(l, a, c);
+  const otra = segundo(evs, l);
+  await aplicar(otra > 0 ? evs.slice(0, otra) : evs, l);
+  if (otra > 0) { // la naginata vuelve por el otro lado
+    void l.blandir(mano, c, 0.3, parte);
+    await espera(0.22);
+    await aplicar(evs.slice(otra), l);
+  }
+  await hasta(t, fin);
+};
+/** El gesto de la habilidad en curso. Quien cura con su básica hace el de su especial. */
+const cual = (l: Luchador) => l.u.heroe.especiales[Math.max(0, l.habilidad - 1)].id;
+const SALTO = { desde: 0.75, impacto: 1.1, fin: 1.8 }, COMBO = { desde: 0.46, impacto: 1, fin: 1.7 }, ESTOCADA = { desde: 0.6, impacto: 0.8, fin: 1.5 }, GIRO = { desde: 0.4, impacto: 0.85, fin: 1.6 };
+/** Reparte los sucesos entre los afectados, cada uno con su luz. */
+async function repartir(l: Luchador, evs: Evento[], luz: (x: Luchador) => unknown) {
+  const vistos = new Set<Luchador>();
+  for (const g of porObjetivo(evs)) {
+    const x = de((g[0] as { a: number }).a);
+    if (!vistos.has(x) && g[0].tipo !== 'derrota') await luz(x);
+    vistos.add(x);
+    await aplicar(g, l);
+    if (g[0].tipo === 'golpe') await espera(0.16); // no más de tres fogonazos por segundo, por la fotosensibilidad
+  }
+}
+/** Se planta y ruge: la voz se ve en ondas. */
+const grito: Poder = async (l, _a, evs) => {
+  const t = mundo.t, c = color(l);
+  l.animar(cual(l));
+  await hasta(t, 0.66);
+  for (const x of [0, 0.16, 0.32]) void espera(x).then(() => alAire('ONDA', l.pecho(1.5), c, 0.4, 3.8, 0.6, 0.5));
+  void enSuelo('ONDA', suelo(l), c, 0.5, 7, 0.8);
+  void fogonazo(l.pecho(), c, 25, 0.5);
+  polvo(suelo(l), 16, 2.6);
+  await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
+  await hasta(t, 1.7);
+};
+/** Alza el arma y la luz cae sobre cada afectado; si las reglas no mandan sucesos, sobre sus compañeros. */
+const alza = (luz?: (x: Luchador, c: string, l: Luchador) => void): Poder => async (l, _a, evs) => {
+  const t = mundo.t, c = color(l), cae = luz ?? ((x: Luchador) => { void columna(suelo(x), c, 0.5, 7, 1.1); });
+  l.animar(cual(l));
+  void atardecer(1.2, 0.6);
+  await hasta(t, 0.8, evs);
+  const p = l.hueso('hand_r').add(v3(0, 0.3, 0));
+  void alAire('DESTELLO', p, c, 0.5, 2.6, 0.5);
+  void fogonazo(p, c, 35, 0.7);
+  void enSuelo('RUNAS', suelo(l), c, 0.8, 3, 1.3, 0.08);
+  void enSuelo('ONDA', suelo(l), c, 0.5, 8, 0.8);
+  if (!evs.length) for (const x of companeros(l)) { cae(x, c, l); x.bañar(c); }
+  avisarTurnos();
+  await repartir(l, evs, (x) => cae(x, c, l));
+  await hasta(t, 1.9);
+};
+/** Carga la magia en la mano libre y la suelta: una bola para cada afectado. `cuantas` por cabeza, `ondula` como un vuelo. */
+const conjuro = (cuantas = 1, ondula = 0, adorno?: Adorno): Poder => async (l, a, evs) => {
+  const t = mundo.t, c = color(l), mano = () => l.hueso('hand_l');
+  if (a !== l && a.u.bando !== l.u.bando && evs.some((e) => 'a' in e && e.a === a.u.n)) void l.mirar(suelo(a));
+  l.animar(cual(l));
+  void atardecer(1.3, 0.7);
+  void enSuelo('RUNAS', suelo(l), c, 0.8, 2.8, 1.6, 0.1);
+  await cadaCuadro(() => { soltar(mano(), { color: c, n: 2, fuerza: 0.8, vida: 0.4, tam: 0.13, radio: 0.2 }); return mundo.t > t + 0.98; });
+  void alAire('DESTELLO', mano(), c, 0.4, 2, 0.35);
+  const tocados = [...new Set(evs.flatMap((e) => ('a' in e && e.a !== l.u.n ? [de(e.a)] : [])))];
+  const metas = tocados.length ? tocados : companeros(l), dura = Math.max(0, ...metas.map((x) => mano().distanceTo(x.pecho()) / 11));
+  void espera(dura - 0.15 * mundo.velocidad).then(() => adelantar(evs));
+  await Promise.all(metas.flatMap((x) => Array.from({ length: cuantas }, (_, i) => espera(i * 0.12).then(() => orbe(mano().add(v3(0, i * 0.15, 0)), x.pecho(), c, 0.65, 11, ondula)))));
+  avisarTurnos();
+  await repartir(l, evs, (x) => { adorno?.(l, x, c); if (x.u.bando === l.u.bando) void columna(suelo(x), c, 0.5, 6, 1); });
+  await hasta(t, 2);
+};
+/** Dispara `n` proyectiles seguidos. */
+const disparo = (n: number, rapidez: number): Poder => async (l, a, evs) => {
+  const t = mundo.t, c = color(l);
+  void l.mirar(suelo(a));
+  l.animar(cual(l));
+  const sale = () => l.hueso(ARCO.includes(l.u.heroe.id) ? 'punta_l' : 'punta_r');
+  const carga = cadaCuadro(() => { soltar(sale(), { color: c, n: 2, fuerza: 0.6, vida: 0.3, tam: 0.1 }); return mundo.t > t + 0.93; });
+  await hasta(t, 0.8);
+  adelantar(evs);
+  await carga;
+  void alAire('ONDA', sale(), c, 0.2, 1.4, 0.3);
+  await Promise.all(Array.from({ length: n }, (_, i) => espera(i * 0.05).then(() => flecha(sale(), a.pecho(1 + 0.25 * i), rapidez))));
+  void alAire('ONDA', a.pecho(), c, 0.3, 2, 0.35);
+  avisarTurnos();
+  await aplicar(evs, l);
+  await hasta(t, 1.6);
+};
+const explotar: Adorno = (_l, x) => {
+  const p = suelo(x);
+  void fogonazo(x.pecho(0.6), '#ff8a2a', 50, 0.35);
+  soltar(v3(p.x, 0.4, p.z), { color: '#ff9a3a', n: 30, fuerza: 5, sube: 2, vida: 0.6, tam: 0.18, peso: 5 });
+  soltar(v3(p.x, 0.4, p.z), { color: '#3a3430', n: 18, fuerza: 2.2, sube: 1, vida: 1.4, tam: 0.4, hasta: 1.4, alfa: 0.5, humo: true });
+  abrirGrietas(p, '#ff8a2a', 2);
+};
+/** Dispara pólvora contra quien digan las reglas, que no siempre es el elegido. */
+const tiros = (balas: number, adorno?: Adorno): Poder => async (l, a, evs) => {
+  const golpe = evs.find((e) => e.tipo === 'golpe' && e.de === l.u.n) as Golpe | undefined, x = golpe ? de(golpe.a) : a, t = mundo.t;
+  void l.mirar(suelo(x));
+  l.animar(cual(l));
+  await hasta(t, 0.95, evs);
+  await disparar(l, 'r', x.pecho(), balas);
+  adorno?.(l, x, color(l));
+  avisarTurnos();
+  await repartir(l, evs, () => {});
+  await hasta(t, 1.7);
+};
+/** Alza el arma, señala al frente y todos responden. */
+const ordena = (responde?: (l: Luchador, evs: Evento[], t: number) => Promise<void>): Poder => async (l, _a, evs) => {
+  const t = mundo.t, c = color(l);
+  l.animar(cual(l));
+  await hasta(t, 0.8);
+  const p = l.hueso('hand_r');
+  void alAire('DESTELLO', p, c, 0.4, 2.2, 0.35);
+  void fogonazo(p, c, 25, 0.5);
+  void enSuelo('ONDA', suelo(l), c, 0.5, 8, 0.8);
+  if (responde) await responde(l, evs, t);
+  else {
+    if (!evs.length) for (const x of companeros(l)) x.bañar(c);
+    avisarTurnos();
+    await repartir(l, evs, (x) => { if (x !== l) { subir(suelo(x), c, 22, 0.5, 0.9, 0.11); void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); } });
+  }
+  await hasta(t, 1.9);
+};
+/** Una bala de cañón del cielo para cada uno que reciba un golpe, a tres por segundo. */
+const canones = ordena(async (l, evs, t) => {
+  const metas = [...new Set(evs.flatMap((e) => (e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo ? [de(e.a)] : [])))];
+  const caen = new Map(metas.map((x, i) => [x, espera(i * 0.33).then(() => { const p = suelo(x); return orbe(v3(p.x + (l.u.bando ? 3 : -3), 7, p.z - 2), x.pecho(0.5), '#ffb35a', 0.55, 16); })]));
+  await hasta(t, 1.25, evs);
+  avisarTurnos();
+  await repartir(l, evs, async (x) => { if (caen.has(x)) { await caen.get(x); explotar(l, x, '#ffb35a'); } });
+});
+const luces: Adorno = (_l, a, c) => { void columna(suelo(a), c, 0.5, 8, 0.9); };
+const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza: 4.5, sube: 1.5, vida: 0.7, tam: 0.13 });
+Object.assign(PODERES, {
+  hefesto1: melé(SALTO, true, brasas), templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
+  cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
+  atenea1: melé(ESTOCADA, false), tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
+  hercules: grito, leonidas: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
+  atenea: alza(), isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
+  ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
+  amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
+  isis: conjuro(), amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
+  mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
+  rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
+  molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
+  pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,
+  trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), rosie: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
+  marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
+  dama: conjuro(), huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
+  tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
+  agustina: canones, drake: canones, guillermo: canones, sherman: canones, eisenhower: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
+  enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
+  baronrojo: tiros(6), patton: tiros(2, brasas), macarthur: tiros(1), jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
+  // Uno para todos: tres estocadas, y cada una enseña su golpe.
+  async dartagnan(l, a, evs) {
+    await l.correr(suelo(a), l.ficha.alcance!);
+    const t = mundo.t, c = color(l);
+    l.animar('dartagnan');
+    for (const x of [0.5, 0.9, 1.3]) {
+      void espera(t + x - 0.15 - mundo.t).then(() => l.blandir('r', c, 0.25, 0.6));
+      const otra = segundo(evs, l), suyos = otra > 0 && x < 1.3 ? evs.slice(0, otra) : evs;
+      evs = evs.slice(suyos.length);
+      await hasta(t, x, suyos);
+      void alAire('ONDA', a.pecho(), c, 0.2, 1.4, 0.25);
+      await aplicar(suyos, l);
+    }
+    await hasta(t, 1.85);
+  },
+  // Hechizo de Ishtar: la flecha embruja al rival, que golpea a su compañero. Si está solo, solo le hiere.
+  async ishtar(l, a, evs) {
+    const t = mundo.t, c = color(l), golpe = evs.find((e) => e.tipo === 'golpe') as Golpe | undefined;
+    void l.mirar(suelo(a));
+    l.animar('ishtar');
+    const carga = cadaCuadro(() => { soltar(l.hueso('punta_l'), { color: c, n: 2, fuerza: 0.6, vida: 0.3, tam: 0.1 }); return mundo.t > t + 0.93; });
+    await carga;
+    await orbe(l.hueso('punta_l'), a.pecho(), c, 0.6, 15, 0.3);
+    void enSuelo('RUNAS', suelo(a), c, 0.6, 2.4, 1.4, 0.1);
+    a.bañar(c);
+    if (golpe && golpe.de !== l.u.n) {
+      await a.mirar(suelo(de(golpe.a)));
+      const g = mundo.t;
+      a.animar('ataque');
+      await hasta(g, IMPACTO, evs);
+      await aplicar(evs, l);
+      await hasta(g, 1.4);
+      await a.volver();
+    } else await aplicar(evs, l);
+    await hasta(t, 1.7);
+  },
+  // Sema: gira con una mano al cielo y otra a la tierra, y la calma llega a todos.
+  async derviche(l, _a, evs) {
+    const t = mundo.t, c = color(l);
+    l.animar('derviche');
+    void atardecer(1.8, 0.75);
+    void enSuelo('RUNAS', suelo(l), '#ffe8b0', 0.8, 3.2, 2, 0.4);
+    const giro = cadaCuadro(() => {
+      for (const s of [0, 2.1, 4.2]) { const g = mundo.t * 7 + s, p = suelo(l); soltar(v3(p.x + Math.cos(g) * 1.2, 0.2 + (mundo.t - t) * 0.9, p.z + Math.sin(g) * 1.2), { color: s ? c : '#ffe8b0', n: 1, fuerza: 0.2, vida: 0.8, tam: 0.15 }); }
+      return mundo.t > t + 1.9;
+    });
+    await hasta(t, 1.1);
+    void enSuelo('ONDA', suelo(l), c, 0.5, 8, 0.9);
+    avisarTurnos();
+    await repartir(l, evs, (x) => { void columna(suelo(x), '#ffe8b0', 0.5, 6, 1); });
+    await giro;
+    await hasta(t, 2.25);
+  },
+  // Cielo Eterno: dos golpes de tambor, y al alzar la maza baja el cielo sobre el aliado.
+  async chamana(l, _a, evs) {
+    const t = mundo.t, c = color(l);
+    l.animar('chamana');
+    void atardecer(1.4, 0.75);
+    for (const x of [0.38, 0.66]) { await hasta(t, x); void alAire('ONDA', l.hueso('hand_l'), c, 0.3, 3.4, 0.6, 0.6); void enSuelo('ONDA', suelo(l), c, 0.5, 5, 0.6); }
+    await hasta(t, 0.98);
+    void alAire('DESTELLO', l.hueso('punta_r'), c, 0.4, 2.2, 0.4);
+    avisarTurnos();
+    await repartir(l, evs, (x) => { void columna(suelo(x), c, 0.7, 9, 1.4); void enSuelo('RUNAS', suelo(x), c, 0.5, 2.2, 1.2, 0.1); });
+    await hasta(t, 1.95);
+  },
+  jinete: disparo(1, 20), ninja: disparo(3, 24), ramses: PODERES.gengis,
+} satisfies Record<string, Poder>);
+let proximo = 0;
+/** Lo que desprenden siempre algunos: humo y brasas de las mechas de Barbanegra, chispas del rayo de Zeus. */
+export function ambiente() {
+  if (mundo.t < proximo) return;
+  proximo = mundo.t + 0.14;
+  for (const l of campo.luchadores as Luchador[]) {
+    if (l.caido || petrificados.has(l.u.n)) continue;
+    if (l.u.heroe.id === 'zeus') soltar(l.hueso('hand_r'), { color: '#ffe28a', n: 2, fuerza: 0.7, vida: 0.35, tam: 0.08, radio: 0.45 });
+    if (l.u.heroe.id === 'barbanegra') {
+      const c = l.hueso('head').add(v3(0, 0.1, 0));
+      soltar(c, { color: '#ff7a2a', n: 1, fuerza: 0.2, sube: 0.3, vida: 0.6, tam: 0.07, radio: 0.22 });
+      soltar(c, { color: '#6a625c', n: 1, fuerza: 0.1, sube: 0.5, vida: 1.6, tam: 0.1, hasta: 0.45, alfa: 0.2, humo: true, freno: 0.4, radio: 0.2 });
+    }
+  }
+}
+/** Lo que hacen con la básica quienes nunca atacan. */
+const sanar = alza();
+/** Anuncia la habilidad, si no es el ataque básico, y la devuelve. */
+export function anunciar(evs: Evento[], u: Unidad, habilidad: number) {
+  const especial = u.heroe.especiales[habilidad - 1];
+  if (especial || u.heroe.cura) {
+    const nombre = especial?.nombre ?? u.heroe.nombreBasico;
+    sonar(evs.shift()!, unidades());
+    campo.anunciar(nombre, u.bando);
+    campo.decir(`${u.heroe.nombre} usa ${nombre}.`);
+  }
+  return especial;
+}
+/** Representa una acción completa: el ataque o la habilidad, los contragolpes y la vuelta a su sitio. */
+export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
+  const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = anunciar(suyos, u, habilidad);
+  l.habilidad = habilidad;
+  await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
+  avisarTurnos();
+  for (const c of contras) await contragolpear(c);
+  await l.volver();
+  sincronizar();
+}
+export function sincronizar() {
+  for (const l of campo.luchadores) {
+    if (!l.u.efectos.aturdimiento) petrificados.delete(l.u.n);
+    l.sincronizar(petrificados.has(l.u.n));
+    l.barra = l.u.barra;
+  }
+}
