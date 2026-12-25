@@ -20,17 +20,20 @@ export interface Ataque {
 
 // Ataque básico de cada personaje, agrupado por forma para ver de un vistazo quién comparte animación.
 const BASICOS: Partial<Record<Forma, string>> = {
-  tajo: 'juana adriano arturo cid templario ragnar escudera tomoe musashi samurai viriato trajano pelayo agustina batu cuauhtemoc tezcatlipoca artemisia suntzu guanyu mulan terracota gilgamesh vercingetorix druida chingshih barbanegra matasanos balduino godofredo molay ricardo guillermo bismarck constantino belisario varego nevski pedro grant napoleon carlomagno enrique nelson wellington mehmed jenizaro barbarroja almanzor',
-  estocada: 'atenea aquiles cesar leonidas cleopatra mirmidon legionario loki capitan tercio ciro inmortal boudica cuchulainn grace teutonico teodora brigada dartagnan tariq',
+  tajo: 'juana adriano arturo cid templario ragnar escudera tomoe musashi samurai viriato trajano pelayo agustina batu cuauhtemoc tezcatlipoca artemisia suntzu guanyu mulan terracota gilgamesh vercingetorix druida chingshih barbanegra matasanos balduino godofredo molay ricardo guillermo bismarck constantino belisario varego nevski pedro grant napoleon carlomagno enrique nelson wellington mehmed jenizaro barbarroja almanzor drakkar',
+  estocada: 'atenea aquiles cesar leonidas cleopatra mirmidon legionario loki capitan tercio ciro inmortal boudica cuchulainn grace teutonico teodora brigada dartagnan tariq naglfar',
   contundente: 'hercules hefesto anubis momia thor khutulun moctezuma jerjes rostam wukong enkidu hammurabi marduk hospitalario federico justiniano ivan ilia lincoln rosie luis tudor soliman abderraman',
   zarpazo: 'medusa jaguar morrigan',
-  carga: 'quijote',
+  carga: 'quijote clewbay argo',
   sableYPistola: 'bonny',
-  flecha: 'gengis ramses arquero jinete subotai ishtar',
-  lanza: 'odin valquiria',
+  flecha: 'gengis ramses arquero jinete subotai ishtar dromon',
+  lanza: 'odin valquiria trirreme juncorojo',
   dardo: 'almogavar huitzilopochtli',
   kunai: 'ninja',
   polvora: 'lezo drake baronrojo sherman eisenhower patton macarthur marine',
+  // Los barcos de cañones; los demás van con los personajes de su misma forma.
+  canon: 'galicia venganza goldenhind shtandart',
+  haz: 'barcasolar',
   conjuro: 'isis amaterasu dama isabel chamana quetzalcoatl zeus anahita nuwa enheduanna merlin hildegarda ana catalina rasputin tubman richelieu nightingale derviche wallada averroes',
 };
 export const BASICO: Record<string, Forma> = {};
@@ -42,6 +45,7 @@ const COLOR: Record<string, number> = {
   isis: 0x7fc8ff, amaterasu: 0xffd75e, dama: 0xf1ead8, isabel: 0xffd75e, chamana: 0xb9a0ff, quetzalcoatl: 0x5fd08a, zeus: 0xbfe4ff,
   anahita: 0x4fb4e6, nuwa: 0xb08050, enheduanna: 0xffb8e0, merlin: 0x6f8cff,
   hildegarda: 0x8fd08a, ana: 0xc79bf0, catalina: 0xffd75e, rasputin: 0x9a8cff,
+  juncorojo: 0xff7a2a, naglfar: 0x7fe08a, barcasolar: 0xffd75e,
   tubman: 0xffd75e, richelieu: 0xc8402f, nightingale: 0xffe9a8, derviche: 0xf1ead8, wallada: 0xc79bf0, averroes: 0x7fc8ff,
 };
 
@@ -68,6 +72,9 @@ export const HABILIDAD: Record<string, Datos> = {
   'Asalto a Jerusalén': ['tajo'], 'La hoguera': ['conjuro', 0xff7a2a], 'Carga de Arsuf': ['carga'], 'Los cañones de agosto': ['andanada'],
   'Hierro y sangre': ['tajo', 0xff5a4a], 'Orden oblicuo': ['polvora', BLANCO, true], Picado: ['aguila'],
   'In hoc signo vinces': ['tajo', 0xfff3b0], Reconquista: ['carga'], 'Intriga palaciega': ['estocada', 0xc79bf0], 'Hacha danesa': ['tajo'],
+  // Barcos.
+  'Andanada de Cartagena': ['andanada'], 'Abordaje general': ['barrido', 0xff5a4a], 'Falsa bandera': ['lanza'], 'Espolón de bronce': ['carga', 0xffb24a],
+  'Fuego a discreción': ['canon'], 'Golpe de mano': ['polvora'], 'Al abordaje': ['tajo'], 'Niebla de Hel': ['haz', 0x7fe08a], 'Fuego griego': ['barrido', 0xff7a2a],
   Opríchnina: ['estampida'], Poltava: ['canon'], 'Maza de cuarenta puds': ['contundente'],
   'Rendición incondicional': ['tajo'], 'Marcha hacia el mar': ['barrido', 0xff7a2a], 'Día D': ['andanada'], 'Tercer Ejército': ['canon'],
   'Salto de isla en isla': ['aguila'], Austerlitz: ['canon'], Joyeuse: ['tajo', 0xfff3b0], 'Razón de Estado': ['conjuro', 0xc8402f],

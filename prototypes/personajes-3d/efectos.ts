@@ -8,9 +8,12 @@ export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const azar = (a: number, b: number) => a + Math.random() * (b - a);
 const suave = (k: number) => k * k * (3 - 2 * k);
 
+/** Cómo es el campo: a qué altura van los dibujos del suelo, de qué color es lo que se levanta y cuánto crecen partículas y destellos. En el mar la cámara está más lejos. */
+export const piso = { y: 0.02, polvo: '#8f8577', k: 1 };
+
 // ---- Partículas: la tarjeta gráfica calcula el vuelo a partir de cómo salió cada una, así que aquí solo se escriben al nacer ----
 
-const MAX = 1400;
+const MAX = 2600;
 class Nube {
   puntos: THREE.Points;
   private a: Record<'position' | 'vel' | 'datos' | 'tinte' | 'fuerza', THREE.BufferAttribute>;
@@ -69,7 +72,7 @@ export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hast
     rumbo.multiplyScalar(fuerza * azar(0.35, 1));
     if (hacia) rumbo.multiplyScalar(0.5).addScaledVector(hacia, fuerza * azar(0.5, 1));
     rumbo.y += sube * azar(0.6, 1);
-    (humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * azar(0.6, 1.2), hasta, tono, alfa, peso, freno);
+    (humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * piso.k * azar(0.6, 1.2), hasta * piso.k, tono, alfa, peso, freno);
   }
 }
 /** Motas que nacen en un aro del suelo y suben: curas, auras y caídas. */
@@ -79,7 +82,7 @@ export function subir(p: V, color: string, n: number, radio = 0.5, vida = 1.1, t
     soltar(sale.clone().set(p.x + Math.cos(a) * radio, azar(0.05, 0.7), p.z + Math.sin(a) * radio), { color, n: 1, fuerza: 0.15, sube: 1.5, vida, tam, freno: 0.6 });
   }
 }
-export const polvo = (p: V, n = 8, fuerza = 1.6) => soltar(v3(p.x, 0.1, p.z), { color: '#8f8577', n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 });
+export const polvo = (p: V, n = 8, fuerza = 1.6) => soltar(v3(p.x, 0.1, p.z), { color: piso.polvo, n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 });
 
 // ---- Texturas ----
 
@@ -179,7 +182,7 @@ function calcomania(dibujo: Dibujo, color: string) {
 /** Dibujo en el suelo que crece de `de` a `a` metros y se apaga. `gira` en vueltas por segundo. */
 export async function enSuelo(dibujo: Dibujo, p: V, color: string, de: number, a: number, dura: number, gira = 0, alfa = 1) {
   const o = calcomania(dibujo, color);
-  o.position.set(p.x, 0.02, p.z);
+  o.position.set(p.x, piso.y, p.z);
   scene.add(o);
   await durante(dura, (k) => {
     o.scale.setScalar(de + (a - de) * (1 - (1 - k) ** 3));
@@ -204,7 +207,7 @@ export async function alAire(dibujo: Dibujo, p: V, color: string, de: number, a:
   o.renderOrder = 6;
   scene.add(o);
   await durante(dura, (k) => {
-    o.scale.setScalar(de + (a - de) * (1 - (1 - k) ** 2));
+    o.scale.setScalar(piso.k * (de + (a - de) * (1 - (1 - k) ** 2)));
     o.material.opacity = alfa * (1 - k * k);
   });
   scene.remove(o);
@@ -228,7 +231,7 @@ export async function columna(p: V, color: string, radio: number, alto: number, 
 }
 const bola = new THREE.IcosahedronGeometry(1, 3);
 /** Escudo que envuelve a un personaje: solo se ve el borde. */
-export async function burbuja(p: V, color: string, dura: number, alto = 1.15) {
+export async function burbuja(p: V, color: string, dura: number, alto = 1.15, ancho = 0.72) {
   const m = new THREE.ShaderMaterial({
     uniforms: { color: { value: new THREE.Color(color) }, alfa: { value: 0 } },
     vertexShader: 'varying float b; void main() { vec4 m = modelViewMatrix * vec4(position, 1.); b = 1. - abs(dot(normalize(normalMatrix * normal), normalize(-m.xyz))); gl_Position = projectionMatrix * m; }',
@@ -240,7 +243,7 @@ export async function burbuja(p: V, color: string, dura: number, alto = 1.15) {
   scene.add(o);
   await durante(dura, (k) => {
     const s = 0.75 + 0.25 * suave(Math.min(1, k * 5));
-    o.scale.set(0.72 * s, alto * s, 0.72 * s);
+    o.scale.set(ancho * s, alto * s, ancho * s);
     m.uniforms.alfa.value = Math.min(1, k * 8) * (1 - k * k);
   });
   scene.remove(o);
@@ -389,6 +392,21 @@ export async function orbe(a: V, b: V, color: string, tam: number, rapidez = 13,
   scene.remove(o);
   o.material.dispose();
 }
+const balas = Array.from({ length: 24 }, () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshStandardMaterial({ color: '#17171b', metalness: 0.6, roughness: 0.5 })); b.visible = false; scene.add(b); return b; });
+let nBala = 0;
+/** Bala de cañón que cae en parábola. `alza` son los metros que sube a mitad de camino. */
+export async function bala(a: V, b: V, rapidez = 16, alza = 0.6, humo = '#b9b2ac') {
+  const o = balas[nBala++ % balas.length], antes = v3();
+  o.visible = true;
+  o.position.copy(a);
+  void estela(() => [o.position.clone().add(v3(0, 0.03, 0)), o.position.clone().sub(v3(0, 0.03, 0))], '#ffcf9a', a.distanceTo(b) / rapidez, 0.1);
+  await durante(a.distanceTo(b) / rapidez, (k) => {
+    antes.copy(o.position);
+    o.position.lerpVectors(a, b, k).y += alza * 4 * k * (1 - k);
+    if (antes.distanceTo(o.position) > 0.12) soltar(o.position, { color: humo, n: 1, fuerza: 0.1, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.3, humo: true });
+  });
+  o.visible = false;
+}
 /** Copia suelta del martillo de Thor, para lanzarlo. */
 export const martillo = new THREE.Group();
 {
@@ -405,10 +423,10 @@ export async function calentar() {
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
   martillo.visible = true;
-  for (const f of flechas) f.visible = true;
+  for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
   martillo.visible = false;
-  for (const f of flechas) f.visible = false;
+  for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }
 export function actualizarEfectos() {

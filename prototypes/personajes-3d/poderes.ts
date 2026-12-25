@@ -3,12 +3,13 @@ import * as THREE from 'three';
 import type { Evento, Unidad } from '../../src/reglas/combate.ts';
 import { sonar } from '../../src/sonido.ts';
 import { alAire, atardecer, columna, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, v3 } from './efectos.ts';
-import { EFECTOS, type Luchador } from './luchador.ts';
+import { EFECTOS, type Combatiente } from './combatiente.ts';
+import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
 
 /** Segundo de la animación de ataque en el que el arma llega o sale el disparo. */
 const IMPACTO = 0.7;
-const COLOR: Record<string, string> = {
+export const COLOR: Record<string, string> = {
   aquiles: '#ffb03a', juana: '#ffe9a8', cleopatra: '#5dff8a', thor: '#8cc4ff', merlin: '#6fa8ff', samurai: '#ff5a4a', jaguar: '#ffb24a', medusa: '#8dff4a', gengis: '#ffe0a0', anubis: '#b06cff',
   zeus: '#ffd75a', cesar: '#ff6a4a', arturo: '#6fb0ff', valquiria: '#cfe4ff', barbanegra: '#ff7a2a', wukong: '#ffc23a',
   atenea: '#ffe08a', hercules: '#ffb060', isis: '#5fe0d0', leonidas: '#ff6a4a', hefesto: '#ff8a2a', adriano: '#d9a0ff', legionario: '#ff5a4a', ramses: '#ffd24a', momia: '#b8d070', cid: '#ffcf6a', templario: '#ffffff', jinete: '#ffc27a', odin: '#8fb8ff', loki: '#5dff7a',
@@ -22,14 +23,16 @@ const COLOR: Record<string, string> = {
   patton: '#ffd06a', macarthur: '#e0d09a', marine: '#a8d06a', rosie: '#ff7a6a', napoleon: '#7a9aff', luis: '#ffe06a', carlomagno: '#ffd87a', richelieu: '#ff5a5a', dartagnan: '#6a9aff', tudor: '#ffb0d0', enrique: '#ff6a5a', nelson: '#6ab0ff',
   wellington: '#ff6a6a', nightingale: '#ffe8a8', soliman: '#6ae0c0', mehmed: '#ff7a4a', jenizaro: '#ff6a5a', barbarroja: '#ff8a5a', derviche: '#f0f0ff', abderraman: '#8affa0', almanzor: '#7ad87a', tariq: '#ffa85a', wallada: '#ff9ae0', averroes: '#7ac8ff',
 };
-const color = (l: Luchador) => COLOR[l.u.heroe.id];
+const color = (l: Combatiente) => COLOR[l.u.heroe.id];
 
 /** El campo de esta batalla: lo rellena main.ts. */
-export const campo = { luchadores: [] as Luchador[], anunciar: (_: string, __: 0 | 1) => {}, decir: (_: string) => {} };
+export const campo = { luchadores: [] as Combatiente[], anunciar: (_: string, __: 0 | 1) => {}, decir: (_: string) => {} };
 /** A quién ha convertido en piedra Medusa: los demás aturdidos se tambalean. */
 const petrificados = new Set<number>();
 export const empezarCampo = () => petrificados.clear();
-const de = (n: number) => campo.luchadores[n];
+const en = (n: number) => campo.luchadores[n];
+/** En las batallas de tierra todos son personajes. */
+const de = (n: number) => en(n) as Luchador;
 const unidades = () => campo.luchadores.map((l) => l.u);
 
 // ---- Sucesos ----
@@ -37,16 +40,16 @@ const unidades = () => campo.luchadores.map((l) => l.u);
 type Golpe = Extract<Evento, { tipo: 'golpe' }>;
 const oidos = new WeakSet<Evento>();
 /** El sonido de un golpe tarda 0,15 s en llegar al impacto: se pide antes. Con muchos a la vez bastan dos. */
-const adelantar = (evs: Evento[]) => { for (const e of evs.filter((x) => x.tipo === 'golpe').slice(0, 2)) { oidos.add(e); sonar(e, unidades()); } };
+export const adelantar = (evs: Evento[]) => { for (const e of evs.filter((x) => x.tipo === 'golpe').slice(0, 2)) { oidos.add(e); sonar(e, unidades()); } };
 /** Espera al segundo `t` de una animación que empezó en `inicio`. */
-async function hasta(inicio: number, t: number, evs: Evento[] = []) {
+export async function hasta(inicio: number, t: number, evs: Evento[] = []) {
   await espera(inicio + t - 0.15 * mundo.velocidad - mundo.t);
   adelantar(evs);
   await espera(inicio + t - mundo.t);
 }
 
 function golpear(e: Golpe) {
-  const a = de(e.a), quien = de(e.de), p = a.pecho(), c = color(quien);
+  const a = en(e.a), quien = en(e.de), p = a.pecho(), c = color(quien);
   const hacia = p.clone().sub(quien.pecho()).normalize();
   a.encajar(e.critico);
   a.ponerVida(e.vida, e.proteccion);
@@ -63,13 +66,13 @@ function golpear(e: Golpe) {
 }
 
 /** Enseña una tanda de sucesos. `quien` es el que actúa, para saber si el aturdido se queda de piedra. */
-export async function aplicar(evs: Evento[], quien?: Luchador) {
+export async function aplicar(evs: Evento[], quien?: Combatiente) {
   for (const [i, e] of evs.entries()) {
     if (!oidos.has(e)) sonar(e, unidades());
     switch (e.tipo) {
       case 'golpe': golpear(e); await espera(0.06); break;
       case 'veneno': {
-        const l = de(e.a);
+        const l = en(e.a);
         l.ponerVida(e.vida, e.proteccion);
         l.flotar(String(e.cantidad), '#8dff5a', 'golpe');
         l.encajar(false);
@@ -79,7 +82,7 @@ export async function aplicar(evs: Evento[], quien?: Luchador) {
         break;
       }
       case 'cura': {
-        const l = de(e.a);
+        const l = en(e.a);
         l.ponerVida(e.vida);
         l.flotar(`+${e.cantidad}`, '#7dff9a', 'golpe');
         l.bañar('#4dff7a');
@@ -88,13 +91,13 @@ export async function aplicar(evs: Evento[], quien?: Luchador) {
         break;
       }
       case 'proteccion': {
-        const l = de(e.a);
+        const l = en(e.a);
         l.ponerVida(undefined, e.proteccion);
         l.flotar(`+${e.cantidad}`, '#bfe0ff', 'golpe');
         break;
       }
       case 'efecto': {
-        const l = de(e.a), p = l.raiz.position;
+        const l = en(e.a), p = l.raiz.position;
         l.efectos[e.efecto] = l.u.efectos[e.efecto] ?? 1;
         l.flotar(EFECTOS[e.efecto], '#f1ead8', 'aviso');
         if (e.efecto === 'egida') void l.escudo();
@@ -111,29 +114,29 @@ export async function aplicar(evs: Evento[], quien?: Luchador) {
         await espera(0.12);
         break;
       }
-      case 'aturdido': de(e.u).flotar('Pierde el turno', '#ffe27a', 'aviso'); await espera(0.7); break;
+      case 'aturdido': en(e.u).flotar('Pierde el turno', '#ffe27a', 'aviso'); await espera(0.7); break;
       case 'resiste': {
-        const l = de(e.a);
+        const l = en(e.a);
         l.flotar('¡Resiste!', '#ffe9a8', 'critico');
         void columna(l.raiz.position, '#ffe9a8', 0.7, 6, 1);
         break;
       }
       case 'sacrificio': {
-        const l = de(e.a);
+        const l = en(e.a);
         l.ponerVida(e.vida);
         l.flotar(`-${e.cantidad}`, '#ff6a6a', 'golpe');
         soltar(l.pecho(), { color: '#ff2a3a', n: 24, fuerza: 1.6, sube: 0.8, vida: 0.9, tam: 0.1, radio: 0.3 });
         break;
       }
       case 'derrota': {
-        const l = de(e.a), sigue = evs[i + 1];
+        const l = en(e.a), sigue = evs[i + 1];
         campo.decir(`${l.u.heroe.nombre} cae.`);
         if (sigue?.tipo === 'revive' && sigue.a === e.a) await l.desplomarse(); // no llega a deshacerse: se levanta en el suceso siguiente
         else { void l.caer(); await espera(0.25); }
         break;
       }
       case 'revive': {
-        const l = de(e.a);
+        const l = en(e.a);
         void columna(l.raiz.position, '#fff0c0', 0.8, 9, 1.4);
         subir(l.raiz.position, '#ffe9a8', 40, 0.6);
         l.levantarse();
@@ -148,18 +151,18 @@ export async function aplicar(evs: Evento[], quien?: Luchador) {
 }
 
 /** Las reglas no mandan sucesos al mover las barras de turno: se ve comparándolas con las de la última vez que se miraron. */
-function avisarTurnos() {
+export function avisarTurnos() {
   for (const l of campo.luchadores) {
     const cambia = Math.round(l.u.barra - l.barra);
     l.barra = l.u.barra;
-    if (l.caido || l.u.vida <= 0 || Math.abs(cambia) < 5) continue;
+    if (l.caido || l.u.vida <= 0 || l.u.puesto === 'reserva' || Math.abs(cambia) < 5) continue;
     l.flotar(l.u.barra >= 100 ? '¡Actúa ya!' : `${cambia > 0 ? '+' : '−'}${Math.abs(cambia)} % de turno`, cambia > 0 ? '#ffd98a' : '#c0a8ff', 'aviso');
-    if (cambia > 0) subir(suelo(l), '#ffb35a', 18, 0.5, 0.9, 0.1);
+    if (cambia > 0) subir(l.raiz.position, '#ffb35a', 18, 0.5, 0.9, 0.1);
   }
 }
 
 /** Junta los sucesos seguidos que caen sobre el mismo personaje. */
-function porObjetivo(evs: Evento[]) {
+export function porObjetivo(evs: Evento[]) {
   const grupos: Evento[][] = [];
   let ultimo: number | null = null;
   for (const e of evs) {
@@ -263,7 +266,7 @@ async function contragolpear([anuncio, ...evs]: Evento[]) {
 // ---- Habilidades especiales, por su id en src/reglas/heroes.ts ----
 
 type Poder = (l: Luchador, a: Luchador, evs: Evento[]) => Promise<void>;
-const companeros = (l: Luchador) => campo.luchadores.filter((x) => x !== l && x.u.bando === l.u.bando && !x.caido);
+const companeros = (l: Luchador) => (campo.luchadores as Luchador[]).filter((x) => x !== l && x.u.bando === l.u.bando && !x.caido);
 const suelo = (l: Luchador) => l.raiz.position;
 /** Grietas en las losas que primero arden y luego quedan negras. */
 function abrirGrietas(p: THREE.Vector3, brasa: string, tam: number) {
@@ -896,7 +899,7 @@ let proximo = 0;
 export function ambiente() {
   if (mundo.t < proximo) return;
   proximo = mundo.t + 0.14;
-  for (const l of campo.luchadores) {
+  for (const l of campo.luchadores as Luchador[]) {
     if (l.caido || petrificados.has(l.u.n)) continue;
     if (l.u.heroe.id === 'zeus') soltar(l.hueso('hand_r'), { color: '#ffe28a', n: 2, fuerza: 0.7, vida: 0.35, tam: 0.08, radio: 0.45 });
     if (l.u.heroe.id === 'barbanegra') {
@@ -906,14 +909,19 @@ export function ambiente() {
     }
   }
 }
-/** Representa una acción completa: el ataque o la habilidad, los contragolpes y la vuelta a su sitio. */
-export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
-  const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = u.heroe.especiales[habilidad - 1];
+/** Anuncia la habilidad, si no es el ataque básico, y la devuelve. */
+export function anunciar(evs: Evento[], u: Unidad, habilidad: number) {
+  const especial = u.heroe.especiales[habilidad - 1];
   if (especial) {
-    sonar(suyos.shift()!, unidades());
+    sonar(evs.shift()!, unidades());
     campo.anunciar(especial.nombre, u.bando);
     campo.decir(`${u.heroe.nombre} usa ${especial.nombre}.`);
   }
+  return especial;
+}
+/** Representa una acción completa: el ataque o la habilidad, los contragolpes y la vuelta a su sitio. */
+export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
+  const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = anunciar(suyos, u, habilidad);
   l.habilidad = habilidad;
   await (especial ? PODERES[especial.id] : basico)(l, de(objetivo.n), suyos);
   avisarTurnos();

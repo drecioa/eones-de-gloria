@@ -4,8 +4,8 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="robots" content="noindex" />
-    <title>Prototipo de personajes 3D · Eones de Gloria</title>
-    <meta name="claude:search" content="Prototipo de batalla en 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Se eligen los dos equipos entre ciento treinta y ocho personajes, como Zeus, Julio César, el rey Arturo, una valquiria, Barbanegra, Sun Wukong, Aquiles, Thor o Medusa, y pelean en un templo de columnas, con sus habilidades especiales, efectos y recargas; se puede jugar o dejar en automático." />
+    <title>Prototipo de batallas en 3D · Eones de Gloria</title>
+    <meta name="claude:search" content="Prototipo de batalla en 3D de Eones de Gloria, un juego de batallas por turnos entre héroes de la historia y de los mitos. Se eligen los dos equipos entre ciento treinta y ocho personajes, como Zeus, Julio César, el rey Arturo, una valquiria, Barbanegra, Sun Wukong, Aquiles, Thor o Medusa, y pelean en un templo de columnas; o dos flotas entre doce barcos, como el trirreme de Artemisia, un drakkar o la Venganza de la Reina Ana, y combaten en el mar al atardecer, con sus habilidades especiales, efectos y recargas; se puede jugar o dejar en automático." />
     <link rel="icon" href="data:," />
     <style>
       * { box-sizing: border-box; }
@@ -35,6 +35,8 @@
       #botones button > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -1; -webkit-touch-callout: none; pointer-events: none; }
       #botones button { isolation: isolate; }
       #botones button:not([aria-disabled="true"]):active { transform: scale(0.92); }
+      #botones small { position: absolute; inset: auto 0 2px; font-size: 0.6rem; font-weight: 700; line-height: 1.05; }
+      #botones .refuerzo { border-color: #58b4ff; border-radius: 50%; }
       #botones button[aria-disabled="true"] { border-color: #7d7768; cursor: default; }
       #botones button[aria-disabled="true"] > img { filter: grayscale(0.8) brightness(0.45); }
       #ayuda { position: fixed; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 78px); right: max(10px, env(safe-area-inset-right)); max-width: min(340px, 80vw); margin: 0; padding: 10px 12px; border-radius: 10px; background: #15131ff2; font-size: 0.9rem; pointer-events: none; }
@@ -49,14 +51,16 @@
       #numeros .critico { font-size: 1.9rem; }
       #numeros .aviso { font-size: 1rem; }
       @keyframes subir { 0% { transform: translate(-50%, 0) scale(0.6); } 15% { transform: translate(-50%, -14px) scale(1.15); } 30% { transform: translate(-50%, -18px); opacity: 1; } 100% { transform: translate(-50%, -58px); opacity: 0; } }
-      dialog { margin: auto; max-width: min(620px, 94vw); max-height: 96dvh; overflow: auto; padding: 14px 20px; border: 2px solid #e2b23c; border-radius: 14px; background: #15131ff2; color: inherit; text-align: center; }
+      dialog { margin: auto; max-width: min(700px, 94vw); max-height: 96dvh; overflow: auto; padding: 14px 20px; border: 2px solid #e2b23c; border-radius: 14px; background: #15131ff2; color: inherit; text-align: center; }
       dialog::backdrop { background: #0006; }
       dialog h2 { margin: 0; color: #e2b23c; font: 700 1.6rem Georgia, serif; }
       dialog p { margin: 6px 0; }
       dialog p:empty { display: none; }
       dialog h3 { margin: 8px 0 4px; font-size: 0.85rem; }
       dialog div { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 12px; }
-      dialog .equipos { gap: 4px 28px; margin: 0; }
+      dialog .campos { margin: 0 0 8px; }
+      dialog[inert] { opacity: 0.6; }
+      dialog .equipos { gap: 4px 16px; margin: 0; }
       dialog .medallones { gap: 6px; margin: 0; }
       /* Con ciento treinta y ocho, la lista se desplaza y los botones de empezar siguen a la vista. */
       #elegir { max-height: calc(96dvh - 240px); padding: 5px; overflow-y: auto; overscroll-behavior: contain; }
@@ -67,7 +71,9 @@
       .medallones button { isolation: isolate; align-content: end; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 3px #000; }
       #equipo0 button, .medallones .tuyo { border-color: #58b4ff; }
       #equipo1 button, .medallones .rival { border-color: #ff7a5c; }
+      @media (max-width: 1000px) { body:has(.refuerzo) #estado { bottom: 92px; } }
       @media (max-width: 620px) { #medidas { top: 110px; } #orden { top: 60px; } #cartel { top: 112px; } #estado { bottom: 92px; max-width: 90vw; } #quien b { display: none; } #elegir { max-height: calc(96dvh - 340px); } }
+      @media (max-height: 460px) and (min-width: 621px) { dialog .campos { float: left; margin: 0; } dialog h2 { text-align: right; } dialog .equipos { clear: both; } dialog h3 { margin: 4px 0; } }
       @media (prefers-reduced-motion: reduce) { #cartel { animation-name: aparece; } #numeros span { animation-name: aparece; transform: translate(-50%, -20px); } }
       @keyframes aparece { 0%, 80% { opacity: 1; } 100% { opacity: 0; } }
     </style>
@@ -93,10 +99,11 @@
     <p id="ayuda" role="tooltip"></p>
     <div class="zona" id="botones" role="group" aria-label="Habilidades"></div>
     <dialog aria-labelledby="titulo">
+      <div class="campos" role="group" aria-label="Tipo de batalla"><button data-a="tierra">En tierra</button><button data-a="mar">En el mar</button></div>
       <h2 id="titulo"></h2>
       <p id="resultado"></p>
       <div class="equipos">
-        <section><h3>Tu equipo</h3><div class="medallones" id="equipo0" role="group" aria-label="Tu equipo"></div></section>
+        <section><h3 id="titulo-0">Tu equipo</h3><div class="medallones" id="equipo0" role="group" aria-label="Tu equipo"></div></section>
         <section><h3>Rival</h3><div class="medallones" id="equipo1" role="group" aria-label="Equipo rival"></div></section>
       </div>
       <p id="cambio" aria-live="polite"></p>

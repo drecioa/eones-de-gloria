@@ -1,8 +1,11 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { HEROES } from '../reglas/heroes.ts';
+import { HEROES as PERSONAJES } from '../reglas/heroes.ts';
+import { BARCOS } from '../reglas/barcos.ts';
 import { BASICO, HABILIDAD, ataqueDe, esArea } from './animaciones.ts';
 
+// Los barcos se animan como los personajes.
+const HEROES = { ...PERSONAJES, ...BARCOS };
 const especiales = Object.values(HEROES).flatMap((h) => h.especiales);
 
 test('cada héroe tiene la animación de su ataque básico', () => {

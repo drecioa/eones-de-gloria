@@ -1,5 +1,5 @@
 # Ropero: prendas, cascos, armas y escudos completos para vestir a un personaje en unas pocas líneas. Todo es geometría propia.
-import sastre
+import sastre, formas
 from sastre import *
 # tipo, color oscuro y color claro de los materiales más usados
 PALETA = {
@@ -17,7 +17,7 @@ PALETA = {
 }
 class Paleta(dict):
     def __missing__(s, n): material(n, *PALETA[n]); return s[n]
-sastre.MATS = Paleta(sastre.MATS)
+sastre.MATS = formas.MATS = Paleta(sastre.MATS)
 
 # --- ayudas
 def mira(p, d): return Matrix.Translation(p) @ V(d).to_track_quat('Z', 'Y').to_matrix().to_4x4()

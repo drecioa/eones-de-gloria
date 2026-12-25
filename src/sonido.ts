@@ -2,6 +2,7 @@
 // La música y el resto se sintetizan con Web Audio al momento.
 // Los efectos salen de los eventos de las reglas, así que un héroe o una habilidad nuevos suenan sin tocar este archivo.
 import type { Evento } from './reglas/combate.ts';
+import { BARCOS } from './reglas/barcos.ts';
 
 const CLAVE = 'eones-de-gloria-sonido';
 const CANALES = ['musica', 'efectos'] as const;
@@ -199,6 +200,9 @@ const ARMA_DE: Record<string, Grabacion> = {
   molay: 'espada', ricardo: 'hacha', hospitalario: 'maza', bismarck: 'espada', federico: 'maza', baronrojo: 'mosquete', teutonico: 'lanza',
   justiniano: 'maza', teodora: 'espada', varego: 'hacha', ivan: 'maza', ilia: 'maza',
   lincoln: 'hacha', sherman: 'mosquete', brigada: 'lanza', eisenhower: 'mosquete', patton: 'mosquete', macarthur: 'mosquete', marine: 'mosquete', rosie: 'martillo',
+  // Barcos: cañones, espolones y lo que tire cada uno.
+  galicia: 'canon', venganza: 'canon', goldenhind: 'canon', shtandart: 'canon', juncorojo: 'mosquete', trirreme: 'lanza', clewbay: 'maza', drakkar: 'hacha',
+  naglfar: 'lanza', argo: 'maza', dromon: 'arco', barcasolar: 'magia',
   luis: 'maza', tudor: 'maza', nelson: 'espada', soliman: 'maza', barbarroja: 'espada', abderraman: 'maza', tariq: 'lanza',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
@@ -245,6 +249,10 @@ const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = 
   Amanecer: { suena: ['revive'] },
   'Flecha a caballo': { suena: ['galope'], golpe: 'arco' },
   'Corte del vacío': { suena: ['desenvainar'] },
+  // Barcos. Las definitivas de los buques insignia se anuncian con el cuerno.
+  'Andanada de Cartagena': { suena: ['cuerno'], golpe: 'canon' }, 'Abordaje general': { suena: ['cuerno', 'grito'] }, 'Espolón de bronce': { suena: ['cuerno'], golpe: 'maza' },
+  'Fuego a discreción': { golpe: 'canon' }, 'Golpe de mano': { golpe: 'mosquete' }, 'Al abordaje': { suena: ['grito'] }, 'Niebla de Hel': { suena: ['risa'], golpe: 'magia' },
+  'Fuego griego': { golpe: 'siseo' }, Zafarrancho: { suena: ['silbido'] },
 };
 /** Habilidad que se está usando y quién la usa: sus golpes suenan como diga HABILIDADES hasta el turno siguiente. */
 let enUso: { u: number; golpe?: Grabacion } | null = null;
@@ -307,7 +315,9 @@ export function sonar(e: Evento, unidades: Quien[]) {
       break;
     case 'aturdido': tono('efectos', 300, 150, t, 0.4, 0.15, 0.05); break;
     case 'resiste': metal('efectos', 880, t, 1.2, 0.25); break;
+    case 'refuerzo': if (!grabacion('cuerno', t, 0.6, 1.2)) tono('efectos', 220, 330, t, 0.5, 0.3); tambor('efectos', t + 0.3, 0.6, 70); break;
     case 'derrota': // el mismo grito para todos: acelerado suena a voz de mujer
+      if (BARCOS[id(e.a)]) { tambor('efectos', t, 0.7, 60); soplo('efectos', 1800, 200, t, 0.9, 0.5, 'lowpass'); break; } // un barco no grita: cruje y se hunde
       if (!grabacion(VOZ_DE[id(e.a)] ?? 'derrota', t, 0.8, timbre(id(e.a)) * (VOZ_AGUDA.has(id(e.a)) ? 1.4 : 1))) tambor('efectos', t, 0.6, 70);
       break;
     case 'revive': if (!grabacion('revive', t, 0.6)) { arpa([62, 69, 74, 78, 81, 86]); metal('efectos', 1320, t + 0.3, 1, 0.12); } break;
