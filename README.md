@@ -47,7 +47,7 @@ Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuj
 
 La energía, las gemas y el nivel de jugador están en `src/reglas/campana.ts`. La tienda de sobres está en `src/reglas/tienda.ts`, con sus precios, cartas y probabilidades en `SOBRES`; `npm run simular` imprime lo que trae de media cada uno.
 
-Los barcos de las batallas navales están en `src/reglas/barcos.ts`. Una flota es un buque insignia, tres barcos en línea y dos de reserva, y cada barco tiene nivel y estrellas propios: sube con oro sin pasar del nivel de su capitán, asciende con planos, que deja el capitán al caer derrotado en la campaña, y lleva el equipamiento de su capitán. Se ven y se mejoran en la pestaña «Embarcaciones» de la colección. Las batallas navales todavía no tienen pantalla: se juegan en las pruebas y en `npm run simular`.
+Los barcos de las batallas navales están en `src/reglas/barcos.ts`. Una flota es un buque insignia, tres barcos en línea y dos de reserva, y cada barco tiene nivel y estrellas propios: sube con oro sin pasar del nivel de su capitán, asciende con planos, que deja el capitán al caer derrotado en la campaña, y lleva el equipamiento de su capitán. Se ven y se mejoran en la pestaña «Embarcaciones» de la colección. La flota se arma en la pestaña «Flotas». La campaña naval está en `CAMPANA_NAVAL` (`src/reglas/campana.ts`) y se abre con el botón «Mar» de la campaña: tiene sus propias estrellas y paga planos de los barcos enemigos.
 
 `pruebas/` guarda recorridos de juego para el ejecutor de la skill `web-game-playtest`, que se lanzan contra `npm run preview`.
 

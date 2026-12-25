@@ -31,7 +31,9 @@ RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (
            # Estados Unidos, Francia, Inglaterra, Otomanos y Al-Ándalus: con el recorte normal el medallón acababa en el mentón.
            'eisenhower': (0.5, 0.41, 0.62), 'tubman': (0.5, 0.41, 0.62), 'rosie': (0.5, 0.41, 0.62), 'macarthur': (0.5, 0.41, 0.62), 'luis': (0.5, 0.41, 0.62), 'tudor': (0.5, 0.41, 0.62), 'averroes': (0.5, 0.41, 0.62), 'carlomagno': (0.5, 0.41, 0.62), 'nightingale': (0.5, 0.41, 0.62), 'wallada': (0.5, 0.41, 0.62), 'sherman': (0.5, 0.41, 0.62), 'enrique': (0.5, 0.41, 0.62), 'soliman': (0.5, 0.41, 0.62), 'mehmed': (0.5, 0.41, 0.62), 'abderraman': (0.5, 0.41, 0.62), 'lincoln': (0.5, 0.41, 0.62), 'grant': (0.5, 0.39, 0.62), 'brigada': (0.5, 0.39, 0.62), 'patton': (0.5, 0.39, 0.62), 'marine': (0.5, 0.39, 0.62), 'richelieu': (0.5, 0.39, 0.62), 'dartagnan': (0.5, 0.39, 0.62), 'napoleon': (0.5, 0.39, 0.62), 'nelson': (0.5, 0.39, 0.62), 'wellington': (0.5, 0.39, 0.62), 'jenizaro': (0.5, 0.39, 0.62), 'almanzor': (0.5, 0.39, 0.62), 'tariq': (0.5, 0.39, 0.62), 'derviche': (0.5, 0.39, 0.62), 'barbarroja': (0.5, 0.43, 0.62)}
 aqui = os.path.dirname(os.path.abspath(__file__))
-PAPEL = dict(re.findall(r"h\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas/heroes.ts'), encoding='utf-8').read()))
+leer = lambda f: re.findall(r"\w\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas', f), encoding='utf-8').read())
+BARCOS = dict(leer('barcos.ts'))
+PAPEL = {**dict(leer('heroes.ts')), **BARCOS}
 T, S = 256, 4
 N = T * S
 k = N / 100
@@ -40,7 +42,7 @@ for f in sorted(glob.glob(sys.argv[1] + '/*-retrato.png')):
     im = Image.open(f).convert('RGB')
     w = im.width
     im.resize((512, round(512 * im.height / w)), Image.LANCZOS).save(os.path.join(sys.argv[2], id + '.webp'), quality=85)
-    cx, cy, lado = RECORTE.get(id, (0.5, 0.33, 0.6))
+    cx, cy, lado = RECORTE.get(id, (0.5, 0.56, 1) if id in BARCOS else (0.5, 0.33, 0.6))  # el barco entero, no una cabeza
     x, y, l = (cx - lado / 2) * w, max(0, (cy - lado / 2) * w), lado * w
     cara = im.resize((round(84 * k), round(84 * k)), Image.LANCZOS, box=(x, y, x + l, y + l))
     m = Image.new('RGBA', (N, N), (0, 0, 0, 0))
