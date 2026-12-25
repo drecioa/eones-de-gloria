@@ -1,0 +1,9 @@
+# Viste al Teutónico: gran yelmo con penacho blanco y negro, sobreveste y capa blancas con la cruz negra, escudo y lanza.
+from ropero import *
+sup = caballero('blanco', 'blanco', 'hierro', 10, -.08, 'cuero_n', 'cuero_n'); divisa('sayo', 'negro', latina(ZH - .15, .018, .080, .085, .115)); divisa('capa', 'negro', latina(ZH - .36, .030, .15, .16, .26), 1); lazo_cinto('cuero_n', 'plata', 0, .044); almofar()
+for l in 'lr': hombrera('hombrera', 'placa', l, 1.25, .16, 3, .042, 'hierro'); cupula('rodillera_' + l, H['calf_' + l] + V((0, -.020, 0)), V((0, -1, 0)), (.058, .068, .052), 1.4, 'placa', rodilla(l))
+def yelmo(u, v): a = 2 * math.pi * u; z = mezcla(ZO + .125, ZO - .160 - .020 * math.cos(a), v); r = .032 + .006 * math.sin(math.pi * v); return V(((CX + r) * math.sin(a), CR.y - (CY + r + .010 * max(0, math.cos(a)) ** 6) * math.cos(a), z))
+o = rejilla('yelmo', yelmo, 64, 20, 'hierro', True); teñir(o, 'obsidiana', lambda p: abs(p.z - ZO - .012) < .0085 and p.y < CR.y - .04 and abs(p.x) > .010); grosor(o, .004); pesar(o, cabeza); concha('copa', 'hierro', lambda g: ZO + .118, .034)
+cara_ = lambda x, z: V((x, CR.y - (CY + .046) * math.sqrt(max(0, 1 - (x / (CX + .036)) ** 2)) - .003, z)); pesar(tubo('cruz_v', [cara_(0, ZO + .12 - .27 * t) for t in [i / 10 for i in range(11)]], .008, 'plata', False, 6), cabeza); pesar(tubo('cruz_h', [cara_(-.09 + .18 * t, ZO + .034) for t in [i / 12 for i in range(13)]], .008, 'plata', False, 6), cabeza)
+for s, c in ((1, (.72, .71, .68)), (-1, (.018, .017, .020))): pelaje('penacho', [(V((s * .012, CR.y + .01, CR.z + CZ + .030)), V((s * random.uniform(.05, .75), random.uniform(-.1, .7), random.uniform(.7, 1.2)))) for _ in range(140)], c, .26, cabeza, .013, .10)
+lanza('r', 1.0, .95, (.30, .034), madera='cuero_n', anillas='plata'); adarga('marfil', 'hierro', .25, .82, lambda x, y: abs(x) < .15 and y > .06 or abs(y - .34) < .075, 'laca_n'); fin(1.9, True, extras=('Eyes', 'Eyelashes'))

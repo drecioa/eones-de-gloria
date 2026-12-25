@@ -196,10 +196,15 @@ const ARMA_DE: Record<string, Grabacion> = {
   ciro: 'lanza', jerjes: 'maza', inmortal: 'lanza', rostam: 'maza', anahita: 'magia', guanyu: 'lanza', wukong: 'maza', nuwa: 'magia', terracota: 'lanza',
   gilgamesh: 'hacha', enkidu: 'maza', hammurabi: 'maza', enheduanna: 'magia', ishtar: 'arco', marduk: 'maza', boudica: 'lanza', cuchulainn: 'lanza', morrigan: 'cuervo',
   druida: 'magia', merlin: 'magia', bonny: 'mosquete', drake: 'mosquete',
+  molay: 'espada', ricardo: 'hacha', hospitalario: 'maza', bismarck: 'espada', federico: 'maza', baronrojo: 'mosquete', teutonico: 'lanza',
+  justiniano: 'maza', teodora: 'espada', varego: 'hacha', ivan: 'maza', ilia: 'maza',
+  lincoln: 'hacha', sherman: 'mosquete', brigada: 'lanza', eisenhower: 'mosquete', patton: 'mosquete', macarthur: 'mosquete', marine: 'mosquete', rosie: 'martillo',
+  luis: 'maza', tudor: 'maza', nelson: 'espada', soliman: 'maza', barbarroja: 'espada', abderraman: 'maza', tariq: 'lanza',
 };
 // Personajes de voz aguda. El resto grita con voz grave.
 const VOZ_AGUDA = new Set(['atenea', 'medusa', 'isis', 'cleopatra', 'juana', 'valquiria', 'escudera', 'amaterasu', 'tomoe', 'dama', 'isabel', 'agustina', 'khutulun', 'chamana',
-  'artemisia', 'mulan', 'nuwa', 'enheduanna', 'ishtar', 'boudica', 'morrigan', 'druida', 'chingshih', 'bonny', 'grace', 'anahita']);
+  'artemisia', 'mulan', 'nuwa', 'enheduanna', 'ishtar', 'boudica', 'morrigan', 'druida', 'chingshih', 'bonny', 'grace', 'hildegarda', 'teodora', 'ana', 'catalina', 'anahita',
+  'tubman', 'rosie', 'tudor', 'nightingale', 'wallada']);
 
 // Voz propia de quien no grita como una persona.
 const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
@@ -209,6 +214,11 @@ const VOZ_DE: Record<string, Grabacion> = { momia: 'momia' };
 const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = {
   'Carga de Qadesh': { suena: ['galope', 'relincho'], golpe: 'maza' }, // el carro arrolla: los golpes no son flechas
   Horda: { suena: ['galope'] },
+  'Carga de Arsuf': { suena: ['galope', 'relincho'] }, Reconquista: { suena: ['galope'] }, Opríchnina: { suena: ['galope'] },
+  'Los cañones de agosto': { golpe: 'canon' }, Poltava: { golpe: 'canon' }, 'Orden oblicuo': { golpe: 'mosquete' },
+  'Día D': { golpe: 'canon' }, 'Tercer Ejército': { golpe: 'canon' }, Austerlitz: { golpe: 'canon' }, 'El toque de Nelson': { golpe: 'canon' },
+  'Gran bombarda': { golpe: 'canon' }, Preveza: { golpe: 'canon' }, 'Descarga cerrada': { golpe: 'mosquete' }, Azincourt: { golpe: 'arco' },
+  Aceifa: { suena: ['galope'] },
   'Alea iacta est': { suena: ['dados'] },
   'Alas protectoras': { suena: ['alas'] },
   'Mirada pétrea': { golpe: 'piedra' },

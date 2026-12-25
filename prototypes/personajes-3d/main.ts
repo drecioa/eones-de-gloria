@@ -13,12 +13,12 @@ import { avanzarTiempo, espera, mundo } from './tiempo.ts';
 
 /** Un modelo por personaje: `modelos/<id del héroe>.glb`. */
 const MODELOS = import.meta.glob<string>('./modelos/*.glb', { query: '?url', import: 'default', eager: true });
-const HABILIDADES = import.meta.glob<string>('../../public/ilustraciones/{aquiles,juana,cleopatra,thor,merlin,samurai,jaguar,medusa,gengis,anubis,zeus,cesar,arturo,valquiria,barbanegra,wukong,atenea,hercules,isis,leonidas,hefesto,adriano,legionario,ramses,momia,cid,templario,jinete,odin,loki,ragnar,escudera,amaterasu,tomoe,musashi,ninja,viriato,isabel,capitan,quijote,lezo,tercio,cuauhtemoc,moctezuma,quetzalcoatl,inmortal,guanyu,mulan,terracota,gilgamesh,boudica,druida,morrigan,bonny}{,1}{,-basico}.webp', { query: '?url', import: 'default', eager: true });
-const RETRATOS = import.meta.glob<string>('../../public/retratos/{aquiles,juana,cleopatra,thor,merlin,samurai,jaguar,medusa,gengis,anubis,zeus,cesar,arturo,valquiria,barbanegra,wukong,atenea,hercules,isis,leonidas,hefesto,adriano,legionario,ramses,momia,cid,templario,jinete,odin,loki,ragnar,escudera,amaterasu,tomoe,musashi,ninja,viriato,isabel,capitan,quijote,lezo,tercio,cuauhtemoc,moctezuma,quetzalcoatl,inmortal,guanyu,mulan,terracota,gilgamesh,boudica,druida,morrigan,bonny}-medallon.webp', { query: '?url', import: 'default', eager: true });
+const HABILIDADES = import.meta.glob<string>(['../../public/ilustraciones/*.webp', '!../../public/ilustraciones/*-pasiva.webp'], { query: '?url', import: 'default', eager: true });
+const RETRATOS = import.meta.glob<string>('../../public/retratos/*-medallon.webp', { query: '?url', import: 'default', eager: true });
 const ilustracion = (n: string) => HABILIDADES[`../../public/ilustraciones/${n}.webp`];
 const retrato = (id: string) => RETRATOS[`../../public/retratos/${id}-medallon.webp`];
 
-/** Los que ya tienen modelo. `alcance`: a cuántos metros se planta para golpear; sin él ataca desde su sitio. `alto`: a qué altura va su barra. */
+/** `alcance`: a cuántos metros se planta para golpear; sin él ataca desde su sitio. `alto`: a qué altura va su barra. */
 const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   zeus: { alto: 2.45 }, cesar: { alcance: 1.45 }, arturo: { alcance: 1.6, alto: 2.35 }, valquiria: { alcance: 1.75, alto: 2.5 }, aquiles: { alcance: 1.75 }, juana: { alcance: 1.4 }, thor: { alcance: 1.3 }, merlin: { alto: 2.5 },
   wukong: { alcance: 1.6, alto: 2.45 }, barbanegra: { alcance: 1.45, alto: 2.4 }, medusa: {}, gengis: {}, anubis: { alcance: 1.8, alto: 2.5 }, samurai: { alcance: 1.5, alto: 2.35 }, jaguar: { alcance: 1.45, alto: 2.45 }, cleopatra: { alcance: 1.25 },
@@ -27,6 +27,17 @@ const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   amaterasu: { alto: 2.45 }, tomoe: { alcance: 1.75 }, musashi: { alcance: 1.45 }, ninja: {}, viriato: { alcance: 1.45, alto: 2.3 }, isabel: { alto: 2.3 }, capitan: { alcance: 1.7 }, quijote: { alcance: 1.95, alto: 2.3 }, lezo: { alto: 2.3 }, tercio: { alcance: 1.95, alto: 2.3 },
   moctezuma: { alto: 2.6 }, cuauhtemoc: { alcance: 1.45, alto: 2.3 }, quetzalcoatl: { alto: 2.6 }, inmortal: { alcance: 1.7 }, guanyu: { alcance: 1.85, alto: 2.35 }, mulan: { alcance: 1.45 }, terracota: { alcance: 1.7 }, gilgamesh: { alcance: 1.45, alto: 2.45 },
   boudica: { alcance: 1.7 }, morrigan: { alto: 2.35 }, druida: { alcance: 1.2, alto: 2.55 }, bonny: { alcance: 1.45 },
+  mirmidon: { alcance: 1.75, alto: 2.35 }, arquero: { alto: 2.35 }, trajano: { alcance: 1.4 }, dama: {}, pelayo: { alcance: 1.55 }, almogavar: { alcance: 1.75, alto: 2.3 }, agustina: { alcance: 1.55 }, batu: { alcance: 1.55 },
+  subotai: {}, khutulun: { alcance: 1.05 }, chamana: {}, huitzilopochtli: { alto: 2.55 }, tezcatlipoca: { alto: 2.55 }, ciro: { alcance: 1.75 }, jerjes: { alto: 2.5 }, artemisia: { alcance: 1.5 },
+  rostam: { alcance: 1.5, alto: 2.45 }, anahita: {}, suntzu: { alcance: 1.55 }, nuwa: {}, enkidu: { alcance: 1.5, alto: 2.55 }, hammurabi: {}, enheduanna: {}, ishtar: { alto: 2.25 },
+  marduk: { alcance: 1.5, alto: 2.55 }, vercingetorix: { alcance: 1.65, alto: 2.45 }, cuchulainn: { alcance: 1.8, alto: 2.35 }, chingshih: { alcance: 1.55 }, drake: {}, grace: { alcance: 1.55 }, matasanos: { alcance: 1.4 }, balduino: { alcance: 1.55 },
+  godofredo: { alcance: 1.65, alto: 2.4 }, molay: { alcance: 1.65 }, ricardo: { alcance: 1.4, alto: 2.3 }, hospitalario: { alcance: 1.4 }, guillermo: { alcance: 1.55, alto: 2.25 }, bismarck: { alcance: 1.55, alto: 2.4 }, federico: { alcance: 1.5 }, baronrojo: {},
+  hildegarda: {}, teutonico: { alcance: 1.75, alto: 2.55 }, constantino: { alcance: 1.75 }, belisario: { alcance: 1.55, alto: 2.3 }, justiniano: {}, teodora: {}, varego: { alcance: 1.5, alto: 2.45 }, ana: {},
+  ivan: { alto: 2.4 }, nevski: { alcance: 1.65, alto: 2.35 }, pedro: { alcance: 1.55, alto: 2.6 }, catalina: {}, rasputin: { alto: 2.3 }, ilia: { alcance: 1.5, alto: 2.5 }, lincoln: { alcance: 1.4, alto: 2.7 }, grant: { alcance: 1.55 },
+  sherman: {}, tubman: {}, brigada: { alcance: 1.8, alto: 2.35 }, eisenhower: {}, patton: { alto: 2.25 }, macarthur: {}, marine: {}, rosie: {},
+  napoleon: { alcance: 1.55 }, luis: { alcance: 1.5 }, carlomagno: { alcance: 1.65, alto: 2.5 }, richelieu: {}, dartagnan: { alcance: 1.65 }, tudor: {}, enrique: { alcance: 1.65, alto: 2.25 }, nelson: { alcance: 1.55 },
+  wellington: { alcance: 1.55, alto: 2.35 }, nightingale: {}, soliman: { alto: 2.5 }, mehmed: { alcance: 1.55, alto: 2.4 }, jenizaro: { alcance: 1.5, alto: 2.35 }, barbarroja: { alcance: 1.55, alto: 2.35 }, derviche: { alto: 2.25 }, abderraman: {},
+  almanzor: { alcance: 1.55, alto: 2.3 }, tariq: { alcance: 1.75, alto: 2.35 }, wallada: {}, averroes: {},
 };
 /** Sitios de cada bando, de delante atrás. Los ocupan primero los que pelean cuerpo a cuerpo. */
 const PUESTOS: [number, number][][] = [
@@ -59,7 +70,7 @@ campo.anunciar = (texto, bando) => {
 
 /** Carga los modelos que falten y coloca a los diez en el campo. */
 async function formar() {
-  // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría los cincuenta y cuatro.
+  // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría los ciento treinta y ocho.
   for (const [id, m] of modelos) {
     if (equipos.flat().includes(id)) continue;
     m.scene.traverse((o) => {
@@ -221,7 +232,7 @@ function pintarEquipos() {
   })));
   const [bando, n] = hueco;
   buscar('#cambio').textContent = `${n ? '' : 'Líder: '}${nombre(equipos[bando][n])}. Toca a quien quieras poner en su lugar.`;
-  buscar('#elegir').replaceChildren(...Object.keys(HEROES).filter((id) => id in FICHAS).map((id) => { // en el orden del juego: por civilizaciones
+  buscar('#elegir').replaceChildren(...Object.keys(HEROES).map((id) => { // en el orden del juego: por civilizaciones
     const b = medallon(id, nombre(id)), en = equipos.findIndex((e) => e.includes(id));
     alternar(b, equipos[bando][n] === id);
     b.className = ['tuyo', 'rival'][en] ?? '';

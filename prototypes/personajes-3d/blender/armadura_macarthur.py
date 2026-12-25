@@ -1,0 +1,10 @@
+# Viste a MacArthur: camisa y pantalón caquis, gorra bordada en oro, gafas de sol, pipa de mazorca y pistola.
+from ropero import *
+ACABADO['pelo'] = (.40, .30, .24); pantalon('caqui', sep=.024); o = prenda('camisa', 'caqui', ZC, ZN + .010, .014, 1.85, (.068, .060), 8); sup = superficie('camisa')[0]; botones(sup, (0,), ZT + .05, ZN - .07, 6, 'marfil', .008); lazo_cinto('cuero_c', 'laton', 0, .026, .030); cuello_vuelto('caqui', .105)
+for s in (1, -1): f = rejilla('bolsillo', lambda u, v: ante(sup, s * .092 + (u - .5) * .085, ZH - .12 - .090 * v, .006), 5, 5, 'caqui'); grosor(f, .005); pesar(f, rigido); esfera('boton', ante(sup, s * .092, ZH - .145, .014), .008, 'marfil', rigido); medalla(ante(superficie('cuello_v')[0], s * .055, ZN - .040, .008), (0, -1, .2), .015, 'plata', rigido)
+aro('reloj', 'l', 'lowerarm', 'hand', .86, .92, .010, 'cuero_c'); zapatos('cuero_c'); gorra_plato('caqui', 'dorado', 'oro', 'cuero_n', 'oro')
+for i in range(-5, 6): a = i * .17; esfera('laurel_g', V(((CX + .046) * math.sin(a), CR.y - (CY + .046) * math.cos(a), ZO + .046 + .012 * abs(i) / 5)), .008, 'oro', cabeza, (1.4, 1, .5))
+for s in (1, -1): q = mira(V((s * .033, CR.y - CY - .012, ZO + .002)), (s * .22, -1, 0)); pesar(torno('lente', [(0, .006), (.026, .002), (.027, 0)], 18, 'obsidiana', q @ Matrix.Diagonal((1.05, .85, 1, 1))), cabeza); pesar(tubo('patilla', [V((s * .058, CR.y - CY + .008, ZO + .008)), V((s * (CX + .004), CR.y - .04, ZO + .008)), V((s * (CX + .004), CR.y + .015, ZO + .004))], .0028, 'oro', False), cabeza)
+pesar(tubo('puente', [V((x, CR.y - CY - .016, ZO + .010)) for x in (-.010, 0, .010)], .003, 'oro', False), cabeza)
+b = V((.016, CR.y - CY + .004, ZO - .070)); pesar(tubo('pipa', [b, b + V((.022, -.060, -.012)), b + V((.026, -.088, -.012))], .005, 'madera', False, 8), cabeza); pesar(torno('cazoleta_p', [(0, -.026), (.015, -.024), (.018, .010), (.017, .034), (.012, .034), (.012, .016), (0, .016)], 16, 'ocre', Matrix.Translation(b + V((.027, -.095, .008)))), cabeza)
+pistola('r', .20, .011, 1.0, .20, 'hierro', 'cuero_c', 'hierro'); fin(1.8, True, .07)

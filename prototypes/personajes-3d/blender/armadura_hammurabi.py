@@ -1,0 +1,7 @@
+# Viste a Hammurabi: gorro redondo azul y oro, manto blanco terciado, barba rizada y cetro.
+from ropero import *
+largueza('blanco', 'oro', .050, .12, .6); sup = superficie('tunica')[0]; himation = capote; correa('blanco', sup, .15, ZH + .005, -.17, ZT + .02, .150, .014); correa('laca_a', sup, .10, ZH - .01, -.17, ZT + .10, .018, .024); banda('faja', 'azul', ZT + .040, ZT - .040, .034, .008, 'oro'); colgante('fleco_f', 'azul', -24, 12, ZT - .03, ZR - .20, 1, .050, 'oro', .110); medalla(cen(0, talle(0, ZT) + .046, ZT), (0, -1, 0), .040, 'oro', tronco, 'laca_a')
+capote('azul', ('tunica',), 1.02, .05); collar('collar', 'oro', .068, .130, .024, .0, 'laca_a', sobre=[sup, *superficie('correa', 'capa')], anillos=('oro', 'laca_a', 'oro', 'laca_r', 'oro', 'laca_a', 'oro', 'oro')); brazales('oro', 'laca_a', .50, .95); pulseras('oro', 'laca_a')
+for l in 'lr': sandalia(l)
+concha('pelo', 'pelo_n', lambda g: ZO + (.050 if abs(g) < 46 else mezcla(.050, -.120, paso(46, 80, abs(g)))), .010); tambor('gorro', [(.018, .0, 1), (.036, .012, 1), (.040, .040, 1), (.030, .056, 1), (.018, .060, 1), (.014, .080, 1), (-.02, .105, 1), (0, .115, 0)], 'laca_a', .056, 0, ('oro', (0, 3, 4))); medalla(V((0, CR.y - CY - .044, ZO + .086)), (0, -1, 0), .026, 'oro', cabeza, 'laca_r'); barba_rizada((.045, .030, .022), 8)
+baculo('r', .45, .55, 'laca_a', 'oro', 'laca_r'); fin(.55, True, .09, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

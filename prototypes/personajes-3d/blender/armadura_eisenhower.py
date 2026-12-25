@@ -1,0 +1,6 @@
+# Viste a Eisenhower: guerrera corta de campaña, camisa y corbata, gorra de plato, cinco estrellas y pistola.
+from ropero import *
+pantalon('caqui', sep=.024); sup = chaqueta('verde_o', 'caqui', 'verde_o', ZT - .045, .42, 'laton', (0,), 3, .012, None, None, .075); banda('pretina', 'verde_o', ZT + .012, ZT - .050, .036, .004); bloque('hebilla', 'laton', mira(cen(0, talle(0, ZT) + .044, ZT - .02), (0, -1, 0)), (.040, .030, .008), tronco, .003); pasador(sup, ('laca_r', 'laca_a', 'oro', 'laca_v'), .090, ZH - .10, 3); estrellas_h('plata', 5); zapatos('cuero_c')
+for s in (1, -1): f = rejilla('bolsillo', lambda u, v: ante(sup, s * .092 + (u - .5) * .080, ZH - (.17 if s > 0 else .12) - .080 * v, .006), 5, 5, 'verde_o'); grosor(f, .005); pesar(f, rigido); esfera('boton', ante(sup, s * .092, ZH - (.19 if s > 0 else .14), .014), .009, 'laton', rigido)
+for l in 'lr': [aro('cinta_m', l, 'lowerarm', 'hand', .70 + .07 * i, .725 + .07 * i, .026, 'dorado') for i in range(2)]
+gorra_plato('caqui', 'verde_o', 'oro', 'cuero_c', 'oro'); concha('pelo_c', tinte_pelo((.42, .39, .35)), lambda g: ZO + (.066 if abs(g) < 62 else mezcla(.066, -.040, paso(62, 100, abs(g)))), .003); pistola('r', .20, .011, 1.0, .20, 'hierro', 'cuero_c', 'hierro'); fin(1.9, True, .07, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

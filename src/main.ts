@@ -5,9 +5,10 @@ import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, 
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
-import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, ponerPieza, recompensa, subirEstrella, subirNivel } from './reglas/progresion.ts';
+import { BARCOS } from './reglas/barcos.ts';
+import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
-import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
+import { CAMPANA, COSTE_BATALLA, ENERGIA_MAX, EQUIPOS_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
 
 const CLAVE = 'eones-de-gloria', CLAVE_TEMA = 'eones-de-gloria-tema';
@@ -50,17 +51,19 @@ const medallon = (h: Heroe, alt = '', grado = miembro(progreso, h.id).grado!) =>
 const nombres = (ids: string[]) => ids.map((id) => HEROES[id].nombre).join(', ');
 const misHeroes = () => Object.keys(progreso.niveles).map((id) => HEROES[id]);
 const pasa = (h: Heroe, filtro: string) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta);
-/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. La colección lleva el bando en pestañas aparte. */
-function selectFiltro(heroes: Heroe[], filtro: string, conBando = true) {
+/** Desplegable para filtrar una lista de héroes por bando, papel o etiqueta. */
+function selectFiltro(heroes: Heroe[], filtro: string) {
   const opciones = (nombre: string, valores: string[]) => `<optgroup label="${nombre}">${[...new Set(valores)]
     .map((v) => `<option ${v === filtro ? 'selected' : ''}>${v}</option>`).join('')}</optgroup>`;
-  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${conBando ? opciones('Bando', heroes.map((h) => h.bando)) : ''}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
+  return `<select aria-label="Filtrar personajes"><option value="">Todos</option>${opciones('Bando', heroes.map((h) => h.bando))}${opciones('Papel', heroes.map((h) => h.papel))}${opciones('Etiqueta', heroes.flatMap((h) => h.etiquetas))}</select>`;
 }
 /** Estadísticas del héroe en el nivel que tiene el jugador, como lista de definiciones. */
-function estadisticas(h: Heroe) {
-  const e = calcular(h, miembro(progreso, h.id));
+function estadisticas(h: Heroe, m = miembro(progreso, h.id)) {
+  const e = calcular(h, m);
   const datos = { Vida: e.vida, Protección: e.proteccion, Ataque: Math.round(e.ataque), Defensa: e.defensa, Velocidad: e.velocidad };
-  return `<dl>${Object.entries(datos).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
+  // A un buque insignia nadie le ataca: su vida y su defensa no dicen nada.
+  const cuales = BARCOS[h.id]?.insignia ? ['Ataque', 'Velocidad'] : Object.keys(datos);
+  return `<dl>${Object.entries(datos).filter(([k]) => cuales.includes(k)).map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join('')}</dl>`;
 }
 const ROMANOS = GRADOS.map((g) => g[0]);
 const lista = new Intl.ListFormat('es');
@@ -82,6 +85,9 @@ function dondeSeGana(da: (i: number) => boolean) {
   const cuales = CAMPANA.flatMap((_, i) => (da(i) ? [String(i + 1)] : []));
   return cuales.length ? `${cuales.length > 1 ? 'Lo dan las batallas' : 'Lo da la batalla'} ${lista.format(cuales)}.` : 'Todavía no lo da ninguna batalla.';
 }
+/** Los barcos del jugador: los de los capitanes que tiene. */
+const misBarcos = () => Object.values(BARCOS).filter((x) => x.capitan in progreso.niveles);
+const planosPara = (id: string) => { const m = miembroBarco(progreso, id); return m.estrellas! < ESTRELLAS_MAX && (progreso.planos[id] ?? 0) >= FRAGMENTOS[m.estrellas! - 1]; };
 const botin = (r: ReturnType<typeof recompensa>) => `${r.oro} de oro, ${r.gemas} gemas, ${r.experiencia} de experiencia, ${r.cantidad} piezas de cada tipo de grado ${ROMANOS[r.grado - 1]} (${GRADOS[r.grado - 1][1]})`;
 /** Lo que el jugador lleva encima: su nivel con la experiencia hacia el siguiente, oro, gemas y energía, con lo que falta para la siguiente unidad. */
 function bolsa() {
@@ -175,7 +181,7 @@ function campana(aviso = '', foco = '') {
         <b>${b.nombre}</b>
         <span class="fila">${b.enemigos.map((id) => medallon(HEROES[id], '', mejorasEnemigo(b.nivel).grado)).join('')}</span>
         <small>Enemigos de ${fuerzaEnemiga(b.nivel)}: ${nombres(b.enemigos)}.</small>
-        <small class="botin">Botín: ${botin(recompensa(b, i, CAMPANA.length))}, y fragmentos de cada enemigo.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
+        <small class="botin">Botín: ${botin(recompensa(b, i, CAMPANA.length))}, y fragmentos de cada enemigo${recompensa(b, i, CAMPANA.length).planos.length ? ` y planos de ${lista.format(recompensa(b, i, CAMPANA.length).planos.map((id) => BARCOS[id].nombre))}` : ''}.</small>${b.premio && !(b.premio in progreso.niveles) ? `<small>Premio: ${HEROES[b.premio].nombre}.</small>` : ''}
       </button>${n === ESTRELLAS_BATALLA ? `<button class="simular" data-a="s${i}" aria-label="Simular la batalla ${i + 1}" ${conEnergia ? '' : 'disabled'}>Simular</button>` : ganada ? '<small>Gánala sin bajas para poder simularla.</small>' : ''}</li>`;
     }).join('')}</ol>
     <div class="fila fin"><button data-a="inicio">Inicio</button><button data-a="tienda">Tienda</button><button data-a="coleccion">Colección</button></div>`,
@@ -198,14 +204,25 @@ function campana(aviso = '', foco = '') {
 const conEnergiaTras = (i: number) => (puedeLuchar(progreso, Date.now()) ? `[data-a=s${i}]` : `[data-a=b${i}]`);
 
 const ICONO_VOLVER = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 4L6 12L15 20Z" fill="currentColor"/></svg>';
+const ICONO_FAVORITO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.5L3.6 12.2A5 5 0 0 1 12 6.6A5 5 0 0 1 20.4 12.2Z" fill="currentColor"/></svg>';
 const ICONO_INICIO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3L2 12H5V21H10V15H14V21H19V12H22Z" fill="currentColor"/></svg>';
 
-function equipo(i: number) {
-  const b = CAMPANA[i];
+/** Los equipos guardados, uno por fila. Tocar una fila lanza `accion`; solo la colección, que los edita, deja borrarlos. */
+const filasEquipos = (accion: 'editar' | 'cargar', foco = '') => `<ul class="equipos">${progreso.equipos.map((e, n) => `<li>
+  <button class="fila-equipo" data-a="${accion}" data-e="${n}" ${String(n) === foco || (!foco && !n) ? 'data-foco' : ''} aria-label="${accion === 'editar' ? 'Editar' : 'Usar'} el equipo ${n + 1}: ${nombres(e)}">
+    <span><b>Equipo ${n + 1}</b><small>Poder ${e.reduce((s, id) => s + poder(HEROES[id], miembro(progreso, id)), 0)}</small></span>
+    ${e.map((id) => `<span class="plaza">${medallon(HEROES[id])}<span class="nivel">${progreso.niveles[id]}</span></span>`).join('')}
+  </button>
+  ${accion === 'editar' ? `<button class="redondo" data-a="borrar" data-e="${n}" aria-label="Borrar el equipo ${n + 1}">✕</button>` : ''}
+</li>`).join('')}</ul>`;
+
+/** Elige el equipo para la batalla `i`. Con `i` nulo, edita el equipo guardado `n` de la colección, o crea uno si no existe. */
+function equipo(i: number | null, n = 0, salir: () => void = () => campana()) {
+  const b = i === null ? null : CAMPANA[i];
   const mios = misHeroes();
-  let elegidos: (string | null)[] = [...progreso.equipo];
+  let elegidos: (string | null)[] = b ? [...progreso.equipo] : [...(progreso.equipos[n] ?? Array<null>(TAM_EQUIPO).fill(null))];
   let casilla: number | null = null;
-  let visto = progreso.equipo[0];
+  let visto = elegidos[0] ?? progreso.equipo[0];
   let filtro = '';
 
   /** Marca de líder de un personaje: sin líder elegido, quién puede serlo; con él, cuánto de su habilidad recibe cada uno. */
@@ -242,17 +259,17 @@ function equipo(i: number) {
 
   /** Redibuja la pantalla y devuelve el foco al control que se acaba de usar. */
   function dibujar(foco: string) {
-    const cuantos = elegidos.filter(Boolean).length, lleno = cuantos === TAM_EQUIPO, conEnergia = puedeLuchar(progreso, Date.now());
+    const cuantos = elegidos.filter(Boolean).length, lleno = cuantos === TAM_EQUIPO, conEnergia = !b || puedeLuchar(progreso, Date.now());
     const ayuda = !conEnergia ? SIN_ENERGIA : casilla === null
       ? lleno ? 'Toca una casilla para cambiar a su personaje.' : 'Toca un personaje para añadirlo.'
       : elegidos[casilla] ? 'Elige un personaje, o tócala otra vez para vaciarla.' : 'Elige un personaje para la casilla.';
     const desplazado = pantalla.querySelector('.plantel')?.scrollTop ?? 0;
     pintar('seleccion', `
       <header>
-        <button class="redondo" data-a="volver" aria-label="Volver a la campaña">${ICONO_VOLVER}</button>
-        <div><h1>Elige tu equipo</h1><p aria-live="polite">${ayuda}</p></div>
-        <div class="rivales"><div><b>${b.nombre}</b><small>Enemigos de ${fuerzaEnemiga(b.nivel)}</small></div><b>VS</b>
-          ${b.enemigos.map((id) => `<figure>${medallon(HEROES[id], HEROES[id].nombre, mejorasEnemigo(b.nivel).grado)}<span class="nivel">${b.nivel}</span></figure>`).join('')}</div>
+        <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
+        <div><h1>${b ? 'Elige tu equipo' : `Equipo ${n + 1}`}</h1><p aria-live="polite">${ayuda}</p></div>
+        ${b ? `<div class="rivales"><div><b>${b.nombre}</b><small>Enemigos de ${fuerzaEnemiga(b.nivel)}</small></div><b>VS</b>
+          ${b.enemigos.map((id) => `<figure>${medallon(HEROES[id], HEROES[id].nombre, mejorasEnemigo(b.nivel).grado)}<span class="nivel">${b.nivel}</span></figure>`).join('')}</div>` : ''}
         <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
       </header>
       <section class="lateral" aria-label="Tus personajes">
@@ -271,10 +288,23 @@ function equipo(i: number) {
         ${elegidos.map(tarjeta).join('')}
         <aside class="ficha" tabindex="0" aria-label="Ficha del personaje">${ficha()}</aside>
         <button data-a="vaciar" ${cuantos ? '' : 'disabled'}>Vaciar equipo</button>
-        <button data-a="lider" ${elegidos.indexOf(visto) > 0 ? '' : 'disabled'}>Hacer líder</button>
-        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>Luchar<small>${COSTE_BATALLA} de energía</small></button>
-      </section>`, {
-      volver: () => campana(),
+        ${b ? '<button data-a="elegir">Elegir equipo</button>' : `<button data-a="lider" ${elegidos.indexOf(visto) > 0 ? '' : 'disabled'}>Hacer líder</button>`}
+        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>${b ? `Luchar<small>${COSTE_BATALLA} de energía</small>` : 'Guardar'}</button>
+      </section>
+      <dialog aria-labelledby="titulo-equipos">
+        <h2 id="titulo-equipos">Elige un equipo</h2>
+        ${progreso.equipos.length ? filasEquipos('cargar') : '<p>No tienes equipos guardados. Créalos en la pestaña Equipos de la colección.</p>'}
+        <button data-a="cerrar">Cerrar</button>
+      </dialog>`, {
+      volver: salir,
+      elegir: () => pantalla.querySelector('dialog')!.showModal(),
+      cerrar: () => pantalla.querySelector('dialog')!.close(),
+      cargar: (boton) => {
+        elegidos = [...progreso.equipos[Number(boton.dataset.e)]];
+        casilla = null;
+        visto = elegidos[0]!;
+        dibujar('[data-a=elegir]');
+      },
       inicio,
       casilla: (boton) => {
         const n = Number(boton.dataset.n);
@@ -304,9 +334,12 @@ function equipo(i: number) {
         dibujar('[data-n="0"]');
       },
       luchar: () => {
-        progreso.equipo = elegidos.filter((id) => id !== null);
+        const completo = elegidos.filter((id) => id !== null);
+        if (i === null) progreso.equipos[n] = completo;
+        else progreso.equipo = completo;
         guardar();
-        luchar(i);
+        if (i === null) salir();
+        else luchar(i);
       },
     });
     const lista = pantalla.querySelector('select')!;
@@ -320,39 +353,77 @@ function equipo(i: number) {
   dibujar('[data-n="0"]');
 }
 
-/** Colección: todos los personajes del jugador. `volver` es la pantalla desde la que se abrió. */
-function coleccion(volver: () => void, bando = '', filtro = '', foco = '') {
-  const mios = misHeroes(), vistos = mios.filter((h) => pasa(h, bando) && pasa(h, filtro));
-  const pestana = (valor: string, texto: string) => `<button data-a="bando" data-v="${valor}" aria-pressed="${valor === bando}">${texto}</button>`;
+const PESTANAS = ['Personajes', 'Equipos', 'Embarcaciones', 'Flotas'];
+/** Lo que se está viendo en la colección. Dura la sesión: al volver del detalle sigue igual. */
+const vista = { pestana: PESTANAS[0], filtro: '', criterio: 'Poder', descendente: true };
+
+/** Colección: los personajes del jugador y su equipo. `volver` es la pantalla desde la que se abrió. */
+function coleccion(volver: () => void, foco = '') {
+  const mios = misHeroes(), barcos = misBarcos(), deBarcos = vista.pestana === 'Embarcaciones';
+  const vistos = ordenar(mios.filter((h) => pasa(h, vista.filtro)), progreso, vista.criterio, vista.descendente);
+  // La carta ya enseña el nivel y el grado: con esos criterios, la cifra es el poder.
+  const cifra = vista.criterio.startsWith('Nivel') ? 'Poder' : vista.criterio;
+  const galeria = () => `<ul class="galeria">${vistos.map((h, n) => `<li><button class="carta" data-a="ver" data-id="${h.id}" ${h.id === foco || (!foco && !n) ? 'data-foco' : ''}>
+    <b>${h.nombre}</b>${medallon(h)}<span class="nivel">${progreso.niveles[h.id]}</span>${estrellas(miembro(progreso, h.id).estrellas!)}<small>${h.papel} · Grado ${ROMANOS[miembro(progreso, h.id).grado! - 1]}</small><small>${cifra} ${CRITERIOS[cifra](h, miembro(progreso, h.id))}</small>
+    ${progreso.favoritos.includes(h.id) ? `<span class="favorito" role="img" aria-label="Favorito">${ICONO_FAVORITO}</span>` : ''}${mejorable(h.id) ? '<span class="puesto">Mejora</span>' : ''}
+  </button></li>`).join('') || '<li>Ningún personaje con ese filtro.</li>'}</ul>`;
+  const contenido = vista.pestana === 'Personajes' ? `<div class="orden">
+      ${selectFiltro(mios, vista.filtro)}
+      <select data-s="criterio" aria-label="Ordenar por">${Object.keys(CRITERIOS).map((c) => `<option ${c === vista.criterio ? 'selected' : ''}>${c}</option>`).join('')}</select>
+      <button class="redondo" data-a="sentido" data-v="${vista.descendente ? 'descendente' : 'ascendente'}" aria-label="Orden ${vista.descendente ? 'descendente' : 'ascendente'}. Cambiar" title="Orden ${vista.descendente ? 'descendente' : 'ascendente'}">
+        <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="${vista.descendente ? 'M7 4V20M3 16L7 20L11 16M14 6H21M14 12H19M14 18H17' : 'M7 20V4M3 8L7 4L11 8M14 6H17M14 12H19M14 18H21'}"/></svg></button>
+    </div>${galeria()}`
+    : vista.pestana === 'Equipos' ? `${filasEquipos('editar', foco)}
+      <button data-a="nuevo" ${progreso.equipos.length < EQUIPOS_MAX ? '' : 'disabled'}>Nuevo equipo${progreso.equipos.length < EQUIPOS_MAX ? '' : `<small>Caben ${EQUIPOS_MAX}</small>`}</button>`
+    : vista.pestana === 'Embarcaciones' ? `<ul class="galeria">${barcos.map((x, n) => {
+      const m = miembroBarco(progreso, x.id);
+      return `<li><button class="carta" data-a="barco" data-id="${x.id}" ${x.id === foco || (!foco && !n) ? 'data-foco' : ''}>
+    <b>${x.nombre}</b>${medallon(x, '', m.grado)}<span class="nivel">${m.nivel}</span>${estrellas(m.estrellas!)}<small>${x.insignia ? 'Insignia' : x.papel} · ${HEROES[x.capitan].nombre}</small><small>Poder ${poder(x, m)}</small>
+    ${planosPara(x.id) ? '<span class="puesto">Mejora</span>' : ''}
+  </button></li>`;
+    }).join('')}</ul>`
+    : '<p class="pronto">Las batallas navales llegarán más adelante. Aquí armarás tus flotas.</p>';
   pintar('coleccion', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver">${ICONO_VOLVER}</button>
-      <div><h1>Colección</h1><p>Toca un personaje para ver su detalle y mejorarlo</p></div>
+      <div><h1>Colección</h1><p>Toca un ${deBarcos ? 'barco' : 'personaje'} para ver su detalle y mejorarlo</p></div>
       ${bolsa()}
-      <b aria-live="polite">${vistos.length === mios.length ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
+      <b aria-live="polite">${deBarcos ? `${barcos.length} barcos` : vistos.length === mios.length || vista.pestana !== 'Personajes' ? `${mios.length} personajes` : `${vistos.length} de ${mios.length} personajes`}</b>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
-    <nav aria-label="Bando">${pestana('', 'Todos')}${[...new Set(mios.map((h) => h.bando))].map((v) => pestana(v, v)).join('')}</nav>
-    <section aria-label="Personajes">
-      ${selectFiltro(mios, filtro, false)}
-      <ul class="galeria">${vistos.map((h, n) => `<li><button class="carta" data-a="ver" data-id="${h.id}" ${h.id === foco || (!foco && !n) ? 'data-foco' : ''}>
-        <b>${h.nombre}</b>${medallon(h)}<span class="nivel">${progreso.niveles[h.id]}</span>${estrellas(miembro(progreso, h.id).estrellas!)}<small>${h.papel} · Grado ${ROMANOS[miembro(progreso, h.id).grado! - 1]}</small>
-        ${mejorable(h.id) ? '<span class="puesto">Mejora</span>' : ''}
-      </button></li>`).join('') || '<li>Ningún personaje con ese filtro.</li>'}</ul>
-    </section>`, {
+    <nav aria-label="Secciones">${PESTANAS.map((v) => `<button data-a="pestana" data-v="${v}" aria-pressed="${v === vista.pestana}">${v}</button>`).join('')}</nav>
+    <section aria-label="${vista.pestana}">${contenido}</section>`, {
     volver: () => volver(),
     inicio,
-    bando: (boton) => {
-      coleccion(volver, boton.dataset.v, filtro);
+    pestana: (boton) => {
+      vista.pestana = boton.dataset.v!;
+      coleccion(volver);
       pantalla.querySelector<HTMLElement>('nav [aria-pressed=true]')?.focus();
     },
-    ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, bando, filtro, id)),
+    sentido: () => {
+      vista.descendente = !vista.descendente;
+      coleccion(volver);
+      pantalla.querySelector<HTMLElement>('[data-a=sentido]')?.focus();
+    },
+    editar: (boton) => equipo(null, Number(boton.dataset.e), () => coleccion(volver, boton.dataset.e)),
+    nuevo: () => equipo(null, progreso.equipos.length, () => coleccion(volver, String(progreso.equipos.length - 1))),
+    borrar: (boton) => {
+      progreso.equipos.splice(Number(boton.dataset.e), 1);
+      guardar();
+      coleccion(volver);
+      pantalla.querySelector<HTMLElement>('.fila-equipo, [data-a=nuevo]')?.focus();
+    },
+    ver: (boton) => detalle(boton.dataset.id!, vistos.map((h) => h.id), (id) => coleccion(volver, id)),
+    barco: (boton) => detalleBarco(boton.dataset.id!, barcos.map((x) => x.id), (id) => coleccion(volver, id)),
   });
-  const lista = pantalla.querySelector('select')!;
-  lista.onchange = () => {
-    coleccion(volver, bando, lista.value);
-    pantalla.querySelector('select')!.focus();
-  };
+  pantalla.querySelectorAll('select').forEach((lista, n) => {
+    lista.onchange = () => {
+      if (lista.dataset.s) vista.criterio = lista.value;
+      else vista.filtro = lista.value;
+      coleccion(volver);
+      pantalla.querySelectorAll('select')[n].focus();
+    };
+  });
 }
 
 /** Detalle de un personaje. Las flechas recorren `ids`, la lista que se estaba viendo en la colección. */
@@ -381,6 +452,7 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
       <div><h1>${h.nombre}</h1><p class="chapas"><span class="${h.bando}">${h.bando}</span><span class="papel"><img src="${iconoPapel(h.papel)}" alt="">${h.papel}</span>${h.talentos.some((t) => t.lider) ? '<span>Líder</span>' : ''}${h.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
       ${bolsa()}
+      <button class="redondo favorito" data-a="favorito" aria-pressed="${progreso.favoritos.includes(id)}" aria-label="Favorito" title="Los favoritos salen los primeros en la colección">${ICONO_FAVORITO}</button>
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>
     <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
@@ -408,6 +480,11 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     habilidad: (boton) => detalle(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
     grado: () => detalle(id, ids, volver, elegida, '[data-a=grado]', `Equipo de grado ${ROMANOS[m.grado - 1]} (${GRADOS[m.grado - 1][1]}). ` +
       `Lleva ${m.puestas.length} de ${PIEZAS.length} piezas${m.grado < GRADO_MAX ? `: complétalas para subir al grado ${ROMANOS[m.grado]}.` : '. Es el grado máximo.'}`),
+    favorito: () => {
+      const era = progreso.favoritos.includes(id);
+      progreso.favoritos = era ? progreso.favoritos.filter((f) => f !== id) : [...progreso.favoritos, id];
+      mejorar('[data-a=favorito]', era ? `${h.nombre} ya no es favorito.` : `${h.nombre} es favorito: sale de los primeros en la colección.`);
+    },
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
     nivel: () => mejorar('[data-a=nivel]', subirNivel(progreso, id) ? `${h.nombre} sube al nivel ${m.nivel + 1}.`
@@ -422,6 +499,61 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
         : progreso.grados[id] > m.grado ? `Equipamiento completo: ${h.nombre} pasa al grado ${ROMANOS[m.grado]}.` : `Se pone ${puesta}`;
       mejorar(`[data-t="${t}"]`, texto);
     },
+  });
+  pantalla.querySelector<HTMLElement>(foco)?.focus();
+}
+
+/** Detalle de un barco: como el de un personaje, sin piezas, que son las de su capitán. */
+function detalleBarco(id: string, ids: string[], volver: (id: string) => void, elegida = 1, foco = '[data-a=volver]', aviso = '') {
+  const x = BARCOS[id], capitan = HEROES[x.capitan], n = ids.indexOf(id), m = miembroBarco(progreso, id) as Required<ReturnType<typeof miembroBarco>>;
+  const planos = progreso.planos[id] ?? 0, costeEstrella = FRAGMENTOS[m.estrellas - 1], topeNivel = progreso.niveles[x.capitan];
+  const pagaNivel = m.nivel < topeNivel && progreso.oro >= costeNivel(m.nivel);
+  const mejorar = (boton: string, texto: string) => {
+    guardar();
+    detalleBarco(id, ids, volver, elegida, boton, texto);
+  };
+  const habilidades = [
+    [iconoBasico(x.id), x.nombreBasico, 'Básica', `${Math.round(x.basico * 100)} % de daño a un enemigo.`],
+    ...x.especiales.map((e) => [iconoHabilidad(e.id), e.nombre, e.definitiva ? `Definitiva · Se carga con ${e.recarga} turnos de tus barcos` : `Especial · Recarga ${e.recarga}`, e.texto]),
+    ...x.talentos.map((t) => [iconoPasiva(t.id), t.nombre, t.lider ? 'Líder' : 'Refuerzo', t.texto]),
+  ];
+  const ir = (paso: number, boton: string) => () => detalleBarco(ids[(n + paso + ids.length) % ids.length], ids, volver, elegida, `[data-a=${boton}]`);
+  pintar('detalle', `
+    <header>
+      <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
+      <div><h1>${x.nombre}</h1><p class="chapas"><span class="papel"><img src="${iconoPapel(x.papel)}" alt="">${x.papel}</span>${x.insignia ? '<span>Buque insignia</span>' : ''}<span>Capitán: ${capitan.nombre}</span></p></div>
+      ${bolsa()}
+      <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
+    </header>
+    <div class="izquierda"><ul class="habilidades">${habilidades.map(([icono, nombre, tipo], i) => `<li><button data-a="habilidad" data-n="${i}" aria-pressed="${i === elegida}">
+      <img src="${icono}" alt=""><span><b>${nombre}</b><small>${tipo}</small></span>
+    </button></li>`).join('')}</ul>
+      <div class="elegida" aria-live="polite"><h2>${habilidades[elegida][1]}</h2><small>${habilidades[elegida][2]}</small><p>${habilidades[elegida][3]}</p></div></div>
+    <figure class="retrato ${x.bando}"><img src="${retratoUrl(x)}" alt="">
+      <div class="cima">
+        <button class="${planosPara(id) ? 'lista' : ''}" data-a="estrella">${estrellas(m.estrellas)}<small>${m.estrellas < ESTRELLAS_MAX ? `Planos ${planos}/${costeEstrella}` : 'Máximo'}</small></button>
+      </div>
+      <p class="aviso" aria-live="polite">${aviso}</p>
+      <figcaption>
+        <button class="redondo" data-a="anterior" aria-label="Barco anterior">${ICONO_VOLVER}</button>
+        <button class="${pagaNivel ? 'lista' : ''}" data-a="nivel"><b>Nivel ${m.nivel}</b><small>${m.nivel >= NIVEL_MAX ? 'Máximo' : m.nivel >= topeNivel ? 'Tope del nivel de su capitán' : `Subir: ${costeNivel(m.nivel)} de oro`}</small></button>
+        <button class="redondo siguiente" data-a="siguiente" aria-label="Barco siguiente">${ICONO_VOLVER}</button>
+      </figcaption></figure>
+    <section class="ficha" aria-label="Estadísticas y descripción">
+      ${estadisticas(x, m)}
+      <div class="historia"><h2>${x.nombre}</h2><p>${x.descripcion}</p>
+        <p>Lo manda ${capitan.nombre}, de nivel ${topeNivel} y grado ${ROMANOS[m.grado - 1]}. El barco lleva el equipamiento de su capitán y no pasa de su nivel.</p></div>
+    </section>`, {
+    volver: () => volver(id),
+    inicio,
+    habilidad: (boton) => detalleBarco(id, ids, volver, Number(boton.dataset.n), `[data-n="${boton.dataset.n}"]`),
+    anterior: ir(-1, 'anterior'),
+    siguiente: ir(1, 'siguiente'),
+    nivel: () => mejorar('[data-a=nivel]', subirNivelBarco(progreso, id) ? `${x.nombre} sube al nivel ${m.nivel + 1}.`
+      : m.nivel >= NIVEL_MAX ? 'Ya está en el nivel máximo.' : m.nivel >= topeNivel ? `Ningún barco pasa del nivel de su capitán: ${capitan.nombre} tiene el ${topeNivel}.` : `Cuesta ${costeNivel(m.nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`),
+    estrella: () => mejorar('[data-a=estrella]', subirEstrellaBarco(progreso, id) ? `${x.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
+      : m.estrellas >= ESTRELLAS_MAX ? 'Ya tiene todas las estrellas.'
+      : `Necesitas ${costeEstrella} planos de ${x.nombre} y tienes ${planos}. Los deja ${capitan.nombre} al caer derrotado. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(x.capitan))}`),
   });
   pantalla.querySelector<HTMLElement>(foco)?.focus();
 }
@@ -513,6 +645,7 @@ function resultado(i: number, victoria: boolean, bajas: number) {
       ${premiado(iconoExperiencia, cambios.experiencia, 'Experiencia')}
       ${PIEZAS.map((p, t) => premiado(iconoPieza(t, cambios.grado), cambios.cantidad, p.grados[cambios.grado - 1])).join('')}
       ${cambios.fragmentos.map((id) => premiado(medallonUrl(HEROES[id]), FRAGMENTOS_POR_VICTORIA, `Fragmentos de ${HEROES[id].nombre}`)).join('')}
+      ${cambios.planos.map((id) => premiado(medallonUrl(BARCOS[id]), FRAGMENTOS_POR_VICTORIA, `Planos de ${BARCOS[id].nombre}`)).join('')}
     </ul></section>` : ''}
     ${cambios?.subidas ? `<p><b>Subes al nivel de jugador ${progreso.jugador}.</b> Tus personajes ya pueden llegar a ese nivel.</p>` : ''}
     ${victoria && !cambios ? `<p>Sin energía no hay botín. ${SIN_ENERGIA}</p>` : ''}

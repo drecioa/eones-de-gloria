@@ -2,6 +2,7 @@
 import { NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
 import type { BatallaDeCampana, Progreso } from './campana.ts';
 import type { Miembro } from './combate.ts';
+import { BARCOS } from './barcos.ts';
 
 export const ESTRELLAS_MAX = 7;
 /** Fragmentos que cuesta pasar de la estrella n a la n + 1, en la posición n - 1. */
@@ -51,9 +52,38 @@ export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
   };
 }
 
+/** Poder: una sola cifra para comparar héroes. Suma las estadísticas, con el ataque, la defensa y la velocidad pesados para que cuenten como la vida. */
+export function poder(h: Heroe, m: Omit<Miembro, 'id'>) {
+  const e = estadisticas(h, m);
+  return Math.round(e.vida + e.proteccion + 3 * e.ataque + 10 * (e.defensa + e.velocidad));
+}
+
+/** Criterios para ordenar la colección: el valor de un héroe en cada uno. */
+export const CRITERIOS: Record<string, (h: Heroe, m: Omit<Miembro, 'id'>) => number> = {
+  Poder: poder,
+  Nivel: (_, m) => m.nivel,
+  // Las piezas ya puestas desempatan dentro del mismo grado.
+  'Nivel de equipo': (_, m) => (m.grado ?? 1) * PIEZAS.length + (m.puestas?.length ?? 0),
+  Salud: (h, m) => estadisticas(h, m).vida,
+  Protección: (h, m) => estadisticas(h, m).proteccion,
+  Velocidad: (h, m) => estadisticas(h, m).velocidad,
+  Daño: (h, m) => Math.round(estadisticas(h, m).ataque),
+};
+
+/** Los héroes ordenados por un criterio, con los favoritos siempre delante. Los empates conservan el orden de llegada. */
+export function ordenar(heroes: Heroe[], p: Progreso, criterio: string, descendente: boolean): Heroe[] {
+  const valor = new Map(heroes.map((h) => [h.id, CRITERIOS[criterio](h, miembro(p, h.id))]));
+  return [...heroes].sort((a, b) => Number(p.favoritos.includes(b.id)) - Number(p.favoritos.includes(a.id))
+    || (descendente ? -1 : 1) * (valor.get(a.id)! - valor.get(b.id)!));
+}
+
 /** El héroe del jugador con todas sus mejoras, listo para la batalla. */
 export const miembro = (p: Progreso, id: string): Miembro =>
   ({ id, nivel: p.niveles[id], estrellas: p.estrellas[id] ?? 1, grado: p.grados[id] ?? 1, puestas: p.puestas[id] ?? [] });
+
+/** El barco del jugador, listo para la batalla: el nivel y las estrellas son suyos, y el equipamiento, el de su capitán. */
+export const miembroBarco = (p: Progreso, id: string): Miembro =>
+  ({ ...miembro(p, BARCOS[id].capitan), id, nivel: p.nivelesBarco[id] ?? 1, estrellas: p.estrellasBarco[id] ?? 1 });
 
 /** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada nueve niveles. */
 export function mejorasEnemigo(nivel: number) {
@@ -69,12 +99,12 @@ export const experienciaPara = (nivel: number) => 10 * nivel;
 export const costePieza = (grado: number) => grado;
 
 /**
- * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, experiencia para el nivel de jugador, fragmentos de cada enemigo y `cantidad` piezas de cada tipo de un grado.
+ * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, experiencia para el nivel de jugador, fragmentos de cada enemigo, planos del barco de cada enemigo que sea capitán y `cantidad` piezas de cada tipo de un grado.
  * Los grados se reparten por la campaña, del I en las primeras batallas al X en la última.
  */
 export function recompensa(b: BatallaDeCampana, i: number, total: number) {
   // shortcut: los seis tipos en cada batalla, porque 17 batallas no dan para repartir 60 piezas de dos en dos; con unas 30 batallas, volver a dos tipos por batalla.
-  return { oro: 50 * b.nivel, gemas: GEMAS_POR_VICTORIA, experiencia: 10 * b.nivel, fragmentos: [...new Set(b.enemigos)], grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * Math.ceil(b.nivel / 3) };
+  return { oro: 50 * b.nivel, gemas: GEMAS_POR_VICTORIA, experiencia: 10 * b.nivel, fragmentos: [...new Set(b.enemigos)], planos: Object.keys(BARCOS).filter((id) => b.enemigos.includes(BARCOS[id].capitan)), grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * Math.ceil(b.nivel / 3) };
 }
 
 // Las mejoras devuelven false, sin cambiar nada, si no se puede pagar o ya está al máximo.
@@ -92,6 +122,24 @@ export function subirEstrella(p: Progreso, id: string): boolean {
   if (estrellas >= ESTRELLAS_MAX || (p.fragmentos[id] ?? 0) < coste) return false;
   p.fragmentos[id] -= coste;
   p.estrellas[id] = estrellas + 1;
+  return true;
+}
+
+// Los barcos suben como los héroes, con el mismo oro y con planos en vez de fragmentos.
+export function subirNivelBarco(p: Progreso, id: string): boolean {
+  const nivel = p.nivelesBarco[id] ?? 1;
+  // Ningún barco pasa del nivel de su capitán.
+  if (nivel >= p.niveles[BARCOS[id].capitan] || p.oro < costeNivel(nivel)) return false;
+  p.oro -= costeNivel(nivel);
+  p.nivelesBarco[id] = nivel + 1;
+  return true;
+}
+
+export function subirEstrellaBarco(p: Progreso, id: string): boolean {
+  const estrellas = p.estrellasBarco[id] ?? 1, coste = FRAGMENTOS[estrellas - 1];
+  if (estrellas >= ESTRELLAS_MAX || (p.planos[id] ?? 0) < coste) return false;
+  p.planos[id] -= coste;
+  p.estrellasBarco[id] = estrellas + 1;
   return true;
 }
 

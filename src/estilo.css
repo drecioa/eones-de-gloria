@@ -22,7 +22,7 @@ button:hover:not(:disabled) { border-color: var(--oro); }
 button:focus-visible { outline: 0.2em solid #fff; outline-offset: 0.15em; }
 button:disabled { opacity: 0.45; cursor: default; }
 button.principal { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; }
-.fila { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
+.fila-equipo { display: flex; gap: 1em; align-items: center; flex-wrap: wrap; }
 .fin { margin-top: auto; justify-content: space-between; }
 .volumen { justify-content: center; }
 .volumen label { display: flex; align-items: center; gap: 0.5em; min-height: 2.75em; }
@@ -198,7 +198,23 @@ dialog .fila { justify-content: center; }
 .coleccion nav button { text-align: left; font: 700 1.2em Georgia, serif; border-radius: 0.2em; border-color: #4fc3e860; background: #0d2440; color: var(--cian); }
 .coleccion nav [aria-pressed='true'] { background: linear-gradient(#1f7a9c, #12465e); color: #fff; border-color: var(--cian); border-bottom: 0.25em solid var(--oro); }
 .coleccion section { display: flex; flex-direction: column; gap: 0.6em; min-height: 0; }
-.coleccion select { align-self: flex-start; width: 16em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
+.orden { display: flex; flex-wrap: wrap; gap: 0.6em; }
+.orden .redondo { margin-left: auto; width: 2.75em; height: 2.75em; padding: 0.45em; background: #17607d; color: #fff; }
+.favorito { color: #ff6b81; }
+.carta .favorito { position: absolute; top: 4.6em; right: 0.5em; width: 1.9em; height: 1.9em; padding: 0.3em; border-radius: 50%; background: #0a1020; border: 0.12em solid #ff6b81; }
+.favorito svg { display: block; width: 100%; height: 100%; }
+.redondo.favorito[aria-pressed='true'] { background: #ff6b81; border-color: #ff6b81; color: #1c1a26; }
+.equipos { list-style: none; margin: 0; padding: 0.3em; display: flex; flex-direction: column; gap: 0.5em; min-height: 0; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }
+.equipos li { display: flex; align-items: center; gap: 0.6em; }
+.fila-equipo { flex: 1; min-width: 0; display: flex; align-items: center; gap: 0.9em; padding: 0.5em 0.9em 0.7em; background: #0d2440; border-color: #4fc3e860; text-align: left; line-height: 1.2; }
+.fila-equipo > span:first-child { margin-right: auto; }
+.fila-equipo small { display: block; color: var(--cian); }
+.plaza { display: flex; flex-direction: column; align-items: center; }
+.plaza .medallon { width: 3em; height: 3em; }
+.plaza .nivel { margin-top: -0.8em; }
+.coleccion [data-a='nuevo'] { align-self: flex-start; background: #17607d; border-color: var(--cian); color: #fff; }
+.pronto { margin: auto; max-width: 28em; text-align: center; color: var(--cian); font-size: 1.2em; }
+.coleccion select { width: 13em; font: inherit; font-weight: 700; color: #fff; background: #17607d; border: 0.12em solid var(--cian); padding: 0.4em 0.6em; min-height: 2.75em; cursor: pointer; }
 .coleccion select:focus-visible { outline: 0.2em solid #fff; }
 .galeria { list-style: none; margin: 0; padding: 0.3em; flex: 1; min-height: 0; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(9.5em, 1fr)); gap: 0.8em 0.4em; align-content: start; scrollbar-width: thin; scrollbar-color: var(--cian) transparent; }
 .carta { width: 100%; padding: 0.4em 0.2em; display: flex; flex-direction: column; align-items: center; gap: 0.2em; background: none; border-color: transparent; line-height: 1.2; }
@@ -308,3 +324,5 @@ header.fila h1 { margin-right: auto; }
 .lobby header { gap: 0.6em; }
 .lobby :is(h1, header p, .sala) { white-space: nowrap; }
 .lobby .bolsa { padding: 0.2em 0.6em; font-size: 0.9em; }
+.seleccion header > div:nth-last-child(2) { margin-right: auto; }
+dialog .equipos { align-self: stretch; min-width: min(34em, 86vw); }
