@@ -134,10 +134,10 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
       if (lider.heroe.id === 'eisenhower') u.ataque *= 1.15;
       if (lider.heroe.id === 'lincoln') u.firme = true;
       if (lider.heroe.id === 'constantino') { u.ataque *= 1.1; if (es(u, 'Bizantinos')) u.vida = u.vidaMax = Math.round(u.vidaMax * 1.1); }
+      if (lider.heroe.id === 'galicia') u.vida = u.vidaMax = Math.round(u.vidaMax * 1.15);
+      if (lider.heroe.id === 'juncorojo') u.ataque *= 1.1;
+      if (lider.heroe.id === 'trirreme') u.velocidad += 12;
     }
-    if (lider.heroe.id === 'galicia') u.vida = u.vidaMax = Math.round(u.vidaMax * 1.15);
-    if (lider.heroe.id === 'juncorojo') u.ataque *= 1.1;
-    if (lider.heroe.id === 'trirreme') u.velocidad += 8;
     if (u.heroe.id === 'merlin') lider.barra += 50;
     if (u.heroe.id === 'odin') u.barra += 50;
     if (u.heroe.id === 'loki') u.efectos.sigilo = 2;

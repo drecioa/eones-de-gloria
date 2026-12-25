@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, ordenDeTurnos, reforzar, refuerzos, vivos, type Batalla, type Miembro, type Unidad } from './combate.ts';
 import { BARCOS, EN_LINEA, EN_RESERVA } from './barcos.ts';
-import { HEROES } from './heroes.ts';
+import { HEROES, afinidad } from './heroes.ts';
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, enemigosDe, esFlota, flotaDe, ganar, leerProgreso, nivelPedido, progresoNuevo, simular } from './campana.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, costeNivel, delCapitan, estadisticas, miembroBarco, subirHabilidad, topeHabilidad, recompensa, subirEstrellaBarco, subirNivelBarco } from './progresion.ts';
 
@@ -63,6 +63,15 @@ test('el barco tiene nivel y estrellas propios, y lleva el equipamiento de su ca
   assert.equal(venganza.vidaMax, Math.round(estadisticas(BARCOS.venganza, miembroBarco(p, 'venganza')).vida * 1.15));
   // Todos los capitanes salen de enemigos en alguna batalla: todos los planos se pueden ganar.
   for (const x of Object.values(BARCOS)) assert.ok(CAMPANA.some((b) => b.enemigos.includes(x.capitan)), x.id);
+});
+
+test('cada barco lleva las etiquetas de su capitán, y la habilidad del insignia solo llega a los de la suya', () => {
+  const reciben = (id: string) => Object.values(BARCOS).filter((x) => !x.insignia && afinidad(BARCOS[id], x) === 'toda').map((x) => x.id);
+  assert.deepEqual(reciben('galicia'), ['venganza', 'goldenhind', 'clewbay', 'shtandart']);
+  assert.deepEqual(reciben('juncorojo'), ['venganza', 'goldenhind', 'clewbay']);
+  assert.deepEqual(reciben('trirreme'), ['argo', 'barcasolar']);
+  const { unidades } = flotas('trirreme argo drakkar barcasolar', B);
+  assert.deepEqual(unidades.slice(1, 4).map((u) => u.velocidad - BARCOS[u.heroe.id].velocidad), [12, 0, 12]);
 });
 
 test('el guardado conserva los barcos, admite los de antes y rechaza los falsos', () => {

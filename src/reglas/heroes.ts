@@ -736,6 +736,8 @@ const PIDE_LIDER: Record<string, (Bando | Etiqueta)[][]> = {
   balduino: [['Cruzados']], guillermo: [['Alemania']], constantino: [['Bizantinos', 'Imperio Romano']], ivan: [['Rusia']],
   lincoln: [['Guerra de Secesión']], eisenhower: [['Guerras Mundiales']], napoleon: [['Francia']], tudor: [['Inglaterra']],
   soliman: [['Otomanos']], abderraman: [['Al-Ándalus']],
+  // Los buques insignia (barcos.ts).
+  galicia: [['Edad Moderna']], juncorojo: [['Piratas']], trirreme: [['Antigüedad']],
 };
 /** Cuánto de la habilidad de líder recibe el héroe: toda, parte (cumple solo algunas condiciones) o ninguna. */
 export function afinidad(lider: Heroe, h: Heroe): 'toda' | 'parte' | 'ninguna' {

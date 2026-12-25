@@ -3,7 +3,7 @@ import { TEXTO_MARCA, iconoBasico, iconoExperiencia, iconoGema, iconoHabilidad, 
 import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HABILIDAD_MAX, HEROES, NIVEL_MAX, afinidad, recargaReal, textoBasico, type Etiqueta, type Heroe } from './reglas/heroes.ts';
-import { BARCOS, EN_LINEA } from './reglas/barcos.ts';
+import { BARCOS, EN_LINEA, type Barco } from './reglas/barcos.ts';
 import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, costeHabilidad, delCapitan, nivelParaHabilidad, subirHabilidad, topeHabilidad, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
 import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, ENERGIA_MAX, EQUIPOS_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, flotaDe, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
@@ -221,6 +221,8 @@ const filasEquipos = (guardados: string[][], accion: 'editar' | 'cargar', foco =
 </li>`;
 }).join('')}</ul>`;
 
+const imgMarca = (m: MarcaLider) => `<img class="marca" src="${iconoLider(m)}" alt="${TEXTO_MARCA[m]}." title="${TEXTO_MARCA[m]}">`;
+
 /** Elige el equipo para la batalla `i`. Con `i` nulo, edita el equipo guardado `n` de la colección, o crea uno si no existe. */
 function equipo(i: number | null, n = 0, salir: () => void = () => campana()) {
   const b = i === null ? null : CAMPANA[i];
@@ -234,7 +236,7 @@ function equipo(i: number | null, n = 0, salir: () => void = () => campana()) {
   const marca = (id: string) => {
     const lider = elegidos[0] ? HEROES[elegidos[0]] : null, es = (h: Heroe) => h.talentos.some((t) => t.lider);
     const m: MarcaLider | '' = !lider ? (es(HEROES[id]) ? 'lider' : '') : id === lider.id ? (es(lider) ? 'lider' : 'sin') : es(lider) ? afinidad(lider, HEROES[id]) : '';
-    return m && `<img class="marca" src="${iconoLider(m)}" alt="${TEXTO_MARCA[m]}." title="${TEXTO_MARCA[m]}">`;
+    return m && imgMarca(m);
   };
   const tarjeta = (id: string | null, n: number) => {
     const h = id ? HEROES[id] : null;
@@ -364,6 +366,8 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
   let elegidos: (string | null)[] = b ? [...progreso.flota] : [...(progreso.escuadras[n] ?? progreso.flota.map(() => null))];
   let casilla: number | null = null;
   let visto = elegidos[0] ?? progreso.flota[0];
+  /** Todos los insignias tienen habilidad de líder. Con uno elegido, los demás barcos enseñan si la reciben. */
+  const marca = (x: Barco) => (x.insignia ? imgMarca('lider') : elegidos[0] ? imgMarca(afinidad(BARCOS[elegidos[0]], x)) : '');
 
   /** Redibuja la pantalla y devuelve el foco al control que se acaba de usar. */
   function dibujar(foco: string) {
@@ -386,7 +390,7 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
         <ul class="plantel">${misBarcos().filter((x) => casilla === null || !!x.insignia === !casilla).map((x) => {
           const m = miembroBarco(progreso, x.id), puesto = elegidos.indexOf(x.id);
           return `<li><button class="heroe" data-a="barco" data-id="${x.id}" aria-pressed="${puesto >= 0}">
-            ${medallon(x, '', m.grado)}<span>${x.nombre}</span><small>Nivel ${m.nivel} · ${ROMANOS[m.grado! - 1]}</small>${estrellas(m.estrellas!)}
+            ${medallon(x, '', m.grado)}${marca(x)}<span>${x.nombre}</span><small>Nivel ${m.nivel} · ${ROMANOS[m.grado! - 1]}</small>${estrellas(m.estrellas!)}
             ${puesto >= 0 ? `<span class="puesto">${nombrePuesto(puesto)}</span>` : ''}
           </button></li>`;
         }).join('')}</ul>
@@ -397,11 +401,12 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
           const x = BARCOS[id], m = miembroBarco(progreso, id);
           return `<button class="casilla ${x.bando}" data-a="casilla" data-n="${n}" aria-pressed="${n === casilla}">
             <span class="puesto">${nombrePuesto(n)}</span>
-            <img src="${retratoUrl(x)}" alt=""><span class="datos">Nivel ${m.nivel}<small>${estrellas(m.estrellas!)}</small><small>${x.papel}</small></span><b>${x.nombre}</b>
+            <img src="${retratoUrl(x)}" alt=""><span class="datos">Nivel ${m.nivel}<small>${estrellas(m.estrellas!)}</small><small>${x.papel}</small>${marca(x)}</span><b>${x.nombre}</b>
           </button>`;
         }).join('')}
         <aside class="ficha" tabindex="0" aria-label="Ficha del barco"><h2>${x.nombre}</h2>
           <small>${x.insignia ? 'Buque insignia' : x.papel} · Capitán: ${HEROES[x.capitan].nombre}</small>
+          <small class="etiquetas">${x.etiquetas.join(' · ')}</small>
           ${estadisticas(x, miembroBarco(progreso, x.id))}
           ${x.especiales.map((e) => `<p><b>${e.nombre}</b> (${e.definitiva ? `definitiva, se carga con ${e.recarga} turnos de tus barcos` : `recarga ${e.recarga}`}): ${e.texto}</p>`).join('')}
           ${x.talentos.map((t) => `<p><b>${t.nombre}</b>: ${t.texto}</p>`).join('')}</aside>
@@ -662,7 +667,7 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
   pintar('detalle', `
     <header>
       <button class="redondo" data-a="volver" aria-label="Volver a la colección">${ICONO_VOLVER}</button>
-      <div><h1>${x.nombre}</h1><p class="chapas"><span class="papel"><img src="${iconoPapel(x.papel)}" alt="">${x.papel}</span>${x.insignia ? '<span>Buque insignia</span>' : ''}<span>Capitán: ${capitan.nombre}</span></p></div>
+      <div><h1>${x.nombre}</h1><p class="chapas"><span class="papel"><img src="${iconoPapel(x.papel)}" alt="">${x.papel}</span>${x.insignia ? '<span>Buque insignia</span>' : ''}<span>Capitán: ${capitan.nombre}</span>${x.etiquetas.map((e) => `<span>${e}</span>`).join('')}</p></div>
       ${bolsa()}
       <button class="redondo" data-a="inicio" aria-label="Inicio">${ICONO_INICIO}</button>
     </header>

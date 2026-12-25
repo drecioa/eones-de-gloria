@@ -46,6 +46,8 @@
     {"visible": ".casilla.vacia[data-n='0']"},
     {"click": "[data-id=galicia]"},
     {"expectText": [".casilla[data-n='0'] b", "Galicia"]},
+    {"visible": ".casilla[data-n='1'] .marca[alt='Recibe la habilidad del líder.']"},
+    {"visible": ".casilla[data-n='2'] .marca[alt='No recibe la habilidad del líder.']"},
     {"capture": "lista"},
     {"click": "[data-a=luchar]"},
     {"visible": ".hud-reserva button:nth-child(2)[aria-disabled=true]"},
