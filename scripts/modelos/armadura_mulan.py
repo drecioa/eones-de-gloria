@@ -1,0 +1,11 @@
+# Viste a Mulan: coraza de láminas sobre túnica celeste, pañuelo rojo, moño alto con cinta y espada dao.
+from ropero import *
+material('lamas', 'metal', (.18, .19, .21), (.44, .46, .50), filas=True); ACABADO['pelo'] = (.10, .09, .09)
+prenda('pantalon', 'gris', .10, ZC + .05, .010); prenda('tunica', 'celeste', ZC, ZN + .012, .010, 1.60, (.058, .040), 6); faldon('falda', 'celeste', ZT, ZR - .02, .085, 14, .016, .014, (0, 18)); f = lamelar('coraza', 'lamas', ZT - .01, ZH - .13, 6, .022, .009); prenda('pechera', 'cuero_r', ZH - .20, ZN - .015, .021, -.08, (.084, .10), 10, None, 'laton'); sup = superficie('pechera')[0]
+pesar(tubo('coraza_r', [f(i / 64, 0) for i in range(64)], .006, 'laton'), tronco); medalla(ante(sup, 0, ZH - .145, .006), (0, -1, 0), .040, 'laton', rigido, 'laca_r'); escarcelas('lamas', 'laton', (45, -45, 100, -100), 4, .13, .034, 24, .065); banda('faja', 'rojo', ZT + .032, ZT - .032, .038, .008); lazo_cinto('cuero_n', 'laton', 0, .050)
+for l in 'lr': hombrera('hombrera', 'lamas', l, 1.05, .18, 4, .038, 'laton')
+brazales('cuero_r', 'laton', .25); botas('cuero_n', .16, 'laton'); collar('panuelo', 'rojo', .060, .108, .026, -.02, sobre=[sup]); capote('rojo', ('pechera',), .82, .04)
+concha('pelo', 'pelo_n', lambda g: ZO + (.066 if abs(g) < 48 else mezcla(.066, -.050, paso(48, 72, abs(g)))), .008); moño('pelo_n', .030, .025, .040, 'laton', 'rojo')
+for s in (1, -1): pesar(rejilla('cinta_m', lambda u, v: V((s * (.012 + .06 * v) + (u - .5) * .020, CR.y + .070 + .11 * math.sin(v * 2), CR.z + CZ + .010 - .26 * v ** 1.3)), 2, 12, 'rojo'), cabeza)
+for s in (1, -1): pesar(tubo('mechon', [V((s * (CX - .006 + .010 * math.sin(t * 3)), CR.y - CY * .72 - .012 * math.sin(t * 3), ZO + .060 - .19 * t)) for t in [i / 10 for i in range(11)]], .006, 'pelo_n', False, 6, [.009 * (1 - i / 11) + .001 for i in range(11)]), cabeza)
+espada('r', .74, .030, -.050, None, 'cuero_r', 'laton', disco='laton', forma=lambda v: .72 + .42 * v if v < .78 else 1.05 * ((1 - v) / .22) ** .6); q = agarre('r'); pesar(mechones('borla', [(q @ V((0, 0, -.10)), q.to_3x3() @ V((math.cos(a) * .3, math.sin(a) * .3, -1)), .14) for a in [random.uniform(0, 6.28) for _ in range(90)]], (.42, .03, .02), .006), en('hand_r')); fin(1.7, True)

@@ -1,0 +1,184 @@
+// Un personaje en el campo: modelo, animaciones, carrera, barras y estados que se ven en el cuerpo.
+import * as THREE from 'three';
+import type { Unidad } from '../reglas/combate.ts';
+import { Capa } from './capa.ts';
+import { Combatiente } from './combatiente.ts';
+import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
+import { cadaCuadro, durante, espera, mundo } from './tiempo.ts';
+
+const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
+const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
+
+export interface Ficha {
+  /** Sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
+  puesto: [number, number];
+  /** Distancia al rival desde la que ataca cuerpo a cuerpo; depende de lo que mida el arma. Sin ella, ataca desde su sitio. */
+  alcance?: number;
+  /** Altura de las barras, para los que llevan sombrero u orejas. */
+  alto?: number;
+}
+
+export class Luchador extends Combatiente {
+  readonly ficha: Ficha;
+  readonly giro: number;
+  petrificado = false;
+  /** Número de la habilidad que está usando, como en las reglas. */
+  habilidad = 0;
+  private mezclador: THREE.AnimationMixer;
+  private acciones: Record<string, THREE.AnimationAction>;
+  private actual: THREE.AnimationAction;
+  private huesos: Record<string, THREE.Object3D> = {};
+  private capa: Capa | null;
+
+  constructor(u: Unidad, raiz: THREE.Object3D, clips: THREE.AnimationClip[], ficha: Ficha) {
+    super(u, raiz, ficha.puesto);
+    this.ficha = ficha;
+    this.giro = raiz.rotation.y = u.bando ? -Math.PI / 2 : Math.PI / 2;
+    raiz.traverse((o) => { this.huesos[o.name] ??= o; });
+    this.capa = Capa.de(raiz);
+    this.mezclador = new THREE.AnimationMixer(raiz);
+    this.acciones = Object.fromEntries(clips.map((c) => [c.name, this.mezclador.clipAction(c)]));
+    for (const [n, a] of Object.entries(this.acciones)) if (!['reposo', 'carrera', 'aturdido', 'victoria'].includes(n)) a.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
+    this.actual = this.acciones.reposo.play();
+    this.actual.time = Math.random() * 4; // que no respiren todos a la vez
+    this.mezclador.addEventListener('finished', () => this.descansar());
+  }
+
+  // ---- Movimiento ----
+
+  /** `desde` son los segundos de la animación que se salta. */
+  animar(nombre: string, desde = 0) {
+    const nueva = this.acciones[nombre], anterior = this.actual;
+    if (nueva === anterior && nueva.loop === THREE.LoopRepeat) return;
+    nueva.reset().play().time = desde;
+    if (nueva !== anterior) anterior.crossFadeTo(nueva, FUNDIDO, false);
+    this.actual = nueva;
+  }
+  /** Vuelve a la postura que le toca según su estado. */
+  descansar() {
+    if (!this.caido) this.animar(this.efectos.aturdimiento && !this.petrificado ? 'aturdido' : 'reposo');
+  }
+  duracion(nombre: string) { return this.acciones[nombre].getClip().duration; }
+  /** Sitio de un hueso en el mundo. `punta_r` y `punta_l` son las puntas de lo que lleva en cada mano. */
+  hueso(nombre: string) { return this.huesos[nombre].getWorldPosition(v3()); }
+  pecho(alto = 1.2) { return v3(this.raiz.position.x, alto, this.raiz.position.z); }
+  /** Tamaño del arma: casi 0 cuando vuela lejos de la mano (Thor y Zeus) y más de 1 cuando crece (Wukong). */
+  arma(escala: number) { this.huesos.arma?.scale.setScalar(escala); }
+  private girar(angulo: number, dt: number) {
+    const d = angulo - this.raiz.rotation.y;
+    this.raiz.rotation.y += Math.atan2(Math.sin(d), Math.cos(d)) * (1 - Math.exp(-14 * dt));
+  }
+  mirar(p: THREE.Vector3) {
+    let t = 0;
+    return cadaCuadro((dt) => { this.girar(Math.atan2(p.x - this.raiz.position.x, p.z - this.raiz.position.z), dt); return (t += dt) > 0.3; });
+  }
+  /** Corre hacia un punto hasta quedarse a `distancia` metros. */
+  async correr(meta: THREE.Vector3, distancia: number) {
+    if (this.raiz.position.distanceTo(meta) <= distancia + 0.05) return;
+    this.animar('carrera');
+    let pisada = 0;
+    await cadaCuadro((dt) => {
+      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = VELOCIDAD * dt;
+      this.girar(Math.atan2(hacia.x, hacia.z), dt);
+      this.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, paso));
+      if ((pisada += dt) > 0.28) { pisada = 0; polvo(this.raiz.position, 2, 0.6); }
+      return falta <= paso;
+    });
+  }
+  async volver() {
+    if (this.caido) return;
+    if (this.raiz.position.distanceTo(this.casa) > 0.05) await this.correr(this.casa, 0);
+    this.descansar();
+    await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
+  }
+  /** Estela del arma durante unos segundos. `parte` es lo que ocupa la hoja desde la punta hacia la mano. */
+  blandir(mano: 'r' | 'l', color: string, dura: number, parte = 0.6) {
+    return estela(() => { const p = this.hueso(`punta_${mano}`); return [p, p.clone().lerp(this.hueso(`hand_${mano}`), parte)]; }, color, dura);
+  }
+
+  // ---- Lo que le pasa ----
+
+  encajar(critico: boolean) {
+    this.brillar('#fff', critico ? 0.9 : 0.5, 0.14);
+    if (!this.caido && !this.petrificado) this.animar('golpe');
+  }
+  petrificar(si: boolean) {
+    if (si === this.petrificado) return;
+    this.petrificado = si;
+    this.mezclador.timeScale = si ? 0 : 1;
+    for (const m of this.mallas) {
+      if (!m.piedra) {
+        m.piedra = m.propio.clone();
+        Object.assign(m.piedra, { map: null, metalnessMap: null, roughnessMap: null, metalness: 0, roughness: 0.95 });
+        m.piedra.color.set('#6b6c66');
+        m.piedra.emissive.set(0); // la copia puede hacerse en pleno destello del golpe
+      }
+      m.o.material = si ? m.piedra : m.propio;
+    }
+    if (!si) soltar(this.pecho(), { color: '#8d8f86', n: 26, fuerza: 2.4, vida: 0.8, tam: 0.12, hasta: 0.05, peso: 7, humo: true, radio: 0.5, alfa: 0.9 });
+    this.descansar();
+  }
+  /** Cae y se deshace en luz. */
+  async caer() {
+    void espera(1.1).then(() => polvo(this.raiz.position, 12, 2));
+    await this.desplomarse();
+    await espera(0.4);
+    for (const { o, propio } of this.mallas) { propio.alphaHash = propio.needsUpdate = true; o.castShadow = false; }
+    let motas = 0;
+    await durante(1.3, (k) => {
+      for (const { propio } of this.mallas) propio.opacity = 1 - k;
+      if (k > motas) { motas += 0.08; subir(this.raiz.position, '#ffd98a', 5, 0.7); }
+    });
+    this.raiz.visible = this.barras.visible = false;
+  }
+  /** Cae, pero va a volver a la vida. */
+  desplomarse() {
+    this.petrificar(false);
+    this.caido = true;
+    this.efectos = {};
+    this.animar('derrota');
+    return espera(1.4);
+  }
+  levantarse() {
+    this.caido = false;
+    this.descansar();
+  }
+
+  // ---- Cada cuadro ----
+
+  actualizar(dt: number, activo: boolean) {
+    this.mezclador.update(dt);
+    if (!this.petrificado) this.capa?.actualizar(dt);
+    this.llevarBarras(this.ficha.alto ?? 2.2, activo);
+    if (this.caido || (this.rastro -= dt) > 0) return;
+    this.rastro = 0.13;
+    const p = this.raiz.position, e = this.efectos;
+    if (e.veneno) soltar(this.pecho(1), { color: '#7dff4a', n: 1, fuerza: 0.2, sube: 0.7, vida: 0.9, tam: 0.1, radio: 0.45 });
+    if (e.furia) subir(p, '#ff6a2a', 2, 0.4, 0.7, 0.1);
+    if (e.frenesi) subir(p, '#7fb4ff', 1 + Math.floor(e.frenesi / 2), 0.4, 0.8, 0.09);
+    if (e.egida) soltar(this.pecho(1.1), { color: '#9fd0ff', n: 1, fuerza: 0.05, vida: 0.7, tam: 0.07, radio: 0.7 });
+    if (e.brecha) soltar(this.pecho(1.1), { color: '#c9b9a0', n: 1, fuerza: 0.3, vida: 0.6, tam: 0.05, peso: 3, radio: 0.4 });
+    if (e.aturdimiento && !this.petrificado) {
+      const cabeza = this.hueso('head');
+      for (const i of [0, 1, 2]) { const a = mundo.t * 4 + (i * 6.283) / 3; soltar(cabeza.clone().add(v3(Math.cos(a) * 0.3, 0.32, Math.sin(a) * 0.3)), { color: '#ffe27a', n: 1, fuerza: 0, vida: 0.3, tam: 0.14, radio: 0 }); }
+    }
+  }
+  /** Copia el estado de las reglas al acabar cada acción: efectos que caducan y barras. */
+  sincronizar(petrificador: boolean) {
+    if (this.caido) return;
+    this.efectos = { ...this.u.efectos };
+    if (!this.efectos.aturdimiento) this.petrificar(false);
+    else if (petrificador) this.petrificar(true);
+    if (this.actual === this.acciones.reposo || this.actual === this.acciones.aturdido) this.descansar();
+  }
+  escudo(color = '#8fc4ff') { return burbuja(this.raiz.position, color, 0.9, (this.ficha.alto ?? 2.1) / 1.8); }
+  diana() { return alAire('MIRA', this.pecho(1.3), '#ff4a3a', 2.2, 0.8, 0.8); }
+
+  /** Sale del campo y deja su modelo como nuevo para la batalla siguiente. */
+  quitar() {
+    this.petrificar(false);
+    this.mezclador.stopAllAction();
+    this.arma(1);
+    super.quitar();
+  }
+}
