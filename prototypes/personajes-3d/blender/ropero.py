@@ -525,8 +525,17 @@ def adarga(mat, ribete='oro', w=.235, alto=.75, dibujo=None, tinta='oro', punta=
 cruz = lambda a=.16, h=.40, g=.075: lambda x, y: abs(x) < a or abs(y - h) < g
 def rayos(n, r0=.25, r1=.85): return lambda x, y: r0 < (r := math.hypot(x, y)) < r1 and abs(((math.atan2(y, x) * n / math.pi + 1) % 2) - 1) < .75 * (r1 - r) / (r1 - r0)
 
+def hundir():
+    """Pega al cuerpo el pantalón o la malla donde una greba, una media o un faldón los tapa, para que no asomen."""
+    canas = {l: [o for o in piezas if o.name in (f'greba_{l}', f'media_{l}', f'polaina_{l}')] for l in 'lr'}; faldas = [o for o in piezas if o.name == 'faldones']
+    alto = lambda o: (min(v.co.z for v in o.data.vertices), max(v.co.z for v in o.data.vertices))
+    zonas = {l: [alto(o) for o in canas[l]] + [(alto(o)[0] + .06, ZT) for o in faldas] for l in 'lr'}
+    for o in [o for o in piezas if o.name in ('mono', 'cota', 'pantalon')]:
+        for v in o.data.vertices:
+            if any(a + .015 < v.co.z < b - .015 for a, b in zonas['l' if v.co.x > 0 else 'r']): p, n = arbol.find_nearest(v.co)[:2]; v.co = p + n * .001
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
+    hundir()
     calzado = any(o.name.startswith('escarpe_') for o in piezas)  # el pie de dentro sobra y asomaría
     quitar(cuerpo, lambda p: calzado and p.z < .10 or torso and ZC - .02 < p.z < ZH - .10 and abs(p.x) < H['upperarm_l'].x + .02 and por_brazo(p) < .1 or brazos > .5 and ZC - .1 < p.z < ZN - .04 and por_brazo(p) < brazos or piernas and .12 < p.z < ZC + .02 and abs(p.x) < .34 or craneo_ is not None and p.z > ZO + craneo_ or tapa is not None and tapa(p))
     terminar(extras); ver_prueba()

@@ -1,3 +1,4 @@
+import numpy as np
 # Anima el esqueleto con poses clave y cinemática inversa, y exporta el modelo para la web.
 from taller import PERSONAJE, OBRA, TUNICA
 import bpy, math
@@ -54,7 +55,8 @@ def afinar_muslos():
             for n in cadera + [g[x.group] for x in v.groups if x.weight >= .15 and g[x.group].startswith(('thigh_', 'calf_'))]:
                 muslo = n[0] == 't'; h, c = (H['thigh_' + n[-1]], H['calf_' + n[-1]]) if muslo else (H['calf_' + n[-1]], H['foot_' + n[-1]]); d = c - h; t = (q - h).dot(d) / d.length_squared; eje = h + d * t; r = q - eje
                 if -.1 < t < (1 if muslo else .75) and .02 < r.length < (1 if not tunica else .130 - .045 * t if muslo else .09):  # con túnica, lo que está más lejos del hueso ya no es pierna, sino otra falda
-                    mete[v.index] = [float(any(falda.ray_cast(q + d_ * .004, d_, .18)[0] for d_ in (r.normalized(), V((0, math.copysign(1, r.y), 0))))), eje, max(0, min(1, (t - .1) / .15 if muslo else (.75 - t) / .2)), muslo]
+                    # solo cuenta el rayo que sale de frente: de refilón, el abrigo se taparía a sí mismo
+                    mete[v.index] = [float(any(falda.ray_cast(q + d_ * (.004 if o is arm else -.03), d_, .18)[0] for d_ in (r.normalized(), V((0, math.copysign(1, r.y), 0))) if o is not arm or abs(v.normal.dot(d_)) > .6)), eje, max(0, min(1, (t - .1) / .15 if muslo else (.75 - t) / .2)), muslo]
         vecinos = {i: [] for i in mete}
         for e in me.edges:
             a, b = e.vertices
@@ -64,6 +66,11 @@ def afinar_muslos():
             for i, k in nuevo.items(): mete[i][0] = k
             if vuelta == 1: tapados = {i for i, k in nuevo.items() if k > .99 and mete[i][3] and not tunica}  # la espinilla no se quita: al levantar el pie se ve
         for i, (k, eje, sube, _) in mete.items(): me.vertices[i].co = inv @ (o.matrix_world @ me.vertices[i].co).lerp(eje, (.30 if tunica else .45) * k * sube)
+        if tunica and o is arm:  # de dos faldas, la de dentro sobra donde la de fuera la tapa, salvo cerca del borde
+            baja = lambda i: sum(p[i].values()) > .9  # el centro reparte su peso entre las dos piernas
+            capas = BVHTree.FromPolygons([o.matrix_world @ v.co for v in me.vertices], [f.vertices for f in me.polygons if all(map(baja, f.vertices))])
+            tapados = {v.index for v in me.vertices if baja(v.index) and (q := o.matrix_world @ v.co).z < H['thigh_l'].z and (d_ := V((q.x, q.y, 0))).length > .08 and capas.ray_cast(q + d_.normalized() * .006, d_.normalized(), .16)[0]}
+            for _ in range(3): tapados -= {i for e in me.edges for i, j in (e.vertices, reversed(e.vertices)) if j not in tapados}
         bm = bmesh.new(); bm.from_mesh(me); bm.verts.ensure_lookup_table(); sobran = [f for f in bm.faces if all(v.index in tapados for v in f.verts)]
         bmesh.ops.delete(bm, geom=sobran, context='FACES'); bm.to_mesh(me); bm.free()
         print('muslos', o.name, len(mete), sum(m[0] > .5 for m in mete.values()), 'caras fuera', len(sobran))
@@ -278,7 +285,7 @@ ESTILOS.update({n: e for e, ns in (
     (con(PICA, **ESCUDO), 'mirmidon teutonico'), (PICA, 'almogavar constantino tariq cuchulainn'), (LLEVA(PICA), 'ciro'), (ESTILOS['arturo'], 'pelayo vercingetorix nevski almanzor'),
     (REY, 'trajano balduino carlomagno enrique napoleon batu'), (SABLE, 'agustina artemisia guillermo bismarck grant belisario pedro nelson barbarroja mehmed wellington'), (HACHA, 'molay chingshih hospitalario'), (LLEVA(HACHA), 'matasanos'),
     (MAZO, 'rostam ilia enkidu ricardo marduk'), (PUNZA, 'dartagnan grace'), (LLEVA(PUNZA), 'suntzu'), (BASTON, 'federico luis'), (MANDOBLE, 'godofredo varego lincoln'), (FUSIL, 'brigada jenizaro'), (ESTILOS['gengis'], 'arquero subotai'),
-    (con(ESTILOS['gengis'], base=dict(ala=0, pliega=24), alza=dict(ala=26, pliega=4), golpe=dict(ala=-6, pliega=40)), 'ishtar'), (ESTILOS['merlin'], 'huitzilopochtli hildegarda'), (CETRO, 'soliman tezcatlipoca jerjes hammurabi teodora ivan catalina tudor abderraman tubman'),
+    (con(ESTILOS['gengis'], base=dict(ala=0, pliega=24), alza=dict(ala=26, pliega=4), golpe=dict(ala=-6, pliega=40)), 'ishtar'), (ESTILOS['merlin'], 'huitzilopochtli'), (CETRO, 'soliman tezcatlipoca jerjes hammurabi teodora ivan catalina tudor abderraman tubman'),
     (LLEVA(CETRO), 'justiniano enheduanna ana wallada'), (LLEVA(ESTILOS['merlin']), 'hildegarda'), (MANOS, 'dama anahita nuwa rasputin nightingale derviche'), (LLEVA(MANOS), 'richelieu averroes')) for n in ns.split()})
 ESTILOS.update({
     'quijote': con(ESTILOS['quijote'], **ESCUDO),
@@ -520,5 +527,7 @@ for ps, (dur, ids) in GESTOS.items():
 rig.animation_data.action = bpy.data.actions['reposo']; sc.frame_set(0)
 for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.objects.remove(o)
 for o in bpy.data.objects: print(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '')
+for im in [i for i in bpy.data.images if '_orm' in i.name]:  # donde una prenda rozaba a otra, la sombra horneada dejaba manchas negras: nunca baja del 45 %
+    px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px); px[0::4] = np.maximum(px[0::4], .45); im.pixels.foreach_set(px); im.update(); im.pack()
 bpy.ops.export_scene.gltf(filepath=OBRA + '/crudo.glb', export_format='GLB', export_image_format='WEBP', export_image_quality=82, export_animation_mode='ACTIONS',
     export_yup=True, export_skins=True, export_morph=False, export_def_bones=False, export_all_influences=False, export_optimize_animation_size=True, export_vertex_color='MATERIAL', export_extras=False)
