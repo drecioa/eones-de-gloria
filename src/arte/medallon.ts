@@ -573,7 +573,7 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'ciro jerjes artemisia inmortal rostam anahita suntzu guanyu mulan wukong nuwa terracota gilgamesh enkidu hammurabi ' +
   'enheduanna ishtar marduk boudica vercingetorix cuchulainn morrigan druida merlin chingshih barbanegra bonny drake grace matasanos ' +
   'balduino godofredo molay ricardo hospitalario guillermo bismarck federico baronrojo hildegarda teutonico constantino belisario justiniano teodora varego ana ivan nevski pedro catalina rasputin ilia ' +
-  'lincoln grant sherman tubman brigada eisenhower patton macarthur marine rosie napoleon luis carlomagno richelieu dartagnan tudor enrique nelson wellington nightingale soliman mehmed jenizaro barbarroja derviche abderraman almanzor tariq wallada averroes' +
+  'lincoln grant sherman tubman brigada eisenhower patton macarthur marine rosie napoleon luis carlomagno richelieu dartagnan tudor enrique nelson wellington nightingale soliman mehmed jenizaro barbarroja derviche abderraman almanzor tariq wallada averroes ' +
   'galicia juncorojo trirreme venganza goldenhind clewbay drakkar naglfar argo dromon barcasolar shtandart').split(' '));
 
 export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
