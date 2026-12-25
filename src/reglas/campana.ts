@@ -48,6 +48,12 @@ export const CAMPANA: BatallaDeCampana[] = [
   { nombre: 'Las murallas de Constantinopla', enemigos: ['constantino', 'belisario', 'justiniano', 'varego', 'ana'], nivel: 28, escenario: 'Historia' },
   { nombre: 'El invierno ruso', enemigos: ['ivan', 'nevski', 'pedro', 'catalina', 'rasputin'], nivel: 28, escenario: 'Historia' },
   { nombre: 'La caída de las águilas', enemigos: ['guillermo', 'baronrojo', 'teodora', 'ilia', 'templario'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Una casa dividida', enemigos: ['lincoln', 'grant', 'sherman', 'brigada', 'tubman'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'El día más largo', enemigos: ['eisenhower', 'patton', 'macarthur', 'marine', 'rosie'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'El sol de Austerlitz', enemigos: ['napoleon', 'luis', 'carlomagno', 'richelieu', 'dartagnan'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'Britania domina los mares', enemigos: ['tudor', 'enrique', 'nelson', 'wellington', 'nightingale'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'La Sublime Puerta', enemigos: ['soliman', 'mehmed', 'jenizaro', 'barbarroja', 'derviche'], nivel: 28, escenario: 'Historia' },
+  { nombre: 'El califato de Córdoba', enemigos: ['abderraman', 'almanzor', 'tariq', 'wallada', 'averroes'], nivel: 28, escenario: 'Historia' },
 ];
 
 /** La campaña naval: los enemigos son una flota, en su orden (barcos.ts). Se abre batalla a batalla, como la de tierra. */

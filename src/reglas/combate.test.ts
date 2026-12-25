@@ -338,7 +338,7 @@ test('guardado: se recupera lo guardado y se rechaza lo corrupto o manipulado', 
 test('etiquetas: cada héroe tiene las suyas y las habilidades distinguen a los aliados que las comparten', () => {
   for (const h of Object.values(HEROES)) assert.ok(h.etiquetas.length, h.id);
   assert.deepEqual(HEROES.leonidas.etiquetas, ['Antigüedad', 'Grecia']);
-  assert.deepEqual(HEROES.juana.etiquetas, ['Edad Media']);
+  assert.deepEqual(HEROES.juana.etiquetas, ['Edad Media', 'Francia']);
 
   // Isis cura más a Egipto; Leónidas da Égida solo a los demás de Grecia.
   let b = crearBatalla(eq('isis cleopatra leonidas aquiles'), eq('hercules'), azar(20));

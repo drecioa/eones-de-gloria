@@ -12,7 +12,7 @@
     {"click": "[data-n='0']"},
     {"click": "[data-id=guillermo]"},
     {"expectText": [".lider b", "Un lugar bajo el sol"]},
-    {"expectText": [".ficha .etiquetas", "Edad Contemporánea · Alemania"]},
+    {"expectText": [".ficha .etiquetas", "Edad Contemporánea · Alemania · Guerras Mundiales"]},
     {"click": "[data-n='1']"},
     {"click": "[data-id=baronrojo]"},
     {"click": "[data-n='2']"},
