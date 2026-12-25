@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, ordenDeTurnos, reforzar, refuerzos, vivos, type Batalla, type Miembro, type Unidad } from './combate.ts';
 import { BARCOS, EN_LINEA, EN_RESERVA } from './barcos.ts';
 import { HEROES } from './heroes.ts';
-import { CAMPANA, ganar, leerProgreso, progresoNuevo } from './campana.ts';
+import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, enemigosDe, esFlota, flotaDe, ganar, leerProgreso, nivelPedido, progresoNuevo, simular } from './campana.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, costeNivel, estadisticas, miembroBarco, recompensa, subirEstrellaBarco, subirNivelBarco } from './progresion.ts';
 
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
@@ -209,4 +209,39 @@ test('toda batalla naval automática termina, y los refuerzos llegan a entrar', 
     entrados += b.unidades.filter((u, n) => n % 6 > EN_LINEA && !u.puesto).length;
   }
   assert.ok(entrados > 300);
+});
+
+test('la campaña naval: flotas enemigas bien formadas, planos de botín y estrellas aparte', () => {
+  for (const b of CAMPANA_NAVAL) assert.ok(esFlota(b.enemigos), b.nombre);
+  assert.equal(nivelPedido(CAMPANA_NAVAL[0]), 1);
+  const p = progresoNuevo();
+  assert.ok(esFlota(p.flota));
+  assert.deepEqual(flotaDe(p).map((m) => m.id), p.flota);
+  // La flota inicial puede con la primera batalla en automático.
+  let gana = 0;
+  for (let i = 0; i < 200; i++) gana += batallaAutomatica(crearBatalla(flotaDe(p), enemigosDe(CAMPANA_NAVAL[0]), azar(i))).ganador === 0 ? 1 : 0;
+  assert.ok(gana > 60 && gana < 190, `gana ${gana} de 200`);
+  const r = ganar(p, 0, 1, 0, true)!;
+  assert.deepEqual([r.fragmentos, r.planos], [[], ['trirreme', 'clewbay', 'naglfar', 'argo', 'dromon', 'barcasolar']]);
+  assert.equal(p.planos.argo, FRAGMENTOS_POR_VICTORIA);
+  // No toca la campaña de tierra, y con dos estrellas no se puede simular.
+  assert.deepEqual([p.estrellasNaval[0], p.estrellasBatalla[0], p.ganadas], [2, 0, 0]);
+  assert.equal(simular(p, 0, 0, true), null);
+  ganar(p, 0, 0, 0, true);
+  const energia = p.energia;
+  assert.ok(simular(p, 0, 0, true));
+  assert.equal(p.energia, energia - COSTE_BATALLA);
+});
+
+test('el guardado conserva la flota y rechaza las mal formadas', () => {
+  const p = progresoNuevo();
+  p.flota = ['trirreme', 'argo', 'dromon', 'barcasolar', 'clewbay', 'naglfar'];
+  p.estrellasNaval[0] = 3;
+  assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  const { flota, estrellasNaval, ...antiguo } = p;
+  assert.deepEqual(leerProgreso(JSON.stringify(antiguo)), { ...p, ...{ flota: progresoNuevo().flota, estrellasNaval: progresoNuevo().estrellasNaval } });
+  const malas = [['argo', 'trirreme', 'dromon', 'barcasolar', 'clewbay', 'naglfar'], ['trirreme', 'galicia', 'dromon', 'barcasolar', 'clewbay', 'naglfar'],
+    ['trirreme', 'argo', 'argo', 'barcasolar', 'clewbay', 'naglfar'], ['trirreme', 'argo', 'dromon'], ['trirreme', 'argo', 'dromon', 'barcasolar', 'clewbay', 'aquiles'], 'trirreme'];
+  for (const f of malas) assert.equal(leerProgreso(JSON.stringify({ ...p, flota: f })), null, JSON.stringify(f));
+  assert.equal(leerProgreso(JSON.stringify({ ...p, estrellasNaval: [4] })), null);
 });
