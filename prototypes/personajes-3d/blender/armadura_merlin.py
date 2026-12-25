@@ -21,7 +21,7 @@ for l in 'lr':
     w = lambda p, l=l, e=e, d=d: {'lowerarm_' + l: (q_ := paso(-.05, .05, (p - e).dot(d))), 'upperarm_' + l: 1 - q_}
     pesar(rejilla('manga_' + l, manga, 36, 12, 'noche', True), w); pesar(tubo('manga_r' + l, [manga(i / 36, 1) for i in range(36)], .008, 'plata'), w)
     escarpe(l, 'cuero', 0)
-capa([arbol, *superficie('tunica')], lambda a: talle(a, ZC) + .04, ZH - 1.53, 1.02, .22, 'noche')
+capa([arbol, *superficie('tunica')], lambda a: talle(a, ZC) + .04, ZH - 1.53, 1.02, .015, 'noche')
 collar('esclavina', 'noche', .075, .235, .026, .02, 'plata', sobre=superficie('tunica'))
 for s in (1, -1):
     k = arbol.ray_cast(V((s * .085, -.6, ZH - .030)), V((0, 1, 0))); c = (k[0] or V((s * .085, -.12, ZH))) + V((0, -.036, 0))

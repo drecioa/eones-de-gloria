@@ -13,8 +13,8 @@ import { avanzarTiempo, espera, mundo } from './tiempo.ts';
 
 /** Un modelo por personaje: `modelos/<id del héroe>.glb`. */
 const MODELOS = import.meta.glob<string>('./modelos/*.glb', { query: '?url', import: 'default', eager: true });
-const HABILIDADES = import.meta.glob<string>('../../public/ilustraciones/{aquiles,juana,juana1,cleopatra,thor,thor1,merlin,samurai,jaguar,medusa,gengis,anubis,zeus,zeus1,cesar,cesar1,arturo,valquiria,barbanegra,wukong}{,-basico}.webp', { query: '?url', import: 'default', eager: true });
-const RETRATOS = import.meta.glob<string>('../../public/retratos/{aquiles,juana,cleopatra,thor,merlin,samurai,jaguar,medusa,gengis,anubis,zeus,cesar,arturo,valquiria,barbanegra,wukong}-medallon.webp', { query: '?url', import: 'default', eager: true });
+const HABILIDADES = import.meta.glob<string>('../../public/ilustraciones/{aquiles,juana,cleopatra,thor,merlin,samurai,jaguar,medusa,gengis,anubis,zeus,cesar,arturo,valquiria,barbanegra,wukong,atenea,hercules,isis,leonidas,hefesto,adriano,legionario,ramses,momia,cid,templario,jinete,odin,loki,ragnar,escudera,amaterasu,tomoe,musashi,ninja,viriato,isabel,capitan,quijote,lezo,tercio,cuauhtemoc,moctezuma,quetzalcoatl,inmortal,guanyu,mulan,terracota,gilgamesh,boudica,druida,morrigan,bonny}{,1}{,-basico}.webp', { query: '?url', import: 'default', eager: true });
+const RETRATOS = import.meta.glob<string>('../../public/retratos/{aquiles,juana,cleopatra,thor,merlin,samurai,jaguar,medusa,gengis,anubis,zeus,cesar,arturo,valquiria,barbanegra,wukong,atenea,hercules,isis,leonidas,hefesto,adriano,legionario,ramses,momia,cid,templario,jinete,odin,loki,ragnar,escudera,amaterasu,tomoe,musashi,ninja,viriato,isabel,capitan,quijote,lezo,tercio,cuauhtemoc,moctezuma,quetzalcoatl,inmortal,guanyu,mulan,terracota,gilgamesh,boudica,druida,morrigan,bonny}-medallon.webp', { query: '?url', import: 'default', eager: true });
 const ilustracion = (n: string) => HABILIDADES[`../../public/ilustraciones/${n}.webp`];
 const retrato = (id: string) => RETRATOS[`../../public/retratos/${id}-medallon.webp`];
 
@@ -22,6 +22,11 @@ const retrato = (id: string) => RETRATOS[`../../public/retratos/${id}-medallon.w
 const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   zeus: { alto: 2.45 }, cesar: { alcance: 1.45 }, arturo: { alcance: 1.6, alto: 2.35 }, valquiria: { alcance: 1.75, alto: 2.5 }, aquiles: { alcance: 1.75 }, juana: { alcance: 1.4 }, thor: { alcance: 1.3 }, merlin: { alto: 2.5 },
   wukong: { alcance: 1.6, alto: 2.45 }, barbanegra: { alcance: 1.45, alto: 2.4 }, medusa: {}, gengis: {}, anubis: { alcance: 1.8, alto: 2.5 }, samurai: { alcance: 1.5, alto: 2.35 }, jaguar: { alcance: 1.45, alto: 2.45 }, cleopatra: { alcance: 1.25 },
+  atenea: { alcance: 1.75, alto: 2.45 }, hercules: { alcance: 1.5, alto: 2.3 }, leonidas: { alcance: 1.75, alto: 2.45 }, hefesto: { alcance: 1.35 }, isis: { alto: 2.45 }, ramses: { alto: 2.4 }, momia: { alcance: 1.05 },
+  adriano: { alcance: 1.45 }, legionario: { alcance: 1.45, alto: 2.35 }, cid: { alcance: 1.55, alto: 2.3 }, templario: { alcance: 1.6 }, jinete: { alto: 2.35 }, odin: { alcance: 1.75, alto: 2.35 }, loki: { alcance: 1.25, alto: 2.55 }, ragnar: { alcance: 1.45 }, escudera: { alcance: 1.35 },
+  amaterasu: { alto: 2.45 }, tomoe: { alcance: 1.75 }, musashi: { alcance: 1.45 }, ninja: {}, viriato: { alcance: 1.45, alto: 2.3 }, isabel: { alto: 2.3 }, capitan: { alcance: 1.7 }, quijote: { alcance: 1.95, alto: 2.3 }, lezo: { alto: 2.3 }, tercio: { alcance: 1.95, alto: 2.3 },
+  moctezuma: { alto: 2.6 }, cuauhtemoc: { alcance: 1.45, alto: 2.3 }, quetzalcoatl: { alto: 2.6 }, inmortal: { alcance: 1.7 }, guanyu: { alcance: 1.85, alto: 2.35 }, mulan: { alcance: 1.45 }, terracota: { alcance: 1.7 }, gilgamesh: { alcance: 1.45, alto: 2.45 },
+  boudica: { alcance: 1.7 }, morrigan: { alto: 2.35 }, druida: { alcance: 1.2, alto: 2.55 }, bonny: { alcance: 1.45 },
 };
 /** Sitios de cada bando, de delante atrás. Los ocupan primero los que pelean cuerpo a cuerpo. */
 const PUESTOS: [number, number][][] = [
@@ -29,7 +34,7 @@ const PUESTOS: [number, number][][] = [
   [[2.2, -0.4], [1.9, -3.1], [3.9, 1.1], [3.7, -2.1], [5.8, -1.5]],
 ];
 /** Los elegidos: el tuyo y el rival. El primero de cada equipo es el líder. */
-const equipos = [['zeus', 'cesar', 'arturo', 'valquiria', 'gengis'], ['wukong', 'barbanegra', 'medusa', 'anubis', 'aquiles']];
+const equipos = [['odin', 'thor', 'ragnar', 'escudera', 'valquiria'], ['isabel', 'capitan', 'quijote', 'lezo', 'tercio']];
 const FUERZA = { nivel: 35, estrellas: 4, grado: 4 }; // con estos números cada bando gana la mitad de las veces y salen unas 65 acciones
 
 const buscar = <T extends HTMLElement>(s: string) => document.querySelector<T>(s)!;
@@ -54,7 +59,17 @@ campo.anunciar = (texto, bando) => {
 
 /** Carga los modelos que falten y coloca a los diez en el campo. */
 async function formar() {
-  // shortcut: los modelos ya cargados no se sueltan, soltar los que no pelean si algún móvil se queda sin memoria con los dieciséis
+  // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría los cincuenta y cuatro.
+  for (const [id, m] of modelos) {
+    if (equipos.flat().includes(id)) continue;
+    m.scene.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      o.geometry.dispose();
+      for (const v of Object.values(o.material)) if (v instanceof THREE.Texture) v.dispose();
+      o.material.dispose();
+    });
+    modelos.delete(id);
+  }
   const faltan = equipos.flat().filter((id) => !modelos.has(id));
   let listos = 0;
   if (faltan.length) estado.textContent = 'Cargando personajes…';
@@ -206,7 +221,7 @@ function pintarEquipos() {
   })));
   const [bando, n] = hueco;
   buscar('#cambio').textContent = `${n ? '' : 'Líder: '}${nombre(equipos[bando][n])}. Toca a quien quieras poner en su lugar.`;
-  buscar('#elegir').replaceChildren(...Object.keys(FICHAS).map((id) => {
+  buscar('#elegir').replaceChildren(...Object.keys(HEROES).filter((id) => id in FICHAS).map((id) => { // en el orden del juego: por civilizaciones
     const b = medallon(id, nombre(id)), en = equipos.findIndex((e) => e.includes(id));
     alternar(b, equipos[bando][n] === id);
     b.className = ['tuyo', 'rival'][en] ?? '';
@@ -315,4 +330,4 @@ function avisar(e: unknown) {
 cargar().catch(avisar);
 
 // Para las pruebas automáticas y la consola: permiten parar el bucle, dibujar cuadros sueltos y ver cada habilidad.
-Object.assign(window, { renderer, cuadro, campo, mundo, jugar, actuar, batalla: () => batalla });
+Object.assign(window, { renderer, scene, camera, cuadro, campo, mundo, jugar, actuar, batalla: () => batalla });

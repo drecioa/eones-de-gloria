@@ -1,0 +1,9 @@
+# Viste a Viriato: túnica y sago de lana, disco-coraza íbero, casco de cuero con crin, falcata y caetra.
+from ropero import *
+PIEL = (.20, .15, .10); ACABADO['pelo'] = (.24, .17, .12); ACABADO['piel'] = dict(valor=.72, sat=1.2)
+prenda('tunica', 'lino', ZC, ZN - .02, .008, .50, (.095, .11), 6, None, 'rojo'); o = faldon('falda', 'lino', ZT, ZR + .12, .075, 16, .014, .012); sup = superficie('tunica')[0]; correa('cuero_c', sup, .13, ZH, -.10, ZT + .05, .038, .008); correa('cuero_c', sup, -.13, ZH, .10, ZT + .05, .038, .008)
+medalla(ante(sup, 0, ZH - .145, .012), (0, -1, 0), .098, 'cobre', rigido); medalla(ante(sup, 0, ZH - .145, .012, 1), (0, 1, 0), .098, 'cobre', rigido); banda('cinto_a', 'cuero_c', ZT + .040, ZT - .050, .024, .004, 'cobre'); bloque('placa_c', 'cobre', Matrix.Translation(cen(0, talle(0, ZT) + .034, ZT - .005)), (.110, .012, .076), tronco, .005)
+for g in (30, -30, 75, -75): colgante(f'tira{g}', 'cuero_c', g, 7, ZT - .04, ZR + .20, 1, .028, 'cobre', .06)
+capote('pardo', ('tunica',), 1.02, .04); manto_piel(PIEL, .200, .070, 1900, [sup]); medalla(V((.110, -.150, ZH - .020)), (.3, -1, .4), .030, 'cobre', rigido); brazales('cuero_c', 'cobre', .35); pulseras('cobre'); grebas('cuero_c', 'cobre', .12, .92, .012, False); casco('cuero_c', .056, -.020, -.070, 62, .024, 'cobre'); penacho((.13, .09, .06), .085, .026, -30, 130, 'cobre', n=1100); barba((.075, .045, .028), lambda p: .030 + .35 * max(0, ZO - .085 - p.z), 5, .006)
+espada('r', .66, .030, .055, None, 'cuero_n', None, forma=lambda v: .72 + .62 * math.exp(-((v - .68) / .22) ** 2) if v < .82 else 1.13 * ((1 - v) / .18) ** .6); q = agarre('r'); pesar(tubo('guarda_f', [q @ V((-.055 * math.sin(math.pi * t) ** .6, 0, mezcla(.060, -.085, t))) for t in [i / 12 for i in range(13)]], .008, 'hierro', False, 7), en('hand_r'))
+rodela(.29, 'cuero_c', 'cobre', 'cobre', .06, rayos(6, .30, .92), 'laca_r', (.19,)); fin(.4)

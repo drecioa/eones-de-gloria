@@ -45,7 +45,7 @@ esfera('hebilla', cen(0, talle(0, ZT - .02) + .036, ZT - .03), .042, 'oro', tron
 for l in 'lr':
     aro('brazalete', l, 'upperarm', 'lowerarm', .50, .72, .006, 'usej', 'oro'); aro('muneca', l, 'lowerarm', 'hand', .45, .95, .007, 'usej', 'oro')
     aro('tobillera', l, 'calf', 'foot', .72, .93, .007, 'usej', 'oro'); sandalia(l)
-capa([arbol, *superficie('usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, 1.0, .13, 'morado')
+capa([arbol, *superficie('usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, 1.0, .015, 'morado')
 
 q = agarre('r'); mano = lambda p: {'hand_r': 1}
 tallo(q, 'vara', [(0, -1.18), (.015, -1.18), (.0155, .72), (0, .72)], 'azul', 'r')

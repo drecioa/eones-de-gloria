@@ -3,3 +3,5 @@ import os
 TALLER = os.environ.get('TALLER', '/tmp/taller-aquiles')
 PERSONAJE = os.environ.get('PERSONAJE', 'aquiles')
 OBRA = f'{TALLER}/w/{PERSONAJE}'
+# Los de falda hasta los pies: la tela cae más suelta (sastre.py) y al correr levantan menos las piernas (animar.py).
+TUNICA = PERSONAJE in ('cleopatra', 'merlin', 'medusa', 'zeus', 'atenea', 'isis', 'amaterasu', 'isabel', 'druida', 'morrigan')

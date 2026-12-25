@@ -14,7 +14,7 @@ P = [[manto(i / 14, j / 24) for j in range(25)] for i in range(15)]
 for _ in range(3): P = [[(P[max(0, i - 1)][j] + P[min(14, i + 1)][j] + P[i][j] * 2 + P[i][max(0, j - 1)] + P[i][min(24, j + 1)]) / 6 for j in range(25)] for i in range(15)]
 o = rejilla('manto', lambda u, v: P[round(u * 14)][round(v * 24)] + V((0, -.006 - .004 * math.sin(u * 19), 0)), 14, 24, 'verde'); grosor(o, .004); pesar(o, rigido)
 esfera('broche', P[7][1] + V((0, -.012, .01)), .032, 'oro', rigido, (1, .45, 1))
-capa([arbol, *superficie('corpino')], lambda a: talle(a, ZC) + .02, ZH - 1.53, .62, .11, 'verde')
+capa([arbol, *superficie('corpino')], lambda a: talle(a, ZC) + .02, ZH - 1.53, .62, .015, 'verde')
 for l in 'lr':
     aro('brazalete', l, 'upperarm', 'lowerarm', .40, .66, .006, 'oro', 'oro'); aro('muneca', l, 'lowerarm', 'hand', .30, .95, .007, 'negro', 'oro'); aro('tobillera', l, 'calf', 'foot', .80, .93, .006, 'oro'); sandalia(l)
 

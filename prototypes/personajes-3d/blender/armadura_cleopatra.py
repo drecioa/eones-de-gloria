@@ -12,7 +12,7 @@ esfera('hebilla', cen(0, talle(0, ZT) + .026, ZT - .01), .030, 'gema', tronco, (
 collar('usej', 'usej', .062, .150, .013, ribete='oro', nv=11, sobre=superficie('corpino'), ancho=.06, anillos=('oro', 'usej', 'usej', 'oro', 'coral', 'oro', 'lapis', 'lapis', 'oro', 'usej', 'usej'))
 for l in 'lr':
     aro('brazalete', l, 'upperarm', 'lowerarm', .42, .55, .005, 'usej', 'oro'); aro('muneca', l, 'lowerarm', 'hand', .55, .95, .006, 'oro', 'oro'); sandalia(l)
-capa([arbol, *superficie('corpino', 'usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, .84, .16, 'verde')
+capa([arbol, *superficie('corpino', 'usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, .84, .015, 'verde')
 
 # --- peluca recta con flequillo, diadema y cobra
 concha('peluca', 'peluca', lambda g: ZO + (.040 if abs(g) < 40 else mezcla(.040, -.190, paso(40, 47, abs(g))) if abs(g) < 90 else mezcla(-.190, -.225, paso(90, 180, abs(g)))), .020, .10, 120, 34)

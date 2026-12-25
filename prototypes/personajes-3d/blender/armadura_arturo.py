@@ -18,7 +18,7 @@ for l in 'lr':
     aro('brazal', l, 'lowerarm', 'hand', .10, .92, .016, 'placa', 'oro', .006); cupula('codal_' + l, H['lowerarm_' + l] + V((0, .012, 0)), V((s * .3, 1, 0)), (.055, .060, .050), 1.5, 'placa', lambda p, l=l: {'upperarm_' + l: .5, 'lowerarm_' + l: .5})
     aro('quijote', l, 'thigh', 'calf', .30, .92, .014, 'placa', 'oro'); aro('greba', l, 'calf', 'foot', .10, .98, .015, 'placa', 'oro'); escarpe(l, 'placa')
     cupula('rodillera_' + l, H['calf_' + l] + V((0, -.022, 0)), V((0, -1, 0)), (.066, .074, .058), 1.45, 'placa', lambda p, l=l: {'thigh_' + l: .5, 'calf_' + l: .5})
-capa([arbol, *superficie('peto')], lambda a: talle(a, ZC) + .06, ZH - 1.53, 1.05, .20, 'azul')
+capa([arbol, *superficie('peto')], lambda a: talle(a, ZC) + .06, ZH - 1.53, 1.05, .015, 'azul')
 g, w = collar('esclavina', 'azul', .082, .190, .034, .0, 'oro', sobre=superficie('peto', 'gola'))
 k = g(0, .75); pesar(torno('broche', [(0, .022), (.016, .020), (.022, .012), (.034, .016), (.042, .008), (.044, 0)], 22, 'oro', Matrix.Translation(k + V((0, -.006, .002))) @ V((0, -1, .35)).to_track_quat('Z', 'Y').to_matrix().to_4x4()), rigido); esfera('piedra', k + V((0, -.026, .010)), .015, 'gema', rigido)
 
