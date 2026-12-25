@@ -1,0 +1,7 @@
+# Viste a Luis XIV: gran peluca de rizos, manto azul de flores de lis con armiño, medias blancas, tacones rojos y bastón.
+from ropero import *
+material('lises', 'tela', (.008, .018, .12), (.018, .048, .26), estrellas=(.85, .58, .16)); prenda('medias', 'blanco', .10, ZC + .02, .008); sup = chaqueta('dorado', 'blanco', None, ZR + .16, .55, 'oro', (0,), 5, .080, None, 'dorado', .040, 'blanco'); banda('faja', 'blanco', ZT + .030, ZT - .035, .036, .008); chorrera(sup, .16); capote('lises', ('chaqueta',), 1.16, .06); armiño(sup, .100, .225); dobladillo('blanco', .13); cruz_en(ante(superficie('armino')[0], 0, ZH - .10, .020), .034, 'oro', rigido, .008)
+for l in 'lr': escarpe(l, 'blanco', 0); bloque('tacon', 'laca_r', Matrix.Translation(V((H['foot_' + l].x, H['foot_' + l].y + .020, .018))), (.05, .045, .036), en('foot_' + l), .006); esfera('lazo_z', V((H['foot_' + l].x, H['ball_' + l].y + .03, .095)), .026, 'laca_r', en('foot_' + l), (1.6, .6, .8)); aro('liga', l, 'calf', 'foot', .02, .10, .016, 'laca_a')
+for l in 'lr': aro('calzas', l, 'thigh', 'calf', .10, .96, .024, 'dorado')
+tirabuzones((.050, .028, .018), -.09, 17, .020, 50, .055, .030); bigotes((.050, .028, .018), .020, 26, -.10)
+q = agarre('r'); tallo(q, 'baston', [(0, -.95), (.010, -.94), (.013, .06), (0, .06)], 'oro', 'r'); esfera('pomo_b', q @ V((0, 0, .095)), .034, 'oro', en('hand_r')); fin(1.9, True, .07, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

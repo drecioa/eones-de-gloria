@@ -12,6 +12,7 @@ PALETA = {
     'cuero_c': ('cuero', (.060, .026, .014), (.19, .085, .040)), 'cuero_n': ('cuero', (.014, .010, .009), (.050, .036, .028)), 'cuero_r': ('cuero', (.10, .014, .010), (.24, .040, .026)), 'cuero_b': ('cuero', (.30, .24, .17), (.60, .51, .39)),
     'laca_r': ('laca', (.16, .008, .007), (.36, .022, .014)), 'laca_n': ('laca', (.008, .008, .011), (.030, .028, .036)), 'laca_a': ('laca', (.010, .025, .15), (.022, .060, .32)), 'laca_v': ('laca', (.006, .070, .032), (.014, .15, .070)), 'laca_t': ('laca', (.010, .11, .095), (.020, .24, .19)),
     'marfil': ('laca', (.50, .42, .28), (.72, .63, .45)), 'obsidiana': ('laca', (.004, .004, .006), (.02, .02, .026)), 'luz': ('laca', (1, .55, .10), (1, .82, .35)),
+    'caqui': ('tela', (.16, .11, .055), (.32, .235, .125)), 'verde_o': ('tela', (.040, .046, .020), (.095, .105, .048)), 'acero_a': ('metal', (.20, .21, .24), (.46, .48, .53)), 'esmeralda': ('tela', (.012, .12, .070), (.040, .28, .17)), 'turquesa': ('tela', (.008, .10, .13), (.024, .25, .30)), 'aguamar': ('laca', (.02, .42, .40), (.06, .80, .74)),
     'pelo_n': ('pelo', (.005, .004, .004), (.026, .020, .018)), 'pelo_c': ('pelo', (.055, .026, .012), (.15, .080, .040)), 'pelo_r': ('pelo', (.24, .055, .014), (.50, .15, .045)), 'pelo_b': ('pelo', (.36, .22, .08), (.72, .50, .22)), 'pelo_g': ('pelo', (.30, .29, .27), (.62, .60, .56)),
 }
 class Paleta(dict):
@@ -171,12 +172,13 @@ def abanico(filas, abre=78, z=.35, incl=.42):
             a = math.radians(-abre + 2 * abre * (i + .5 * (1 + j % 2) - .25) / n)
             for k in range(3): r.append((V((math.sin(a) * .08, y + .004 * k, CR.z + CZ * z + math.cos(a) * .080)), V((math.sin(a) + .03 * (k - 1), incl, math.cos(a) + .03 * (k - 1))), L * (1 - .22 * abs(math.sin(a)))))
         pesar(mechones(f'plumas{j}', r, color, ancho, .02, .15), cabeza)
-def sombrero(mat, copa=.055, ala_=.10, alza=lambda a: 0, ribete=None, toquilla=None, alto=0, sep=.026, z=.056):
-    """Copa y ala; alza(ángulo) levanta el borde."""
-    concha('copa', mat, lambda g: ZO + z, sep + alto)
-    def f(u, v): a = 2 * math.pi * u; k = alza(a); r = sep + ala_ * v * (1 - .55 * min(1, k / .10)); return V(((CX + r) * math.sin(a), CR.y - (CY + r) * math.cos(a), ZO + z + .004 + k * v ** 1.3))
+def ala(mat, ancho=.10, alza=lambda a: 0, ribete=None, sep=.026, z=.056):
+    """Ala de sombrero; alza(ángulo) levanta el borde."""
+    def f(u, v): a = 2 * math.pi * u; k = alza(a); r = sep + ancho * v * (1 - .55 * min(1, k / .10)); return V(((CX + r) * math.sin(a), CR.y - (CY + r) * math.cos(a), ZO + z + .004 + k * v ** 1.3))
     o = rejilla('ala', f, 96, 6, mat, True); grosor(o, .006); pesar(o, cabeza)
     if ribete: pesar(tubo('ala_r', [f(i / 96, 1) for i in range(96)], .007, ribete), cabeza)
+def sombrero(mat, copa=.055, ala_=.10, alza=lambda a: 0, ribete=None, toquilla=None, alto=0, sep=.026, z=.056):
+    concha('copa', mat, lambda g: ZO + z, sep + alto); ala(mat, ala_, alza, ribete, sep, z)
     if toquilla: cinta('toquilla', toquilla, ZO + z + .018, .020, sep + alto + .006)
 def cuello_(p): k = paso(ZH - .08, ZO - .08, p.z); return {'head': k, 'spine_03': 1 - k}
 def trenza(mat, p0, p1, r=.016, comba=(0, -.02, 0), anilla='oro', peso=cuello_, n=24):
@@ -257,13 +259,250 @@ def carcaj(mat='cuero_c', ribete='oro', color=(.55, .50, .44)):
     for i in range(9):
         b = p0 + V((random.uniform(-.028, .028), random.uniform(-.028, .028), 0)); pesar(tubo('flecha', [b - d * .05, b + d * .16], .0035, 'madera', False, 5), m); r += [(b + d * (.09 + .012 * k), V((math.cos(a), math.sin(a), 0)) * .5 + d, .040) for k in range(4) for a in (0, 2.1, 4.2)]
     pesar(mechones('flechas', r, color, .006), m)
-def pistola(l='r', largo_=.26, r=.013, boca=1.25, culata=0):
+def pistola(l='r', largo_=.26, r=.013, boca=1.25, culata=0, mat='hierro', cacha='madera', oro='oro', tambor=False):
     """Pistola o trabuco: el cañón sigue los dedos, así que apunta donde apunta el brazo."""
     m = en('hand_' + l); q = agarre(l); up = q.to_3x3() @ V((0, 0, 1)); d = (H['middle_01_' + l] - H['hand_' + l]).normalized(); d = (d - up * d.dot(up)).normalized(); c = q.translation + up * .045
-    n = 12; pesar(tubo('canon', [c + d * mezcla(-.02, largo_, i / n) for i in range(n + 1)], r, 'hierro', False, 10, [r * (1 + (boca - 1) * max(0, i / n - .75) * 4) for i in range(n + 1)]), m)
-    pesar(tubo('caja', [c + d * (largo_ * .62) - up * .012, c + d * .02 - up * .014, c - d * .035 - up * .030, c - d * .045 - up * .085], .017, 'madera', False, 8, [.012, .017, .019, .017]), m); esfera('pomo_p', c - d * .046 - up * .100, .021, 'oro', m); bloque('llave', 'oro', mira(c + d * .02 + up * .012, d), (.016, .030, .046), m, .004)
-    for t in (.35, .60): pesar(tubo('fleje', [c + d * (largo_ * t - .006), c + d * (largo_ * t + .006)], r * 1.35, 'oro', False, 10), m)
-    if culata: pesar(tubo('culata', [c - d * .03 - up * .02, c - d * culata * .6 - up * .035, c - d * culata - up * .060], .02, 'madera', False, 8, [.016, .020, .032]), m)
+    n = 12; pesar(tubo('canon', [c + d * mezcla(-.02, largo_, i / n) for i in range(n + 1)], r, mat, False, 10, [r * (1 + (boca - 1) * max(0, i / n - .75) * 4) for i in range(n + 1)]), m)
+    pesar(tubo('caja', [c + d * (largo_ * .62) - up * .012, c + d * .02 - up * .014, c - d * .035 - up * .030, c - d * .045 - up * .085], .017, cacha, False, 8, [.012, .017, .019, .017]), m); esfera('pomo_p', c - d * .046 - up * .100, .021, oro, m); bloque('llave', oro, mira(c + d * .02 + up * .012, d), (.016, .030, .046), m, .004)
+    if tambor: pesar(tubo('tambor', [c + d * .030, c + d * .072], r * 1.9, mat, False, 12), m)
+    for t in () if tambor else (.35, .60): pesar(tubo('fleje', [c + d * (largo_ * t - .006), c + d * (largo_ * t + .006)], r * 1.35, oro, False, 10), m)
+    if culata: pesar(tubo('culata', [c - d * .03 - up * .02, c - d * culata * .6 - up * .035, c - d * culata - up * .060], .02, cacha, False, 8, [.016, .020, .032]), m)
+
+# --- ropa entera de una época
+def largueza(mat, ribete='oro', z=.050, vuelo=.14, manga=1.85, escote=(.070, .070), abre=None, pliegues=20, paño=None):
+    """Túnica hasta los pies."""
+    faldon('saya', mat, ZT + .01, z, vuelo, pliegues, .018, .014, abre, paño); prenda('tunica', mat, ZC, ZN + .002, .010, manga, escote, 8, None, ribete); return superficie('tunica')[0]
+def manto_abierto(mat, forro=None, ribete='oro', z=.10, vuelo=.17, abre=22, manga=.95, boca=.10, sep=.024):
+    """Caftán o sobretodo abierto por delante, con las mangas anchas; forro es lo que se ve entre los dos lados."""
+    o = prenda('manto_a', mat, ZC, ZN + .004, sep, manga, (.078, .080), 8, None, ribete); k = math.radians(abre) * .16
+    if forro: divisa('manto_a', forro, lambda x, z_: abs(x) < k + .02 + .16 * max(0, z_ - ZH + .12))
+    f = faldon('manto_f', mat, ZT + .03, z, vuelo, 16, .016, sep + .002, (0, abre)); sup = superficie('manto_a')[0]
+    if ribete:
+        for s in (0, 1): pesar(tubo('galon', [f(s, i / 24) for i in range(25)], .010, ribete, False), tronco)
+        for s in (1, -1): pesar(tubo('galon', [ante(sup, s * (k + .02 + .16 * max(0, z_ - ZH + .12)), z_, .003) for z_ in [mezcla(ZT, ZH + .02, i / 16) for i in range(17)]], .008, ribete, False), rigido)
+    if boca: mangas(mat, -.10, boca, ribete, sep + .006, .88)
+    return sup
+def caballero(tela, capa_=None, ribete='laton', abre=12, largo_=-.02, cinto='cuero_c', guantes='cuero_c'):
+    """Cota de malla, sobreveste, cinto, grebas y capa de un caballero medieval."""
+    prenda('cota', 'malla', .12, ZN + .01, .008, 1.95, (.064, .045), 4); faldon('loriga', 'malla', ZT, ZR + .02, .070, 14, .008, .012); faldon('sobreveste', tela, ZT - .01, ZR + largo_, .085 - .22 * min(0, largo_), 14, .016, .022, (0, abre)); prenda('sayo', tela, ZT - .03, ZN - .04, .018, -.02, (.095, .11), 10, None, ribete); sup = superficie('sayo')[0]; lazo_cinto(cinto, 'oro', 0, .036, .034)
+    for l in 'lr': aro('greba', l, 'calf', 'foot', .10, .96, .014, 'placa', ribete); escarpe(l, 'malla', 0); aro('brazal', l, 'lowerarm', 'hand', .30, .95, .014, guantes, ribete)
+    if capa_: capote(capa_, ('sayo',), 1.02, .05); broches('oro', .12, -.03, .028, sup)
+    return sup
+def divisa(pieza, mat, dentro, cara=-1, detalle=2):
+    """Dibuja un emblema en una prenda; detalle afina antes la malla donde va para que el borde salga limpio."""
+    o = bpy.data.objects[pieza]; bm = bmesh.new(); bm.from_mesh(o.data)
+    for _ in range(detalle):
+        F = [f for f in bm.faces if any(p.y * cara > 0 and dentro(p.x, p.z) for p in (f.calc_center_median(), *[v.co for v in f.verts]))]; E = {e for f in F for e in f.edges if e.calc_length() > .006}
+        if E: bmesh.ops.subdivide_edges(bm, edges=list(E), cuts=1, use_grid_fill=True)
+    bm.to_mesh(o.data); bm.free(); teñir(o, mat, lambda p: p.y * cara > 0 and dentro(p.x, p.z))
+def patada(zc, r): return lambda x, z: math.hypot(x, z - zc) < r and (abs(x) < .018 + .70 * abs(z - zc) ** 1.3 or abs(z - zc) < .018 + .70 * abs(x) ** 1.3)
+def latina(zc, a=.016, w=.075, alto=.085, bajo=.14): return lambda x, z: abs(x) < a and -bajo < z - zc < alto or abs(z - zc) < a and abs(x) < w
+def almofar(): concha('almofar', 'malla', lambda g: ZO + (.050 if abs(g) < 42 else mezcla(.050, -.155, paso(42, 60, abs(g)))), .012, .02)
+def conico(mat='placa', ribete='laton', nasal=True, punta=.046, base_=.050, mat_punta=None):
+    """Capacete en punta."""
+    casco(mat, .044, .030, .020, 80, .026, ribete, nombre='yelmo'); pesar(torno('punta_y', [(base_ + .012, -.022), (base_ * .62, punta * .30), (base_ * .20, punta * .75), (0, punta)], 18, mat_punta or mat, Matrix.Translation(V((0, CR.y, CR.z + CZ + .020)))), cabeza)
+    if nasal: bloque('nasal', ribete if nasal == 2 else mat, mira(V((0, CR.y - CY - .030, ZO + .012)), (0, -1, 0)), (.022, .085, .008), cabeza, .003)
+def pantalon(mat, raya=None, caña=None, sep=.013):
+    """caña: a qué altura empieza la bota, para no meterlo por debajo."""
+    k, t = H['calf_l'].z, H['foot_l'].z; z = .10 if caña is None else k - (caña + .16) * (k - t)
+    o = prenda('pantalon', mat, z, ZC + .05, sep)
+    if raya: teñir(o, raya, lambda p: abs(p.x) > abs(H['thigh_l'].x) + .045 and abs(p.y - .010) < .016)
+def cuello_alto(mat, alto=.045, ribete=None, sep=.012, z=-.010):
+    q = H['neck_01']; k = H['head']
+    def f(u, v): a = 2 * math.pi * u; c = q.lerp(k, max(0, (z + alto * v) / (k.z - q.z))); c.z = ZN + z + alto * v; d = V((math.sin(a), -math.cos(a), 0)); h = arbol.ray_cast(c, d); return c + d * (min(.095, h[3] if h[0] else .06) + sep)
+    o = rejilla('cuello_a', f, 40, 3, mat, True); grosor(o, .004); pesar(o, en('neck_01', 'spine_03'))
+    if ribete: pesar(tubo('cuello_ar', [f(i / 40, 1) for i in range(40)], .005, ribete), en('neck_01', 'spine_03'))
+def botones(sup, xs=(0,), z0=None, z1=None, n=7, mat='oro', r=.010, abre=0):
+    for x in xs:
+        for i in range(n): t = i / (n - 1); esfera('boton', ante(sup, x * (1 + abre * t), mezcla(z0 or ZT + .05, z1 or ZN - .055, t), .003), r, mat, rigido, (1, .5, 1))
+def zapatos(mat='cuero_n', hebilla=None):
+    for l in 'lr':
+        escarpe(l, mat, 0)
+        if hebilla: bloque('hebilla', hebilla, Matrix.Translation(V((H['foot_' + l].x, H['ball_' + l].y + .02, .085))), (.040, .014, .030), en('foot_' + l), .004)
+def guerrera(mat, vivo=None, boton='oro', xs=(0,), z=None, vuelo=.045, cuello=None, cinto='cuero_n', piernas=None, raya=None, caña=.10, vueltas=None, abre=3, bota='cuero_n', n=7):
+    """Uniforme de los siglos XIX y XX: guerrera abotonada hasta el cuello, pantalón y botas."""
+    pantalon(piernas or mat, raya, caña); o = prenda('guerrera', mat, ZC - .01, ZN + .012, .020, 1.92, (.064, .045), 8); sup = superficie('guerrera')[0]; f = faldon('faldones', mat, ZT + .02, z or ZC - .10, vuelo, 8, .006, .022, (0, abre)); cuello_alto(cuello or mat, .045, vivo, .014); botones(sup, xs, None, None, n, boton, .011, .25)
+    if vivo: pesar(tubo('vivo', [f(0, i / 12) for i in range(13)] + [f(i / 60, 1) for i in range(1, 60)] + [f(1, 1 - i / 12) for i in range(13)], .005, vivo, False), tronco)
+    if vueltas or vivo:
+        for l in 'lr': aro('vuelta', l, 'lowerarm', 'hand', .62, .96, .024, vueltas or mat, vivo or boton)
+    if cinto: lazo_cinto(cinto, boton, 0, .040, .030)
+    if caña is not None: botas(bota, caña, None, .020)
+    else: zapatos(bota)
+    return sup
+def chaqueta(mat, camisa='blanco', nudo='negro', z=None, cierre=.50, boton='oro', xs=(0,), n=3, vuelo=.05, chaleco=None, solapa=None, ancho=.085, vueltas=None):
+    """Chaqueta de solapas con camisa y corbata."""
+    o = prenda('chaqueta', mat, ZC - .01, ZN + .012, .021, 1.90, (.066, .048), 8); zc = mezcla(ZT, ZH, cierre); zt = ZN + .005; borde = lambda z_: ancho * max(0, (z_ - zc) / (zt - zc)) ** .8; divisa('chaqueta', camisa, lambda x, z_: z_ > zc and abs(x) < borde(z_))
+    if chaleco: teñir(o, chaleco, lambda p: p.y < 0 and zc < p.z < mezcla(zc, zt, .55) and abs(p.x) < borde(p.z))
+    sup = superficie('chaqueta')[0]; faldon('faldones', mat, ZT + .02, z or ZC - .10, vuelo, 8, .006, .023, (0, 4)); botones(sup, xs, ZT + .04, zc - .02, n, boton, .011)
+    for s in (1, -1):
+        g = rejilla('solapa', lambda u, v: ante(sup, s * (borde(z_ := mezcla(zc, zt - .030, v)) + .048 * u * math.sin(math.pi * min(1, .12 + .80 * v)) ** .7), z_, .006 + .005 * u), 4, 16, solapa or mat); grosor(g, .004); pesar(g, rigido)
+    if nudo:
+        o = rejilla('corbata', lambda u, v: ante(sup, (u - .5) * mezcla(.020, .046, v), mezcla(ZN - .030, zc + .01, v), .006), 3, 12, nudo); grosor(o, .004); pesar(o, rigido); esfera('nudo', ante(sup, 0, ZN - .024, .010), .015, nudo, rigido, (1, .7, .9))
+    cuello_alto(camisa, .036, None, .009)
+    for l in 'lr':
+        aro('puno', l, 'lowerarm', 'hand', .88, 1.02, .010, camisa)
+        if vueltas: aro('vuelta', l, 'lowerarm', 'hand', .58, .90, .024, vueltas, boton)
+    return sup
+def cuello_vuelto(mat='blanco', r=.115, puntas=.05):
+    """Cuello de camisa abierto sobre los hombros."""
+    g, w = collar('cuello_v', mat, .060, r, .022, -.012, sobre=superficie(*[o.name for o in piezas])); return g, w
+def charreteras(mat='oro', color=(.70, .46, .15), x=.175):
+    for s in (1, -1):
+        c = V((s * x, -.005, caer(s * x, -.005, .012, superficie(*[o.name for o in piezas if o.name != 'capa'])))); esfera('charretera', c, .050, mat, rigido, (1.15, 1, .30)); pelaje('fleco_c', [(c + V((s * .040 * math.sin(a) + s * .012, .046 * math.cos(a), -.006)), V((s * math.sin(a) * .5, math.cos(a) * .4, -1))) for a in [random.uniform(0, 3.14) for _ in range(110)]], color, .055, rigido, .006, 0)
+def chorrera(sup, z=.13, mat='blanco'):
+    pesar(rejilla('chorrera', lambda u, v: ante(sup, (u - .5) * (.030 + .050 * v), ZH + .03 - z * v, .010 + .010 * math.sin(v * 22)), 6, 22, mat), rigido)
+def pasador(sup, colores=('laca_r', 'laca_a', 'oro', 'marfil'), x=.085, z=None, filas=2):
+    """Cintas de condecoraciones."""
+    for i, c in enumerate(colores * filas):
+        k, f = i % len(colores), i // len(colores); bloque('cinta_c', c, mira(ante(sup, x + (k - 1.5) * .022, (z or ZH - .10) - .015 * f, .004), (0, -1, .1)), (.021, .013, .005), rigido, .001)
+def estrellas_h(mat='plata', n=3):
+    for s in (1, -1):
+        for i in range(n): esfera('estrella', V((s * (.105 + .026 * i), -.004, caer(s * (.105 + .026 * i), -.004, .004, superficie(*[o.name for o in piezas])))), .009, mat, rigido, (1, 1, .5))
+def armiño(sup, r0=.110, r1=.200):
+    g, w = collar('armino', 'blanco', r0, r1, .028, .0, sobre=[sup, *(superficie('capa') if 'capa' in bpy.data.objects else [])]); pelaje('armino', [((p := g(random.random(), random.random())), V((p.x, p.y, 0)).normalized() * .7 + V((0, 0, -.8))) for _ in range(1500)], (.72, .69, .63), .028, w, .0065, .004, .1); pelaje('motas', [((p := g(random.random(), random.random())) + V((0, 0, .004)), V((p.x, p.y, 0)).normalized() * .8 + V((0, 0, -.7))) for _ in range(60)], (.02, .017, .015), .036, w, .007, .004, .1)
+def dobladillo(mat, alto=.13, pieza='capa'): zs = min(v.co.z for v in bpy.data.objects[pieza].data.vertices); teñir(bpy.data.objects[pieza], mat, lambda p: p.z < zs + alto)
+def chal(mat, color=None, r=.215, sep=.030):
+    """Mantón sobre los hombros con flecos."""
+    g, w = collar('chal', mat, .075, r, sep, -.03, sobre=superficie(*[o.name for o in piezas]))
+    if color: pelaje('fleco_ch', [(g(random.random(), 1), V((random.uniform(-.1, .1), random.uniform(-.1, .1), -1))) for _ in range(500)], color, .075, w, .005, 0)
+    return g, w
+
+# --- sombreros y tocados de una época
+def tambor(nombre, perfil, mat, z=.058, va=0, ribete=None):
+    """Tocado de revolución con la forma del cráneo: perfil = [(cuánto sobresale, altura, 1 o 0 para cerrar arriba)]. va lo inclina hacia delante."""
+    n = len(perfil) - 1; f = lambda u, v: (lambda s, h, k, a: V(((CX + s) * k * math.sin(a), CR.y - va * h - (CY + s) * k * math.cos(a), ZO + z + h)))(*perfil[round(v * n)], 2 * math.pi * u)
+    o = rejilla(nombre, f, 48, n, mat, True); pesar(o, cabeza)
+    for i in ribete[1] if ribete else (): pesar(tubo(nombre + '_r', [f(j / 48, i / n) for j in range(48)], .005, ribete[0]), cabeza)
+    return f
+def visera(mat='cuero_n', largo_=.050, ang=62, z=.060, cae=.022, sep=.016, ribete=None):
+    f = lambda u, v: (lambda g: (lambda r: V(((CX + r) * math.sin(math.radians(g)), CR.y - (CY + r) * math.cos(math.radians(g)), ZO + z - cae * v)))(sep + largo_ * v * max(0, math.cos(math.radians(g * 90 / ang))) ** .5))(mezcla(-ang, ang, u))
+    o = rejilla('visera', f, 28, 4, mat); grosor(o, .004); pesar(o, cabeza)
+    if ribete: pesar(tubo('visera_r', [f(i / 28, 1) for i in range(29)], .004, ribete, False), cabeza)
+def gorra_plato(mat, banda=None, insignia='oro', vis='cuero_n', laurel_=None):
+    tambor('gorra', [(.012, 0, 1), (.013, .036, 1), (.044, .060, 1), (.046, .070, 1), (.030, .080, 1), (0, .084, 0)], mat); tambor('gorra_b', [(.015, .002, 1), (.016, .034, 1)], banda or mat); visera(vis, .052, 62, .062, .026, .014, laurel_)
+    pesar(tubo('barbuquejo', [V(((CX + .022) * math.sin(a), CR.y - (CY + .022) * math.cos(a), ZO + .068)) for a in [mezcla(-1.1, 1.1, i / 16) for i in range(17)]], .004, laurel_ or vis, False), cabeza); medalla(V((0, CR.y - CY - .040, ZO + .108)), (0, -1, .1), .022, insignia, cabeza)
+def casco_acero(mat, estrellas=0):
+    casco(mat, .046, .012, -.030, 72, .042, None, .07)
+    for i in range(estrellas): x = (i - (estrellas - 1) / 2) * .034; esfera('estrella', V((x, CR.y - CY - .044 + 3 * x * x, ZO + .098)), .012, 'plata', cabeza, (1, .5, 1))
+    for s in (1, -1): pesar(tubo('barbuquejo', [V((s * (CX + .010) * (1 - .55 * t), CR.y - .030 - .035 * t, ZO + .02 - .150 * t)) for t in [i / 8 for i in range(9)]], .005, 'cuero_c', False), cabeza)
+def pickel(mat='laca_n', metal='oro', aguila=False):
+    casco(mat, .056, .024, -.050, 72, .024, metal); visera(mat, .036, 58, .058, .022, .026, metal); medalla(V((0, CR.y - CY - .034, ZO + .100)), (0, -1, .2), .038, metal, cabeza); c = V((0, CR.y, CR.z + CZ + .022))
+    if aguila:
+        esfera('peana', c, .026, metal, cabeza, (1, 1, .5)); esfera('aguila', c + V((0, 0, .050)), .024, metal, cabeza, (.8, 1, 1.5)); esfera('aguila_c', c + V((0, -.022, .096)), .013, metal, cabeza); pesar(tubo('pico', [c + V((0, -.030, .096)), c + V((0, -.048, .088))], .005, metal, False, 6, [.006, .001]), cabeza)
+        for s in (1, -1): pelaje('ala_ag', [(c + V((s * (.010 + .055 * t), .004, .050 + .045 * t)), V((s * .5, .3, -.5 + 1.0 * t))) for t in [random.random() for _ in range(90)]], (.62, .40, .12), .055, cabeza, .009, 0, .15)
+    else: pesar(torno('pincho', [(.034, -.008), (.016, .008), (.012, .030), (.004, .090), (0, .098)], 16, metal, Matrix.Translation(c)), cabeza)
+def tricornio(mat='negro', ribete='oro', ancho=.150, pluma_=None, sep=.030):
+    sombrero(mat, ala_=ancho, alza=lambda a: .125 * (1 - .72 * max(math.exp(-(((a - c + math.pi) % (2 * math.pi) - math.pi) / .42) ** 2) for c in (0, 2.1, 4.19))), ribete=ribete, sep=sep, z=.066)
+    if pluma_: pelaje('pluma', [(V((CX + .030, CR.y - .015, ZO + .110)), V((.30 + random.uniform(-.2, .2), .8, .8 + random.uniform(-.2, .2)))) for _ in range(140)], pluma_, .22, cabeza, .010, .10)
+def bicornio(mat='negro', ribete='oro', escarapela='laca_r', alto=.150, ancho=.215, cruzado=True, pluma_=None):
+    """Sombrero de dos picos: de lado a lado o, con cruzado=False, de delante atrás."""
+    concha('copa', mat, lambda g: ZO + .066, .022); gira = (lambda p: p) if cruzado else (lambda p: V((-(p.y - CR.y) * 1.05, CR.y + p.x * 1.10, p.z)))
+    for s in (-1, 1):
+        def f(u, v, s=s): x = (u * 2 - 1); k = max(0, 1 - abs(x) ** 2.6); return gira(V((x * ancho, CR.y + s * ((CY + .034) * k ** .5 * (1 - .62 * v) + .004), ZO + .060 - .012 * (1 - k) + v * (alto * k ** .75 + .012))))
+        o = rejilla('ala_b', f, 40, 8, mat); grosor(o, .005); pesar(o, cabeza)
+        if ribete: pesar(tubo('ala_br', [f(i / 40, 1) for i in range(41)], .006, ribete, False), cabeza)
+    c = gira(V((.055 if cruzado else 0, CR.y - (CY + .034) * .62 - .010, ZO + .145))); d = gira(V((0, CR.y - 1, 0))) - gira(V((0, CR.y, 0)))
+    if not cruzado: c = V((CX * .62 + .030, CR.y - .05, ZO + .140)); d = V((1, 0, .3))
+    if escarapela: medalla(c, d, .028, escarapela, cabeza, 'marfil'); pesar(tubo('presilla', [c, c - V((0, 0, .040)), c - V((0, 0, .075))], .005, ribete or 'oro', False), cabeza)
+    if pluma_: pelaje('pluma_b', [(c + V((0, 0, .02)), V((random.uniform(-.2, .2), random.uniform(-.2, .2), 1))) for _ in range(100)], pluma_, .14, cabeza, .010, .02)
+def turbante(mat='blanco', vueltas=4, r=.036, centro=None, joya=None, pluma_=None, bulto=.036, cola=False, z=.070, alto=.024):
+    for i in range(vueltas):
+        t = i / max(1, vueltas - 1); s = .014 + bulto * math.sin(math.pi * (.30 + .62 * t)); incl = .020 * (-1) ** i; pesar(tubo('vuelta_t', [V(((CX + s) * math.sin(a), CR.y - (CY + s) * math.cos(a), ZO + z + alto * i + incl * math.sin(a) + .008 * math.sin(a * 9 + i))) for a in [2 * math.pi * k / 48 for k in range(48)]], r, mat, True, 10), cabeza)
+    concha('turbante_c', centro or mat, lambda g: ZO + .066, .014 + alto * vueltas * .55); q = V((0, CR.y - CY - bulto - .036, ZO + z + alto * (vueltas - 1) * .55 + .012))
+    if joya: medalla(q, (0, -1, .1), .030, 'oro', cabeza, joya)
+    if pluma_: pelaje('pluma_t', [(q + V((0, .006, .020)), V((random.uniform(-.2, .2), random.uniform(.0, .35), 1))) for _ in range(150)], pluma_, .20, cabeza, .011, .015)
+    if cola: o = rejilla('cola_tu', lambda u, v: V(((u - .5) * (.07 + .05 * v) - .02, CR.y + CY + .030 + .030 * math.sin(v * 2.6), ZO + .06 - .34 * v)), 6, 14, mat); grosor(o, .004); pesar(o, cuello_)
+def toca(mat='blanco', frente=.066, abre=.08, cola=-.25, sep=.013, hueco=38, nombre='toca'): concha(nombre, mat, lambda g: ZO + (frente if abs(g) < hueco else mezcla(frente, -.150, paso(hueco, hueco + 28, abs(g))) if abs(g) < 120 else -.150 + (cola + .150) * paso(120, 180, abs(g))), sep, abre)
+def griñon(mat='blanco'): bm = trozo(lambda c: ZN - .03 < c.z < ZO + .02 and c.y < CR.y + .07, [lambda c: ZN - .02 - c.z, lambda c: c.z - (ZO - .105 + .55 * max(0, abs(c.x) - .045)), lambda c: c.y - (CR.y + .05)], .010, 10); pesar(objeto('grinon', bm, mat), cuello_)
+def corona_cerrada(mat='oro', forro='rojo', gema='laca_r', puntas=8, alto=.050, cupula_=.085, arcos=2):
+    aureola(mat, puntas, alto, .030, .066, .020, gema); tambor('forro_c', [(.012, .004, 1), (.012, cupula_ * .45, 1), (-.010, cupula_ * .85, 1), (-.055, cupula_ * 1.15, 1), (0, cupula_ * 1.25, 0)], forro, .066); top = V((0, CR.y, ZO + .066 + cupula_ * 1.32))
+    for i in range(arcos): a = math.pi * i / arcos + (math.pi / 4 if arcos > 1 else 0); d = V((math.sin(a), -math.cos(a), 0)); pesar(tubo('arco_c', [V((d.x * (CX + .024) * math.cos(t), CR.y + d.y * (CY + .024) * math.cos(t), ZO + .090 + (cupula_ * 1.32 - .024) * math.sin(t))) for t in [math.pi * k / 20 for k in range(21)]], .007, mat, False, 6), cabeza)
+    esfera('orbe_c', top, .017, mat, cabeza); cruz_en(top + V((0, 0, .034)), .024, mat, cabeza)
+def cruz_en(c, r, mat, peso, d=.0045): pesar(tubo('cruz', [c + V((0, 0, r * t)) for t in (-1.25, 0, 1)], d, mat, False, 6), peso); pesar(tubo('cruz', [c + V((r * .75 * t, 0, r * .22)) for t in (-1, 0, 1)], d, mat, False, 6), peso)
+def gorro_piel(color, mat, alto=.075, punta='oro', cruz_=False, vuelta=.045, mat_piel='cuero_c'):
+    """Gorro con vuelta de piel: de la estepa o de zar."""
+    tambor('gorro', [(.020, .010, 1), (.018, alto * .5, 1), (-.020, alto * .95, 1), (-.062, alto * 1.25, 1), (0, alto * 1.35, 0)], mat, .066); cinta('vuelta_p', mat_piel, ZO + .076, .046, .020); r = []
+    for i in range(1500): a = random.uniform(0, 2 * math.pi); h = random.uniform(-.5, .5); n = V((math.sin(a), -math.cos(a), 0)); r.append((V((n.x * (CX + .022), CR.y + n.y * (CY + .022), ZO + .076 + .044 * h)), n + V((random.uniform(-.4, .4), random.uniform(-.4, .4), h * 1.3))))
+    pelaje('vuelta', r, color, vuelta, cabeza); c = V((0, CR.y, ZO + .066 + alto * 1.35))
+    if punta: esfera('remate', c, .016, punta, cabeza)
+    if cruz_: cruz_en(c + V((0, 0, .034)), .024, punta, cabeza)
+def peluca(color, bucles=2, coleta=True, tupe=.016):
+    """Peluca blanca del siglo XVIII."""
+    r = tinte_pelo(color); concha('peluca', r, lambda g: ZO + (.062 if abs(g) < 46 else mezcla(.062, -.100, paso(46, 70, abs(g)))), tupe)
+    if coleta: trenza(r, V((0, CR.y + CY + .010, ZO - .05)), V((0, CR.y + CY + .040, ZH - .10)), .018, (0, .02, 0), None)
+    for s in (1, -1):
+        for i in range(bucles): z = ZO - .030 - .036 * i; pesar(tubo('bucle_p', [V((s * (CX + .020), CR.y - .050 + .085 * t, z)) for t in (0, .5, 1)], .019, r, False, 12), cabeza)
+def tirabuzones(color, z1=-.02, n=16, r=.017, hueco=56, alto=.03, tupe=.026):
+    """Melena de rizos: cada mechón baja en espiral."""
+    m = tinte_pelo(color); concha('casquete', m, lambda g: ZO + (.064 + alto * .3 if abs(g) < hueco - 14 else mezcla(.064, -.060, paso(hueco - 14, hueco + 10, abs(g)))), tupe)
+    for f in range(2):
+        for i in range(n):
+            g = math.radians(mezcla(hueco, 360 - hueco, (i + .5 * f) / (n - 1 + .5))); L = ZO + .05 - (ZH + z1); q = lambda t: V(((CX + .020 + .020 * f + .045 * t) * math.sin(g), CR.y - (CY + .020 + .020 * f + .030 * t) * math.cos(g) + .02 * t, ZO + .05 - .02 * f - L * t))
+            pesar(tubo('tirabuzon', [q(t) + V((.012 * math.cos(t * 34 + i), .012 * math.sin(t * 34 + i), 0)) for t in [k / 26 for k in range(27)]], r, m, False, 6, [r * (.75 + .35 * math.sin(math.pi * min(1, k / 20)) + .18 * math.sin(k * 1.8)) * (1 if k < 24 else .55) for k in range(27)]), cuello_)
+    for i in range(26): a = random.uniform(0, 6.28); k = random.uniform(.1, .9); esfera('rizo', V((k * (CX + tupe) * math.sin(a), CR.y - k * (CY + tupe) * math.cos(a), CR.z + (CZ + tupe) * math.sqrt(1 - k * k))), .020 + alto * .3, m, cabeza, (1, 1, .7))
+def recogido(mat, sep=.010, moño_=True, z=-.01, r=.052, hueco=44):
+    """Pelo recogido en la nuca."""
+    concha('pelo_r', mat, lambda g: ZO + (.062 if abs(g) < hueco else mezcla(.062, -.060, paso(hueco, hueco + 26, abs(g)))), sep)
+    if moño_: esfera('mono_n', V((0, CR.y + CY + r * .55, ZO + z)), r, mat, cabeza, (1.15, .8, 1))
+def barba_rizada(color=(.022, .015, .011), filas=6, bigote=True):
+    """Barba de bucles en filas, a la asiria."""
+    m = tinte_pelo(color); n = lambda f: 9 - f // 2
+    for f in range(filas):
+        for i in range(n(f)): x = (i / (n(f) - 1) - .5) * (.150 - .012 * f); esfera('bucle', V((x, CR.y - CY + .022 + 5.2 * x * x - .012 * min(f, 3), ZO - .092 - .026 * f - .55 * x * x)), .0145, m, cabeza, (1, 1, 1.15))
+    barba(color, lambda p: .030, 5, .007)
+    if bigote: bigotes(color, .045, 50)
+def pendientes(mat='oro', gema=None, largo_=.035):
+    for s in (1, -1): c = V((s * (CX + .004), CR.y - .008, ZO - .050)); pesar(tubo('pendiente', [c, c - V((0, 0, largo_ * .5)), c - V((0, 0, largo_))], .005, mat, False, 6, [.003, .006, .003]), cabeza); esfera('gota', c - V((0, 0, largo_ + .008)), .010, gema or mat, cabeza)
+
+# --- objetos de la mano
+def fusil(l='r', largo_=.86, bayoneta=.32, madera='madera', metal='hierro', oro='oro', de=.62):
+    """Fusil cogido por la garganta: el cañón sigue el eje del puño, como una lanza."""
+    q = agarre(l); m = en('hand_' + l); e = lambda y_, z_: q @ V((0, y_, z_)); pesar(tubo('canon', [e(0, z_) for z_ in (.10, .4, largo_)], .011, metal, False, 10), m)
+    pesar(tubo('caja', [e(.018, largo_ * .82), e(.018, .30), e(.014, .06), e(.006, -.04), e(.020, -.16), e(.040, -.34), e(.052, -de)], .02, madera, False, 10, [.014, .019, .022, .017, .022, .032, .038]), m); bloque('llave', oro, q @ Matrix.Translation((.018, .006, .10)), (.014, .034, .10), m, .004)
+    for z_ in (.34, .56, largo_ * .80): pesar(tubo('fleje', [e(.010, z_ - .010), e(.010, z_ + .010)], .024, oro, False, 12), m)
+    if bayoneta: filo(q @ Matrix.Translation((.016, 0, 0)), 'bayoneta', 'hoja', l, largo_ - .04, largo_ + bayoneta, .013, 0, .006, lambda v: 1 if v < .8 else (1 - v) / .2)
+def orbe(l='l', mat='oro', r=.052, cruz_=True, gema=None):
+    c = palma(l, r); m = en('hand_' + l); esfera('orbe', c, r, mat, m); pesar(tubo('orbe_f', [c + V((r * 1.02 * math.cos(a), r * 1.02 * math.sin(a), 0)) for a in [2 * math.pi * i / 24 for i in range(24)]], .006, gema or mat), m)
+    if cruz_: cruz_en(c + V((0, 0, r + .026)), .024, mat, m)
+def palma(l, sep=.03):
+    """Punto delante de la palma, a sep metros."""
+    m = H['hand_' + l]; dr = (H['middle_01_' + l] - m).normalized(); idx = (H['index_01_' + l] - H['pinky_01_' + l]).normalized(); n = dr.cross(idx).normalized(); n = -n if n.z > 0 else n; return m.lerp(H['middle_01_' + l], .85) + n * (sep + .012)
+def libro(l='l', mat='cuero_r', oro='oro', w=.17, h=.23, g=.045):
+    q = agarre(l); m = en('hand_' + l); bloque('libro', mat, q @ Matrix.Translation((0, 0, .05)), (g, w, h), m, .006); bloque('hojas', 'marfil', q @ Matrix.Translation((0, -.006, .05)), (g * .78, w * .98, h * .94), m, .002)
+    for s in (1, -1): medalla(q @ V((s * g / 2, 0, .05)), q.to_3x3() @ V((s, 0, 0)), .038, oro, m)
+def rollo(l='l', mat='marfil', largo_=.26, r=.026):
+    q = agarre(l); m = en('hand_' + l); pesar(tubo('rollo', [q @ V((0, 0, z_)) for z_ in (-largo_ / 2, 0, largo_ / 2)], r, mat, False, 14), m)
+    for z_ in (-1, 1): esfera('rollo_b', q @ V((0, 0, z_ * largo_ / 2)), r * .8, 'oro', m)
+def lampara(l='l', luz='luz', metal='laton', cae=.24):
+    """Farol que cuelga del puño."""
+    m = en('hand_' + l); c = agarre(l).translation - V((0, 0, cae)); eje = Matrix.Translation(c)
+    pesar(torno('farol', [(0, -.090), (.055, -.088), (.058, -.070), (.040, -.060), (.040, -.056)], 20, metal, eje), m); pesar(torno('vidrio', [(.034, -.056), (.046, -.020), (.042, .030), (.028, .052)], 20, luz, eje), m); pesar(torno('farol_t', [(.034, .050), (.046, .056), (.022, .085), (.018, .100), (0, .102)], 20, metal, eje), m)
+    pesar(tubo('asa', [c + V((s * .058, 0, z_)) for s, z_ in ((1, -.06), (1, .03), (.8, .13), (.3, cae - .02), (-.3, cae - .02), (-.8, .13), (-1, .03), (-1, -.06))], .0035, metal, False), m)
+def cuenco(l='l', mat='oro', r=.075, dentro='rojo'):
+    c = palma(l, .02); m = en('hand_' + l); eje = Matrix.Translation(c - V((0, 0, .02))); pesar(torno('cuenco', [(0, 0), (r * .5, .004), (r * .92, .040), (r, .070), (r * .94, .070), (r * .8, .045), (0, .040)], 26, mat, eje), m)
+    for i in range(9): a = i * 2.4; k = r * .62 * math.sqrt(i / 9); esfera('fruta', c + V((k * math.cos(a), k * math.sin(a), .040)), .020, dentro, m)
+
+# --- alas: dos huesos por lado, que mueve animar.py
+def pluma(nombre, b, d, L, ancho, n, peso, mat='pluma', curva=.06):
+    """Una pluma: lámina con el raquis en relieve, que se curva hacia n."""
+    d = d.normalized(); lat = d.cross(n).normalized(); c = lat.cross(d)
+    pesar(rejilla(nombre, lambda u, v: b + d * L * v + c * (curva * L * v * v + .10 * ancho * (1 - abs(u * 2 - 1))) + lat * (u * 2 - 1) * ancho * (.35 + .65 * min(1, v * 3)) * (1 if v < .75 else math.sqrt(max(.001, 1 - ((v - .75) / .25) ** 2))), 2, 6, mat), peso)
+def alas(m1='pluma', m2='pluma', m3='pluma'):
+    """m1 las remeras primarias, m2 las secundarias y m3 las coberteras."""
+    for s, l in ((1, 'l'), (-1, 'r')):
+        raiz, mun, pta = V((s * .055, .125, ZH - .10)), V((s * .30, .235, ZH + .20)), V((s * .56, .275, ZH + .10)); cadena('ala' + l, [raiz, mun, pta], 'spine_03')
+        a1, a2 = f'ala{l}_1', f'ala{l}_2'; nor = V((s * .35, 1, 0)).normalized()
+        w1, w2, wm = (lambda p, a1=a1: {a1: 1}), (lambda p, a2=a2: {a2: 1}), (lambda p, a1=a1, a2=a2, m=mun, s=s: {a2: (k := paso(-.08, .08, (p.x - m.x) * s)), a1: 1 - k})
+        for i in range(12):  # remeras primarias, de la muñeca a la punta
+            t = i / 11; pluma('prim', mun.lerp(pta, t) + nor * .004 * i, V((s * mezcla(.10, 1.0, t ** 1.4), .10, -mezcla(1, .62, t))), mezcla(.80, .74, t) * (1 - .25 * (t > .95)), .043, nor, w2)
+        for i in range(10):  # secundarias
+            t = i / 10; pluma('sec', raiz.lerp(mun, .12 + .88 * t) + nor * .003 * i, V((s * .08, .12, -1)), mezcla(.42, .78, t), .046, nor, w1)
+        for cara in (1, -1):  # coberteras por las dos caras
+            for fila, (L, dz) in enumerate(((.34, 0), (.20, .010))):
+                for i in range(20):
+                    t = i / 19; b = raiz.lerp(mun, t * 2) if t < .5 else mun.lerp(pta, t * 2 - 1); k = max(0, t * 2 - 1)
+                    pluma('cob', b + nor * cara * (.014 + dz) + V((0, 0, .012)), V((s * mezcla(.08, .95, k ** 1.3), .05, -mezcla(1, .60, k))), L * mezcla(.75, 1, min(1, t * 2)), .036, nor * cara, w1 if t < .5 else w2, curva=-.05)
+        pesar(tubo('hueso_ala', [raiz.lerp(mun, t / 6) for t in range(7)] + [mun.lerp(pta, t / 6) for t in range(1, 7)], .03, 'pluma', False, 8, [.034, .034, .034, .034, .035, .036, .036, .034, .031, .027, .023, .018, .010]), wm)
 
 # --- escudos
 BRAZO = en('lowerarm_l')
@@ -279,7 +518,7 @@ def adarga(mat, ribete='oro', w=.235, alto=.75, dibujo=None, tinta='oro', punta=
     """Escudo largo: con punta (medieval) o teja rectangular (scutum). dibujo(x, y) va de -1 a 1 a lo ancho y de 0 a 1 de arriba abajo."""
     q = eje_escudo()
     def f(u, v): k = w * (math.sqrt(max(0, 1 - ((v - .45) / .55) ** 2)) if punta and v > .45 else 1); x = (u * 2 - 1) * k; return q @ V((x, mezcla(.44, -.56, v) * alto - .01, comba * (1 - (x / w) ** 2) - .02))
-    o = rejilla('adarga', f, 24, 36, mat); inv = q.inverted()
+    o = rejilla('adarga', f, 48, 72, mat); inv = q.inverted()
     if dibujo: teñir(o, tinta, lambda p: dibujo((k := inv @ p).x / w, .44 - (k.y + .01) / alto))
     grosor(o, .010); pesar(o, BRAZO); pesar(tubo('adarga_r', [f(i / 16, 0) for i in range(16)] + [f(1, i / 26) for i in range(26)] + ([f(.5, 1)] if punta else [f(1 - i / 16, 1) for i in range(17)]) + [f(0, 1 - i / 26) for i in range(1, 26)], .011, ribete), BRAZO)
     if umbo: pesar(torno('umbo', [(0, comba + .050), (.040, comba + .042), (.062, comba + .012), (.082, comba + .002), (.084, comba - .010)], 32, umbo, q), BRAZO)
@@ -288,5 +527,6 @@ def rayos(n, r0=.25, r1=.85): return lambda x, y: r0 < (r := math.hypot(x, y)) <
 
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
-    quitar(cuerpo, lambda p: torso and ZC - .02 < p.z < ZH - .10 and abs(p.x) < H['upperarm_l'].x + .02 and por_brazo(p) < .1 or brazos > .5 and ZC - .1 < p.z < ZN - .04 and por_brazo(p) < brazos or piernas and .12 < p.z < ZC + .02 and abs(p.x) < .34 or craneo_ is not None and p.z > ZO + craneo_ or tapa is not None and tapa(p))
+    calzado = any(o.name.startswith('escarpe_') for o in piezas)  # el pie de dentro sobra y asomaría
+    quitar(cuerpo, lambda p: calzado and p.z < .10 or torso and ZC - .02 < p.z < ZH - .10 and abs(p.x) < H['upperarm_l'].x + .02 and por_brazo(p) < .1 or brazos > .5 and ZC - .1 < p.z < ZN - .04 and por_brazo(p) < brazos or piernas and .12 < p.z < ZC + .02 and abs(p.x) < .34 or craneo_ is not None and p.z > ZO + craneo_ or tapa is not None and tapa(p))
     terminar(extras); ver_prueba()

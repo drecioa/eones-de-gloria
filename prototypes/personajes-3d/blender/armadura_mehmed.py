@@ -1,0 +1,6 @@
+# Viste a Mehmed II: turbante blanco con copa roja y pluma, coraza dorada, caftán verde, capa y cimitarra.
+from ropero import *
+material('escama', 'metal', (.30, .20, .08), (.66, .48, .20), escamas=56); prenda('mono', 'granate', .10, ZN + .01, .010, 1.95, (.066, .05), 6); manto_abierto('verde', 'granate', 'oro', ZR - .20, .15, 26, .5, None); prenda('coraza', 'escama', ZT - .04, ZN - .045, .036, -.05, (.10, .13), 8, None, 'oro'); sup = superficie('coraza')[0]; medalla(ante(sup, 0, ZH - .15, .004), (0, -1, 0), .064, 'oro', rigido, 'laca_r'); banda('faja', 'rojo', ZT + .035, ZT - .045, .052, .010); lazo_cinto('cuero_n', 'oro', 0, .064, .038)
+for l in 'lr': hombrera('hombrera', 'oro', l, 1.15, .14, 3, .044, 'laca_r')
+capote('rojo', ('coraza', 'manto_a'), 1.05, .05); brazales('oro', 'laca_v', .20); botas('cuero_r', .10, 'oro', .022); turbante('blanco', 4, .036, 'rojo', 'laca_v', (.70, .68, .64), .044); barba((.13, .065, .032), lambda p: .026 + .35 * max(0, ZO - .080 - p.z), 5, .006); bigotes((.13, .065, .032), .040, 55)
+espada('r', .82, .032, -.13, ('oro', .14), 'cuero_n', 'oro', forma=lambda v: .70 + .45 * v if v < .75 else 1.04 * ((1 - v) / .25) ** .6); fin(1.9, True, .07, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

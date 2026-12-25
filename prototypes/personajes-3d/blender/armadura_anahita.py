@@ -1,0 +1,10 @@
+# Viste a Anahita: túnica turquesa y blanca, corona almenada con estrellas, velo, collares y jarra de agua.
+from ropero import *
+largueza('blanco', 'oro', .045, .15, 1.0, (.092, .12), pliegues=30); manto_abierto('turquesa', 'blanco', 'oro', .060, .19, 34, .9, .13, .020); sup = superficie('manto_a')[0]; banda('cinto', 'oro', ZT + .035, ZT - .025, .036, .005, 'aguamar'); medalla(cen(0, talle(0, ZT) + .048, ZT), (0, -1, 0), .042, 'oro', tronco, 'aguamar'); colgante('panel', 'turquesa', 0, 7, ZT - .03, ZR - .20, 1, .062, 'oro', .150)
+capote('turquesa', ('manto_a',), 1.05, .05); collar('collar', 'oro', .068, .150, .026, .0, 'aguamar', sobre=[sup, *superficie('capa')], ancho=.08, anillos=('oro', 'aguamar', 'oro', 'laca_t', 'oro', 'aguamar', 'oro', 'oro')); melena((.040, .024, .017), .46, 2700, .008, 52, .008, .10); trenzas('pelo_n', .28, .013)
+tambor('corona', [(.018, .0, 1), (.024, .050, 1), (.028, .054, 1), (.018, .054, 1), (-.02, .040, 1), (0, .044, 0)], 'oro', .060, 0, ('aguamar', (0, 1)))
+for i in range(8):
+    a = 2 * math.pi * i / 8; p = V(((CX + .024) * math.sin(a), CR.y - (CY + .024) * math.cos(a), ZO + .140)); e = mira(p, (math.sin(a), -math.cos(a), 0)); esfera('estrella', p, .010, 'aguamar', cabeza)
+    for k in range(8): b = math.pi * k / 4; pesar(tubo('rayo', [e @ V((r * math.cos(b), r * math.sin(b), 0)) for r in (.006, .018, .030 if k % 2 == 0 else .022)], .005, 'oro', False, 5, [.006, .004, .001]), cabeza)
+brazales('oro', 'aguamar', .60, .98, .010); zapatos('cuero_b'); c = palma('l', .06); m = en('hand_l'); pesar(torno('jarra', [(0, -.070), (.036, -.068), (.030, -.056), (.060, -.010), (.064, .030), (.036, .072), (.026, .100), (.040, .126), (.034, .126), (.020, .100), (0, .09)], 26, 'oro', Matrix.Translation(c)), m); pesar(tubo('asa_j', [c + V((.040 + .040 * math.sin(math.pi * t), 0, .115 - .10 * t)) for t in [i / 10 for i in range(11)]], .006, 'oro', False), m); pesar(torno('jarra_b', [(.0615, -.004), (.0665, .012), (.0660, .026)], 26, 'aguamar', Matrix.Translation(c)), m)
+fin(1.0, True, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

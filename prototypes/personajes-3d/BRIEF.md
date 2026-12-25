@@ -23,13 +23,15 @@ RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere u
             2026-12-24, capas con física, movimientos rehechos, seis personajes nuevos y elección de
             equipos: keep, y 60 cuadros por segundo estables en su móvil. Pidió corregir los brazos al
             correr y la caída de las capas, y seguir hasta la mitad de los 108 héroes.
-            2026-12-25, brazos y capas corregidos y cincuenta y cuatro personajes: provisional. Falta
-            la opinión de Diego y los cuadros por segundo en su móvil.
+            2026-12-25, brazos y capas corregidos y cincuenta y cuatro personajes: keep («Muy
+            bien»). Pidió hacer los que faltaban hasta completar el roster.
+            2026-12-25, los ciento treinta y ocho héroes del juego: provisional. Falta la opinión de
+            Diego y los cuadros por segundo en su móvil.
 ```
 
 ## Qué hay
 
-- `modelos/`: cincuenta y cuatro personajes, cada uno con cuerpo, ropa, armas, esqueleto y animaciones propias:
+- `modelos/`: los ciento treinta y ocho héroes del juego, cada uno con cuerpo, ropa, armas, esqueleto y animaciones propias:
   reposo, carrera, ataque, golpe, aturdido, derrota, victoria y una por habilidad especial, que se
   llama como el id de la habilidad. Unos 14.000 a 50.000 triángulos, para verse a distancia de batalla.
 - `main.ts`: carga, turnos y mandos. La batalla la resuelve `src/reglas/combate.ts`, sin cambios.
@@ -41,7 +43,7 @@ RESULT:     2026-12-23, figuras de formas simples: descartadas. Diego prefiere u
 - `public/sonidos`: enlace a los sonidos del juego, que son los mismos (`src/sonido.ts`).
 - `blender/`: los programas que construyen los modelos. `construir.sh` los rehace desde cero.
   `sastre.py` tiene las telas, las capas y las formas sueltas, y `ropero.py`, prendas, cascos, armas y escudos enteros. Para un personaje nuevo hacen falta su ficha en `cuerpo.py`, su
-  `armadura_<nombre>.py` (forma y colores), su arma en `PUNTA`, `ESTILOS` y `GESTOS` de `animar.py`, su línea en `FICHAS` y en las dos listas de imágenes de `main.ts` y sus habilidades en `poderes.ts`.
+  `armadura_<nombre>.py` (forma y colores), su arma en `PUNTA`, `ESTILOS` y `GESTOS` de `animar.py`, su línea en `FICHAS` de `main.ts` y sus habilidades en `poderes.ts`.
 
 `npm run prototipo` lo abre en local.
 

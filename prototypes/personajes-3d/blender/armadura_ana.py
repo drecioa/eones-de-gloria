@@ -1,0 +1,8 @@
+# Viste a Ana Comneno: vestido vino con bandas de oro, manto azul, diadema de perlas, libro y pluma.
+from ropero import *
+largueza('granate', 'oro', .045, .14, 1.6, paño=('dorado', 13)); sup = superficie('tunica')[0]; mangas('granate', -.05, .125, 'oro', .022, .90); mangas('blanco', .30, .035, None, .012, .98); banda('faja', 'oro', ZT + .030, ZT - .035, .028, .006, 'laca_a'); capote('azul', ('tunica',), 1.05, .05); dobladillo('dorado', .12); collar('maniakis', 'oro', .066, .150, .024, .0, 'marfil', sobre=[sup, *superficie('capa')], anillos=('oro', 'laca_a', 'oro', 'marfil', 'oro', 'laca_r', 'oro', 'oro')); medalla(ante(superficie('maniakis')[0], 0, ZH - .040, .006), (0, -1, .2), .028, 'oro', rigido, 'laca_a')
+melena((.085, .042, .020), .36, 2500, .008, 50, .008, .10); cinta('diadema', 'oro', ZO + .066, .026, .018, 'marfil')
+for i in range(18): a = 2 * math.pi * i / 18; esfera('perla', V(((CX + .024) * math.sin(a), CR.y - (CY + .024) * math.cos(a), ZO + .079)), .007, 'marfil', cabeza)
+medalla(V((0, CR.y - CY - .026, ZO + .092)), (0, -1, 0), .026, 'oro', cabeza, 'laca_r')
+for s in (1, -1): [esfera('sarta', V((s * (CX + .018), CR.y - .030, ZO + .040 - .016 * j)), .007, 'marfil', cabeza) for j in range(8)]
+zapatos('cuero_r'); libro('l', 'cuero_c', 'oro'); q = agarre('r'); m = en('hand_r'); pesar(tubo('cañon', [q @ V((0, .012 * t * t, -.07 + .30 * t)) for t in (0, .3, .6, 1)], .004, 'marfil', False), m); pelaje('pluma_e', [(q @ V((0, .004 + .010 * t, -.01 + .26 * t)), q.to_3x3() @ V((s * .7, 0, 1))) for s in (1, -1) for t in [i / 40 for i in range(41)]], (.72, .70, .66), .050, m, .012, 0, .1); fin(1.5, True, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

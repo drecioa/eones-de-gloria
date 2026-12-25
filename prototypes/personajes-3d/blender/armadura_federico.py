@@ -1,0 +1,5 @@
+# Viste a Federico el Grande: casaca azul prusia con vueltas rojas, peluca blanca, tricornio, estrella de plata y bastón.
+from ropero import *
+ACABADO['cejas'] = (2.4, 2.3, 2.2); pantalon('blanco', None, -.04); sup = chaqueta('azul', 'dorado', 'blanco', ZR - .06, .10, 'plata', (-.085, .085), 5, .110, None, 'rojo', .050, 'rojo'); banda('fajin', 'plata', ZT + .020, ZT - .035, .036, .005); medalla(ante(sup, .105, ZH - .14, .012), (0, -1, 0), .044, 'plata', rigido, 'naranja'); correa('naranja', sup, -.115, ZH - .01, .13, ZT + .04, .050, .012, False)
+pesar(tubo('cordones', [ante(sup, -.02 - .13 * t, ZH - .02 - .13 * math.sin(math.pi * t * .8), .016) for t in [i / 14 for i in range(15)]], .007, 'plata', False), rigido); botas('cuero_n', -.04, None, .020); capote('marino', ('chaqueta',), .92, .06); peluca((.68, .66, .62)); tricornio('negro', 'plata', .140, (.72, .70, .66))
+q = agarre('r'); tallo(q, 'baston', [(0, -.92), (.009, -.91), (.012, .02), (.013, .10), (0, .10)], 'madera', 'r'); tallo(q, 'pomo_b', [(.012, .08), (.022, .10), (.026, .125), (.016, .15), (0, .152)], 'oro', 'r'); fin(1.9, True, .085, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

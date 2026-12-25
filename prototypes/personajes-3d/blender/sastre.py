@@ -256,7 +256,7 @@ def escarpe(l, mat='acero', launas=.05):
     cor = []
     for i in range(25):
         yy = mezcla(ya + .02, yb - .02, i / 24); f = [p for p in pie if abs(p.y - yy) < .012]; b = [p for p in f if p.z < .05]
-        cor.append((sum((min(p.x for p in b), max(p.x for p in b))) / 2, (max(p.x for p in b) - min(p.x for p in b)) / 2 + .008, min(.105, max(p.z for p in f) + .010)))
+        cor.append((sum((min(p.x for p in b), max(p.x for p in b))) / 2, (max(p.x for p in b) - min(p.x for p in b)) / 2 + .008, min(max(.105, H['foot_' + l].z + .012), max(p.z for p in f) + .010)))
     for _ in range(3): cor = [tuple((cor[max(0, i - 1)][j] + 2 * cor[i][j] + cor[min(24, i + 1)][j]) / 4 for j in range(3)) for i in range(25)]
     def forma(u, v):
         cx, w, z = cor[round(v * 24)]; a = math.pi * (u * 1.24 - .12); cierre = min(1, (max(.0001, v) / .16)) ** .5 * min(1, ((1.0001 - v) / .10)) ** .5

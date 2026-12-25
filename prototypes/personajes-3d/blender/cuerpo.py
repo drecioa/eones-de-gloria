@@ -79,6 +79,38 @@ FICHAS.update(
     inmortal=gente('young_caucasian_male', None, .55, .8, .50, .62, nariz=.4, cejas=.4), guanyu=gente('middleage_asian_male', None, .64, .95, .72, .80, .85, cejas=.5, fuerte=1, cuadrada=.3), mulan=gente('young_asian_female', None, .52, .75, .42, .54, .9, .3, ovalada=.3, pomulos=.2),
     terracota=gente('middleage_asian_male', None, .60, .8, .60, .62, cuadrada=.4, pomulos=.3), gilgamesh=gente(MC, None, .60, 1, .72, .80, .95, fuerte=1, nariz=.6, cejas=.4, cuello=.6), boudica=gente(FC, None, .57, .85, .55, .70, .9, .55, cejas=.4, pomulos=.4, menton=.2),
     druida=gente('young_caucasian_female', None, .56, .45, .42, .56, .9, .4, ovalada=.4), morrigan=gente(FC, None, .56, .6, .34, .70, 1, .45, pomulos=.9, cejas=.5, ovalada=.4), bonny=gente(FC, None, .54, .7, .44, .56, .9, .5, pomulos=.3, labios=.3))
+YA, MA, YAF, YAL = 'young_asian_male', 'middleage_asian_male', 'young_asian_female', 'young_african_male'
+FICHAS.update(
+    # Grecia, Roma, Egipto, España y la Horda
+    mirmidon=gente(YC, None, .54, 1, .50, .64, fuerte=1, nariz=.4), arquero=gente(YAL, None, .52, .95, .40, .62, .95, fuerte=1, nariz=.3), trajano=gente(MC, 'short02', .64, .9, .58, .64, cuadrada=.5, nariz=.5, menton=.3), dama=gente(FC, None, .54, .5, .40, .60, 1, .45, ovalada=.4, labios=.4, pomulos=.2),
+    pelayo=gente(MC, 'long01', .60, 1, .64, .68, fuerte=1, cejas=.6, cuadrada=.3), almogavar=gente(MC, None, .58, 1, .56, .62, fuerte=1, cejas=.6), agustina=gente(FC, None, .54, .6, .46, .54, .9, .55, labios=.3, cejas=.3),
+    batu=gente(MA, None, .58, .8, .66, .58, .8, cuadrada=.2), subotai=gente(MA, None, .74, .85, .56, .56, .8, pomulos=.5, cejas=.4), khutulun=gente(YAF, None, .54, .9, .56, .64, .9, .45, pomulos=.3, cejas=.3), chamana=gente(YAF, None, .60, .5, .42, .56, .9, .4, pomulos=.4),
+    # aztecas, persas, chinos y Mesopotamia
+    huitzilopochtli=gente(YA, None, .54, 1, .46, .74, 1, fuerte=1, nariz=.7, pomulos=.4), tezcatlipoca=gente(YA, None, .56, 1, .44, .72, 1, fuerte=1, nariz=.7, pomulos=.6), ciro=gente(MC, None, .60, .85, .54, .66, nariz=.6, cejas=.3), jerjes=gente(MC, None, .62, .85, .52, .80, .9, nariz=.7, cejas=.5, pomulos=.3),
+    artemisia=gente(FC, None, .55, .75, .42, .62, 1, .45, nariz=.4, cejas=.3), rostam=gente(MC, None, .60, 1, .78, .80, .9, fuerte=1, cuello=.7, cejas=.5), anahita=gente(FC, None, .54, .55, .42, .66, 1, .55, ovalada=.4, labios=.4), suntzu=gente(MA, None, .62, .7, .48, .58, .85, pomulos=.3),
+    nuwa=gente(YAF, None, .53, .5, .38, .66, 1, .45, ovalada=.6, labios=.4, ojos=.4), enkidu=gente(YC, None, .56, 1, .80, .78, .9, fuerte=1, cuello=.9, cejas=.6, cuadrada=.4, ancha=.4), hammurabi=gente(MC, None, .68, .85, .66, .64, nariz=.6, cejas=.4), enheduanna=gente(FC, None, .56, .5, .44, .58, .95, .5, nariz=.3, ojos=.3),
+    ishtar=gente(FC, None, .54, .75, .40, .70, 1, .6, pomulos=.5, labios=.5, ovalada=.3), marduk=gente(MC, None, .62, 1, .66, .82, .95, fuerte=1, nariz=.6, cejas=.5, cuello=.5),
+    # celtas y piratas
+    vercingetorix=gente(MC, 'long01', .60, 1, .66, .74, fuerte=1, cejas=.4, cuadrada=.3), cuchulainn=gente(YC, None, .53, 1, .44, .66, .95, fuerte=1, pomulos=.4), chingshih=gente(YAF, None, .57, .6, .46, .56, .9, .45, pomulos=.3, cejas=.4), drake=gente(MC, 'short04', .58, .75, .56, .60, nariz=.3),
+    grace=gente(FC, None, .60, .8, .56, .64, .9, .55, cejas=.4, pomulos=.3, menton=.2), matasanos=gente(MC, None, .62, .8, .66, .58, .75, nariz=.4, tripa=.4),
+    # cruzados y Alemania
+    balduino=gente(YC, None, .54, .6, .38, .60), godofredo=gente(YC, None, .58, 1, .64, .76, cuadrada=.4, menton=.3), molay=gente(OC, 'long01', .88, .75, .54, .68, .8, nariz=.4, pomulos=.5, cejas=.4), ricardo=gente(YC, None, .58, 1, .66, .74, fuerte=1, cuadrada=.4, cejas=.3), hospitalario=gente(YC, 'short04', .54, .85, .54, .62),
+    guillermo=gente(MC, None, .66, .75, .62, .60, cuadrada=.3, cejas=.4), bismarck=gente(OC, None, .80, .85, .92, .74, .7, cuadrada=.7, cuello=.8, tripa=.6), federico=gente(OC, None, .80, .55, .32, .52, .8, nariz=.8, pomulos=.5), baronrojo=gente(YC, None, .53, .75, .50, .58, menton=.2), hildegarda=gente('middleage_caucasian_female', None, .66, .4, .55, .54, .85, .45),
+    teutonico=gente(YC, None, .56, .95, .64, .72),
+    # Bizancio y Rusia
+    constantino=gente(MC, 'short02', .60, 1, .60, .68, fuerte=1, nariz=.7, menton=.5, cuadrada=.4), belisario=gente(MC, None, .58, .95, .56, .64, nariz=.4, cejas=.4), justiniano=gente(MC, 'short02', .64, .65, .64, .58, nariz=.4), teodora=gente(FC, None, .56, .5, .40, .54, .95, .45, ovalada=.4, ojos=.5, pomulos=.4),
+    varego=gente(YC, 'long01', .58, 1, .72, .80, fuerte=1, cuadrada=.4, cejas=.4), ana=gente(FC, None, .55, .45, .42, .56, .95, .45, ovalada=.3), ivan=gente(OC, None, .74, .75, .48, .74, .85, nariz=.9, cejas=.8, pomulos=.6), nevski=gente(YC, 'long01', .56, .95, .56, .70, nariz=.3, pomulos=.3), pedro=gente(YC, 'long01', .58, .75, .50, .92, .8, ovalada=.2),
+    catalina=gente('middleage_caucasian_female', None, .64, .45, .66, .56, .85, .6, ovalada=.2), rasputin=gente(MC, 'long01', .66, .7, .40, .74, .85, nariz=.6, cejas=.7, pomulos=.6, ojos=.5), ilia=gente(MC, None, .64, 1, .92, .82, .75, fuerte=1, cuello=1, cuadrada=.5, tripa=.4),
+    # Estados Unidos
+    lincoln=gente(MC, 'short01', .72, .65, .28, .96, .75, pomulos=1, nariz=.7, cejas=.5, ovalada=.3), grant=gente(MC, 'short01', .64, .75, .58, .56, cuadrada=.4), sherman=gente(MC, 'short04', .68, .75, .44, .66, pomulos=.6, cejas=.6, nariz=.4), tubman=gente('middleage_african_female', None, .62, .65, .56, .46, .75, .5, cejas=.3),
+    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3), eisenhower=gente(OC, None, .72, .7, .56, .62, ovalada=.2), patton=gente(OC, None, .74, .8, .60, .70, cuadrada=.5, cejas=.5, menton=.3), macarthur=gente(OC, 'short01', .74, .7, .48, .68, nariz=.5, pomulos=.3), marine=gente(YC, 'short01', .52, .95, .56, .64, cuadrada=.4, menton=.3),
+    rosie=gente(FC, None, .54, .85, .50, .58, .9, .55, labios=.4, pomulos=.2),
+    # Francia e Inglaterra
+    napoleon=gente(MC, 'short02', .60, .65, .66, .48, .75, nariz=.5, ovalada=.2), luis=gente(MC, None, .64, .6, .58, .60, nariz=.7), carlomagno=gente(OC, 'long01', .84, .95, .74, .84, .8, nariz=.4, cuadrada=.4, cejas=.4), richelieu=gente(OC, 'short04', .76, .5, .34, .60, .8, pomulos=.7, nariz=.7, ovalada=.4), dartagnan=gente(YC, 'long01', .55, .8, .46, .62, .9, nariz=.5, pomulos=.3),
+    tudor=gente('middleage_caucasian_female', None, .64, .4, .34, .58, .9, .35, nariz=.6, pomulos=.6, ovalada=.4), enrique=gente(YC, None, .56, .95, .54, .68, nariz=.5, menton=.2), nelson=gente(MC, 'short04', .68, .6, .40, .52, .8, nariz=.5, pomulos=.3), wellington=gente(MC, 'short04', .62, .75, .46, .64, nariz=.9, pomulos=.4), nightingale=gente(FC, None, .56, .4, .38, .54, .9, .4, ovalada=.4),
+    # otomanos y al-Ándalus
+    soliman=gente(MC, None, .68, .7, .46, .70, nariz=.8, pomulos=.5), mehmed=gente(YC, None, .56, .85, .56, .62, nariz=.8, cejas=.4), jenizaro=gente(YC, None, .56, .95, .58, .68, cejas=.4, cuadrada=.3), barbarroja=gente(MC, None, .70, .9, .86, .60, .7, cejas=.6, cuello=.6, tripa=.4), derviche=gente(MC, None, .58, .6, .36, .62, .85, pomulos=.3),
+    abderraman=gente(MC, None, .62, .75, .58, .58, nariz=.4), almanzor=gente(MC, None, .62, .95, .58, .66, nariz=.6, cejas=.6, cuadrada=.2), tariq=gente('middleage_african_male', None, .58, .95, .52, .68, .9, nariz=.6, fuerte=1), wallada=gente(FC, None, .54, .5, .42, .58, 1, .55, labios=.5, ojos=.4, ovalada=.3), averroes=gente(OC, None, .84, .5, .46, .58, .8, nariz=.6))
 F = FICHAS[PERSONAJE]
 m = T.get_default_macro_info_dict()
 m.update(F['macro'], race={r: float(r == F.get('raza', 'caucasian')) for r in ('asian', 'caucasian', 'african')})

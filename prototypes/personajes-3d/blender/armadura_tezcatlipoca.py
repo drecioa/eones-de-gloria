@@ -1,0 +1,12 @@
+# Viste a Tezcatlipoca: piel oscura con franja negra en la cara, plumas negras, espejo de obsidiana en el pecho y cetro.
+from ropero import *
+ACABADO['piel'] = dict(valor=.34, sat=.9)
+faldon('falda', 'morado', ZT, ZR + .02, .075, 14, .014, .012, None, ('negro', 16)); colgante('maxtlatl', 'negro', 0, 14, ZT - .03, ZR - .16, 1, .032, 'oro', .070); colgante('maxtlatl_b', 'laca_r', 0, 6, ZT - .03, ZR - .10, 1, .046, 'oro', .070); banda('cinto_a', 'oro', ZT + .040, ZT - .035, .026, .006, 'laca_n'); medalla(cen(0, talle(0, ZT) + .038, ZT), (0, -1, 0), .046, 'oro', tronco, 'obsidiana')
+g, w_ = collar('pectoral', 'oro', .078, .180, .014, .0, 'oro', anillos=('oro', 'laca_n', 'laca_n', 'oro', 'oro', 'laca_n', 'laca_n', 'oro')); q = mira(ante(superficie('pectoral')[0], 0, ZH - .150, .010), (0, -1, .1)); pesar(torno('espejo', [(0, .010), (.070, .008), (.074, .014)], 36, 'obsidiana', q), rigido); pesar(torno('espejo_a', [(.072, .006), (.076, .020), (.096, .016), (.100, 0)], 36, 'oro', q), rigido)
+for i in range(16): a = 2 * math.pi * i / 16; pesar(tubo('rayo_e', [q @ V((r * math.cos(a), r * math.sin(a), .006)) for r in (.094, .108, .124)], .007, 'oro', False, 6, [.008, .006, .001]), rigido)
+capote('negro', (), 1.05, .05); manto_piel((.020, .018, .026), .215, .090, 1300, [], 'negro')
+brazales('oro', 'laca_n', .35); pulseras('oro', 'laca_n'); grebas('oro', 'laca_n', .25, .92, .012, True); cinta('diadema', 'oro', ZO + .064, .040, .016, 'laca_n'); concha('pelo', 'pelo_n', lambda g: ZO + (.055 if abs(g) < 50 else mezcla(.055, -.140, paso(50, 74, abs(g)))), .012); medalla(V((0, CR.y - CY - .024, ZO + .094)), (0, -1, .1), .034, 'oro', cabeza, 'obsidiana')
+bm = trozo(lambda c: ZO - .06 < c.z < ZO + .03 and c.y < CR.y - .01, [lambda c: abs(c.z - ZO + .034) - .012, lambda c: c.y - (CR.y - .020)], .0025, 3); pesar(objeto('franja', bm, 'laca_n'), cabeza)
+abanico([(34, (.020, .018, .028), .44, .026, CR.y + .032), (30, (.12, .02, .16), .30, .022, CR.y + .018), (26, (.62, .40, .10), .19, .018, CR.y + .006), (22, (.03, .025, .03), .11, .018, CR.y - .006)], 90, .25, .30)
+for s in (1, -1): medalla(V((s * (CX + .014), CR.y - .005, ZO - .045)), (s, -.4, 0), .030, 'oro', cabeza, 'obsidiana')
+q = baculo('r', .45, .40, 'laca_n', 'oro', 'obsidiana'); pesar(mechones('plumas_b', [(q @ V((.03 * math.cos(a), .03 * math.sin(a), .45)), q.to_3x3() @ V((math.cos(a) * .8, math.sin(a) * .8, -.6)), .14) for a in [random.uniform(0, 6.28) for _ in range(150)]], (.022, .02, .03), .014), en('hand_r')); fin(.1, torso=False, extras=('Eyes', 'Eyebrows', 'Eyelashes'))

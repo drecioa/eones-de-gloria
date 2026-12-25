@@ -1,0 +1,5 @@
+# Viste a Averroes: turbante blanco, barba blanca, manto azul sobre túnica clara, libro y redoma.
+from ropero import *
+CANA = (.64, .62, .58); ACABADO['cejas'] = (3, 3, 2.9); ACABADO['piel'] = dict(valor=.85); largueza('blanco', None, .045, .12, 1.8); manto_abierto('azul', 'blanco', 'oro', .065, .17, 26, .95, .115); sup = superficie('manto_a')[0]; banda('faja', 'ocre', ZT + .035, ZT - .035, .036, .010); capote('marino', ('manto_a',), 1.02, .05); collar('esclavina', 'marino', .070, .180, .032, .0, 'oro', sobre=[sup, *superficie('capa')]); zapatos('cuero_c')
+turbante('blanco', 4, .038, None, None, None, .046, True); barba(CANA, lambda p: .055 + 1.3 * max(0, ZO - .080 - p.z) + .12 * math.exp(-(p.x / .036) ** 2) * (p.z < ZO - .09), 5, .008); bigotes(CANA, .050, 70, -.9); libro('l', 'cuero_c', 'oro')
+c = palma('r', .045); m = en('hand_r'); pesar(torno('redoma', [(0, -.050), (.040, -.044), (.054, -.010), (.040, .026), (.016, .046), (.014, .100), (.022, .106), (.010, .106), (0, .05)], 24, 'aguamar', Matrix.Translation(c)), m); fin(1.8, True, .07, extras=('Eyes', 'Eyebrows', 'Eyelashes'))
