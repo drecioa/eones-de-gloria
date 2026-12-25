@@ -236,13 +236,18 @@ test('la campaña naval: flotas enemigas bien formadas, planos de botín y estre
 test('el guardado conserva la flota y rechaza las mal formadas', () => {
   const p = progresoNuevo();
   p.flota = ['trirreme', 'argo', 'dromon', 'barcasolar', 'clewbay', 'naglfar'];
+  p.escuadras = [p.flota, progresoNuevo().flota];
   p.estrellasNaval[0] = 3;
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
-  const { flota, estrellasNaval, ...antiguo } = p;
-  assert.deepEqual(leerProgreso(JSON.stringify(antiguo)), { ...p, ...{ flota: progresoNuevo().flota, estrellasNaval: progresoNuevo().estrellasNaval } });
+  const { escuadras, ...sinEscuadras } = p;
+  assert.deepEqual(leerProgreso(JSON.stringify(sinEscuadras))?.escuadras, [p.flota]);
+  assert.deepEqual(leerProgreso(JSON.stringify({ ...p, escuadras: [] }))?.escuadras, []);
+  assert.equal(leerProgreso(JSON.stringify({ ...p, escuadras: Array(11).fill(p.flota) })), null);
+  const { flota, estrellasNaval, ...antiguo } = sinEscuadras;
+  assert.deepEqual(leerProgreso(JSON.stringify(antiguo)), { ...p, ...{ flota: progresoNuevo().flota, escuadras: progresoNuevo().escuadras, estrellasNaval: progresoNuevo().estrellasNaval } });
   const malas = [['argo', 'trirreme', 'dromon', 'barcasolar', 'clewbay', 'naglfar'], ['trirreme', 'galicia', 'dromon', 'barcasolar', 'clewbay', 'naglfar'],
     ['trirreme', 'argo', 'argo', 'barcasolar', 'clewbay', 'naglfar'], ['trirreme', 'argo', 'dromon'], ['trirreme', 'argo', 'dromon', 'barcasolar', 'clewbay', 'aquiles'], 'trirreme'];
-  for (const f of malas) assert.equal(leerProgreso(JSON.stringify({ ...p, flota: f })), null, JSON.stringify(f));
+  for (const f of malas) assert.equal(leerProgreso(JSON.stringify({ ...p, flota: f })) ?? leerProgreso(JSON.stringify({ ...p, escuadras: [f] })), null, JSON.stringify(f));
   assert.equal(leerProgreso(JSON.stringify({ ...p, estrellasNaval: [4] })), null);
 });
 
