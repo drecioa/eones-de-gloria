@@ -324,6 +324,14 @@ export function sonar(e: Evento, unidades: Quien[]) {
   }
 }
 
+/** El motor del triplano del Barón: se acerca subiendo de tono y se aleja bajando, como se oye pasar un avión. */
+export function sonarAvion(dura: number) {
+  if (!ctx) return;
+  const t = ctx.currentTime, m = dura / 2;
+  for (const f of [1, 1.5]) { tono('efectos', 85 * f, 130 * f, t, m, 0.25, m * 0.8); tono('efectos', 130 * f, 60 * f, t + m, m, 0.25, 0.02); }
+  soplo('efectos', 300, 900, t, m, 0.25, 'lowpass'); soplo('efectos', 900, 200, t + m, m, 0.25, 'lowpass');
+}
+
 /** Una nota de arpa por carta de un sobre, al ritmo con el que aparecen y más aguda cuanto más rara. */
 export function sonarCartas(rarezas: number[]) {
   if (!ctx) return;

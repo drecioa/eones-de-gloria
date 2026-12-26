@@ -64,7 +64,8 @@ export abstract class Combatiente {
   }
 
   abstract pecho(alto?: number): THREE.Vector3;
-  abstract encajar(critico: boolean): void;
+  /** `hacia` es la dirección del golpe, para quien retrocede al recibirlo. */
+  abstract encajar(critico: boolean, hacia?: THREE.Vector3): void;
   abstract descansar(): void;
   abstract petrificar(si: boolean): void;
   abstract caer(): Promise<void>;
