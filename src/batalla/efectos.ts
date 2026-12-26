@@ -416,16 +416,33 @@ export const martillo = new THREE.Group();
   martillo.visible = false;
   scene.add(martillo);
 }
+/** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
+export const triplano = new THREE.Group();
+{
+  const rojo = new THREE.MeshStandardMaterial({ color: '#8f120e', roughness: 0.6 }), negro = new THREE.MeshStandardMaterial({ color: '#1c1a18', roughness: 0.6 });
+  const pieza = (g: THREE.BufferGeometry, m: THREE.Material = rojo) => { const o = new THREE.Mesh(g, m); o.castShadow = true; triplano.add(o); };
+  pieza(new THREE.CylinderGeometry(0.26, 0.08, 2.3, 10).rotateX(Math.PI / 2)); // fuselaje, más fino hacia la cola
+  pieza(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 12).rotateX(Math.PI / 2).translate(0, 0, 1.2), negro); // motor
+  for (const [y, z, ancho] of [[-0.32, 0.55, 2.6], [0.08, 0.65, 2.8], [0.5, 0.75, 3.1]]) pieza(new THREE.BoxGeometry(ancho, 0.05, 0.5).translate(0, y, z));
+  for (const x of [-1, 1]) pieza(new THREE.BoxGeometry(0.04, 0.82, 0.06).translate(x, 0.09, 0.65), negro); // montantes
+  pieza(new THREE.BoxGeometry(1.1, 0.04, 0.4).translate(0, 0.04, -1.05));
+  pieza(new THREE.BoxGeometry(0.04, 0.5, 0.42).translate(0, 0.25, -1.08)); // timón
+  for (const x of [-0.4, 0.4]) pieza(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 10).rotateZ(Math.PI / 2).translate(x, -0.72, 0.7), negro);
+  // La hélice gira tan deprisa que solo se ve un disco.
+  triplano.add(new THREE.Mesh(new THREE.CircleGeometry(0.75, 20).translate(0, 0, 1.32), new THREE.MeshBasicMaterial({ color: '#2a2622', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })));
+  triplano.visible = false;
+  scene.add(triplano);
+}
 
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
 export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = true;
+  martillo.visible = triplano.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = false;
+  martillo.visible = triplano.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }

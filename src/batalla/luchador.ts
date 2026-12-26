@@ -4,7 +4,7 @@ import type { Unidad } from '../reglas/combate.ts';
 import { Capa } from './capa.ts';
 import { Combatiente } from './combatiente.ts';
 import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
-import { cadaCuadro, durante, espera, mundo } from './tiempo.ts';
+import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
@@ -73,12 +73,13 @@ export class Luchador extends Combatiente {
     return cadaCuadro((dt) => { this.girar(Math.atan2(p.x - this.raiz.position.x, p.z - this.raiz.position.z), dt); return (t += dt) > 0.3; });
   }
   /** Corre hacia un punto hasta quedarse a `distancia` metros. */
-  async correr(meta: THREE.Vector3, distancia: number) {
+  async correr(meta: THREE.Vector3, distancia: number, prisa = 1) {
     if (this.raiz.position.distanceTo(meta) <= distancia + 0.05) return;
     this.animar('carrera');
+    this.acciones.carrera.timeScale = prisa; // las zancadas van al paso, para que los pies no patinen
     let pisada = 0;
     await cadaCuadro((dt) => {
-      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = VELOCIDAD * dt;
+      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = VELOCIDAD * prisa * dt;
       this.girar(Math.atan2(hacia.x, hacia.z), dt);
       this.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, paso));
       if ((pisada += dt) > 0.28) { pisada = 0; polvo(this.raiz.position, 2, 0.6); }
@@ -87,7 +88,7 @@ export class Luchador extends Combatiente {
   }
   async volver() {
     if (this.caido) return;
-    if (this.raiz.position.distanceTo(this.casa) > 0.05) await this.correr(this.casa, 0);
+    if (this.raiz.position.distanceTo(this.casa) > 0.05) await this.correr(this.casa, 0, 1.5); // ya ha hecho lo suyo: la vuelta es tiempo muerto
     this.descansar();
     await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
   }
@@ -98,9 +99,14 @@ export class Luchador extends Combatiente {
 
   // ---- Lo que le pasa ----
 
-  encajar(critico: boolean) {
+  encajar(critico: boolean, hacia?: THREE.Vector3) {
     this.brillar('#fff', critico ? 0.9 : 0.5, 0.14);
-    if (!this.caido && !this.petrificado) this.animar('golpe');
+    if (this.caido || this.petrificado) return;
+    this.animar('golpe');
+    if (!hacia || calma || this.raiz.position.distanceTo(this.casa) > 0.01) return; // solo en su sitio: fuera de él, la vuelta a casa acabaría antes que el retroceso
+    // El golpe lo echa atrás un palmo y vuelve.
+    let antes = 0;
+    void durante(0.3, (k) => { const d = (critico ? 0.32 : 0.14) * Math.sin(Math.PI * Math.sqrt(k)); this.raiz.position.addScaledVector(hacia, d - antes); antes = d; });
   }
   petrificar(si: boolean) {
     if (si === this.petrificado) return;
@@ -130,6 +136,14 @@ export class Luchador extends Combatiente {
       if (k > motas) { motas += 0.08; subir(this.raiz.position, '#ffd98a', 5, 0.7); }
     });
     this.raiz.visible = this.barras.visible = false;
+  }
+  /** Se desvanece, o reaparece, con sus barras. */
+  async desvanecer(si: boolean, dura = 0.3) {
+    for (const { o, propio } of this.mallas) { if (!propio.alphaHash) propio.alphaHash = propio.needsUpdate = true; o.castShadow = !si; }
+    this.raiz.visible = true;
+    if (si) this.barras.visible = false;
+    await durante(dura, (k) => { for (const { propio } of this.mallas) propio.opacity = si ? 1 - k : k; });
+    this.raiz.visible = this.barras.visible = !si;
   }
   /** Cae, pero va a volver a la vida. */
   desplomarse() {
