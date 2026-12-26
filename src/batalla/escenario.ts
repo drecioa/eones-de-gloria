@@ -54,7 +54,7 @@ export const tierra = new THREE.Group(), fondo = new THREE.Group();
 fondo.position.set(0.3, 0, -0.2);
 fondo.rotation.y = Math.atan2(-2.8, 12.6);
 /** Telón pintado que cierra el campo por detrás. */
-export const telon = new THREE.Mesh(new THREE.PlaneGeometry(46, 3.6).translate(0, 1.8, -15), new THREE.MeshBasicMaterial({ fog: false }));
+export const telon = new THREE.Mesh(new THREE.PlaneGeometry(36, 3.6).translate(0, 1.8, -15), new THREE.MeshBasicMaterial({ fog: false }));
 fondo.add(telon);
 tierra.add(fondo);
 scene.add(tierra, mar);

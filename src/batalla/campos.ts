@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Campo } from '../reglas/campana.ts';
 import { piso, soltar, v3 } from './efectos.ts';
-import { fondo, lejos, telon, tierra } from './escenario.ts';
+import { fondo, lejos, scene, telon, tierra } from './escenario.ts';
 import { calma, mundo } from './tiempo.ts';
 
 type G = CanvasRenderingContext2D;
@@ -129,7 +129,7 @@ function huella(g: G, color: string, radio: number, n: number, borra = false) {
 
 // ---- Telón: lo lejano, pintado. Solo se ve su parte de abajo, y el pie se funde con la bruma ----
 
-const W = 4096, H = 336;
+const W = 4096, H = 410; // las proporciones del telón
 function cielo(g: G, ...colores: string[]) {
   const d = g.createLinearGradient(0, 0, 0, H * 0.8);
   colores.forEach((c, i) => d.addColorStop(i / (colores.length - 1), c));
@@ -636,6 +636,9 @@ const TEMAS: Record<Tierra, Tema> = {
 
 // ---- Montaje ----
 
+/** Campos cuyo telón es una pintura de `public/campos/`, apaisada y con el horizonte a media altura. Los demás lo dibujan aquí. */
+const PINTADOS: Tierra[] = [];
+
 const suelo = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 90, 90).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
 {
   // El centro queda más claro, como si le diera la luz, y el resto se apaga hacia fuera.
@@ -667,6 +670,16 @@ export function montarCampo(campo: Campo) {
   suelo.material.bumpScale = tema.suelo.relieve;
   ruedo.material.map = textura(R, R, tema.ruedo);
   telon.material.map = textura(W, H, tema.telon);
+  if (PINTADOS.includes(campo)) {
+    // Mientras llega la pintura se ve el telón dibujado. De ella solo cabe la franja del horizonte.
+    const foto = new Image(), color = '#' + scene.fog!.color.getHexString(THREE.SRGBColorSpace);
+    foto.onload = () => {
+      if (montado !== campo) return;
+      telon.material.map!.dispose();
+      telon.material.map = textura(W, H, (g) => { const alto = (foto.width * H) / W; g.drawImage(foto, 0, foto.height / 2 - alto * 0.6, foto.width, alto, 0, 0, W, H); bruma(g, color, 0.6); });
+    };
+    foto.src = `campos/${campo}.webp`;
+  }
   suelo.material.needsUpdate = ruedo.material.needsUpdate = telon.material.needsUpdate = true;
   piezas = [];
   sombras = [];
