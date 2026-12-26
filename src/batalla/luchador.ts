@@ -73,13 +73,12 @@ export class Luchador extends Combatiente {
     return cadaCuadro((dt) => { this.girar(Math.atan2(p.x - this.raiz.position.x, p.z - this.raiz.position.z), dt); return (t += dt) > 0.3; });
   }
   /** Corre hacia un punto hasta quedarse a `distancia` metros. */
-  async correr(meta: THREE.Vector3, distancia: number, prisa = 1) {
+  async correr(meta: THREE.Vector3, distancia: number) {
     if (this.raiz.position.distanceTo(meta) <= distancia + 0.05) return;
     this.animar('carrera');
-    this.acciones.carrera.timeScale = prisa; // las zancadas van al paso, para que los pies no patinen
     let pisada = 0;
     await cadaCuadro((dt) => {
-      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = VELOCIDAD * prisa * dt;
+      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = VELOCIDAD * dt;
       this.girar(Math.atan2(hacia.x, hacia.z), dt);
       this.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, paso));
       if ((pisada += dt) > 0.28) { pisada = 0; polvo(this.raiz.position, 2, 0.6); }
@@ -88,8 +87,13 @@ export class Luchador extends Combatiente {
   }
   async volver() {
     if (this.caido) return;
-    if (this.raiz.position.distanceTo(this.casa) > 0.05) await this.correr(this.casa, 0, 1.5); // ya ha hecho lo suyo: la vuelta es tiempo muerto
+    const de = this.raiz.position.clone(), lejos = de.distanceTo(this.casa);
     this.descansar();
+    if (lejos > 0.05) { // de un salto hacia atrás y sin dar la espalda al rival, como en Galaxy of Heroes
+      polvo(de, 4, 1.2);
+      await durante(0.25 + Math.min(0.3, lejos / 25), (k) => { const s = k * (2 - k); this.raiz.position.lerpVectors(de, this.casa, s).y = Math.min(0.5, lejos * 0.1) * 4 * s * (1 - s); });
+      polvo(this.casa, 6, 1.6);
+    }
     await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
   }
   /** Estela del arma durante unos segundos. `parte` es lo que ocupa la hoja desde la punta hacia la mano. */
