@@ -13,6 +13,8 @@ import { EN_LINEA } from '../reglas/barcos.ts';
 import { aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido } from '../sonido.ts';
+import type { Campo } from '../reglas/campana.ts';
+import { ambientar, montarCampo } from './campos.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
 import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
@@ -28,8 +30,10 @@ export interface DatosBatalla {
   nombre: string;
   aliados: Miembro[];
   enemigos: Miembro[];
-  /** En el mar pelean dos flotas; en tierra, dos equipos en el templo. */
+  /** En el mar pelean dos flotas; en tierra, dos equipos. */
   naval: boolean;
+  /** Dónde se pelea: decide el decorado. */
+  campo: Campo;
   hud: HTMLElement;
   /** `bajas`: aliados caídos al acabar. El que resucitó y sigue en pie no cuenta. */
   alTerminar: (victoria: boolean, bajas: number) => void;
@@ -143,9 +147,10 @@ export async function combatir(d: DatosBatalla) {
   campo.luchadores = [];
   for (const o of [...scene.children]) if (fijos.has(o)) o.visible = fijos.get(o)!; else scene.remove(o);
   document.querySelector('#numeros')!.replaceChildren();
-  Object.assign(piso, d.naval ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : { y: 0.02, polvo: '#8f8577', k: 1 });
+  Object.assign(piso, d.naval ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : { y: 0.02, k: 1 });
   empezarCampo();
-  ponerCampo(d.naval);
+  ponerCampo(d.campo);
+  montarCampo(d.campo);
   lienzo.setAttribute('aria-label', d.naval ? 'Batalla naval entre dos escuadras' : 'Campo de batalla');
   d.hud.innerHTML = '<p class="hud-carga" role="status"></p>';
   renderer.setAnimationLoop(latido);
@@ -260,7 +265,7 @@ function cuadro(real: number) {
     soplar();
     oleaje();
     actualizarMar(renderer, dt);
-  } else ambiente();
+  } else { ambiente(); ambientar(); }
   actualizarEfectos();
   // El panel del enemigo sigue a la barra que lleva encima, que va por detrás de las reglas.
   const l = objetivo && campo.luchadores[objetivo.n];
@@ -530,4 +535,4 @@ function decir(texto: string) {
 }
 
 // Para las pruebas en desarrollo: permiten parar el bucle, dibujar cuadros sueltos y ver cada habilidad.
-if (import.meta.env.DEV) Object.assign(window, { renderer, scene, camera, cuadro, campo, mundo, jugar, jugarNaval, entrarDeRefuerzo, actuar, reforzar, batalla: () => batalla });
+if (import.meta.env.DEV) Object.assign(window, { verCampo: (c: Campo) => { ponerCampo(c); montarCampo(c); }, renderer, scene, camera, cuadro, campo, mundo, jugar, jugarNaval, entrarDeRefuerzo, actuar, reforzar, batalla: () => batalla });
