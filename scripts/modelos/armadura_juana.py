@@ -28,20 +28,32 @@ def pelo(uu, vv):
     u = round(uu * NU) % NU; iv = round(vv * NV); a = 2 * math.pi * u / NU; k = flanco(u)
     if iv <= NC:
         e = math.pi / 2 * (1 - iv / NC); d = V((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
-        p = C + d * (R[iv][u] + .008 + EX[u] * k * (lambda x: x * x * (3 - 2 * x))(max(0., (iv - 4) / (NC - 4))))
+        p = C + d * (R[iv][u] + .008 + .0025 * (u % 2 * 2 - 1) * paso(2, 6, iv) + EX[u] * k * (lambda x: x * x * (3 - 2 * x))(max(0., (iv - 4) / (NC - 4))))
     else: p = columna(u, (iv - NC) / (NV - NC), EX[u])
     zf = ZO + .034  # flequillo fino y recto sobre las cejas, pegado a la frente
     if p.z < zf and k < 1: q, n = piel.find_nearest(V((p.x, p.y, zf)))[:2]; p = p.lerp(q + n * .005, 1 - k)
     return p
-pesar(rejilla('melena', pelo, NU, NV, tinte_pelo((.075, .040, .022)), True), cabeza)
+pesar(rejilla('melena', pelo, NU, NV, tinte_pelo((.050, .026, .014)), True), cabeza)
 
-# --- arnés: malla debajo, placas en brazos y piernas, gorjal y sobreveste heráldica
-prenda('cota', 'malla', .12, ZN + .01, .008, 1.95, (.064, .045), 4)
-prenda('sayo', 'azul_j', ZT - .03, ZN - .03, .020, -.02, (.080, .085), 10); faldon('sobreveste', 'azul_j', ZT - .01, ZR + .10, .075, 14, .014, .022, (0, 10))
+# --- arnés: malla donde asoma, placas en brazos y piernas, gorjal y sobreveste heráldica
+prenda('cota', 'malla', ZC - .04, ZN + .01, .008, 1.95, (.064, .045), 4)
+prenda('sayo', 'azul_j', ZT - .03, ZN - .03, .020, -.02, (.080, .085), 10); faldon('sobreveste', 'azul_j', ZT - .01, ZR + .10, .075, 10, .006, .022, (0, 10))
 def lis(x, z): return (x / .010) ** 2 + ((z - .006) / .028) ** 2 < 1 or abs(z + .008) < .004 and abs(x) < .018 or math.hypot(abs(x) - .015, z - .008) < .009
-siembra = lambda x, z: abs(x) < .135 and any(lis((x - .100 * (i + (j % 2) / 2)) / 1.6, (z - ZH + .085 + .105 * j) / 1.6) for j in range(8) for i in range(-3, 3))
-for cara in (-1, 1): divisa('sayo', 'oro', siembra, cara, 3); divisa('sobreveste', 'oro', siembra, cara, 3)
-lazo_cinto('cuero_c', 'oro', 0, .036, .034); cuello_alto('placa', .050, 'oro', .014)
-arnes('placa', 'oro')
-for l in 'lr': aro('canon', l, 'upperarm', 'lowerarm', .34, .90, .014, 'placa', 'oro')  # el brazo, cerrado en placa
+def siembra(p, yc, n, k):  # n lises por fila alrededor del cuerpo, al tresbolillo: se miden sobre la tela, no proyectadas
+    r = math.hypot(p.x, p.y - yc); a = math.atan2(p.x, yc - p.y); j = round((ZH - .085 - p.z) / .105); da = (a / (2 * math.pi) * n - (j % 2) / 2 + .5) % 1 - .5
+    return lis(da * 2 * math.pi / n * r / k, (p.z - ZH + .085 + .105 * j) / k)
+for nom, n, k in (('sayo', 6, 1.35), ('sobreveste', 10, 1.6)):  # el torso es más estrecho: menos lises y algo menores
+    o = bpy.data.objects[nom]; bm = bmesh.new(); bm.from_mesh(o.data)
+    for _ in range(3): bmesh.ops.subdivide_edges(bm, edges=[e for e in bm.edges if e.calc_length() > .006], cuts=1, use_grid_fill=True)  # malla fina: el borde del dibujo sale limpio en la textura
+    ys = [v.co.y for v in bm.verts]; yc = (min(ys) + max(ys)) / 2  # el torso no está centrado en el eje
+    bm.to_mesh(o.data); bm.free(); teñir(o, 'oro', lambda p, yc=yc, n=n, k=k: siembra(p, yc, n, k))
+lazo_cinto('cuero_c', 'oro', 0, .027, .026); cuello_alto('placa', .050, 'oro', .014)
+for l in 'lr':
+    s = 1 if l == 'l' else -1; h, c, m = H['upperarm_' + l], H['lowerarm_' + l], H['hand_' + l]; da = (m - c).normalized()
+    hombrera('guardabrazo', 'placa', l, 1.3, .15, 2, .040, 'oro', .008); cupula('hombro_' + l, h + V((s * .012, 0, .016)), V((s * .7, 0, .75)), (.084, .088, .066), 1.45, 'placa', lambda p, l=l: {'upperarm_' + l: .6, 'clavicle_' + l: .4})
+    aro('canon', l, 'upperarm', 'lowerarm', .34, .90, .014, 'placa', 'oro'); aro('brazal', l, 'lowerarm', 'hand', .10, .92, .016, 'placa', 'oro', .006)
+    cupula('codal_' + l, c + V((0, .012, 0)), V((s * .3, 1, 0)), (.055, .060, .050), 1.5, 'placa', en('upperarm_' + l, 'lowerarm_' + l))
+    bm = trozo(lambda p, s=s, c=c, da=da, L=(m - c).length: p.x * s > abs(c.x) - .02 and (p - c).dot(da) > L - .03, [], .004, 2, subdiv=0); pesar(objeto('guantelete_' + l, bm, 'placa'), pesos_cuerpo)
+    aro('quijote', l, 'thigh', 'calf', .30, .92, .014, 'placa', 'oro'); aro('corva', l, 'thigh', 'calf', .86, 1.16, .008, 'malla'); aro('greba', l, 'calf', 'foot', .10, .98, .015, 'placa', 'oro'); escarpe(l, 'placa')
+    cupula('rodillera_' + l, H['calf_' + l] + V((0, -.022, 0)), V((0, -1, 0)), (.064, .072, .056), 1.45, 'placa', rodilla(l))
 fin(1.9, True, extras=('Eyes', 'Eyebrows', 'Eyelashes'))
