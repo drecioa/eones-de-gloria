@@ -1,7 +1,7 @@
 # Viste a Juana de Arco: armadura de placas con ribetes dorados, cota de malla, capa, espada y estandarte. Todo es geometría propia.
 from sastre import *
 
-ORO = lambda nombre, lazo, r, peso, cerrado=True: pesar(tubo(nombre, lazo, r * 1.35, 'bronce', cerrado), peso)  # ribetes gruesos: a distancia de batalla los finos se pierden
+ORO = lambda nombre, lazo, r, peso, cerrado=True: pesar(tubo(nombre, lazo, r, 'bronce', cerrado), peso)
 # el torso sin brazos, para medir su contorno
 arbT = BVHTree.FromPolygons([v.co.copy() for v in base.vertices], [tuple(p.vertices) for p in base.polygons if abs(p.center.x) < .19 and p.center.z > .93])
 cintura, cadera = contorno((1.07, 1.05), arbT), contorno((1.0, .98, .96), arbT)
@@ -76,10 +76,10 @@ for l, s in (('l', 1), ('r', -1)):
     h, c, m = H['upperarm_' + l], H['lowerarm_' + l], H['hand_' + l]; d = (c - h).normalized(); L = (c - h).length
     fuera = V((s * .75, 0, .66)); fuera = (fuera - d * fuera.dot(d)).normalized(); lado = d.cross(fuera)
     ph = lambda p, l=l, h=h, d=d: {'upperarm_' + l: .45 + .55 * paso(-.02, .08, (p - h).dot(d)), 'clavicle_' + l: .55 - .55 * paso(-.02, .08, (p - h).dot(d))}
-    ORO('rh' + l, cupula('hombrera' + l, h + fuera * .004, -d, (.150, .136, .122), math.pi / 2, 'acero', ph), .005, ph)
+    ORO('rh' + l, cupula('hombrera' + l, h + fuera * .004, -d, (.100, .092, .082), math.pi / 2, 'acero', ph), .005, ph)
     for i in range(3):
         def lam(u, v, i=i, h=h, d=d, fuera=fuera, lado=lado):
-            a = math.radians(-128 + 256 * u); r = mezcla(.138, .154, v) - .011 * i
+            a = math.radians(-128 + 256 * u); r = mezcla(.094, .105, v) - .009 * i
             return h + d * (-.004 + .040 * i + .056 * v + .014 * v * math.cos(a)) + fuera * (.004 + r * math.cos(a)) + lado * (r * .92 * math.sin(a))
         o = rejilla(f'lama{l}{i}', lam, 28, 4, 'acero'); grosor(o, .003); pesar(o, ph); ORO(f'rlm{l}{i}', [lam(k / 28, 1) for k in range(29)], .0045, ph, False)
     ab = lambda p, h=h, d=d: (p - h).dot(d)
@@ -87,7 +87,7 @@ for l, s in (('l', 1), ('r', -1)):
     pesar(objeto('brazo_' + l, bm, 'acero'), lambda p, l=l: {'upperarm_' + l: 1})
     da = (m - c).normalized(); La = (m - c).length; atras = (d - da).normalized()
     pc = lambda p, l=l: {'upperarm_' + l: .5, 'lowerarm_' + l: .5}
-    ORO('rc' + l, cupula('codal' + l, c - atras * .004, atras, (.072, .072, .080), 1.75, 'acero', pc), .0045, pc)
+    ORO('rc' + l, cupula('codal' + l, c - atras * .004, atras, (.056, .056, .062), 1.75, 'acero', pc), .0045, pc)
     an = lambda p, c=c, da=da: (p - c).dot(da)
     bm = trozo(lambda p, c=c, da=da, La=La: -.02 < (p - c).dot(da) < La + .05 and ((p - c) - da * (p - c).dot(da)).length < .08, [lambda p: .045 - an(p), lambda p: an(p) - (La - .01)], .010, 6,
                lambda q, n, c=c, da=da, La=La: .016 * paso(La - .10, La, (q - c).dot(da)))
@@ -97,7 +97,7 @@ for l, s in (('l', 1), ('r', -1)):
     pesar(objeto('guantelete_' + l, bm, 'acero'), pesos_cuerpo)
     # rodilla, espinillera y escarpe
     k, t = H['calf_' + l], H['foot_' + l]; pr = lambda p, l=l: {'thigh_' + l: .5, 'calf_' + l: .5}
-    ORO('rr' + l, cupula('rodillera' + l, k + V((0, -.012, 0)), V((0, -1, .05)), (.084, .094, .084), 1.6, 'acero', pr), .005, pr)
+    ORO('rr' + l, cupula('rodillera' + l, k + V((0, -.012, 0)), V((0, -1, .05)), (.066, .074, .066), 1.6, 'acero', pr), .005, pr)
     cupula('ala' + l, k + V((s * .052, -.005, 0)), V((s, -.15, 0)), (.040, .048, .024), 1.5, 'acero', pr)
     bm = trozo(lambda p, s=s: p.x * s > 0 and .06 < p.z < .50, [lambda p, k=k: p.z - (k.z - .045), lambda p, t=t: t.z + .022 - p.z], .010, 6, lambda c, n: .006 * max(0, -n.y) ** 3)
     lz = bordes(bm); pesar(objeto('greba_' + l, bm, 'acero'), lambda p, l=l: {'calf_' + l: 1})
