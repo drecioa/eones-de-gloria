@@ -434,15 +434,73 @@ export const triplano = new THREE.Group();
   scene.add(triplano);
 }
 
+// ---- Atrezo: lo que una habilidad saca a escena y retira al acabar ----
+
+const hierro = new THREE.MeshStandardMaterial({ color: '#3a3d42', metalness: 0.8, roughness: 0.45 }), tabla = new THREE.MeshStandardMaterial({ color: '#6b4a2c', roughness: 0.8 }), piedra = new THREE.MeshStandardMaterial({ color: '#77736b', roughness: 1 });
+/** Lo que solo existe en la imaginación o baja del cielo: se ve a través. */
+const espectro = new THREE.MeshBasicMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+function utileria(piezas: [THREE.BufferGeometry, THREE.Material][]) {
+  const g = new THREE.Group();
+  for (const [geo, m] of piezas) { const o = new THREE.Mesh(geo, m); o.castShadow = m !== espectro; g.add(o); }
+  g.visible = false;
+  scene.add(g);
+  return g;
+}
+const giro = Math.PI / 2;
+/** Cañón de campaña. La boca mira a +z, para apuntarlo con lookAt. */
+export const canon = utileria([
+  [new THREE.CylinderGeometry(0.11, 0.16, 1.5, 12).rotateX(giro).translate(0, 0.62, 0.25), hierro],
+  [new THREE.BoxGeometry(0.34, 0.14, 1.5).rotateX(0.22).translate(0, 0.38, -0.35), tabla],
+  ...[-0.34, 0.34].map((x) => [new THREE.TorusGeometry(0.42, 0.05, 6, 16).rotateY(giro).translate(x, 0.47, 0.1), tabla] as [THREE.BufferGeometry, THREE.Material]),
+  [new THREE.CylinderGeometry(0.04, 0.04, 0.76, 6).rotateZ(giro).translate(0, 0.47, 0.1), hierro],
+]);
+/** El molino que don Quijote toma por gigante. Las aspas son el último hijo. */
+export const molino = utileria([
+  [new THREE.CylinderGeometry(0.75, 1.05, 3.2, 12).translate(0, 1.6, 0), espectro],
+  [new THREE.ConeGeometry(0.95, 1, 12).translate(0, 3.7, 0), espectro],
+]);
+export const aspas = new THREE.Group();
+for (let i = 0; i < 4; i++) aspas.add(new THREE.Mesh(new THREE.BoxGeometry(0.5, 2.3, 0.04).translate(0, 1.3, 0).rotateZ(i * giro), espectro));
+aspas.position.set(0, 3.1, 0.85);
+molino.add(aspas);
+/** Siete picas clavadas en abanico, con las puntas hacia +x. */
+export const picas = utileria(Array.from({ length: 7 }, (_, i) => {
+  const z = (i - 3) * 0.32, a = 0.75 + Math.abs(i - 3) * 0.06;
+  return [[new THREE.CylinderGeometry(0.02, 0.025, 3.4, 6).translate(0, 1.7, 0).rotateZ(-a).translate(0, 0, z), tabla], [new THREE.ConeGeometry(0.05, 0.3, 6).translate(0, 3.5, 0).rotateZ(-a).translate(0, 0, z), hierro]] as [THREE.BufferGeometry, THREE.Material][];
+}).flat());
+/** Las peñas de Covadonga. */
+export const rocas = utileria([[0, 0.35, 0, 0.5], [0.55, 0.25, 0.3, 0.34], [-0.5, 0.22, 0.25, 0.3], [0.2, 0.2, -0.5, 0.28], [-0.3, 0.75, -0.1, 0.3]].map(([x, y, z, r]) => [new THREE.IcosahedronGeometry(r, 0).rotateX(x * 5).translate(x, y, z), piedra]));
+/** Una espada de luz del tamaño de una torre, con la punta hacia abajo. */
+export const espadon = utileria([
+  [new THREE.BoxGeometry(0.34, 3.6, 0.07).translate(0, 1.8, 0), espectro],
+  [new THREE.BoxGeometry(1.2, 0.14, 0.14).translate(0, 3.6, 0), espectro],
+  [new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8).translate(0, 4, 0), espectro],
+]);
+const ATREZO = [martillo, triplano, canon, molino, picas, rocas, espadon];
+/** Saca una pieza a escena creciendo desde el suelo y devuelve cómo retirarla. `cada` la mueve mientras está. */
+export function atrezo(o: THREE.Object3D, cada?: (dt: number) => void) {
+  let k = 0, fuera = false;
+  o.visible = true;
+  o.scale.setScalar(0.001);
+  void cadaCuadro((dt) => {
+    k = Math.max(0, Math.min(1, k + (fuera ? -dt : dt) / 0.22));
+    o.scale.setScalar(Math.max(0.001, k * (2 - k)));
+    cada?.(dt);
+    if (fuera && !k) o.visible = false;
+    return fuera && !k;
+  });
+  return () => { fuera = true; };
+}
+
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
 export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = triplano.visible = true;
+  for (const o of ATREZO) o.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = triplano.visible = false;
+  for (const o of ATREZO) o.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }

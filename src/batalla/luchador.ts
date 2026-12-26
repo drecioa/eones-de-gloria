@@ -91,7 +91,7 @@ export class Luchador extends Combatiente {
     this.descansar();
     if (lejos > 0.05) { // de un salto hacia atrás y sin dar la espalda al rival, como en Galaxy of Heroes
       polvo(de, 4, 1.2);
-      await durante(0.25 + Math.min(0.3, lejos / 25), (k) => { const s = k * (2 - k); this.raiz.position.lerpVectors(de, this.casa, s).y = Math.min(0.5, lejos * 0.1) * 4 * s * (1 - s); });
+      await durante(0.4 + Math.min(0.35, lejos / 18), (k) => { const s = k * (2 - k); this.raiz.position.lerpVectors(de, this.casa, s).y = Math.min(0.5, lejos * 0.1) * 4 * s * (1 - s); });
       polvo(this.casa, 6, 1.6);
     }
     await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
