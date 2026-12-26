@@ -25,7 +25,7 @@ if crin and 'Color' not in crin.data.color_attributes:
 
 # colores de cada personaje: [oscuro, claro] del metal de adorno, pátina, tela, capa y tinte del pelo
 T = {'aquiles': dict(oro=[C(.42, .215, .075), C(.66, .40, .15)], patina=.45, tela=[C(.22, .016, .014), C(.40, .035, .028)], capa=[C(.17, .010, .012), C(.33, .024, .022)], mancha=C(.10, .012, .012), pelo=(.95, .62, .40)),
-     'juana': dict(oro=[C(.55, .30, .08), C(.80, .52, .17)], patina=0., tela=[C(.030, .026, .075), C(.070, .060, .150)], capa=[C(.52, .49, .44), C(.74, .71, .65)], mancha=C(.30, .27, .24), pelo=(.33, .185, .11))}.get(PERSONAJE) or dict(oro=[C(.42, .215, .075), C(.70, .43, .15)], patina=.15, pelo=ACABADO.get('pelo'))
+     'juana': dict(oro=[C(.55, .30, .08), C(.80, .52, .17)], patina=0., uso=1.8, tela=[C(.020, .050, .220), C(.050, .130, .450)], capa=[C(.018, .045, .200), C(.045, .115, .400)], bandera=[C(.52, .49, .44), C(.74, .71, .65)], mancha=C(.30, .27, .24), pelo=(.33, .185, .11))}.get(PERSONAJE) or dict(oro=[C(.42, .215, .075), C(.70, .43, .15)], patina=.15, pelo=ACABADO.get('pelo'))
 
 def flor(x, y):
     """Máscara de una flor de lis en el cuadrado [-1, 1]."""
@@ -51,7 +51,7 @@ def mascara(nombre, ancho, alto, flores, borde):
 def dibujo(s, nombre):
     """Proyecta el dibujo de Juana sobre el peto, la capa o el estandarte según la posición en reposo."""
     eje = lambda v, o: s.n('VectorMath', 1, operation='DOT_PRODUCT', i_0=s.n('VectorMath', 0, operation='SUBTRACT', i_0=s.obj, i_1=o), i_1=v)
-    if nombre == 'peto': o, u, v, w, h, img = (-.075, 0, 1.225), (1, 0, 0), (0, 0, 1), .15, .15, mascara('m_peto', .15, .15, [(.075, .068, .068)], None)
+    if nombre == 'peto': o, u, v, w, h, img = (-.10, 0, 1.20), (1, 0, 0), (0, 0, 1), .20, .20, mascara('m_peto', .20, .20, [(.10, .092, .092)], None)
     elif nombre == 'capa': o, u, v, w, h, img = (-.25, 0, .315), (1, 0, 0), (0, 0, 1), .5, 1.13, mascara('m_capa', .5, 1.13, [(x, y, .075) for x, y in [(.11, .19), (.25, .19), (.39, .19)]], lambda x, y: (np.abs(y - .055) < .020) | (np.abs(y - .088) < .004))
     else:
         b = list(sc['bandera']); o, v, u = b[:3], b[3:6], b[6:]; w, h = .98, .66
@@ -100,16 +100,19 @@ def receta(nombre, s):
         aros = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=170.)
         return ao, s.mez(s.rampa(aros, .25, .6), C(.30, .30, .32), C(.03, .03, .035)), .45, .85, s.op('MULTIPLY', aros, -1.), .003
     if nombre in ('bronce', 'acero'):
-        br = nombre == 'bronce'
+        br = nombre == 'bronce'; uso = T.get('uso', 1.)  # cuánta campaña lleva encima el metal: roces y manchas
         rayas = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(260, 18, 60), i_Rotation=(.5, .3, .9)), i_Scale=1., i_Detail=3)
         raya = s.rampa(rayas, .62, .72)
         c = s.mez(s.rampa(man, .35, .68), osc if propio else T['oro'][0] if br else C(.36, .37, .39), cla if propio else T['oro'][1] if br else C(.58, .59, .61))
-        suc = s.op('MAXIMUM', s.op('MULTIPLY', hueco, .95), s.op('MULTIPLY', s.rampa(man, .58, .74), .35))
+        suc = s.op('MAXIMUM', s.op('MULTIPLY', hueco, .95), s.op('MULTIPLY', s.rampa(man, .58 - .06 * (uso - 1), .74), min(.8, .35 * uso)))
         c = s.mez(suc, c, sucio if propio else C(.075, .045, .022) if br else C(.08, .07, .065))
         if br and not propio: c = s.mez(s.op('MULTIPLY', s.rampa(s.op('MULTIPLY', hueco, gr), .30, .50), T['patina']), c, C(.10, .17, .12))  # pátina
         c = s.mez(s.op('MULTIPLY', canto, .75), c, C(*(min(1, x * 1.3 + .05) for x in cla[:3])) if propio else C(.86, .60, .30) if br else C(.8, .8, .8))
-        ru = s.op('ADD', s.rampa(fino, .3, .7, .22, .38), s.op('ADD', s.op('MULTIPLY', suc, .38), s.op('MULTIPLY', raya, .12)))
+        ru = s.op('ADD', s.rampa(fino, .3, .7, .22, .38), s.op('ADD', s.op('MULTIPLY', suc, .38), s.op('MULTIPLY', raya, .12 * uso)))
         ru = s.op('SUBTRACT', ru, s.op('MULTIPLY', canto, .10))
+        if uso > 1:  # barro seco del camino de rodillas abajo: mate y pardo
+            barro = s.op('MULTIPLY', s.rampa(s.op('ADD', s.n('SeparateXYZ', 2, i_0=s.obj), s.op('MULTIPLY', man, .22)), .40, .06), min(.75, .4 * uso))
+            c = s.mez(barro, c, C(.12, .08, .05)); ru = s.op('ADD', ru, s.op('MULTIPLY', barro, .45)); suc = s.op('MAXIMUM', suc, barro)
         me = s.op('SUBTRACT', 1., s.op('MULTIPLY', suc, .45))
         golpes = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=42., feature='SMOOTH_F1')
         al = s.op('ADD', s.op('MULTIPLY', golpes, .55), s.op('ADD', s.op('MULTIPLY', raya, -.25), s.op('MULTIPLY', fino, .25)))
@@ -122,10 +125,10 @@ def receta(nombre, s):
         return ao, c, s.op('ADD', s.rampa(man, .3, .7, .50, .72), s.op('MULTIPLY', canto, .1)), 0., s.op('ADD', s.op('MULTIPLY', poro, .5), man), .0022
     if nombre in ('tela', 'capa', 'bandera'):
         hilo = s.op('MULTIPLY', s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='X'), s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='Z'))
-        a, b = (osc, cla) if propio else T['tela' if nombre == 'tela' else 'capa']
+        a, b = (osc, cla) if propio else T.get(nombre) or T['capa']
         c = s.mez(s.rampa(gr, .3, .7), a, b); c = s.mez(s.op('MULTIPLY', s.rampa(fino, .45, .75), .35), c, C(*(x * .6 for x in osc[:3])) if propio else T['mancha'])
         if propio: c, _ = motivo(s, propio, c, 0., sucio)
-        if PERSONAJE == 'juana' and nombre != 'tela': c = s.mez(dibujo(s, nombre), c, C(.55, .33, .07))
+        if PERSONAJE == 'juana' and nombre != 'tela': c = s.mez(dibujo(s, nombre), c, C(.75, .48, .10))
         c = s.mez(s.op('MULTIPLY', hueco, .75), c, sucio if propio else C(.03, .004, .005) if PERSONAJE == 'aquiles' else C(.05, .045, .05))
         if nombre == 'capa':  # polvo del camino en el bajo
             z = s.n('SeparateXYZ', 2, i_0=s.obj); c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', z, s.op('MULTIPLY', man, .25)), .85, .56), .55), c, C(.20, .13, .085))

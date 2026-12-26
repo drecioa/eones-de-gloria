@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
-import { alAire, atardecer, bala, columna, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { alAire, aspas, atardecer, atrezo, bala, canon, columna, enSuelo, espadon, estela, flecha, fogonazo, haz, martillo, molino, orbe, picas, polvo, relampago, rocas, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -799,29 +799,46 @@ const ordena = (responde?: (l: Luchador, evs: Evento[], t: number) => Promise<vo
   }
   await hasta(t, 1.9);
 };
-/** Una bala de cañón, disparada desde detrás de los suyos, para cada uno que reciba un golpe, a tres por segundo. */
+/** Aparece un cañón a su lado, que apunta y dispara a cada uno que reciba un golpe, a tres balas por segundo, y se retira. */
 const canones = ordena(async (l, evs, t) => {
   const metas = [...new Set(evs.flatMap((e) => (e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo ? [de(e.a)] : [])))];
-  const caen = new Map(metas.map((x, i) => [x, espera(i * 0.33).then(() => { const p = suelo(x); return bala(v3(p.x + (l.u.bando ? 9 : -9), 2.5, p.z - 1), x.pecho(0.4), 16, 2.2); })]));
+  const p = suelo(l), quitar = atrezo(canon);
+  canon.position.set(p.x + (l.u.bando ? -0.5 : 0.5), 0, p.z + 1.1);
+  if (metas[0]) canon.lookAt(suelo(metas[0]));
+  const caen = new Map(metas.map((x, i) => [x, espera(0.25 + i * 0.33).then(() => {
+    canon.lookAt(suelo(x));
+    const boca = canon.localToWorld(v3(0, 0.62, 1.05));
+    if (!i) void fogonazo(boca, '#ffa04a', 35, 0.2); // un solo fogonazo por andanada, por la fotosensibilidad
+    soltar(boca, { color: '#ffb35a', n: 16, fuerza: 5, vida: 0.25, tam: 0.1, hacia: suelo(x).clone().sub(boca).setY(0).normalize() });
+    soltar(boca, { color: '#b8b0a8', n: 14, fuerza: 1.2, sube: 0.4, vida: 1.2, tam: 0.3, hasta: 1, alfa: 0.4, humo: true });
+    return bala(boca, x.pecho(0.4), 18, 0.5);
+  })]));
   await hasta(t, 1.25, evs);
   avisarTurnos();
   await repartir(l, evs, async (x) => { if (caen.has(x)) { await caen.get(x); explotar(l, x, '#ffb35a'); } });
+  quitar();
 });
+/** La espada de la leyenda, hecha de luz y grande como una torre, se clava sobre el rival. */
+const leyenda: Adorno = (_l, a) => {
+  const p = suelo(a), quitar = atrezo(espadon);
+  void columna(p, '#cfe6ff', 0.5, 8, 0.8);
+  void durante(0.18, (k) => espadon.position.set(p.x, 5 * (1 - k), p.z - 0.3)).then(() => espera(0.7)).then(quitar);
+};
 const luces: Adorno = (_l, a, c) => { void columna(suelo(a), c, 0.5, 8, 0.9); };
 const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza: 4.5, sube: 1.5, vida: 0.7, tam: 0.13 });
 Object.assign(PODERES, {
   hefesto1: melé(SALTO, true, brasas), templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
-  cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
-  atenea1: melé(ESTOCADA, false), tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
-  hercules: grito, leonidas: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
+  cid: melé(COMBO, false, leyenda), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
+  atenea1: melé(ESTOCADA, false), tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
+  hercules: grito, leonidas: grito, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
   atenea: alza(), isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
   isis: conjuro(), amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
-  rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
+  rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, leyenda),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
-  pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,
+  khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,
   trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), rosie: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   dama: conjuro(), huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
@@ -864,6 +881,35 @@ Object.assign(PODERES, {
     humo();
     await l.desvanecer(false);
     await espera(0.6);
+  },
+  // Contra los gigantes: tras el rival se alza el molino que él ve como gigante, y se deshace con la lanzada.
+  async quijote(l, a, evs) {
+    const p = suelo(a), quitar = atrezo(molino, (dt) => { aspas.rotation.z += dt * 2.5; });
+    molino.position.set(p.x + (l.u.bando ? -1.7 : 1.7), 0, p.z - 0.5);
+    molino.rotation.y = l.u.bando ? 1 : -1;
+    await melé(ESTOCADA, true)(l, a, evs);
+    quitar();
+  },
+  // Cuadro de picas: un abanico de picas brota del suelo ante él, de cara al enemigo.
+  async tercio(l, a, evs) {
+    const p = suelo(l), quitar = atrezo(picas);
+    picas.position.set(p.x + (l.u.bando ? -0.9 : 0.9), 0, p.z);
+    picas.rotation.y = l.u.bando ? Math.PI : 0;
+    await grito(l, a, evs);
+    quitar();
+  },
+  // Covadonga: al grito de Pelayo, las peñas del monte caen sobre el que queda aturdido.
+  async pelayo(l, a, evs) {
+    const aturde = evs.find((e) => e.tipo === 'efecto' && e.efecto === 'aturdimiento') as { a: number } | undefined;
+    if (aturde) void espera(0.35).then(async () => {
+      const p = suelo(de(aturde.a)), quitar = atrezo(rocas);
+      await durante(0.35, (k) => rocas.position.set(p.x, 7 * (1 - k * k), p.z));
+      polvo(p, 20, 3);
+      void enSuelo('ONDA', p, '#b8b0a0', 0.4, 3, 0.5);
+      await espera(0.9);
+      quitar();
+    });
+    await grito(l, a, evs);
   },
   // Uno para todos: tres estocadas, y cada una enseña su golpe.
   async dartagnan(l, a, evs) {
