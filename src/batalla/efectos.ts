@@ -258,7 +258,7 @@ export function fogonazo(p: V, color: string, fuerza: number, dura = 0.3) {
   return durante(dura, (k) => { if (mio === turnoLuz) luzEfectos.intensity = (calma ? 0.4 : 1) * fuerza * (1 - k) ** 1.5; });
 }
 let penumbra = 0;
-/** Baja la luz del templo, espera y la devuelve. */
+/** Baja la luz del campo, espera y la devuelve. */
 export async function atardecer(dura: number, k = 1) {
   if (calma) return;
   const mio = ++penumbra;

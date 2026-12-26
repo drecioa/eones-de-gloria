@@ -50,7 +50,7 @@ La batalla en 3D se descarga al jugar la primera. En `src/batalla/`:
 - `batalla.ts` carga los modelos, lleva los turnos y pinta los botones. `fichas.ts` dice dónde se coloca cada uno y a qué distancia golpea.
 - `poderes.ts` y `naval.ts` dicen qué se ve en cada habilidad, en tierra y en el mar. `efectos.ts` tiene las partículas, estelas y proyectiles.
 - `luchador.ts` y `nave.ts` son un personaje y un barco en el campo, y `combatiente.ts`, lo que comparten. `capa.ts` mueve las capas.
-- `escenario.ts` y `mar.ts` son el templo y el mar, con la cámara siempre fija. De `tiempo.ts` cuelga todo lo que se mueve.
+- `escenario.ts` pone las luces y la cámara, siempre fija, y `mar.ts`, el mar. `campos.ts` decora las batallas de tierra: cada batalla de `CAMPANA` dice en `escenario` cuál de los ocho campos le toca (templo, desierto, estepa, nieve, castillo, selva, jardín o frente). Un campo es una entrada en `TEMAS`, con su suelo, el dibujo del ruedo, el telón pintado del fondo, el atrezo y lo que flota en el aire, y sus luces en `LUZ`; todo se dibuja en el navegador, salvo el telón de los campos apuntados en `PINTADOS`, que es la franja del horizonte de una pintura apaisada de `public/campos/<campo>.webp`. De `tiempo.ts` cuelga todo lo que se mueve.
 
 Cada personaje y cada barco tiene su modelo en `public/modelos/` (créditos en `CREDITOS.md`). Los construyen los programas de `scripts/modelos/`: `construir.sh juana galicia` rehace esos dos, y sin nombres, todos. Un personaje nuevo necesita su ficha en `cuerpo.py`, su `armadura_<id>.py`, sus gestos en `animar.py`, su línea en `FICHAS` y sus habilidades en `poderes.ts`; un barco, su función en `barcos.py` y sus habilidades en `naval.ts`.
 
