@@ -16,9 +16,8 @@ FICHAS = {
                 **{f'arms/{l}-lowerarm-muscle-incr': .6 for l in 'lr'}, **{f'legs/{l}-upperleg-muscle-incr': .5 for l in 'lr'},
                 **{f'legs/{l}-lowerleg-muscle-incr': .5 for l in 'lr'}}),
     'juana': dict(
-        macro=dict(gender=0.0, age=0.47, muscle=0.62, weight=0.36, proportions=0.75, height=0.50, cupsize=0.30), piel='young_caucasian_female/young_caucasian_female', pelo=None,
-        rasgos={'head/head-oval': .5, 'chin/chin-width-decr': .3, 'chin/chin-prominent-incr': .25, 'nose/nose-scale-horiz-decr': .3, 'eyes/l-eye-scale-incr': .3, 'eyes/r-eye-scale-incr': .3,
-                'mouth/mouth-scale-horiz-decr': .2, 'cheek/l-cheek-bones-incr': .5, 'cheek/r-cheek-bones-incr': .5, 'eyebrows/eyebrows-angle-up': .3, 'neck/measure-neck-circ-decr': .3}),
+        macro=dict(gender=0.0, age=0.56, muscle=0.75, weight=0.42, proportions=0.9, height=0.62, cupsize=0.35), piel='young_caucasian_female/young_caucasian_female', pelo='bob02',
+        rasgos={'eyebrows/eyebrows-trans-down': .3, 'cheek/l-cheek-bones-incr': .3, 'cheek/r-cheek-bones-incr': .3}),
     'thor': dict(
         macro=dict(gender=1.0, age=0.6, muscle=1.0, weight=0.75, proportions=0.85, height=0.72), piel='middleage_caucasian_male/middleage_caucasian_male', pelo='long01',
         rasgos={'chin/chin-width-incr': .5, 'head/head-rectangular': .4, 'eyebrows/eyebrows-trans-down': .4, 'neck/measure-neck-circ-incr': .6, **MUSCULO}),
