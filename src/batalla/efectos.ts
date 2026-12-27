@@ -1,5 +1,6 @@
 // Partículas, estelas, ondas, rayos y proyectiles. Sin imágenes que descargar: las texturas se dibujan en un lienzo.
 import * as THREE from 'three';
+import { aguila } from './aguila.ts';
 import { camera, luzEfectos, oscurecer, renderer, scene } from './escenario.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
@@ -479,10 +480,10 @@ export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = triplano.visible = aspid.visible = true;
+  martillo.visible = triplano.visible = aspid.visible = aguila.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = triplano.visible = aspid.visible = false;
+  martillo.visible = triplano.visible = aspid.visible = aguila.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }

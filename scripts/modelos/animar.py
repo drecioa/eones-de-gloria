@@ -502,10 +502,10 @@ HABILIDADES = {
     'anubis': ('anubis', 2.4, lambda: [(0, BAJA), (.45, pose(pel=V((0, .06, -.03)), pit=-8, hyaw=0, hpit=-6, manoD=V((-.46, -.16, 1.52)), lanza=V((-.08, .10, 1)), manoI=V((.36, -.30, 1.10)))),
         (.85, pose(pel=V((0, -.18, -.09)), pit=8, hyaw=0, hpit=6, pieI=V((.14, -.42, 0)), talD=14, manoD=V((-.42, -.40, 1.22)), lanza=V((0, -.16, 1)), manoI=V((.20, -.74, 1.16)), codoI=V((.8, .5, -.4)))),
         *[(t, pose(pel=V((0, -.16, -.05)), pit=-2, hyaw=0, hpit=-10, pieI=V((.14, -.42, 0)), talD=12, manoD=V((-.42, -.40, 1.26)), lanza=V((0, -.12, 1)), manoI=V((.22, -.66, z)), codoI=V((.8, .5, -.4)))) for t, z in ((1.30, 1.62), (1.60, 1.64))], (2.4, BAJA)]),
-    # coge impulso con todo el cuerpo y arroja el rayo
-    'zeus': ('zeus', 2., lambda: [(0, BAJA), (.22, pose(pel=V((0, .02, -.12)), pit=12, hpit=8, manoD=V((-.42, -.24, 1.08)), lanza=V((.06, -.62, .78)))),
-        (.56, pose(**{**E_['alza'], 'pel': V((0, .14, -.08)), 'pit': -14, 'manoD': V((-.56, .28, 1.90)), 'pieI': V((.14, -.34, .16)), 'talI': -20})), (.74, pose(**{**FONDO, 'pit': 20, 'manoD': V((-.08, -.98, 1.32)), 'codoD': V((-.8, .2, -.6)), 'lanza': V((.05, -.30, .95)), 'manoI': V((.52, -.04, 1.04)), 'codoI': V((.3, .9, -.05))})),
-        (1.20, pose(**{**FONDO, 'pit': 22, 'manoD': V((-.06, -.92, 1.14)), 'codoD': V((-.8, .2, -.6)), 'lanza': V((.05, -.30, .95)), 'manoI': V((.52, -.04, 1.02)), 'codoI': V((.3, .9, -.05))})), (2., BAJA)]),
+    # llama al águila con la mano izquierda en alto, la sigue con la mirada y le señala la presa. El rayo no se mueve de su sitio
+    'zeus': ('zeus', 3.3, lambda: [(0, BAJA), (.22, pose(pel=V((0, .02, -.08)), pit=8, hpit=6, manoI=V((.40, -.34, 1.16)), codoI=V((.7, .6, -.4)))),
+        *[(t, pose(pel=V((0, .05, 0)), pyaw=-10, yaw=-6, pit=-9, hyaw=10, hpit=-24, manoI=V((.36, -.16, z)), codoI=V((.9, .1, -.4)), garra=.1)) for t, z in ((.60, 2.0), (1.2, 2.03))],
+        *[(t, pose(pel=V((0, -.14, -.08)), pyaw=-20, yaw=-8, pit=6, hyaw=8, hpit=h, manoI=V((.16, -.80, 1.52)), codoI=V((.8, .4, -.5)), garra=.25, pieI=V((.14, -.42, 0)), talD=14)) for t, h in ((1.70, -8), (2.60, 0))], (3.3, BAJA)]),
     # se eleva con los brazos abiertos al cielo y los deja caer con la tormenta
     'zeus1': ('zeus', 2.8, lambda: [(0, BAJA), (.30, pose(pel=V((0, .02, -.16)), pit=14, hpit=14, manoD=V((-.38, -.32, 1.0)), lanza=V((.06, -.60, .80)), manoI=V((.36, -.30, .94)))),
         *[(t, pose(alto=z, pel=V((0, 0, 0)), pyaw=0, yaw=0, pit=-12, hyaw=0, hpit=-20, manoD=V((-.58, -.12, 1.84 + d)), codoD=V((-.6, .3, -.8)), lanza=V((-.10, 1, .20)), manoI=V((.58, -.12, 1.84 + d)), codoI=V((.6, .3, -.8)), garra=.1, pieI=V((.11, -.02, .02)), talI=38, pieD=V((-.11, .06, .06)), talD=46)) for t, z, d in ((.80, .30, 0), (1.25, .38, .05))],
