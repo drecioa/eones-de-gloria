@@ -353,6 +353,21 @@ else:  # tajo de arriba abajo con la espada, con el estandarte en alto
     vuelve = pose(pel=V((0, -.12, -.09)), pyaw=-6, yaw=8, pit=3, manoD=V((-.28, -.46, 1.04)), lanza=V((.10, -.85, .40)), pieI=V((.135, -.38, .05)), talI=-8, talD=12)
 hacer('reposo', 4., [(0, BAJA), (4., BAJA)], respira, True)
 CICLO, APOYO, RAPIDEZ = .56, .34, 5.2  # segundos de dos zancadas, parte con el pie en el suelo y metros por segundo: el mismo VELOCIDAD de luchador.ts, para que no patine
+if PERSONAJE == 'juana': CICLO, APOYO = 14 / 30, .28  # piernas más cortas: pasos más seguidos en vez de más largos
+def zancada(l, f, pel):
+    """Pie de una carrera humana: apoya casi bajo la cadera, recoge el talón por detrás y adelanta la rodilla sin pasar de la horizontal."""
+    L = RAPIDEZ * CICLO * APOYO; cy, cz = H['thigh_' + l].y + pel.y, H['thigh_' + l].z + pel.z; m, n = (H['calf_' + l] - H['thigh_' + l]).length, (H['foot_' + l] - H['calf_' + l]).length
+    bola, alto = H['ball_' + l] - H['foot_' + l], V((0, 0, H['foot_' + l].z))
+    tobillo = lambda y, tal: V((0, y, 0)) + alto + bola - rot('X', tal) @ bola
+    def angulos(y, tal):  # cadera y rodilla con el pie en el suelo
+        t = tobillo(y, tal); dy, dz = cy - t.y, cz - t.z; d = min(math.hypot(dy, dz), (m + n) * .995); r = math.acos((m * m + n * n - d * d) / (2 * m * n))
+        return math.degrees(math.atan2(dy, dz) + math.acos((m * m + d * d - n * n) / (2 * m * d))), 180 - math.degrees(r)
+    y0, y1, tal0, tal1 = -L * .46, L * .54, -6, 48
+    if f < APOYO: k = f / APOYO; return y0 + L * k, 0, tal0 * max(0, 1 - k / .25) + tal1 * max(0, (k - .45) / .55) ** 1.5
+    k = (f - APOYO) / (1 - APOYO); (c1, r1), (c0, r0) = angulos(y1, tal1), angulos(y0, tal0); ks = [0, .16, .38, .62, .82, 1]
+    c, r = curva(ks, [c1, -14, 16, 48, 46, c0], k), curva(ks, [r1, 62, 104, 86, 38, r0], k); e = curva([0, .3, 1], [tal1 - r1 + c1, 14, tal0 - r0 + c0], k); tal = r - c + e
+    g, h = math.radians(c), math.radians(c - r); t = V((0, cy - m * math.sin(g) - n * math.sin(h), cz - m * math.cos(g) - n * math.cos(h))); q = t - tobillo(0, tal)
+    return q.y, q.z, tal
 def corre(p, u):
     a = 2 * math.pi * u; c, s = math.cos(a), math.sin(a); L = RAPIDEZ * CICLO * APOYO / TALLA
     for l, f0, x in (('I', 0, .075), ('D', .5, -.075)):
@@ -366,7 +381,9 @@ def corre(p, u):
     libre = lambda x: (4 + 38 * x, 92 + 14 * x, .20)  # el codo se cierra al ir adelante y se abre al ir atrás
     p.update(brazoD=(6 + 24 * c, 74 + 10 * c, .24), brazoI=(12 - 8 * c, 88, .22) if p['escudo'] or p.get('asta') else libre(-c)); p.update(lanza=V((-.10, -.62, .78)))
     if PERSONAJE == 'aquiles': p.update(lanza=V((.04, -1, .16 + .05 * s)), escudo=V((.45, -.88, .08)))
-    if PERSONAJE == 'juana': p.update(asta=V((.05, .30, 1)))
+    if PERSONAJE == 'juana':  # el brazo de la espada va y viene desde el hombro, y la hoja lo sigue un instante después
+        g = math.cos(a - .35); w = math.radians(84 + 32 * (1 + g)); p.update(asta=V((.05, .30 + .05 * s, 1)), brazoI=(16 - 9 * c, 100, .22), brazoD=(2 + 30 * c, 48 + 14 * g, .24), lanza=V((-.12, -math.sin(w), -math.cos(w))), pel=V((.015 * s, -.02, -.055 - .028 * math.cos(2 * (a - 2 * math.pi * APOYO / 2)))))
+        for l, f0, x in (('I', 0, .06), ('D', .5, -.06)): y, z, p['tal' + l] = zancada('l' if l == 'I' else 'r', (u + f0) % 1, p['pel']); p['pie' + l] = V((x, y, z))
     if E_: p.update(escudo=BASE['escudo'], lanza=BASE['lanza']); p.update(E_.get('carrera', {}))
     if E_ and not p['lanza']: p['brazoD'] = libre(c)
     if PERSONAJE in AMBAS: p.update(brazoD=None, brazoI=None)
@@ -421,12 +438,15 @@ HABILIDADES = {
         (.95, pose(**{**FONDO, 'pel': V((0, -.46, -.34)), 'pit': 26, 'manoD': V((-.06, -1.00, .98)), 'codoD': V((-1, .2, .3)), 'lanza': V((.05, -.86, -.50)), 'manoI': V((.52, -.26, 1.0)), 'escudo': V((.9, -.3, .2))})),
         (1.30, pose(**{**FONDO, 'pel': V((0, -.46, -.36)), 'pit': 28, 'manoD': V((-.06, -1.02, .94)), 'codoD': V((-1, .2, .3)), 'lanza': V((.05, -.84, -.54)), 'manoI': V((.52, -.26, .98)), 'escudo': V((.9, -.3, .2))})), (1.62, vuelve), (2., BAJA)]),
     # alza el estandarte
-    # la cámara la ve de lado: el estandarte va de atrás adelante para que se note
-    'juana': ('juana', 2., lambda: [(0, BAJA), *[(t, pose(pel=V((0, y, -.03)), pit=c, hpit=c, yaw=g, manoI=V((.32, my, mz)), codoI=V((.8, .2, -.6)), asta=V((.05, a, 1)), viento=v))
-          for t, y, c, g, my, mz, a, v in ((.32, .06, -10, 14, -.12, 1.42, .55, 8), (.78, -.12, 12, -12, -.62, 1.02, -.85, -8), (1.20, .04, -8, 10, -.16, 1.44, .50, 8), (1.55, -.05, 5, -5, -.52, 1.08, -.45, -6))], (2., BAJA)]),
+    'juana': ('juana', 2., lambda: [(0, BAJA), (.30, pose(pel=V((0, .03, -.08)), pit=6, hpit=10, manoI=V((.36, -.22, .98)), asta=V((.10, -.16, 1)))),
+        (.75, pose(pel=V((0, -.04, 0)), pit=-8, hpit=-14, yaw=14, manoI=V((.26, -.40, 1.78)), codoI=V((.9, .3, -.3)), asta=V((.02, -.10, 1)), viento=16, manoD=V((-.56, -.10, 1.00)))),
+        (1.45, pose(pel=V((0, -.04, 0)), pit=-8, hpit=-14, yaw=14, manoI=V((.26, -.40, 1.80)), codoI=V((.9, .3, -.3)), asta=V((-.04, -.08, 1)), viento=-10, manoD=V((-.56, -.10, 1.00)))), (2., BAJA)]),
     # rodilla en tierra y la espada al cielo
-    'juana1': ('juana', 2.6, lambda: [(0, BAJA), *[(t, pose(pel=V((0, 0, -.44)), pit=-4, hyaw=0, hpit=h, yaw=4, pieI=V((.15, -.34, 0)), pieD=V((-.15, .42, .02)), talD=66, manoD=V((-.20, -.46, z)), codoD=V((-.9, .2, -.4)), lanza=V((0, -.40, 1)), manoI=V((.48, .02, 1.12)), codoI=V((.8, .3, -.6)), asta=V((.10, .35, 1)), viento=v))
-        for t, h, z, v in ((.55, 14, 1.10, 0), (.95, -26, 1.62, 10), (1.80, -28, 1.66, -10))], (2.6, BAJA)]),
+    'juana1': ('juana', 2.3, lambda: [(0, BAJA), *sube, *[(t, pose(pel=V((0, 0, -.44)), pit=-4, hyaw=0, hpit=h, yaw=4, pieI=V((.15, -.34, 0)), pieD=V((-.15, .42, .02)), talD=66, manoD=V((-.20, -.46, z)), codoD=V((-.9, .2, -.4)), lanza=V((0, -.40, 1)), manoI=V((.48, .02, 1.12)), codoI=V((.8, .3, -.6)), asta=V((.10, .35, 1)), viento=v))
+        for t, h, z, v in ((.55, 14, 1.10, 0), (.95, -26, 1.62, 10), (1.50, -28, 1.66, -10))],
+        # la baja por delante, en arco: si va derecha al reposo la muñeca se da la vuelta
+        (1.82, pose(pel=V((0, 0, -.24)), pit=0, hpit=-6, yaw=4, pieI=V((.145, -.25, 0)), pieD=V((-.15, .30, .02)), talD=40, manoD=V((-.32, -.46, 1.14)), codoD=V((-.8, .4, -.4)), lanza=V((0, -.95, .40)), manoI=V((.42, -.14, 1.14)), asta=V((.08, .20, 1)))),
+        (2.06, pose(pel=V((0, .01, -.08)), manoD=V((-.36, -.14, .92)), lanza=V((.12, -.96, -.15)))), (2.3, BAJA)]),
     # adelanta el cetro y suelta el áspid
     'cleopatra': ('cleopatra', 2., lambda: [(0, BAJA), (.42, pose(pel=V((0, .06, -.05)), yaw=26, pit=-6, manoI=V((.34, .02, 1.42)), asta=V((.20, .30, 1)), manoD=V((-.40, -.36, 1.26)))),
         (.80, pose(pel=V((0, -.20, -.10)), pyaw=-24, yaw=-18, pit=10, hyaw=0, hpit=8, pieI=V((.14, -.44, 0)), talD=16, manoI=V((.10, -.74, 1.36)), codoI=V((.8, .5, -.3)), asta=V((.02, -.78, .62)), manoD=V((-.48, .10, 1.22)))),
