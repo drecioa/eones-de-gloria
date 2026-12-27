@@ -478,7 +478,7 @@ export function doblarAspid(sitio: (k: number) => V, capucha = 0, grosor = 1) {
 
 const hierro = new THREE.MeshStandardMaterial({ color: '#3a3d42', metalness: 0.8, roughness: 0.45 }), tabla = new THREE.MeshStandardMaterial({ color: '#6b4a2c', roughness: 0.8 }), piedra = new THREE.MeshStandardMaterial({ color: '#77736b', roughness: 1 });
 /** Lo que solo existe en la imaginación o baja del cielo: se ve a través. */
-const espectro = new THREE.MeshBasicMaterial({ color: '#cfe6ff', transparent: true, opacity: 0.3, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false });
+const espectro = new THREE.MeshBasicMaterial({ color: '#8fb8e8', transparent: true, opacity: 0.42, depthWrite: false, toneMapped: false, fog: false }); // sin sumar luz: sobre un cielo claro se quemaría
 function utileria(piezas: [THREE.BufferGeometry, THREE.Material][]) {
   const g = new THREE.Group();
   for (const [geo, m] of piezas) { const o = new THREE.Mesh(geo, m); o.castShadow = m !== espectro; g.add(o); }
