@@ -258,7 +258,7 @@ export function fogonazo(p: V, color: string, fuerza: number, dura = 0.3) {
   return durante(dura, (k) => { if (mio === turnoLuz) luzEfectos.intensity = (calma ? 0.4 : 1) * fuerza * (1 - k) ** 1.5; });
 }
 let penumbra = 0;
-/** Baja la luz del templo, espera y la devuelve. */
+/** Baja la luz del campo, espera y la devuelve. */
 export async function atardecer(dura: number, k = 1) {
   if (calma) return;
   const mio = ++penumbra;
@@ -434,6 +434,46 @@ export const triplano = new THREE.Group();
   scene.add(triplano);
 }
 
+/** El áspid de Cleopatra: un tubo de escamas que se dobla por los puntos que se le den, de la cola a la cabeza. */
+const ANILLOS = 30, CARAS = 8;
+export const aspid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }));
+{
+  const color: number[] = [], caras: number[] = [];
+  for (let i = 0; i < ANILLOS; i++) for (let j = 0; j < CARAS; j++) {
+    color.push(...new THREE.Color(j > 4 ? '#d8c98c' : i % 4 < 2 ? '#7f9436' : '#37501c').toArray()); // vientre claro y lomo a franjas
+    const a = i * CARAS + j, b = i * CARAS + (j + 1) % CARAS;
+    if (i < ANILLOS - 1) caras.push(a, a + CARAS, b, b, a + CARAS, b + CARAS);
+  }
+  const g = aspid.geometry;
+  for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(ANILLOS * CARAS * 3), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  g.setIndex(caras);
+  aspid.frustumCulled = false;
+  aspid.castShadow = true;
+  aspid.visible = false;
+  scene.add(aspid);
+}
+/** `sitio` dice dónde está cada parte del cuerpo, de 0 (cola) a 1 (morro). `capucha`, de 0 a 1, le abre el cuello. */
+export function doblarAspid(sitio: (k: number) => V, capucha = 0, grosor = 1) {
+  const { position, normal } = aspid.geometry.attributes, p = Array.from({ length: ANILLOS }, (_, i) => sitio(i / (ANILLOS - 1)));
+  const largo = v3(), antes = p[ANILLOS - 1].clone().sub(p[0]).normalize(), lado = v3(), alto = v3(), n = v3();
+  for (let i = 0; i < ANILLOS; i++) {
+    largo.subVectors(p[Math.min(i + 1, ANILLOS - 1)], p[Math.max(i - 1, 0)]);
+    if (largo.lengthSq() < 1e-8) largo.copy(antes); else antes.copy(largo.normalize());
+    if (i) lado.addScaledVector(largo, -lado.dot(largo)).normalize(); else lado.set(-largo.z, 0, largo.x).normalize(); // sigue la curva sin girar sobre sí mismo, para que el vientre quede siempre abajo
+    alto.crossVectors(lado, largo).normalize();
+    const k = i / (ANILLOS - 1), r = grosor * (k > 0.86 ? 0.085 * Math.sqrt(Math.max(0, 1 - ((k - 0.92) / 0.085) ** 2)) + 0.008 : 0.06 * Math.min(1, k * 3 + 0.08)), ancho = 1 + capucha * 1.5 * Math.exp(-(((k - 0.8) / 0.06) ** 2));
+    for (let j = 0; j < CARAS; j++) {
+      const a = (j / CARAS) * Math.PI * 2;
+      n.set(0, 0, 0).addScaledVector(lado, Math.cos(a) * ancho).addScaledVector(alto, Math.sin(a));
+      normal.setXYZ(i * CARAS + j, n.x, n.y, n.z); // con la capucha abierta no es unitaria, pero el sombreador la normaliza
+      n.multiplyScalar(r).add(p[i]);
+      position.setXYZ(i * CARAS + j, n.x, n.y, n.z);
+    }
+  }
+  position.needsUpdate = normal.needsUpdate = true;
+}
+
 // ---- Atrezo: lo que una habilidad saca a escena y retira al acabar ----
 
 const hierro = new THREE.MeshStandardMaterial({ color: '#3a3d42', metalness: 0.8, roughness: 0.45 }), tabla = new THREE.MeshStandardMaterial({ color: '#6b4a2c', roughness: 0.8 }), piedra = new THREE.MeshStandardMaterial({ color: '#77736b', roughness: 1 });
@@ -476,7 +516,7 @@ export const espadon = utileria([
   [new THREE.BoxGeometry(1.2, 0.14, 0.14).translate(0, 3.6, 0), espectro],
   [new THREE.CylinderGeometry(0.07, 0.07, 0.7, 8).translate(0, 4, 0), espectro],
 ]);
-const ATREZO = [martillo, triplano, canon, molino, picas, rocas, espadon];
+const ATREZO = [martillo, triplano, aspid, canon, molino, picas, rocas, espadon];
 /** Saca una pieza a escena creciendo desde el suelo y devuelve cómo retirarla. `cada` la mueve mientras está. */
 export function atrezo(o: THREE.Object3D, cada?: (dt: number) => void) {
   let k = 0, fuera = false;

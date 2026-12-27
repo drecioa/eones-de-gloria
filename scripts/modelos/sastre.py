@@ -165,11 +165,12 @@ def capa(arboles, cadera, dz=0, ex=1, vuelo=.015, mat='capa'):
             for n, x in (('spine_03' if i == 0 else f'capa{c}_{i}', 1 - f), (f'capa{c}_{i+1}', f)): w[n] = w.get(n, 0) + s * x
         return w
     pesar(o, pc)
-def agarre(l):
-    """Centro del puño y eje del arma que sujeta, del meñique al índice."""
+def agarre(l, tumba=0):
+    """Centro del puño y eje del arma que sujeta, del meñique al índice. tumba la inclina hacia los nudillos, como se coge una daga para clavarla."""
     m = H['hand_' + l]; dr = (H['middle_01_' + l] - m).normalized(); idx = (H['index_01_' + l] - H['pinky_01_' + l]).normalized()
     palma = dr.cross(idx).normalized(); palma = -palma if palma.z > 0 else palma
-    q = Matrix.Translation(mezcla(m, H['middle_01_' + l], .85) + palma * .034) @ (idx - dr * idx.dot(dr) * .6).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    q = Matrix.Translation(mezcla(m, H['middle_01_' + l], .85) + palma * .034) @ ((idx - dr * idx.dot(dr) * .6).normalized() + dr * tumba).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
+    if tumba: sc['tumba_' + l] = tumba  # animar.py la necesita para apuntar
     return q
 def sandalia(l, mat='cuero'):
     """Tiras cortadas del propio pie y una suela con su contorno."""

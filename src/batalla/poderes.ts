@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
-import { alAire, aspas, atardecer, atrezo, bala, canon, columna, enSuelo, espadon, estela, flecha, fogonazo, haz, martillo, molino, orbe, picas, polvo, relampago, rocas, soltar, subir, triplano, v3 } from './efectos.ts';
+import { alAire, aspas, aspid, atardecer, atrezo, bala, canon, columna, doblarAspid, enSuelo, espadon, estela, flecha, fogonazo, haz, martillo, molino, orbe, picas, polvo, relampago, rocas, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -48,13 +48,16 @@ export async function hasta(inicio: number, t: number, evs: Evento[] = []) {
   await espera(inicio + t - mundo.t);
 }
 
-function golpear(e: Golpe) {
+/** `mordisco`: sin destello ni chispas en el pecho, tampoco los de sus efectos, porque la herida está en el tobillo. */
+function golpear(e: Golpe, mordisco = false) {
   const a = en(e.a), quien = en(e.de), p = a.pecho(), c = color(quien);
   const hacia = p.clone().sub(quien.pecho()).normalize();
   a.encajar(e.critico, hacia);
   a.ponerVida(e.vida, e.proteccion);
   a.flotar(e.critico ? `¡${e.cantidad}!` : String(e.cantidad), e.critico ? '#ffd24a' : '#fff', e.critico ? 'critico' : 'golpe');
   campo.decir(`${quien.u.heroe.nombre} ${e.reflejo ? 'alcanza' : 'golpea'} a ${a.u.heroe.nombre}: ${e.cantidad}${e.critico ? ', crítico' : ''}.`);
+  congelar(e.critico ? 0.12 : 0.05);
+  if (mordisco) return;
   p.addScaledVector(hacia, -0.3);
   void alAire('DESTELLO', p, c, 0.4, e.critico ? 2.6 : 1.5, 0.2);
   soltar(p, { color: c, n: e.critico ? 34 : 14, fuerza: e.critico ? 6 : 4, vida: 0.45, tam: 0.09, peso: 8, freno: 1.5, hacia });
@@ -62,15 +65,14 @@ function golpear(e: Golpe) {
   polvo(a.raiz.position, e.critico ? 10 : 4);
   void fogonazo(p, c, e.critico ? 45 : 18, 0.25);
   if (e.critico) void enSuelo('ONDA', a.raiz.position, c, 0.4, 3, 0.45);
-  congelar(e.critico ? 0.12 : 0.05);
 }
 
 /** Enseña una tanda de sucesos. `quien` es el que actúa, para saber si el aturdido se queda de piedra. */
-export async function aplicar(evs: Evento[], quien?: Combatiente) {
+export async function aplicar(evs: Evento[], quien?: Combatiente, mordisco = false) {
   for (const [i, e] of evs.entries()) {
     if (!oidos.has(e)) sonar(e, unidades());
     switch (e.tipo) {
-      case 'golpe': golpear(e); await espera(0.06); break;
+      case 'golpe': golpear(e, mordisco && !e.reflejo); await espera(0.06); break;
       case 'veneno': {
         const l = en(e.a);
         l.ponerVida(e.vida, e.proteccion);
@@ -101,8 +103,8 @@ export async function aplicar(evs: Evento[], quien?: Combatiente) {
         l.efectos[e.efecto] = l.u.efectos[e.efecto] ?? 1;
         l.flotar(EFECTOS[e.efecto], '#f1ead8', 'nota');
         if (e.efecto === 'egida') void l.escudo();
-        if (e.efecto === 'veneno') soltar(l.pecho(1), { color: '#7dff4a', n: 22, fuerza: 1.4, vida: 0.8, tam: 0.14, radio: 0.4 });
-        if (e.efecto === 'brecha') { soltar(l.pecho(), { color: '#d8c8a8', n: 18, fuerza: 3.4, vida: 0.7, tam: 0.07, peso: 9 }); void alAire('ONDA', l.pecho(), '#ff8a5a', 0.4, 1.4, 0.3, 0.6); }
+        if (e.efecto === 'veneno') soltar(l.pecho(mordisco ? 0.2 : 1), { color: '#7dff4a', n: 22, fuerza: 1.4, vida: 0.8, tam: 0.14, radio: 0.4 });
+        if (e.efecto === 'brecha' && !mordisco) { soltar(l.pecho(), { color: '#d8c8a8', n: 18, fuerza: 3.4, vida: 0.7, tam: 0.07, peso: 9 }); void alAire('ONDA', l.pecho(), '#ff8a5a', 0.4, 1.4, 0.3, 0.6); }
         if (e.efecto === 'furia') { subir(p, '#ff6a2a', 24, 0.5); l.bañar('#ff3a10'); }
         if (e.efecto === 'frenesi') { subir(p, '#7fb4ff', 24, 0.5); l.bañar('#3a6aff'); }
         if (e.efecto === 'provocacion') void enSuelo('ONDA', p, '#ff5a3a', 0.6, 2.6, 0.7);
@@ -336,22 +338,37 @@ const PODERES: Record<string, Poder> = {
     }
     await hasta(t, 2.3);
   },
-  // Áspid: del cetro sale una serpiente de luz que muerde.
+  // Áspid: señala al rival con el cetro y una cobra sale de debajo de su vestido, repta hasta él, se yergue y le muerde el tobillo.
   async cleopatra(l, a, evs) {
-    const t = mundo.t;
+    const t = mundo.t, LARGO = 2, ALZADA = 0.75, TIRON = 0.6; // metros: largo, cuello que levanta y lo que avanza al morder
     void l.mirar(suelo(a));
     l.animar('cleopatra');
-    await hasta(t, 0.4);
-    void enSuelo('ONDA', suelo(l), '#5dff8a', 1.8, 0.4, 0.4);
-    await hasta(t, 0.8);
-    const p = l.hueso('punta_l');
-    void alAire('HALO', p, '#5dff8a', 0.4, 1.6, 0.3);
-    void fogonazo(p, '#5dff8a', 25);
-    void espera(p.distanceTo(a.pecho()) / 9 - 0.15).then(() => adelantar(evs));
-    await orbe(p, a.pecho(), '#5dff8a', 0.75, 9, 0.6);
-    soltar(a.pecho(0.8), { color: '#2f6a2a', n: 14, fuerza: 1.4, sube: 0.6, vida: 1.2, tam: 0.35, hasta: 1.1, alfa: 0.4, humo: true });
-    await aplicar(evs, l);
-    await hasta(t, 1.7);
+    await hasta(t, 0.6);
+    const sale = suelo(l), meta = a.casa.clone().setY(sale.y), hacia = meta.clone().sub(sale).normalize(), lado = v3(-hacia.z, 0, hacia.x), lejos = sale.distanceTo(meta) - 0.75, dura = lejos / 5.5;
+    /** Punto del rastro a `m` metros de Cleopatra. Todo el cuerpo pasa por el mismo rastro, como una serpiente de verdad. */
+    const rastro = (m: number) => sale.clone().addScaledVector(hacia, Math.max(0, m)).addScaledVector(lado, Math.sin(Math.max(0, m) * 5) * 0.2 * Math.min(1, Math.max(0, m), Math.max(0, lejos - m))).setY(0.06);
+    /** Con el cuello en alto (`alza`) y, al morder, estirado a ras de suelo hasta el tobillo del rival (`muerde`). */
+    const cuerpo = (m: number, alza = 0, muerde = 0) => (x: number) => {
+      const s = m - (1 - x) * LARGO, cuello = Math.max(0, s - (m - ALZADA)); // metros de cuello que puede levantar
+      const p = rastro(s - cuello * alza), k = cuello / ALZADA;
+      p.y += alza * ((1 - muerde) * Math.sin(k * Math.PI / 2) * (ALZADA - 0.1) + muerde * (0.14 * Math.sin(k * Math.PI) + 0.07 * k));
+      return p.addScaledVector(hacia, alza * ((1 - muerde) * (Math.sin(k * Math.PI) * -0.14 + 0.14 * k ** 4) + muerde * 0.62 * k));
+    };
+    aspid.visible = true;
+    await durante(dura, (k) => {
+      doblarAspid(cuerpo(k * lejos));
+      if (Math.random() < 0.25) soltar(rastro(k * lejos), { color: '#b8a888', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.25, humo: true });
+    });
+    await durante(0.25, (k) => doblarAspid(cuerpo(lejos, k * (2 - k)), k));
+    await espera(0.12);
+    adelantar(evs);
+    await durante(0.13, (k) => doblarAspid(cuerpo(lejos + TIRON * k * k, 1, k * k), 1));
+    const efectos = aplicar(evs, l, true);
+    await durante(0.45, (k) => doblarAspid(cuerpo(lejos + TIRON - 0.08 * Math.sin(k * Math.PI * 3) ** 2, 1, 1), 1 - k)); // tira sin soltar la presa
+    await durante(0.2, (k) => doblarAspid(cuerpo(lejos + TIRON * (1 - k), 1 - k, 1)));
+    await durante(0.35, (k) => doblarAspid(cuerpo(lejos), 0, 1 - k));
+    aspid.visible = false;
+    await efectos;
   },
   // Mjölnir: lo lanza, golpea entre rayos y vuelve a la mano.
   async thor(l, a, evs) {

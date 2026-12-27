@@ -774,6 +774,7 @@ async function luchar(i: number, mar = false) {
       aliados: mar ? flotaDe(progreso) : equipoDe(progreso),
       enemigos: enemigosDe(b),
       naval: mar,
+      campo: b.escenario,
       hud: pantalla,
       alTerminar: (victoria, bajas) => resultado(i, victoria, bajas, mar),
     });

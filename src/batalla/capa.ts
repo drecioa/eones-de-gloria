@@ -3,7 +3,8 @@ import * as THREE from 'three';
 
 const COLUMNAS = 3, FILAS = 6; // la primera fila va cosida a los hombros
 const PASO = 1 / 60;
-const GRAVEDAD = 9.8, AIRE = 0.97; // lo que conserva de su velocidad en cada paso
+const GRAVEDAD = 9.8, AIRE = 0.96; // lo que conserva de su velocidad en cada paso
+const ARRASTRE = 0.8; // parte del movimiento del cuerpo que la tela sigue sin retrasarse: con menos, al correr, girarse o saltar vuela hasta la cabeza
 /** Tramos del cuerpo que la tela no atraviesa: de un hueso a otro, con su radio en metros. */
 const CUERPO: [string, string, number][] = [
   ['thigh_l', 'calf_l', 0.1], ['thigh_r', 'calf_r', 0.1], ['calf_l', 'foot_l', 0.075], ['calf_r', 'foot_r', 0.075], ['upperarm_l', 'lowerarm_l', 0.06], ['upperarm_r', 'lowerarm_r', 0.06],
@@ -28,6 +29,7 @@ export class Capa {
   private largos: number[][] = [];
   private anchos: number[] = [];
   private resto = 0;
+  private antes = new THREE.Matrix4(); // cómo estaba el pecho en el cuadro anterior
   private t = Math.random() * 10;
   private quieta = true;
   /** Hacia dónde queda la espalda, en los ejes del hueso y en el mundo. En reposo el personaje mira hacia +z. */
@@ -71,7 +73,11 @@ export class Capa {
     if (this.quieta) {
       for (const { p, antes, enPecho } of this.red.flat()) antes.copy(p.copy(enPecho).applyMatrix4(this.pecho.matrixWorld));
       this.quieta = false;
+    } else {
+      m.copy(this.antes).invert().premultiply(this.pecho.matrixWorld);
+      for (const { p, antes } of this.red.flat()) { p.lerp(d.copy(p).applyMatrix4(m), ARRASTRE); antes.lerp(d.copy(antes).applyMatrix4(m), ARRASTRE); }
     }
+    this.antes.copy(this.pecho.matrixWorld);
     // Pasos fijos, para que caiga igual a 30 que a 60 cuadros por segundo. Tras un parón largo no intenta recuperar el tiempo.
     this.resto = Math.min(this.resto + dt, 0.1);
     for (; this.resto >= PASO; this.resto -= PASO) this.paso();
