@@ -101,6 +101,18 @@ def curva(ts, xs, t):
     i = max(k for k in range(len(ts) - 1) if ts[k] <= t); h = [b - a for a, b in zip(ts, ts[1:])]; d = [(b - a) / w for a, b, w in zip(xs, xs[1:], h)]
     m = lambda k: 0 if k in (0, len(ts) - 1) or d[k - 1] * d[k] <= 0 else 3 * (h[k - 1] + h[k]) / ((2 * h[k] + h[k - 1]) / d[k - 1] + (h[k] + 2 * h[k - 1]) / d[k])
     u = (t - ts[i]) / h[i]; return xs[i] * (1 + 2 * u) * (1 - u) ** 2 + m(i) * h[i] * u * (1 - u) ** 2 + xs[i + 1] * u * u * (3 - 2 * u) - m(i + 1) * h[i] * u * u * (1 - u)
+# Topes de una articulación humana, en grados: muñeca hacia el índice, hacia el meñique y hacia la palma o el dorso, y giro del antebrazo
+RADIAL, CUBITAL, FLEXION, PRONACION = 20, 35, 60, 80
+HUMANOS = {'juana'}  # shortcut: solo quien ya tiene las posturas ajustadas a los topes; añadir a los demás al rehacer cada modelo
+def muneca(l, A, R):
+    """Giro del antebrazo y de la mano más parecidos a A y R que puede hacer una persona. Los dos se miden desde el reposo."""
+    e = (H['hand_' + l] - H['lowerarm_' + l]).normalized(); idx = H['index_01_' + l] - H['pinky_01_' + l]; pal = e.cross(idx).normalized(); lado = pal.cross(e)
+    q = (A.transposed() @ R).to_quaternion(); t = 2 * math.atan2(V((q.x, q.y, q.z)).dot(e), q.w); t = (t + math.pi) % (2 * math.pi) - math.pi
+    s = (Matrix.Rotation(-t, 3, e) @ q.to_matrix()).to_quaternion(); s = V(s.axis) * math.degrees(s.angle) if s.angle <= math.pi else V(s.axis) * (math.degrees(s.angle) - 360)
+    s = pal * max(-CUBITAL, min(RADIAL, s.dot(pal))) + lado * max(-FLEXION, min(FLEXION, s.dot(lado)))  # girar sobre la normal de la palma lleva la mano hacia el índice
+    A = A @ Matrix.Rotation(max(-math.radians(PRONACION), min(math.radians(PRONACION), t)), 3, e)
+    return A, A @ Matrix.Rotation(math.radians(s.length), 3, s) if s.length > 1e-4 else A
+
 def inter(ps, t):
     ts = [a for a, _ in ps]; r = {}
     for k in ps[0][1]:
@@ -160,6 +172,13 @@ def resolver(p):
                 d = arma.normalized(); an = (m - M['upperarm_' + l].translation); an = V((0, 0, -1)) if L_ == CUELGA.get(PERSONAJE) else an; an = (an - d * an.dot(d)).normalized()
                 M['_mano' + l] = marco(d, an) @ marco(ARMA0[l], DR[l]).transposed(); m = m if br else m - M['_mano' + l] @ PUNO[l]
             dos('upperarm_' + l, n, m, p['codo' + L_], polo0, 'hand_' + l)
+            if arma and PERSONAJE in HUMANOS:  # al frenar la muñeca se mueve el puño, así que se repite hasta que mano y brazo encajan
+                for _ in range(6):
+                    A = M[n].to_3x3() @ REST[n].to_3x3().transposed(); fl = A @ (H['hand_' + l] - H[n]); an = (fl - d * fl.dot(d)).normalized()
+                    A, M['_mano' + l] = muneca(l, A, marco(d, an) @ marco(ARMA0[l], DR[l]).transposed())
+                    dos('upperarm_' + l, n, m if br else p['mano' + L_] - M['_mano' + l] @ PUNO[l], p['codo' + L_], polo0, 'hand_' + l)
+                A, M['_mano' + l] = muneca(l, M[n].to_3x3() @ REST[n].to_3x3().transposed(), M['_mano' + l]); M[n] = Matrix.Translation(M[n].translation) @ (A @ REST[n].to_3x3()).to_4x4()
+                if l == 'l': p['asta'] = M['_manol'] @ ARMA0['l']  # el paño sigue al asta tal como ha quedado
             if l == 'l' and not arma and p['escudo']:
                 e = (M[n].to_3x3() @ REST[n].to_3x3().transposed()); d = (e @ da).normalized(); w = p['escudo'] - d * p['escudo'].dot(d)
                 M[n] = Matrix.Translation(M[n].translation) @ (marco(d, w) @ marco(da, esc0).transposed() @ REST[n].to_3x3()).to_4x4()
@@ -308,7 +327,7 @@ ESTILOS['chamana'] = dict(base=dict(manoD=V((-.26, -.42, 1.16)), codoD=V((-.9, .
 E_ = ESTILOS.get(PERSONAJE)
 if E_: BASE.update(E_['base'], viento=0)
 if PERSONAJE == 'juana':
-    BASE.update(pel=V((0, .02, -.03)), pyaw=-12, yaw=6, hyaw=8, manoD=V((-.30, .04, .80)), codoD=V((-.4, .8, -.3)), lanza=V((.10, -.70, -.75)),
+    BASE.update(pel=V((0, .02, -.03)), pyaw=-12, yaw=6, hyaw=8, manoD=V((-.32, .15, .77)), codoD=V((-.95, .1, -.1)), lanza=V((0, -.65, -.8)),
                 manoI=V((.36, -.24, 1.17)), codoI=V((.7, .1, -.7)), asta=V((.05, .06, 1)), viento=0,
                 pieI=V((.135, -.16, 0)), pieD=V((-.15, .13, 0)))
 BAJA = pose()
@@ -378,6 +397,7 @@ ROD = dict(pel=V((0, -.02, -.46)), pit=14, hpit=20, pieD=V((-.15, .42, .02)), pi
 PLANO = dict(escudo=V((.3, -.1, 1)) if BASE['escudo'] else None, lanza=V((.35, -.94, .02)) if BASE['lanza'] else None, **({'asta': V((-.10, -.98, .10))} if BASE.get('asta') else {}))
 SUELO = {**ROD, **PLANO, **dict(pel=V((0, 0, -.83)), pyaw=0, yaw=0, ppit=84, pit=2, hyaw=-34, hpit=78, tumba=1.4, pieD=V((-.16, .84, .02)), pieI=V((.17, .84, .02)), pieDy=-14, pieIy=14, talD=82, talI=82,
                                 manoD=V((-.46, -.62, .055)), manoI=V((.44, -.56, .055)), codoD=V((-1, .2, .3)), codoI=V((1, .2, .3)))}
+if PERSONAJE == 'juana': ROD.update(lanza=V((.35, -.94, .25)))  # al caer de rodillas levanta la punta para no clavarla en el suelo
 if 'ala' in BASE: ROD.update(ala=-12); SUELO.update(ala=-24, pliega=4)
 hacer('derrota', 1.6, [(0, BAJA), (.16, herido), (.30, herido), (.68, pose(**ROD)), (.80, pose(**ROD)), (1.18, pose(**SUELO)), (1.6, pose(**SUELO))])
 CON_ESCUDO, CON_ARCO = dict(manoI=V((.58, -.22, 1.30)), codoI=V((.7, .7, -.5)), escudo=V((.75, -.6, .25))), dict(manoD=V((-.42, -.05, 1.02)), codoD=BASE['codoD'], manoI=V((.36, -.14, 1.98)), codoI=V((1, .1, -.3)), asta=V((.12, -.1, 1)))
