@@ -34,5 +34,12 @@ construir() {
     --simplify true --simplify-ratio 0.2 --simplify-error 0.002 \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
+# El decorado de un campo de batalla (construir.sh campo-desierto): tarda unos cuatro minutos y no entra en la tanda sin nombres.
+campo() {
+  export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"; echo "== $1: campo"
+  "$TALLER/v/bin/python" campo.py > "$obra/campo.log" 2>&1 || { tail -n 20 "$obra/campo.log"; exit 1; }
+  npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
+    --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 2048
+}
 [ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') $BARCOS
-for p; do if [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
+for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done

@@ -1,5 +1,7 @@
 // Los campos de tierra: suelo, ruedo, telón pintado, atrezo y ambiente de cada uno. Todo se dibuja o se modela aquí, sin descargas.
 import * as THREE from 'three';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Campo } from '../reglas/campana.ts';
 import { piso, soltar, v3 } from './efectos.ts';
@@ -257,7 +259,8 @@ function columna(x: number, z: number, alto: number, color: string) {
 
 // ---- Los campos ----
 
-interface Tema { suelo: Suelo; ruedo: (g: G) => void; telon: (g: G) => void; atrezo: () => void; motas: Mota; humo?: boolean; polvo: string }
+/** Los campos de `MODELADOS` no dibujan ruedo ni atrezo: los traen en su modelo. */
+interface Tema { suelo: Suelo; ruedo?: (g: G) => void; telon: (g: G) => void; atrezo?: () => void; motas: Mota; humo?: boolean; polvo: string }
 const TEMAS: Record<Tierra, Tema> = {
   templo: {
     suelo: { base: '#a39a8c', manchas: ['#4a423c', '#d9cfbb'], juntas: 'losas', metros: 4.8, relieve: 3 },
@@ -301,11 +304,6 @@ const TEMAS: Record<Tierra, Tema> = {
   },
   desierto: {
     suelo: { base: '#d2b47c', manchas: ['#8f6f40', '#f0dcae'], trazos: ['#8a6a3c', 260, 150, false], metros: 5, relieve: 1.5 },
-    ruedo(g) {
-      anillos(g, [[0, 1.6, '#c7a468'], [1.6, 5.4, '#b8965c', 16], [5.4, 6.1, '#2e6b6f', 32, '#c7a468'], [6.1, 6.5, '#a9583a']]);
-      huella(g, '#000000', 6.5, 520, true);
-      huella(g, '#e0c690', 7, 420);
-    },
     telon(g) {
       cielo(g, '#7fb4d8', '#cfe0dc', '#f4e2b8');
       astro(g, 0.3, 0.2, 13, '#fffbe0');
@@ -317,23 +315,6 @@ const TEMAS: Record<Tierra, Tema> = {
       perfil(g, '#dcc08e', 0.72, 0.16, 3.5);
       perfil(g, '#d8b982', 0.82, 0.12, 5);
       bruma(g, '#e6d3ae', 0.6);
-    },
-    atrezo() {
-      const m = '#d6b98a';
-      // Los dos pilonos de la puerta, con su friso.
-      for (const x of [-11.5, 12.5]) {
-        pon(new THREE.CylinderGeometry(3.3, 3.9, 4.4, 4).rotateY(0.7854).scale(1, 1, 0.42), m, x, 2.2, -13);
-        caja(4.9, 0.28, 2.3, '#2e6b6f', x, 1.5, -13);
-        caja(4.9, 0.12, 2.3, '#a9583a', x, 1.85, -13);
-      }
-      for (const x of [-5.2, 6]) { pon(new THREE.CylinderGeometry(0.3, 0.46, 5, 4).rotateY(0.7854), '#e2c896', x, 2.9, -11.2); caja(1.1, 0.4, 1.1, m, x, 0, -11.2); }
-      caja(4.2, 0.8, 0.7, m, -15.5, 0, -10.6, 0.25);
-      caja(2.6, 1.3, 0.7, m, 16.4, 0, -10.2, -0.3);
-      caja(1.5, 0.5, 0.7, m, 2.2, 0, -12.8, 0.1);
-      for (const [x, z, a] of [[-8.4, -9.6, 2.4], [-9.5, -10.6, 2.9], [9.2, -9.8, 2.6], [15, -12, 2.8], [-16.5, -12.5, 2.5]]) palmera(x, z, a);
-      for (const [x, z] of [[-3.4, -12.4], [-2.6, -12.7], [8, -11.4], [13.6, -9.4]]) bola(0.36, '#b0683f', x, 0.36, z, 1.15);
-      for (const x of [-3.2, 4]) brasero(x, -9.4, 0.9);
-      for (let i = 0; i < 9; i++) bola(az(1.2, 2.6), '#d9bc86', az(-20, 20), -0.1, az(-14.6, -13.4), 0.25);
     },
     motas: { color: '#c9a86a', n: 1, fuerza: 0.5, vida: 5, tam: 0.05, hasta: 0.05, freno: 0, alfa: 0.5, humo: true, hacia: v3(1, 0.05, 0.2) },
     polvo: '#c8a972',
@@ -638,6 +619,10 @@ const TEMAS: Record<Tierra, Tema> = {
 
 /** Campos cuyo telón es una pintura de `public/campos/`, apaisada y con el horizonte a media altura. Los demás lo dibujan aquí. */
 const PINTADOS: Tierra[] = ['templo', 'desierto', 'estepa', 'nieve', 'castillo', 'selva', 'jardin', 'frente'];
+/** Campos con el decorado modelado y horneado en `public/modelos/campo-<campo>.glb` (scripts/modelos/campo.py): el atrezo, el estrado del ruedo, las sombras que caen al suelo y dónde arden los fuegos. */
+const MODELADOS: Tierra[] = ['desierto'];
+const cargador = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+let maqueta: THREE.Object3D[] = [];
 
 const suelo = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 90, 90).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
 {
@@ -657,7 +642,7 @@ fondo.add(atrezo, pie);
 
 let montado: Campo | null = null, tema: Tema;
 /** Decora el campo de tierra. Si ya es el que hay, no hace nada. */
-export function montarCampo(campo: Campo) {
+export async function montarCampo(campo: Campo) {
   if (campo === 'mar') return;
   tema = TEMAS[campo];
   piso.polvo = tema.polvo; // una batalla naval por medio lo cambia
@@ -665,10 +650,10 @@ export function montarCampo(campo: Campo) {
   montado = campo;
   semilla = 7;
   for (const m of [suelo.material, ruedo.material, telon.material]) m.map?.dispose();
+  ruedo.material.map = null;
   const baldosa = (suelo.material.map = suelo.material.bumpMap = textura(L, L, (g) => pintarSuelo(g, tema.suelo), true));
   baldosa.repeat.setScalar(180 / tema.suelo.metros);
   suelo.material.bumpScale = tema.suelo.relieve;
-  ruedo.material.map = textura(R, R, tema.ruedo);
   telon.material.map = textura(W, H, tema.telon);
   if (PINTADOS.includes(campo)) {
     // Mientras llega la pintura se ve el telón dibujado. De ella solo cabe la franja de cielo que hay sobre el horizonte.
@@ -680,11 +665,38 @@ export function montarCampo(campo: Campo) {
     };
     foto.src = `campos/${campo}.webp`;
   }
-  suelo.material.needsUpdate = ruedo.material.needsUpdate = telon.material.needsUpdate = true;
+  suelo.material.needsUpdate = telon.material.needsUpdate = true;
+  for (const o of maqueta) {
+    o.removeFromParent();
+    o.traverse((x) => {
+      if (!(x instanceof THREE.Mesh)) return;
+      x.geometry.dispose();
+      for (const v of Object.values(x.material)) if (v instanceof THREE.Texture) v.dispose();
+      x.material.dispose();
+    });
+  }
+  maqueta = [];
+  fuegos = [];
+  const modelado = MODELADOS.includes(campo);
+  ruedo.visible = atrezo.visible = pie.visible = !modelado;
+  if (modelado) {
+    // Si la descarga falla, que el reintento de la batalla vuelva a montar el campo.
+    const m = (await cargador.loadAsync(`modelos/campo-${campo}.glb`).catch((e) => { montado = null; throw e; })).scene, losas = m.getObjectByName('Estrado') as THREE.Mesh, sombra = m.getObjectByName('Sombra') as THREE.Mesh<THREE.BufferGeometry, THREE.Material>;
+    if (montado !== campo) return; // mientras cargaba se ha pedido otro campo
+    losas.position.copy(ruedo.position);
+    losas.receiveShadow = true;
+    sombra.material.depthWrite = false;
+    fuegos = m.children.filter((o) => o.name.startsWith('fuego')).map((o) => o.position);
+    tierra.add(losas);
+    fondo.add(m);
+    maqueta = [losas, m];
+    return;
+  }
+  ruedo.material.map = textura(R, R, tema.ruedo!);
+  ruedo.material.needsUpdate = true;
   piezas = [];
   sombras = [];
-  fuegos = [];
-  tema.atrezo();
+  tema.atrezo!();
   atrezo.geometry.dispose();
   pie.geometry.dispose();
   atrezo.geometry = mergeGeometries(piezas);
