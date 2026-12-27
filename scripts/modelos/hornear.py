@@ -16,6 +16,12 @@ arm.data.uv_layers.new(name='UVMap')
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.2, scale_to_bounds=False)
 bpy.ops.object.mode_set(mode='OBJECT')
+if 'detalle' in ACABADO:  # dibujos menudos, como una greca: sus caras se agrandan en la textura y se vuelve a repartir el sitio
+    k, finos = ACABADO['detalle']; finos = {i for i, m in enumerate(arm.data.materials) if m.name in finos}; uv = arm.data.uv_layers[0].uv
+    for c in arm.data.polygons:
+        if c.material_index in finos:
+            for i in c.loop_indices: uv[i].vector = uv[i].vector * k
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0015); bpy.ops.object.mode_set(mode='OBJECT')
 # penacho: color por vértice, oscuro en la raíz y distinto en cada cerda
 if crin and 'Color' not in crin.data.color_attributes:
     random.seed(3); ca = crin.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')

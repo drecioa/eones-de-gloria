@@ -4,6 +4,8 @@ Ilustraciones de las habilidades. Las generó Diego con una herramienta de intel
 
 El archivo se llama como el héroe para su habilidad especial y `heroe-basico` para su ataque básico. Si tiene una segunda especial, esta acaba en `1`. Las pasivas, que tienen todos los héroes y no se listan en la tabla, se llaman `heroe-pasiva`, y `heroe1-pasiva` la segunda.
 
+`zeus` es provisional: es el águila del juego dibujada con sus propias piezas, a la espera de una ilustración como las demás.
+
 | Héroe | Archivos |
 | --- | --- |
 | Aquiles | `aquiles-basico`, `aquiles` |

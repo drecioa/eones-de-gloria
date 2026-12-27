@@ -157,7 +157,7 @@ function tambor(canal: Canal, cuando: number, vol: number, grave = 90) {
 
 const GRABACIONES = ['espada', 'lanza', 'maza', 'martillo', 'arco', 'magia', 'siseo', 'grito', 'grito-agudo', 'voz', 'voz-aguda', 'derrota', 'revive', 'escudo', 'cura', 'veneno',
   'galope', 'relincho', 'momia', 'dados', 'alas', 'piedra', 'silbido', 'desenvainar',
-  'cuervo', 'cuerno', 'trueno', 'hacha', 'risa', 'shuriken', 'canon', 'mosquete'] as const;
+  'cuervo', 'aguila', 'cuerno', 'trueno', 'hacha', 'risa', 'shuriken', 'canon', 'mosquete'] as const;
 type Grabacion = (typeof GRABACIONES)[number];
 const grabaciones = new Map<string, AudioBuffer>();
 /** Reproduce una grabación y dice si pudo: mientras carga, o si falló la descarga, quien llama pone el sonido sintetizado. `ritmo` la acelera o frena, y con ello la hace más aguda o grave. */
@@ -240,6 +240,7 @@ const HABILIDADES: Record<string, { suena?: Grabacion[]; golpe?: Grabacion }> = 
   'Cañonazo': { golpe: 'canon' },
   Ceriñola: { golpe: 'mosquete' }, // la ganaron los arcabuceros
   'Hugin y Munin': { suena: ['cuervo'], golpe: 'alas' },
+  'Águila de Zeus': { suena: ['aguila'], golpe: 'alas' },
   'Llamada del Valhalla': { suena: ['cuerno'] },
   Mjölnir: { suena: ['trueno'] },
   Tormenta: { suena: ['trueno'], golpe: 'magia' },

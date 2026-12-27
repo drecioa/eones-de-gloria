@@ -417,7 +417,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Rival eterno', 'Cada vez que otra Deidad, aliada o enemiga, usa una habilidad especial, gana un 10 % de barra de turno.']),
   // El rey de los dioses: reúne a las Deidades de cualquier panteón.
   h('zeus', 'Zeus', 'Mitología', 'Atacante', 950, 285, 35, 114, 1,
-    [['Rayo', 3, '160 % de daño a un enemigo y Marca 2 turnos.', true],
+    [['Águila de Zeus', 3, 'Su águila baja del cielo: 160 % de daño a un enemigo y Marca 2 turnos.', true],
       ['Cólera del Olimpo', 5, '60 % de daño a todos los enemigos, más un 10 % por cada otra Deidad aliada.', false]],
     ['Rey de los dioses', 'Líder: las Deidades aliadas ganan un 10 % de ataque y un 10 % de vida.', true]),
   // Persia: no se acaban. Vuelven de la muerte y se crecen mientras son muchos.
