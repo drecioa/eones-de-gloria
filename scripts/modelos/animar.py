@@ -174,9 +174,11 @@ def resolver(p):
             RM = M[pa].to_3x3() @ REST[pa].to_3x3().transposed()
             M[n] = Matrix.Translation(M[n].translation) @ (RM @ Matrix.Rotation(math.radians(g), 3, eje) @ REST[n].to_3x3()).to_4x4()
         elif n.startswith('bandera'):  # el paño vuela hacia atrás y ondea alrededor del asta
-            k = int(n[-1]); eje0, vuelo0 = V(sc['bandera'][3:6]), V(sc['bandera'][6:]); d = p['asta'].normalized()
-            onda = Matrix.Rotation(math.radians(p['viento'] + (9 + 7 * k) * math.sin(p['fase'] - 1.1 * k)), 3, d)
-            M[n] = Matrix.Translation(M[n].translation) @ (marco(d, onda @ V((0, 1, 0))) @ marco(eje0, vuelo0).transposed() @ REST[n].to_3x3()).to_4x4()
+            k = int(n[-1]) / sum(x.startswith('bandera') for x in B); eje0, vuelo0 = V(sc['bandera'][3:6]), V(sc['bandera'][6:]); d = p['asta'].normalized()
+            w = Matrix.Rotation(math.radians(p['viento'] + (10 + 30 * k) * math.sin(p['fase'] - 9.4 * k)), 3, d) @ V((0, 1, 0))  # onda viajera: vuelta y media a lo largo del paño, más amplia hacia la punta
+            cae = Matrix.Rotation(math.radians(14 * k), 3, d.cross(w))  # el peso de la tela vence la punta
+            tuerce = Matrix.Rotation(math.radians(16 * k * math.sin(p['fase'] - 9.4 * k + 1.2)), 3, w)  # el borde de arriba y el de abajo no van a la vez
+            M[n] = Matrix.Translation(M[n].translation) @ (cae @ tuerce @ marco(d, w) @ marco(eje0, vuelo0).transposed() @ REST[n].to_3x3()).to_4x4()
         elif n.startswith('ala'):  # alas: suben con «ala», se recogen con «pliega» y la punta exagera a la raíz
             s = 1 if n[3] == 'l' else -1; k = 1 if n[-1] == '1' else 1.7
             gira(n, Rc @ rot('Z', s * p['pliega'] * k) @ rot('Y', -s * p['ala'] * k))
