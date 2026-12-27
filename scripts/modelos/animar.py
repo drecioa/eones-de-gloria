@@ -347,9 +347,9 @@ elif E_:
 else:  # tajo de arriba abajo con la espada, con el estandarte en alto
     alza = pose(pel=V((0, .08, -.07)), pyaw=-28, yaw=-12, pit=-6, rol=-4, hyaw=2, hpit=4, manoD=V((-.24, .02, 1.70)), codoD=V((-.9, .2, .1)), lanza=V((.10, .80, .60)),
                 manoI=V((.40, -.20, 1.20)), asta=V((.10, -.04, 1)), pieI=V((.135, -.22, .05)), talI=-14)
-    golpe = pose(pel=V((0, -.38, -.19)), pyaw=10, ppit=8, yaw=24, pit=16, hyaw=0, hpit=2, manoD=V((-.02, -.96, 1.12)), codoD=V((-1, .1, -.2)), lanza=V((.12, -.98, -.22)),
+    golpe = pose(pel=V((0, -.38, -.19)), pyaw=10, ppit=8, yaw=24, pit=16, hyaw=0, hpit=2, manoD=V((-.10, -1.04, .98)), codoD=V((-.9, .1, -.3)), lanza=V((-.06, -.90, .42)),
                  manoI=V((.46, -.26, 1.14)), asta=V((.12, .22, 1)), viento=10, pieI=V((.12, -.64, 0)), pieIy=4, talD=34)
-    hunde = dict(golpe); hunde.update(pel=V((0, -.40, -.205)), manoD=V((.04, -.94, .92)), lanza=V((.22, -.86, -.48)))
+    hunde = dict(golpe); hunde.update(pel=V((0, -.40, -.205)), manoD=V((-.04, -.92, .76)), lanza=V((.04, -.98, .10)))
     vuelve = pose(pel=V((0, -.12, -.09)), pyaw=-6, yaw=8, pit=3, manoD=V((-.28, -.46, 1.04)), lanza=V((.10, -.85, .40)), pieI=V((.135, -.38, .05)), talI=-8, talD=12)
 hacer('reposo', 4., [(0, BAJA), (4., BAJA)], respira, True)
 CICLO, APOYO, RAPIDEZ = .56, .34, 5.2  # segundos de dos zancadas, parte con el pie en el suelo y metros por segundo: el mismo VELOCIDAD de luchador.ts, para que no patine
@@ -398,7 +398,8 @@ hacer('salto', 1.1, [(0, BAJA), (.14, pose(pel=V((0, -.04, -.27)), pit=24, hpit=
     (.72, pose(pel=V((0, .02, -.14)), pit=16, talI=8, talD=10, manoD=mueve('manoD', 0, 0), manoI=mueve('manoI', 0, -.04))),
     (.83, pose(pel=V((0, .06, -.32)), pit=28, hpit=-14, manoD=mueve('manoD', .08, -.16), manoI=mueve('manoI', .02, -.20))), (1.1, BAJA)])
 sube = [(.20, pose(pel=V((0, .05, -.05)), pyaw=-20, manoD=V((-.36, -.34, 1.14)), codoD=V((-.8, .4, -.4)), lanza=V((.05, -.80, .60))))] if PERSONAJE == 'juana' else []  # la espada sale de abajo: sube por delante para que la muñeca no dé la vuelta de golpe
-hacer('ataque', 1.6, [(0, BAJA), *sube, (.42, alza), (.52, alza), (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
+corta = [(.62, pose(pel=V((0, -.18, -.13)), pyaw=-8, ppit=4, yaw=8, pit=6, hyaw=0, hpit=2, manoD=V((-.20, -.84, 1.50)), codoD=V((-.9, .1, -.3)), lanza=V((.06, -.25, 1)), manoI=V((.43, -.12, 1.16)), asta=V((.10, .02, 1)), pieI=V((.133, -.50, .03)), talD=18))] if PERSONAJE == 'juana' else []
+hacer('ataque', 1.6, [(0, BAJA), *sube, (.42, alza), (.52, alza), *corta, (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
 if PERSONAJE == 'aquiles':
     herido = pose(pel=V((-.02, .15, -.08)), pyaw=-26, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, manoD=V((-.56, .08, 1.24)), lanza=V((-.22, .10, 1)), manoI=V((.42, -.20, 1.32)), escudo=V((.5, -.85, .2)), talI=-10, pieI=V((.15, -.17, 0)))
     encoge = pose(pel=V((0, .08, -.10)), pyaw=-20, yaw=2, pit=12, hpit=12, manoI=V((.28, -.36, 1.24)), escudo=V((.35, -.93, .1)))
