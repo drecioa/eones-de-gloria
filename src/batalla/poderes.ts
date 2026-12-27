@@ -2,8 +2,9 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
+import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
-import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -233,7 +234,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     }
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
-    void arrojarRayo(l, a, 0.28);
+    void arrojarRayo(l, a);
   } else {
     await espera(inicio + IMPACTO - mundo.t);
     adelantar(evs);
@@ -247,10 +248,10 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
-async function arrojarRayo(l: Luchador, a: Luchador, ancho: number) {
+async function arrojarRayo(l: Luchador, a: Luchador) {
   const mano = l.hueso('hand_r'), pecho = a.pecho();
   l.arma(0.001);
-  void haz(() => mano, () => pecho, '#ffd75a', ancho, 0.32, 0.3);
+  void haz(() => mano, () => pecho, '#ffd75a', 0.28, 0.32, 0.3);
   void alAire('DESTELLO', mano, '#ffe9a0', 0.4, 1.6, 0.2);
   await espera(0.75);
   void alAire('DESTELLO', l.hueso('hand_r'), '#ffe9a0', 0.3, 1.2, 0.25);
@@ -417,6 +418,50 @@ const PODERES: Record<string, Poder> = {
     await efectos;
     await hasta(t, 1.95);
   },
+  // Lanza de Palas: la arroja como una jabalina, atraviesa al rival y vuelve a la mano hecha luz.
+  async atenea1(l, a, evs) {
+    const t = mundo.t, c = color(l), mano = () => l.hueso('hand_r');
+    void l.mirar(suelo(a));
+    l.animar('atenea1');
+    void espera(0.2).then(() => soltar(mano(), { color: c, n: 18, fuerza: 1.2, vida: 0.5, tam: 0.09 }));
+    await hasta(t, 0.7);
+    const o = mano(), meta = a.pecho(1.05), punta = () => lanza.localToWorld(v3(0, 0, 0.9)), dura = o.distanceTo(meta) / 24;
+    l.arma(0.001);
+    lanza.position.copy(o);
+    lanza.lookAt(meta);
+    lanza.visible = true;
+    // La punta llega al pecho con el golpe; el asta queda detrás.
+    const clava = meta.clone().sub(meta.clone().sub(o).normalize().multiplyScalar(0.75));
+    void estela(() => [punta().add(v3(0, 0.03, 0)), punta().sub(v3(0, 0.03, 0))], c, dura + 0.1, 0.22);
+    void espera(Math.max(0, dura - 0.15 * mundo.velocidad)).then(() => adelantar(evs));
+    await durante(dura, (k) => { lanza.position.lerpVectors(o, clava, k).y += 0.1 * Math.sin(k * Math.PI); });
+    void alAire('DESTELLO', meta, c, 0.4, 2.2, 0.3);
+    void fogonazo(meta, c, 30, 0.3);
+    soltar(meta, { color: c, n: 24, fuerza: 4, vida: 0.45, tam: 0.09, peso: 6 });
+    const efectos = aplicar(evs, l);
+    await hasta(t, 1.3);
+    lanza.visible = false;
+    await orbe(clava, mano(), c, 0.35, 26);
+    l.arma(1);
+    void alAire('DESTELLO', mano(), c, 0.3, 1.2, 0.25);
+    await efectos;
+    await hasta(t, 2.1);
+  },
+  // Égida: alza el escudo del búho y su luz cubre a cada aliado.
+  async atenea(l, _a, evs) {
+    const t = mundo.t, c = color(l), escudo = () => l.hueso('hand_l').lerp(l.hueso('lowerarm_l'), 0.5), cubre = (x: Luchador) => { if (x !== l) void haz(escudo, () => x.pecho(), c, 0.16, 0.02, 0.5); x.bañar(c); };
+    l.animar('atenea');
+    void atardecer(1.2, 0.6);
+    await hasta(t, 0.8, evs);
+    void alAire('DESTELLO', escudo(), c, 0.6, 3, 0.5);
+    void alAire('ONDA', escudo(), c, 0.4, 4.5, 0.7);
+    void fogonazo(escudo(), c, 35, 0.7);
+    void enSuelo('RUNAS', suelo(l), c, 0.8, 3, 1.3, 0.08);
+    if (!evs.length) for (const x of companeros(l)) cubre(x);
+    avisarTurnos();
+    await repartir(l, evs, cubre);
+    await hasta(t, 2);
+  },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {
     const t = mundo.t;
@@ -553,20 +598,48 @@ const PODERES: Record<string, Poder> = {
     await golpe;
     await hasta(t, 2.7);
   },
-  // Rayo: lo arroja con todo el cuerpo y otro responde desde el cielo.
+  // Águila de Zeus: la llama con la mano en alto y señala al rival; ella baja en picado, le clava las garras y vuelve al cielo.
   async zeus(l, a, evs) {
-    const t = mundo.t;
-    void l.mirar(suelo(a));
+    const t = mundo.t, lado = l.u.bando ? -1 : 1, p = suelo(a), presa = v3(p.x - lado * 0.7, 1.6, p.z + 0.35), COGE = 2.15, SUELTA = 2.8, SUBE = 1.2;
+    const baja = new THREE.CubicBezierCurve3(v3(p.x - lado * 0.5, 6.6, p.z - 13), v3(p.x - lado * 7, 5.4, p.z - 9), v3(p.x - lado * 5, 3.8, p.z), presa), marcha = new THREE.QuadraticBezierCurve3(presa, v3(p.x + lado * 1.5, 3, p.z - 1), v3(p.x + lado * 3.5, 9, p.z - 7));
+    void l.mirar(p);
     l.animar('zeus');
-    void atardecer(0.9, 0.8);
-    const carga = cadaCuadro(() => { soltar(l.hueso('hand_r'), { color: '#ffe28a', n: 3, fuerza: 2, vida: 0.3, tam: 0.11, radio: 0.3 }); return mundo.t > t + 0.65; });
-    await hasta(t, 0.74, evs);
-    await carga;
-    void arrojarRayo(l, a, 0.5);
-    relampago(a.pecho(), '#ffd75a', 0.7);
-    abrirGrietas(suelo(a), '#ffd75a', 2);
-    await aplicar(evs, l);
-    await hasta(t, 1.8);
+    await hasta(t, 0.6);
+    void alAire('HALO', l.hueso('hand_l'), '#ffe28a', 0.3, 1.6, 0.5, 0.7);
+    aguila.visible = true;
+    const vuela = (curva: THREE.Curve<THREE.Vector3>, k: number, cabeceo: number) => {
+      curva.getPoint(k, aguila.position);
+      aguila.lookAt(aguila.position.clone().add(curva.getTangent(k)));
+      aguila.rotateX(cabeceo);
+    };
+    const golpe = hasta(t, COGE, evs), T = THREE.MathUtils;
+    // Vuela, recoge las alas para el picado y, sobre el rival, las abre de golpe y echa las garras por delante.
+    await durante(COGE - 0.6, (k) => {
+      const frena = T.smoothstep(k, 0.8, 0.97), picado = T.smoothstep(k, 0.4, 0.62) * (1 - frena);
+      vuela(baja, k ** 1.15, -1.1 * frena);
+      posarAguila(mundo.t * 11, 0.85 * (1 - frena) * (1 - picado), frena, picado, frena);
+      if (picado > 0.5) soltar(aguila.position, { color: '#ffe28a', n: 1, fuerza: 0.3, vida: 0.4, tam: 0.08, radio: 0.5 });
+    });
+    await golpe;
+    const efectos = aplicar(evs, l);
+    const plumas = (n: number) => soltar(presa, { color: '#6b4524', n, fuerza: 1.8, sube: 0.6, vida: 1.1, tam: 0.09, hasta: 0.06, peso: 1.2, freno: 2.5, humo: true, radio: 0.3, alfa: 0.9 });
+    plumas(14);
+    fogonazo(presa, '#ffd75a', 25, 0.3);
+    // Aletea sin soltar la presa y remonta.
+    await durante(SUELTA - COGE, (k) => {
+      vuela(baja, 1, -1.1);
+      aguila.position.y += 0.08 * Math.sin(k * 19);
+      posarAguila(k * 19 + 1.57, 0.9, 0.35 * (1 - k), 0, 1);
+    });
+    plumas(6);
+    polvo(p, 10, 2.2);
+    await durante(SUBE, (k) => {
+      const s = T.smoothstep(k, 0, 0.35);
+      vuela(marcha, k ** 1.4, -1.1 * (1 - s));
+      posarAguila(k * 21 + 1.57, 1, 0, 0, 1 - s);
+    });
+    aguila.visible = false;
+    await efectos;
   },
   // Cólera del Olimpo: se eleva, el cielo se cierra y cae un rayo sobre cada enemigo.
   async zeus1(l, _a, evs) {
@@ -861,9 +934,9 @@ const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza
 Object.assign(PODERES, {
   hefesto1: melé(SALTO, true, brasas), templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
-  atenea1: melé(ESTOCADA, false), tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
+  tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
   hercules: grito, leonidas: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
-  atenea: alza(), isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
+  isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
   amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),

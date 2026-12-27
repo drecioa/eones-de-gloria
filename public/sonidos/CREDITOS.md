@@ -28,6 +28,7 @@ Grabaciones de [Freesound](https://freesound.org/). Todas están modificadas: re
 | silbido | [Fast Whistle.mp3](https://freesound.org/people/kmmediafactory/sounds/486971/) | kmmediafactory | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | desenvainar | [sword7.flac](https://freesound.org/people/Streety/sounds/30248/) | Streety | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | cuervo | [Crow Caw](https://freesound.org/people/Jofae/sounds/361470/) | Jofae | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| aguila | [Eagle s.mp3](https://freesound.org/people/GrayEpic/sounds/697363/) | GrayEpic | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | trueno | [thunder3.ogg](https://freesound.org/people/Josh74000MC/sounds/475094/) | Josh74000MC | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | cuerno | [Battle_horn_1.wav](https://freesound.org/people/kirmm/sounds/392180/) | kirmm | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | hacha | [Axe Slash 1](https://freesound.org/people/smokebomb99/sounds/147290/) | smokebomb99 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
