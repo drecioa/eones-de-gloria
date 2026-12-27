@@ -474,43 +474,15 @@ export function doblarAspid(sitio: (k: number) => V, capucha = 0, grosor = 1) {
   position.needsUpdate = normal.needsUpdate = true;
 }
 
-/** Las alas de Isis: dos abanicos de plumas de oro. Se ponen a su espalda, mirando como ella, hacia +z. */
-const POR_ALA = 26, plumon = new THREE.Shape().moveTo(-0.03, 0).quadraticCurveTo(-0.12, 0.55, -0.085, 0.86).quadraticCurveTo(-0.05, 1, 0, 1).quadraticCurveTo(0.05, 1, 0.085, 0.86).quadraticCurveTo(0.12, 0.55, 0.03, 0);
-export const alas = new THREE.InstancedMesh(new THREE.ShapeGeometry(plumon, 5), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, side: THREE.DoubleSide, depthWrite: false, toneMapped: false }), POR_ALA * 2);
-const FILAS_ALA = [[11, 1, '#c98a1e'], [9, 0.62, '#eab43c'], [6, 0.34, '#ffe08a']] as const; // plumas, largo y color, de las de vuelo a las que las cubren
-{
-  let i = 0;
-  for (let s = 0; s < 2; s++) for (const [n, , c] of FILAS_ALA) for (let j = 0; j < n; j++) alas.setColorAt(i++, new THREE.Color(c).multiplyScalar(j % 2 ? 1 : 0.88));
-  alas.frustumCulled = alas.visible = false;
-  scene.add(alas);
-}
-/** `k`, de 0 a 1, las despliega. */
-export function abrirAlas(k: number, alfa: number) {
-  const m = new THREE.Object3D();
-  let i = 0;
-  for (const s of [1, -1]) FILAS_ALA.forEach(([n, largo], f) => {
-    for (let j = 0; j < n; j++) {
-      const t = j / (n - 1);
-      m.position.set(s * (0.12 + 0.95 * t * k), 0.1 + 0.42 * k * Math.sin(t * 2.2), 0.012 * (f * 12 + j));
-      m.rotation.z = s * -(Math.PI - k * (0.25 + 1.75 * t)); // cuelgan plegadas y se abren en abanico hacia fuera
-      m.scale.setScalar(largo * (0.85 + 0.45 * t) * (0.5 + 0.5 * k));
-      m.updateMatrix();
-      alas.setMatrixAt(i++, m.matrix);
-    }
-  });
-  alas.instanceMatrix.needsUpdate = true;
-  (alas.material as THREE.MeshBasicMaterial).opacity = alfa;
-}
-
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
 export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = triplano.visible = aspid.visible = alas.visible = true;
+  martillo.visible = triplano.visible = aspid.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = triplano.visible = aspid.visible = alas.visible = false;
+  martillo.visible = triplano.visible = aspid.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }

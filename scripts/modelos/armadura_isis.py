@@ -41,7 +41,7 @@ for l in 'lr':
 def pluma(nombre, eje, lado, L, ancho, mat, peso, punta=O_):
     """Pluma de punta redonda con el filo de oro: eje(t) da la línea central, y lado, hacia dónde se ensancha."""
     def f(u, v):
-        v = 1 - (1 - v) ** 1.7; w = max(0, (v - 1) * L / ancho + 1)  # la punta es medio círculo
+        u = (0, .07, .28, .5, .72, .93, 1)[round(u * 6)]; v = 1 - (1 - v) ** 1.7; w = max(0, (v - 1) * L / ancho + 1)  # la punta es medio círculo
         return eje(v) + lado * (2 * u - 1) * ancho * (.55 + .45 * min(1, v * 3)) * math.sqrt(max(.004, 1 - w * w)) - V((0, 0, .004)) * abs(2 * u - 1)
     o = rejilla(nombre, f, 6, 9, mat); o.data.materials.append(sastre.MATS[punta])
     for i, p in enumerate(o.data.polygons):
@@ -49,21 +49,27 @@ def pluma(nombre, eje, lado, L, ancho, mat, peso, punta=O_):
     pesar(o, peso)
 
 # --- manto de plumas prendido bajo el collar: la capa hace de forro y mueve las plumas
-capa([arbol, *superficie('corpino', 'usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, 1.0, .015, 'pluma_a')
+capa([arbol, *superficie('corpino', 'usej')], lambda a: talle(a, ZC) + .02, ZH - 1.53, 1.0, .015, 'pluma_a', 7)  # siete filas de huesos, para que en «Alas protectoras» se abra en dos alas
 forro = bpy.data.objects['capa']; malla = [v.co.copy() for v in forro.data.vertices]; NOM = [g.name for g in forro.vertex_groups]; PES = [{NOM[g.group]: g.weight for g in v.groups} for v in forro.data.vertices]
-kc = KDTree(len(malla)); [kc.insert(p, i) for i, p in enumerate(malla)]; kc.balance(); en_capa = lambda p: PES[kc.find(p)[1]]
 def tela(u, v):
     x = max(0, min(90, u * 90)); y = max(0, min(33.999, v * 34)); i, j = min(89, int(x)), int(y); q = lambda a, b: malla[a * 35 + b]
     return q(i, j).lerp(q(i + 1, j), x - i).lerp(q(i, j + 1).lerp(q(i + 1, j + 1), x - i), y - j)
 def lisa(u, v):  # la tela sin sus pliegues, para que las filas no se claven unas en otras
     ps = [tela(min(1, max(0, u + d)), v) for d in (-.10, -.075, -.05, -.025, 0, .025, .05, .075, .10)]; p = tela(u, v); p.y = max(p.y, sum(q.y for q in ps) / 9 + .012); return p
-FILAS = [(.60, .44, 13, 'pluma_a'), (.40, .38, 12, 'pluma_a'), (.22, .32, 13, 'pluma_a'), (.07, .27, 12, 'pluma_a'), (-.01, .15, 13, 'pluma_o')]
+FILAS = [(.60, .44, 19, 'pluma_a'), (.40, .38, 17, 'pluma_a'), (.22, .32, 15, 'pluma_a'), (.07, .27, 13, 'pluma_a'), (-.01, .15, 13, 'pluma_o')]
 for k, (v0, L, n, mat) in enumerate(FILAS):
+    ancho = 2.0 * (v0 + L) * 1.11 / n  # lo justo para que sigan solapadas con la capa abierta en dos alas; plegadas, cada una asoma bajo la de al lado
     for i in range(n):
-        u0 = (i + .5) / n; abre = (u0 - .5) * .10
-        def eje(t, u0=u0, v0=v0, L=L, abre=abre, k=k, i=i):
-            v = v0 + L * t; p = lisa(u0 + abre * t * .6, min(1, max(0, v))); return p + V((abre * .4 * t, .006 + .010 * k + .004 * (i % 2) + .010 * t, -max(0, v - 1) * 1.05 - (.05 * abs(2 * u0 - 1) ** 2 * t if not k else 0)))
-        lat = lisa(min(1, u0 + .08), v0 + .1) - lisa(max(0, u0 - .08), v0 + .1); lat.z = 0; pluma(f'pluma{k}_{i}', eje, lat.normalized(), L, .62 * .47 / n * (1 + .25 * v0) * 1.35, mat, en_capa)
+        u0 = .07 + .86 * (i + .5) / n; s = 1 if u0 > .5 else -1; abre = (u0 - .5) * .10
+        def eje(t, u0=u0, v0=v0, L=L, abre=abre, k=k):
+            v = v0 + L * t; p = lisa(u0 + abre * t * .6, min(1, max(0, v))); return p + V((abre * .4 * t, .010 + .014 * k + .010 * t, -max(0, v - 1) * 1.05 - (.05 * abs(2 * u0 - 1) ** 2 * t if not k else 0)))
+        lat = lisa(min(1, u0 + .08), v0 + .1) - lisa(max(0, u0 - .08), v0 + .1); lat.z = 0; lat.normalize(); lat.y -= s * .13
+        guia = [(eje(t / 12).z, v0 + L * t / 12) for t in range(13)]; x_ = 6 * i / (n - 1); c = min(5, int(x_))
+        def con_su_cana(p, g=guia, x_=x_, c=c):  # cada pluma gira entera: si no, al abrirse la capa se estiraría como un paraguas
+            v = max(0, min(1, min(g, key=lambda q: abs(q[0] - p.z))[1])); alto = {}
+            for h, w in PES[45 * 35 + round(v * 34)].items(): f = h.split('_')[1] if h.startswith('capa') else ''; alto[f] = alto.get(f, 0) + w
+            return {(f'capa{c + 1 + k}_{f}' if f else 'spine_03'): w * q + (0 if f or not k else alto[''] * (1 - q)) for k, q in ((0, 1 - x_ + c), (1, x_ - c)) for f, w in alto.items()}
+        pluma(f'pluma{k}_{i}', eje, lat, L, ancho, mat, con_su_cana)
 
 # --- melena negra ondulada: casquete sobre el cráneo y mechones largos por delante y por detrás
 ZP = ZH - .015; w_pelo = lambda p: {'head': (k := .30 + .70 * paso(ZN - .02, ZO - .05, p.z)), 'spine_03': 1 - k}

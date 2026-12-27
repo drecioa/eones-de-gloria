@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
-import { abrirAlas, alAire, alas, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -370,23 +370,19 @@ const PODERES: Record<string, Poder> = {
     aspid.visible = false;
     await efectos;
   },
-  // Alas protectoras: se vuelve hacia los suyos, abre los brazos y con ellos dos alas de oro que los curan.
+  // Abre los brazos y con ellos la capa de plumas, como dos alas que cubren a los suyos.
   async isis(l, _a, evs) {
     const t = mundo.t, c = color(l), p = suelo(l);
-    void l.mirar(v3(p.x + (l.u.bando ? -0.8 : 0.8), 0, p.z + 1)); // hacia la cámara, para que las alas no se vean de canto
+    void l.mirar(v3(p.x + (l.u.bando ? -0.8 : 0.8), 0, p.z - 0.6)); // hacia los rivales del fondo: de perfil, las alas se verían de canto
     l.animar('isis');
     void atardecer(1.4, 0.6);
-    await hasta(t, 0.5);
-    alas.visible = true;
-    const coloca = () => { alas.position.copy(l.pecho(1.3)); alas.rotation.y = l.raiz.rotation.y; alas.translateZ(-0.62); };
-    const plumas = () => soltar(l.pecho(1.6), { color: '#ffd977', n: 2, fuerza: 1.6, sube: 0.3, vida: 0.9, tam: 0.1, radio: 1.1 });
-    await durante(0.5, (k) => { coloca(); abrirAlas(k * (2 - k), 0.92 * Math.min(1, k * 3)); plumas(); });
-    void fogonazo(l.pecho(1.5), '#ffd977', 35, 0.7);
+    await hasta(t, 0.45);
+    const plumas = () => soltar(l.pecho(1.4), { color: '#ffd977', n: 2, fuerza: 1.6, sube: 0.3, vida: 0.9, tam: 0.1, radio: 1.1 });
+    await durante(0.5, (k) => { l.abrirCapa(k * k * (3 - 2 * k)); plumas(); });
     void enSuelo('ONDA', p, '#ffd977', 0.5, 9, 0.8);
     const cura = repartir(l, evs, (x) => { void columna(suelo(x), c, 0.5, 6, 1); x.bañar(c); });
-    await durante(0.8, (k) => { coloca(); abrirAlas(1 - 0.08 * Math.sin(k * Math.PI * 2) ** 2, 0.92); plumas(); });
-    await durante(0.45, (k) => { coloca(); abrirAlas(1 - k * k, 0.92 * (1 - k)); });
-    alas.visible = false;
+    await durante(0.95, (k) => { l.abrirCapa(1 - 0.07 * Math.sin(k * Math.PI * 2) ** 2); plumas(); });
+    await durante(0.5, (k) => l.abrirCapa(1 - k * k * (3 - 2 * k)));
     await cura;
     await hasta(t, 2.4);
   },
