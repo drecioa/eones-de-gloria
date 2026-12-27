@@ -31,9 +31,9 @@ FICHAS = {
         rasgos={'head/head-oval': .5, 'chin/chin-width-decr': .35, 'chin/chin-prominent-incr': .15, 'nose/nose-greek-incr': .3, 'nose/nose-scale-horiz-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .4, 'mouth/mouth-upperlip-volume-incr': .4,
                 **{p: w for l in 'lr' for p, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-corner2-up', .4), (f'cheek/{l}-cheek-bones-incr', .6))}, 'eyebrows/eyebrows-angle-up': .3, 'neck/measure-neck-circ-decr': .4}),
     'isis': dict(
-        macro=dict(gender=0.0, age=0.51, muscle=0.52, weight=0.36, proportions=1.0, height=0.60, cupsize=0.62), piel='young_caucasian_female/young_caucasian_female', pelo=None,
-        rasgos={'head/head-oval': .6, 'chin/chin-width-decr': .4, 'nose/nose-scale-horiz-decr': .4, 'mouth/mouth-angles-up': .3, 'mouth/mouth-scale-horiz-decr': .2, 'eyebrows/eyebrows-trans-up': .3, 'head/head-age-decr': .5, 'nose/nose-greek-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-upperlip-volume-incr': .5,
-                **{p: w for l in 'lr' for p, w in ((f'eyes/{l}-eye-scale-incr', .5), (f'eyes/{l}-eye-corner2-up', .4), (f'cheek/{l}-cheek-volume-incr', .25))}, 'eyebrows/eyebrows-angle-up': .1, 'neck/measure-neck-circ-decr': .5}),
+        macro=dict(gender=0.0, age=0.53, muscle=0.52, weight=0.36, proportions=1.0, height=0.60, cupsize=0.62), piel='young_caucasian_female/young_caucasian_female', pelo=None,
+        rasgos={'head/head-oval': .8, 'head/head-scale-horiz-decr': .85, 'head/head-scale-vert-decr': .7, 'head/head-scale-depth-decr': .7, 'chin/chin-width-decr': .2, 'nose/nose-scale-horiz-decr': .4, 'mouth/mouth-angles-up': .1, 'nose/nose-greek-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-upperlip-volume-incr': .5,
+                **{p: w for l in 'lr' for p, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-corner2-up', .4), (f'cheek/{l}-cheek-volume-incr', .25))}, 'eyebrows/eyebrows-angle-up': .1, 'neck/measure-neck-circ-decr': .5}),
     'jaguar': dict(
         macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.50, proportions=0.9, height=0.56), piel='young_asian_male/young_asian_male', pelo=None, raza='asian', rasgos=MUSCULO),
     'merlin': dict(
