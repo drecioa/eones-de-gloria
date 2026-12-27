@@ -171,6 +171,9 @@ export class Luchador extends Combatiente {
     this.descansar();
   }
 
+  /** Abre la capa en dos alas: 0 es colgando y 1, extendida. */
+  abrirCapa(k: number) { if (this.capa) this.capa.alas = k; }
+
   // ---- Cada cuadro ----
 
   actualizar(dt: number, activo: boolean) {

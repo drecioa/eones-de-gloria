@@ -30,6 +30,10 @@ FICHAS = {
         macro=dict(gender=0.0, age=0.50, muscle=0.52, weight=0.38, proportions=0.85, height=0.52, cupsize=0.42), piel='young_caucasian_female/young_caucasian_female', pelo=None,
         rasgos={'head/head-oval': .5, 'chin/chin-width-decr': .35, 'chin/chin-prominent-incr': .15, 'nose/nose-greek-incr': .3, 'nose/nose-scale-horiz-decr': .3, 'mouth/mouth-lowerlip-volume-incr': .4, 'mouth/mouth-upperlip-volume-incr': .4,
                 **{p: w for l in 'lr' for p, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-corner2-up', .4), (f'cheek/{l}-cheek-bones-incr', .6))}, 'eyebrows/eyebrows-angle-up': .3, 'neck/measure-neck-circ-decr': .4}),
+    'isis': dict(
+        macro=dict(gender=0.0, age=0.51, muscle=0.52, weight=0.36, proportions=1.0, height=0.60, cupsize=0.62), piel='young_caucasian_female/young_caucasian_female', pelo=None,
+        rasgos={'head/head-oval': .6, 'chin/chin-width-decr': .4, 'nose/nose-scale-horiz-decr': .4, 'mouth/mouth-angles-up': .3, 'mouth/mouth-scale-horiz-decr': .2, 'eyebrows/eyebrows-trans-up': .3, 'head/head-age-decr': .5, 'nose/nose-greek-incr': .4, 'mouth/mouth-lowerlip-volume-incr': .5, 'mouth/mouth-upperlip-volume-incr': .5,
+                **{p: w for l in 'lr' for p, w in ((f'eyes/{l}-eye-scale-incr', .5), (f'eyes/{l}-eye-corner2-up', .4), (f'cheek/{l}-cheek-volume-incr', .25))}, 'eyebrows/eyebrows-angle-up': .1, 'neck/measure-neck-circ-decr': .5}),
     'jaguar': dict(
         macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.50, proportions=0.9, height=0.56), piel='young_asian_male/young_asian_male', pelo=None, raza='asian', rasgos=MUSCULO),
     'merlin': dict(
@@ -67,7 +71,7 @@ def gente(piel, pelo=None, edad=.58, musculo=.85, peso=.5, alto=.62, prop=.85, b
 YC, MC, OC, FC = 'young_caucasian_male', 'middleage_caucasian_male', 'old_caucasian_male', 'young_caucasian_female'
 FICHAS.update(
     atenea=gente(FC, 'long01', .55, .75, .42, .70, 1, nariz=.35, pomulos=.4), hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
-    isis=gente('young_african_female', None, .54, .5, .40, .62, 1, .5, ovalada=.5, labios=.4, ojos=.4), leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
+    leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
     hefesto=gente(MC, 'short04', .72, 1, .90, .52, .6, fuerte=1, cejas=.6, cuadrada=.4, cuello=.6), adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
     legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), ramses=gente('young_african_male', None, .60, .9, .42, .70, .95, nariz=.6, pomulos=.5, fuerte=1), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
     cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),

@@ -1,15 +1,13 @@
 # Viste a Cleopatra: túnica blanca drapeada, collar usej, cinturón con esmeralda, capa verde ribeteada, peluca con diadema y cobra, áspid en el brazo, cetro de loto y daga curva.
 from ropero import *
 material('lino_c', 'tela', (.42, .39, .33), (.74, .70, .62)); material('verde_c', 'tela', (.004, .036, .018), (.014, .110, .055)); material('oro_c', 'metal', (.60, .34, .08), (.88, .60, .19))
-material('esmalte_v', 'laca', (.004, .060, .032), (.012, .16, .085)); material('gema', 'laca', (.004, .11, .045), (.012, .34, .13)); material('kohl', 'laca', (.003, .003, .004), (.008, .007, .009))
+material('esmalte_v', 'laca', (.004, .060, .032), (.012, .16, .085)); material('gema', 'laca', (.004, .11, .045), (.012, .34, .13))
 material('aspid', 'laca', (.030, .090, .012), (.14, .30, .045), escamas=150); material('vientre', 'laca', (.40, .38, .16), (.62, .58, .30))
 ACABADO['piel'] = dict(valor=.74, sat=1.15, tinte=(1., .86, .72))  # piel tostada
 O_ = 'oro_c'
 delante = lambda sups, x, z, sep: min((ante(t, x, z, sep) for t in sups), key=lambda p: p.y)
 
 # --- túnica: cuerpo cruzado con pliegues en diagonal y falda plisada hasta los tobillos
-def cruzado(c, n):  # los pliegues van de cada hombro a la cadera contraria y se cruzan en el centro
-    s = math.copysign(1, c.x + .35 * (c.z - ZT) - .03); return .0045 * math.sin(((c.z - ZT) + s * c.x * 1.7) * 2 * math.pi / .056) * (1 if c.y < .02 else .5)
 prenda('corpino', 'lino_c', ZT - .015, ZH + .03, .011, .06, (.100, .170), 8, cruzado, ribete=O_)
 falda = faldon('vestido', 'lino_c', ZT + .01, .050, .150, 25, .016, .012)
 pesar(tubo('bajo', [falda(i / 150, 1) for i in range(150)], .008, O_), tronco)
@@ -18,22 +16,7 @@ colgante('panel', O_, 0, 8.5, ZT - .04, ZR - .16, 1, .034, None, .130); colgante
 hz = cen(0, talle(0, ZT) + .041, ZT - .008); esfera('engaste', hz, .043, O_, tronco, (.92, .30, 1.12)); esfera('esmeralda', hz + V((0, -.007, 0)), .034, 'gema', tronco, (.90, .42, 1.14))
 
 # --- joyas
-piel = superficie('corpino') + [arbol]
-def pega(p, sep):  # apoya un punto sobre lo que más sobresalga ahí, piel o túnica
-    q, n = min((t.find_nearest(p)[:2] for t in piel), key=lambda k: (p - k[0]).dot(k[1])); return q + n * sep, n
-FILAS = (O_, 'esmalte_v', 'esmalte_v', O_, 'esmalte_v', O_, O_, 'esmalte_v', O_); NF = len(FILAS); P = []  # el usej crece desde el cuello pegado al cuerpo: así todas las filas miden lo mismo
-for i in range(72):
-    a = 2 * math.pi * i / 72; d = V((math.sin(a), -math.cos(a), 0)); c = V((0, H['neck_01'].y, ZN + .012 - .050 * max(0, math.cos(a)) ** 1.5)); p, n = pega(c + d * min(.080, arbol.ray_cast(c, d)[3] or .06), .010); f_ = [p]
-    for _ in range(NF): p, n = pega(p + (d - n * n.dot(d)).normalized() * .0125, .010); f_.append(p)
-    P.append(f_)
-for _ in range(22): P = [[(P[i - 1][j] + P[i][j] * 2 + P[(i + 1) % 72][j]) / 4 if j in (0, NF) else (P[i - 1][j] + P[(i + 1) % 72][j] + P[i][j - 1] + P[i][j + 1] + P[i][j] * 2) / 6 for j in range(NF + 1)] for i in range(72)]
-def fuera_(p): q, n = pega(p, 0); return q + n * max(.010, (p - q).dot(n))
-P = [[fuera_(p) for p in f_] for f_ in P]; en_hombros = lambda p: {'spine_03': 1 - (k := .6 * paso(H['upperarm_l'].x * .7, H['upperarm_l'].x * 1.15, abs(p.x))), ('clavicle_l' if p.x > 0 else 'clavicle_r'): k}
-o = rejilla('usej', lambda u, v: P[round(u * 72) % 72][round(v * NF)], 72, NF, O_, True); o.data.materials.append(sastre.MATS['esmalte_v'])
-kf = KDTree(72 * NF); [kf.insert((P[i][j] + P[(i + 1) % 72][j] + P[i][j + 1] + P[(i + 1) % 72][j + 1]) / 4, i * NF + j) for i in range(72) for j in range(NF)]; kf.balance()
-for c in o.data.polygons: k = kf.find(c.center)[1]; c.material_index = int(FILAS[k % NF] != O_ and (k // NF) % 3 > 0)  # los esmaltes van en placas separadas por oro
-grosor(o, .004); pesar(o, en_hombros)
-for j in (0, 3, 6, NF): pesar(tubo(f'usej_r{j}', [P[i][j] + pega(P[i][j], 0)[1] * .003 for i in range(72)], .0055 if j in (0, NF) else .0032, O_), en_hombros)
+usej((O_, 'esmalte_v', 'esmalte_v', O_, 'esmalte_v', O_, O_, 'esmalte_v', O_), O_, 'esmalte_v')
 
 for l in 'lr':
     aro('brazalete', l, 'upperarm', 'lowerarm', .46, .60, .008, 'esmalte_v', O_); aro('muneca', l, 'lowerarm', 'hand', .62, .96, .009, O_, O_, .004); sandalia(l, O_)
@@ -79,10 +62,7 @@ for s in (1, -1): esfera(f'ojo_c{s}', V((s * .0085, fr - .042, z0 + .098)), .003
 for s in (1, -1):  # pendientes en abanico, por delante de la peluca
     px, pz = s * .078, ZO - .058; py = min(ante(MEL, px, pz, .010).y, CR.y - .040)
     o = rejilla(f'pendiente{s}', lambda u, v, px=px, py=py, pz=pz: V((px + math.sin((u - .5) * 1.0) * (.008 + .040 * v), py - .002 * math.cos(u * 6 * math.pi), pz - math.cos((u - .5) * 1.0) * (.008 + .040 * v))), 12, 3, O_); grosor(o, .003); pesar(o, cabeza); esfera(f'boton{s}', V((px, py - .003, pz)), .0085, 'gema', cabeza, (1, .6, 1))
-for s in (1, -1):  # raya de kohl alrededor de cada ojo, rematada hacia la sien
-    oj = [v.co for v in bpy.data.objects['Eyes'].data.vertices if v.co.x * s > 0]; ex = (min(p.x for p in oj) + max(p.x for p in oj)) / 2; fo = min(p.y for p in oj); cara = lambda x, z: arbol.find_nearest(V((x, fo - .002 + .9 * max(0, abs(x) - abs(ex) - .008), z)))[0] + V((0, -.0008, 0))
-    raya = [cara(ex + s * (-.0155 + .031 * t + .016 * max(0, t - 1)), ZO + .0085 * math.sin(math.pi * min(1, t)) ** .8 + .004 * max(0, t - 1)) for t in [1.55 * i / 18 for i in range(19)]]; baja_ = [cara(ex + s * (-.0155 + .031 * t), ZO - .0065 * math.sin(math.pi * t)) for t in [i / 10 for i in range(11)]]
-    for l, r in ((raya, .0019), (baja_, .0013)): pesar(tubo('raya', l, r, 'kohl', False, 5, [r * (1.1 - .7 * i / len(l)) for i in range(len(l))]), cabeza)
+kohl()
 
 # --- áspid enroscado en el antebrazo derecho, con la cabeza erguida hacia la mano
 h, m = H['lowerarm_r'], H['hand_r']; d = (m - h).normalized(); x = V((-.6, -.45, .7)); x = (x - d * x.dot(d)).normalized(); y = d.cross(x); L = (m - h).length; en_brazo = lambda p: {'lowerarm_r': 1}

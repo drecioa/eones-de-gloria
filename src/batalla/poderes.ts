@@ -370,6 +370,22 @@ const PODERES: Record<string, Poder> = {
     aspid.visible = false;
     await efectos;
   },
+  // Abre los brazos y con ellos la capa de plumas, como dos alas que cubren a los suyos.
+  async isis(l, _a, evs) {
+    const t = mundo.t, c = color(l), p = suelo(l);
+    void l.mirar(v3(p.x + (l.u.bando ? -0.8 : 0.8), 0, p.z - 0.6)); // hacia los rivales del fondo: de perfil, las alas se verían de canto
+    l.animar('isis');
+    void atardecer(1.4, 0.6);
+    await hasta(t, 0.45);
+    const plumas = () => soltar(l.pecho(1.4), { color: '#ffd977', n: 2, fuerza: 1.6, sube: 0.3, vida: 0.9, tam: 0.1, radio: 1.1 });
+    await durante(0.5, (k) => { l.abrirCapa(k * k * (3 - 2 * k)); plumas(); });
+    void enSuelo('ONDA', p, '#ffd977', 0.5, 9, 0.8);
+    const cura = repartir(l, evs, (x) => { void columna(suelo(x), c, 0.5, 6, 1); x.bañar(c); });
+    await durante(0.95, (k) => { l.abrirCapa(1 - 0.07 * Math.sin(k * Math.PI * 2) ** 2); plumas(); });
+    await durante(0.5, (k) => l.abrirCapa(1 - k * k * (3 - 2 * k)));
+    await cura;
+    await hasta(t, 2.4);
+  },
   // Mjölnir: lo lanza, golpea entre rayos y vuelve a la mano.
   async thor(l, a, evs) {
     const t = mundo.t;
@@ -834,7 +850,7 @@ Object.assign(PODERES, {
   atenea: alza(), isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
-  isis: conjuro(), amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
+  amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
