@@ -308,8 +308,8 @@ ESTILOS['chamana'] = dict(base=dict(manoD=V((-.26, -.42, 1.16)), codoD=V((-.9, .
 E_ = ESTILOS.get(PERSONAJE)
 if E_: BASE.update(E_['base'], viento=0)
 if PERSONAJE == 'juana':
-    BASE.update(pel=V((0, .02, -.03)), pyaw=-12, yaw=6, hyaw=8, manoD=V((-.30, -.31, 1.02)), codoD=V((-.8, .6, -.2)), lanza=V((.16, -.74, .62)),
-                manoI=V((.40, -.10, 1.17)), codoI=V((.8, .7, -.3)), asta=V((.05, .06, 1)), viento=0,
+    BASE.update(pel=V((0, .02, -.03)), pyaw=-12, yaw=6, hyaw=8, manoD=V((-.30, -.14, .96)), codoD=V((-.5, .4, -.8)), lanza=V((.12, -.40, -1)),
+                manoI=V((.36, -.24, 1.17)), codoI=V((.7, .1, -.7)), asta=V((.05, .06, 1)), viento=0,
                 pieI=V((.135, -.16, 0)), pieD=V((-.15, .13, 0)))
 BAJA = pose()
 if PERSONAJE == 'aquiles':
