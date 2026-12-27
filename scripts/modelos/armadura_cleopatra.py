@@ -49,19 +49,21 @@ teñir(o, O_, lambda p: kb.find(p)[2] < .017)
 # --- peluca: melena negra y recta hasta los hombros, con flequillo
 ZP = H['clavicle_l'].z + .035
 melena_lisa((.010, .008, .009), ZP, .020, .0040, .004, (.88, 1.12), (.036, .013), lambda p: {'head': (k := .45 + .55 * paso(ZN, ZO - .05, p.z)), 'spine_03': 1 - k}, .02)
-usej = superficie('usej', 'corpino', 'melena')
-for s in (1, -1):  # trenzas que caen por delante, con canutillos de oro
+MEL = superficie('melena')[0]; cae_ = superficie('usej', 'corpino', 'melena')
+for s in (1, -1):  # tres mechones gruesos por lado: salen de la sien ceñidos a la peluca, caen rectos hasta el collar y llevan dos canutos de oro cada uno
     for i in range(3):
-        x0 = s * (.076 + .019 * i); za = ZO - .050 - .012 * i; zb = ZH - .070 + .028 * i
-        l = [V((x0 + s * .012 * math.sin(math.pi * t), min(delante(usej, x0 + s * .012 * math.sin(math.pi * t), z, .012).y, CR.y - .045 + .012 * i), z)) for t in [k / 16 for k in range(17)] for z in [mezcla(za, zb, t)]]
-        for _ in range(4): l = [l[0]] + [V((b.x, min(b.y, (a.y + b.y * 2 + c.y) / 4), b.z)) for a, b, c in zip(l, l[1:], l[2:])] + [l[-1]]
-        l = [p + V((0, .035 * (1 - paso(0, .3, t / 16)), 0)) for t, p in enumerate(l)]  # nacen de dentro de la peluca
-        w = lambda p: {'head': (k := paso(ZN - .02, ZO - .06, p.z)), 'spine_03': 1 - k}
-        pesar(tubo(f'trenza{s}{i}', l, .0092, 'pelo_x', False, 7), w)
-        for k in (6 + i, 11 + i // 2, 16): pesar(tubo(f'canuto{s}{i}{k}', [l[k] + V((0, 0, .013)), l[k], l[k] - V((0, 0, .013))], .0120, O_, False, 9), w)
+        a = s * (1.10 + .23 * i); d = V((math.sin(a), -math.cos(a), 0)); za, zb = ZO + .030, ZP - .034 + .012 * i; N = 24; l = []
+        for k in range(N + 1):
+            z = mezcla(za, zb, k / N); c = V((0, CR.y, z)); r = max((h[3] and .4 - h[3] or 0) for h in (t.ray_cast(c + d * .4, -d) for t in (cae_ if z < ZP + .05 else [MEL])))
+            l.append(max(r + .007, l[-1] - .0015 if l else 0))  # donde la peluca se acaba no se mete hacia el cuello
+        for _ in range(8): l = [l[0]] + [max(y, (x + y * 2 + w) / 4) if j > N * .7 else (x + y * 2 + w) / 4 for j, (x, y, w) in enumerate(zip(l, l[1:], l[2:]))] + [l[-1]]
+        l = [V((0, CR.y, mezcla(za, zb, k / N))) + d * (r - .012 * (1 - paso(0, .2, k / N))) for k, r in enumerate(l)]
+        w = lambda p: {'head': (k := .45 + .55 * paso(ZN, ZO - .05, p.z)), 'spine_03': 1 - k}  # el mismo reparto que la peluca, para que no se separen
+        for j in (-1, 0, 1):  # cada mechón son tres hebras gruesas que se juntan en la punta
+            t = V((d.y, -d.x, 0)) * j * .0075; pesar(tubo(f'mechon{s}{i}{j}', [p + t * (1 - paso(.90, 1, k / N) * .6) for k, p in enumerate(l)], .0075, 'pelo_x', False, 7, [.0078 * (1 - .75 * paso(.90, 1, k / N)) for k in range(N + 1)]), w)
+        for k in (9 + 2 * i, 18 + i): pesar(rejilla(f'canuto{s}{i}{k}', lambda u, v, k=k: l[k] + V((0, 0, .011 - .022 * v)) + V((d.y, -d.x, 0)) * .0182 * math.cos(2 * math.pi * u) + d * .0112 * math.sin(2 * math.pi * u), 16, 3, O_, True), w)
 
 # --- diadema con esmeralda y cobra con la capucha abierta
-MEL = superficie('melena')[0]
 def ceñida(z, sep):  # contorno de la peluca a una altura
     c = V((0, CR.y, z)); ds = [V((math.sin(a), -math.cos(a), 0)) for a in [2 * math.pi * i / 48 for i in range(48)]]
     return [c + d * ((h[0] - c).length + sep if (h := MEL.ray_cast(c + d * .4, -d))[0] else .1) for d in ds]
@@ -91,9 +93,9 @@ pesar(tubo('aspid', cu, .009, 'aspid', False, 8, [.0095 * min(1, .25 + i / 16) f
 q = mira(cu[-1], d + fu * .35); o = rejilla('aspid_c', lambda u, v: q @ V(((k := math.sin(math.pi * (.18 + .82 * v)) ** .6) * .0155 * math.cos(2 * math.pi * u), k * .0095 * math.sin(2 * math.pi * u), -.010 + .046 * v)), 12, 8, 'aspid', True); pesar(o, en_brazo)
 
 # --- daga curva en la derecha y cetro de loto en la izquierda
-q = agarre('r')
+q = agarre('r', .8)
 tallo(q, 'puno', [(0, -.078), (.018, -.074), (.018, -.062), (.011, -.05), (.0135, 0), (.011, .045), (0, .05)], 'esmalte_v', 'r'); tallo(q, 'pomo', [(0, -.082), (.017, -.080), (.020, -.072), (.017, -.063), (0, -.060)], O_, 'r'); tallo(q, 'guarda', [(0, .044), (.032, .046), (.034, .054), (0, .062)], O_, 'r')
-filo(q, 'daga', 'hoja', 'r', .056, .36, .021, .035, .006, lambda v: (1 - v) ** .5)
+filo(q, 'daga', 'hoja', 'r', .056, .30, .021, .014, .006, lambda v: (1 - v) ** .5)
 q = agarre('l')
 tallo(q, 'cetro', [(0, -1.08), (.012, -1.08), (.0125, .40), (0, .40)], O_, 'l')
 for z in (-1.06, -.30, -.12, .12, .30, .385): tallo(q, 'anilla', [(.012, z - .014), (.019, z - .008), (.019, z + .008), (.012, z + .014)], O_, 'l')
