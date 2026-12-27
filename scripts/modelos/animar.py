@@ -465,11 +465,11 @@ HABILIDADES = {
         # la baja por delante, en arco: si va derecha al reposo la muñeca se da la vuelta
         (1.82, pose(pel=V((0, 0, -.24)), pit=0, hpit=-6, yaw=4, pieI=V((.145, -.25, 0)), pieD=V((-.15, .30, .02)), talD=40, manoD=V((-.32, -.46, 1.14)), codoD=V((-.8, .4, -.4)), lanza=V((0, -.95, .40)), manoI=V((.42, -.14, 1.14)), asta=V((.08, .20, 1)))),
         (2.06, pose(pel=V((0, .01, -.08)), manoD=V((-.36, -.14, .92)), lanza=V((.12, -.96, -.15)))), (2.3, BAJA)]),
-    # alza el cetro, da un paso y lo tiende hacia el rival: del loto sale el áspid
-    'cleopatra': ('cleopatra', 2., lambda: [(0, BAJA), (.40, pose(pel=V((0, .06, -.05)), pyaw=8, yaw=14, pit=-7, hyaw=0, hpit=-6, manoI=V((.32, -.16, 1.52)), codoI=V((.7, .1, -.7)), asta=V((.06, .20, 1)), manoD=V((-.40, -.12, .98)), lanza=V((.08, -.98, .10)))),
+    # alza el cetro, da un paso y señala con él al rival mientras el áspid repta hasta él
+    'cleopatra': ('cleopatra', 2.6, lambda: [(0, BAJA), (.40, pose(pel=V((0, .06, -.05)), pyaw=8, yaw=14, pit=-7, hyaw=0, hpit=-6, manoI=V((.32, -.16, 1.52)), codoI=V((.7, .1, -.7)), asta=V((.06, .20, 1)), manoD=V((-.40, -.12, .98)), lanza=V((.08, -.98, .10)))),
         (.54, pose(pel=V((0, .07, -.06)), pyaw=10, yaw=16, pit=-8, hyaw=0, hpit=-6, manoI=V((.32, -.14, 1.54)), codoI=V((.7, .1, -.7)), asta=V((.06, .26, 1)), manoD=V((-.41, -.10, .99)), lanza=V((.08, -.98, .10)))),
-        *[(t, pose(pel=V((0, -.22 - d, -.11)), pyaw=-22, yaw=-20, pit=9, hyaw=0, hpit=4, pieI=V((.12, -.42, 0)), talD=22, manoI=V((.16, -1.0 - d, 1.12 - d)), codoI=V((.5, .1, -.9)), asta=V((.04, -.72, .70)), manoD=V((-.46, -.02, 1.02)), lanza=V((-.05, -.98, .10)))) for t, d in ((.80, 0), (1.25, .02))],
-        (1.62, pose(pel=V((0, -.06, -.06)), pyaw=-10, yaw=-4, pit=3, pieI=V((.11, -.26, .03)), talI=-8, talD=8, manoI=V((.32, -.44, 1.16)), codoI=V((.6, .1, -.8)), asta=V((.03, -.30, 1)), manoD=V((-.40, -.14, 1.0)))), (2., BAJA)]),
+        *[(t, pose(pel=V((0, -.22 - d, -.11)), pyaw=-22, yaw=-20, pit=9, hyaw=0, hpit=4, pieI=V((.12, -.42, 0)), talD=22, manoI=V((.16, -1.0 - d, 1.12 - d)), codoI=V((.5, .1, -.9)), asta=V((.04, -.72, .70)), manoD=V((-.46, -.02, 1.02)), lanza=V((-.05, -.98, .10)))) for t, d in ((.80, 0), (1.95, .03))],
+        (2.25, pose(pel=V((0, -.06, -.06)), pyaw=-10, yaw=-4, pit=3, pieI=V((.11, -.26, .03)), talI=-8, talD=8, manoI=V((.32, -.44, 1.16)), codoI=V((.6, .1, -.8)), asta=V((.03, -.30, 1)), manoD=V((-.40, -.14, 1.0)))), (2.6, BAJA)]),
     # lanza el martillo, espera con la mano abierta y lo recoge
     'thor': ('thor', 2.2, lambda: [(0, BAJA), (.40, pose(pel=V((0, .10, -.09)), pyaw=-34, yaw=-22, pit=-8, hyaw=2, manoD=V((-.52, .36, 1.62)), codoD=V((-.8, .5, .1)), lanza=V((-.05, .75, .65)), manoI=V((.26, -.58, 1.38)), pieI=V((.14, -.26, .06)), talI=-14)),
         (.66, pose(**{**FONDO, 'manoD': V((-.06, -.98, 1.42)), 'codoD': V((-1, .1, -.1)), 'lanza': V((.05, -.95, .30)), 'manoI': V((.50, .06, 1.12))})), (1.0, pose(**{**FONDO, 'pel': V((0, -.30, -.16)), 'pit': 8, 'manoD': V((-.12, -.88, 1.50)), 'codoD': V((-1, .1, -.1)), 'lanza': V((.05, -.60, .80)), 'manoI': V((.48, .02, 1.12))})),

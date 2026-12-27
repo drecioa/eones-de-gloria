@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
-import { alAire, atardecer, bala, columna, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -336,22 +336,38 @@ const PODERES: Record<string, Poder> = {
     }
     await hasta(t, 2.3);
   },
-  // Áspid: del cetro sale una serpiente de luz que muerde.
+  // Áspid: señala al rival con el cetro y una cobra sale de debajo de su vestido, repta hasta él, se yergue y le muerde.
   async cleopatra(l, a, evs) {
-    const t = mundo.t;
+    const t = mundo.t, LARGO = 2, ALZADA = 0.9;
     void l.mirar(suelo(a));
     l.animar('cleopatra');
-    await hasta(t, 0.4);
-    void enSuelo('ONDA', suelo(l), '#5dff8a', 1.8, 0.4, 0.4);
-    await hasta(t, 0.8);
-    const p = l.hueso('punta_l');
-    void alAire('HALO', p, '#5dff8a', 0.4, 1.6, 0.3);
-    void fogonazo(p, '#5dff8a', 25);
-    void espera(p.distanceTo(a.pecho()) / 9 - 0.15).then(() => adelantar(evs));
-    await orbe(p, a.pecho(), '#5dff8a', 0.75, 9, 0.6);
-    soltar(a.pecho(0.8), { color: '#2f6a2a', n: 14, fuerza: 1.4, sube: 0.6, vida: 1.2, tam: 0.35, hasta: 1.1, alfa: 0.4, humo: true });
-    await aplicar(evs, l);
-    await hasta(t, 1.7);
+    await hasta(t, 0.6);
+    const sale = suelo(l), meta = a.casa.clone().setY(sale.y), hacia = meta.clone().sub(sale).normalize(), lado = v3(-hacia.z, 0, hacia.x), lejos = sale.distanceTo(meta) - 0.75, dura = lejos / 5.5;
+    /** Punto del rastro a `m` metros de Cleopatra. Todo el cuerpo pasa por el mismo rastro, como una serpiente de verdad. */
+    const rastro = (m: number) => sale.clone().addScaledVector(hacia, Math.max(0, m)).addScaledVector(lado, Math.sin(Math.max(0, m) * 5) * 0.2 * Math.min(1, Math.max(0, m), Math.max(0, lejos - m))).setY(0.06);
+    /** Con el cuello en alto (`alza`) y, al morder, lanzado contra la pierna del rival (`muerde`). */
+    const cuerpo = (m: number, alza = 0, muerde = 0) => (x: number) => {
+      const s = m - (1 - x) * LARGO, cuello = Math.max(0, s - (m - ALZADA)); // metros de cuello que puede levantar
+      const p = rastro(s - cuello * alza), k = cuello / ALZADA;
+      p.y += alza * Math.sin(k * Math.PI / 2) * (ALZADA - 0.1);
+      return p.addScaledVector(hacia, alza * (Math.sin(k * Math.PI) * -0.14 + 0.14 * k ** 4) + muerde * 0.95 * k ** 2);
+    };
+    aspid.visible = true;
+    await durante(dura, (k) => {
+      doblarAspid(cuerpo(k * lejos));
+      if (Math.random() < 0.25) soltar(rastro(k * lejos), { color: '#b8a888', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.25, humo: true });
+    });
+    await durante(0.25, (k) => doblarAspid(cuerpo(lejos, k * (2 - k)), k));
+    await espera(0.12);
+    adelantar(evs);
+    await durante(0.13, (k) => doblarAspid(cuerpo(lejos, 1, k * k), 1));
+    soltar(a.pecho(0.7).addScaledVector(hacia, -0.2), { color: '#4f7a2a', n: 12, fuerza: 1, vida: 0.7, tam: 0.07, peso: 6 }); // gotas de veneno
+    const efectos = aplicar(evs, l);
+    await espera(0.15);
+    await durante(0.3, (k) => doblarAspid(cuerpo(lejos, 1 - k, 1 - k), 1 - k));
+    await durante(0.35, (k) => doblarAspid(cuerpo(lejos), 0, 1 - k));
+    aspid.visible = false;
+    await efectos;
   },
   // Mjölnir: lo lanza, golpea entre rayos y vuelve a la mano.
   async thor(l, a, evs) {
