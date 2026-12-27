@@ -117,7 +117,7 @@ FICHAS.update(
     # otomanos y al-Ándalus
     soliman=gente(MC, None, .68, .7, .46, .70, nariz=.8, pomulos=.5), mehmed=gente(YC, None, .56, .85, .56, .62, nariz=.8, cejas=.4), jenizaro=gente(YC, None, .56, .95, .58, .68, cejas=.4, cuadrada=.3), barbarroja=gente(MC, None, .70, .9, .86, .60, .7, cejas=.6, cuello=.6, tripa=.4), derviche=gente(MC, None, .58, .6, .36, .62, .85, pomulos=.3),
     abderraman=gente(MC, None, .62, .75, .58, .58, nariz=.4), almanzor=gente(MC, None, .62, .95, .58, .66, nariz=.6, cejas=.6, cuadrada=.2), tariq=gente('middleage_african_male', None, .58, .95, .52, .68, .9, nariz=.6, fuerte=1), wallada=gente(FC, None, .54, .5, .42, .58, 1, .55, labios=.5, ojos=.4, ovalada=.3), averroes=gente(OC, None, .84, .5, .46, .58, .8, nariz=.6))
-ESCULPIDOS = {'anubis'}  # los que enseñan el torso desnudo: MakeHuman lo deja liso
+ESCULPIDOS = {'anubis': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
@@ -147,7 +147,7 @@ def esculpir(b, rig):
     e = codo - hom; L = np.linalg.norm(e); e /= L; Q = P.copy(); Q[:, 0] = X; r = Q - hom; t = r @ e / L; M = N.copy(); M[:, 0] *= np.sign(P[:, 0]); fuera = np.array([.72, 0, .69]); fuera -= e * (fuera @ e); fuera /= np.linalg.norm(fuera)
     sup = np.clip(W['upperarm_l'] + W['upperarm_r'], 0, 1); d += .015 * g(t, .30, .17) * paso(-.35, .5, M @ fuera) * sup; d -= .007 * g(t, .50, .055) * paso(-.2, .5, M @ fuera) * sup
     d += .012 * g(t, .62, .17) * paso(.1, .8, -M[:, 1]) * sup; d += .010 * g(t, .55, .20) * paso(.1, .8, M[:, 1]) * sup
-    D = N * d[:, None]
+    D = N * d[:, None] * ESCULPIDOS[PERSONAJE]
     # contorno: el trapecio baja en cuesta del cuello al hombro y el costado cae en uve hasta la cintura
     xs = np.linspace(.085, hom[0] * 1.05, 10); arriba = (W['body'] > 0) & (W['head'] < .05) & (Z > hom[2] - .02) & (Z < cu + .03) & (abs(N[:, 2]) > .2); alto = np.array([Z[arriba & (abs(X - x) < .014)].max() for x in xs])
     sube = np.maximum(0, alto[0] + (alto[-1] - alto[0]) * (xs - xs[0]) / (xs[-1] - xs[0]) - .006 - alto); D[:, 2] += np.interp(X, xs, sube, 0, 0) * paso(hom[2] - .03, hom[2] + .03, Z) * paso(-.1, .6, N[:, 2])
