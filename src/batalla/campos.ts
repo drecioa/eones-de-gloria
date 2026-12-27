@@ -637,7 +637,7 @@ const TEMAS: Record<Tierra, Tema> = {
 // ---- Montaje ----
 
 /** Campos cuyo telón es una pintura de `public/campos/`, apaisada y con el horizonte a media altura. Los demás lo dibujan aquí. */
-const PINTADOS: Tierra[] = [];
+const PINTADOS: Tierra[] = ['templo', 'desierto', 'estepa', 'nieve', 'castillo', 'selva', 'jardin', 'frente'];
 
 const suelo = new THREE.Mesh(new THREE.PlaneGeometry(180, 180, 90, 90).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92 }));
 {
@@ -671,12 +671,12 @@ export function montarCampo(campo: Campo) {
   ruedo.material.map = textura(R, R, tema.ruedo);
   telon.material.map = textura(W, H, tema.telon);
   if (PINTADOS.includes(campo)) {
-    // Mientras llega la pintura se ve el telón dibujado. De ella solo cabe la franja del horizonte.
+    // Mientras llega la pintura se ve el telón dibujado. De ella solo cabe la franja de cielo que hay sobre el horizonte.
     const foto = new Image(), color = '#' + scene.fog!.color.getHexString(THREE.SRGBColorSpace);
     foto.onload = () => {
       if (montado !== campo) return;
       telon.material.map!.dispose();
-      telon.material.map = textura(W, H, (g) => { const alto = (foto.width * H) / W; g.drawImage(foto, 0, foto.height / 2 - alto * 0.6, foto.width, alto, 0, 0, W, H); bruma(g, color, 0.6); });
+      telon.material.map = textura(W, H, (g) => { const alto = (foto.width * H) / W; g.drawImage(foto, 0, foto.height / 2 - alto * 0.86, foto.width, alto, 0, 0, W, H); bruma(g, color, 0.8); });
     };
     foto.src = `campos/${campo}.webp`;
   }
