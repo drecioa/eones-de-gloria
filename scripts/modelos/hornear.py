@@ -24,41 +24,7 @@ if crin and 'Color' not in crin.data.color_attributes:
         ca.data[i].color = (.36 * k, .022 * k, .018 * k, 1)
 
 # colores de cada personaje: [oscuro, claro] del metal de adorno, pátina, tela, capa y tinte del pelo
-T = {'aquiles': dict(oro=[C(.42, .215, .075), C(.66, .40, .15)], patina=.45, tela=[C(.22, .016, .014), C(.40, .035, .028)], capa=[C(.17, .010, .012), C(.33, .024, .022)], mancha=C(.10, .012, .012), pelo=(.95, .62, .40)),
-     'juana': dict(oro=[C(.55, .30, .08), C(.80, .52, .17)], patina=0., tela=[C(.030, .026, .075), C(.070, .060, .150)], capa=[C(.52, .49, .44), C(.74, .71, .65)], mancha=C(.30, .27, .24), pelo=(.33, .185, .11))}.get(PERSONAJE) or dict(oro=[C(.42, .215, .075), C(.70, .43, .15)], patina=.15, pelo=ACABADO.get('pelo'))
-
-def flor(x, y):
-    """Máscara de una flor de lis en el cuadrado [-1, 1]."""
-    x = np.abs(x); dentro = np.zeros(x.shape, bool)
-    for pts in ([(0, 1), (.09, .82), (.17, .60), (.15, .36), (.07, .10), (0, .08)],  # pétalo central
-                [(.06, .06), (.17, .30), (.30, .50), (.48, .55), (.62, .44), (.64, .25), (.55, .12), (.45, .14), (.49, .26), (.42, .35), (.32, .28), (.24, .06)],
-                [(0, .02), (.27, .02), (.27, -.10), (0, -.10)],
-                [(0, -.14), (.07, -.14), (.10, -.38), (0, -.68)], [(.09, -.14), (.22, -.14), (.27, -.26), (.40, -.26), (.36, -.42), (.20, -.42)]):
-        if len(pts) == 12:  # suaviza el pétalo curvo
-            for _ in range(2): pts = [tuple(np.add(np.multiply(p, 1 - k), np.multiply(q, k))) for p, q in zip(pts, pts[1:] + pts[:1]) for k in (.25, .75)]
-        d = np.zeros(x.shape, bool)
-        for (x0, y0), (x1, y1) in zip(pts, pts[1:] + pts[:1]):
-            if y0 != y1: d ^= ((y0 > y) != (y1 > y)) & (x < (x1 - x0) * (y - y0) / (y1 - y0) + x0)
-        dentro |= d
-    return dentro
-def mascara(nombre, ancho, alto, flores, borde):
-    """Dibujo dorado de una tela de ancho x alto metros: flores (x, y, tamaño) y una cenefa. Devuelve la imagen."""
-    k = 1024 / max(ancho, alto); w, h = round(ancho * k), round(alto * k); y, x = np.mgrid[0:h, 0:w] / k
-    m = np.zeros((h, w), bool)
-    for fx, fy, t in flores: m |= flor((x - fx) / t, (y - fy) / t)
-    if borde: m |= borde(x, y)
-    img = bpy.data.images.new(nombre, w, h); px = np.ones((h, w, 4), np.float32); px[..., :3] = m[..., None]; img.pixels.foreach_set(px.ravel()); img.pack(); return img
-def dibujo(s, nombre):
-    """Proyecta el dibujo de Juana sobre el peto, la capa o el estandarte según la posición en reposo."""
-    eje = lambda v, o: s.n('VectorMath', 1, operation='DOT_PRODUCT', i_0=s.n('VectorMath', 0, operation='SUBTRACT', i_0=s.obj, i_1=o), i_1=v)
-    if nombre == 'peto': o, u, v, w, h, img = (-.075, 0, 1.225), (1, 0, 0), (0, 0, 1), .15, .15, mascara('m_peto', .15, .15, [(.075, .068, .068)], None)
-    elif nombre == 'capa': o, u, v, w, h, img = (-.25, 0, .315), (1, 0, 0), (0, 0, 1), .5, 1.13, mascara('m_capa', .5, 1.13, [(x, y, .075) for x, y in [(.11, .19), (.25, .19), (.39, .19)]], lambda x, y: (np.abs(y - .055) < .020) | (np.abs(y - .088) < .004))
-    else:
-        b = list(sc['bandera']); o, v, u = b[:3], b[3:6], b[6:]; w, h = .98, .66
-        img = mascara('m_bandera', w, h, [(.33, .33, .235), (.72, .47, .095), (.72, .20, .095)], lambda x, y: (y < .05 + .05 * x) | (y > .64 - .053 * x - .05) | (x < .045))
-    c = s.n('CombineXYZ', 0, i_0=s.op('DIVIDE', eje(u, o), w), i_1=s.op('DIVIDE', eje(v, o), h))
-    m = s.n('TexImage', 0, image=img, extension='CLIP', i_Vector=c)
-    return s.op('MULTIPLY', m, s.op('LESS_THAN', s.n('SeparateXYZ', 1, i_0=s.obj), 0.)) if nombre == 'peto' else m
+T = {'aquiles': dict(oro=[C(.42, .215, .075), C(.66, .40, .15)], patina=.45, tela=[C(.22, .016, .014), C(.40, .035, .028)], capa=[C(.17, .010, .012), C(.33, .024, .022)], mancha=C(.10, .012, .012), pelo=(.95, .62, .40))}.get(PERSONAJE) or dict(oro=[C(.42, .215, .075), C(.70, .43, .15)], patina=.15, pelo=ACABADO.get('pelo'))
 
 def motivo(s, p, c, al, sucio):
     """Dibujos de los materiales propios: franjas, manchas de jaguar, estrellas, escamas o filas de láminas."""
@@ -93,9 +59,6 @@ def receta(nombre, s):
             c = s.mez(s.rampa(hebra, .35, .65), osc, cla); al = hebra
         c, al = motivo(s, propio, c, al, sucio); c = s.mez(s.op('MULTIPLY', hueco, .7), c, sucio)
         return ao, c, s.rampa(fino, .3, .7, .26, .42) if nombre == 'laca' else .72, 0., al, .0016
-    if nombre == 'peto':  # acero con la flor de lis dorada en relieve
-        d = dibujo(s, 'peto'); _, a, ra, ma, ha, f = receta('acero', s); _, b, rb, mb, hb, _ = receta('bronce', s)
-        return ao, s.mez(d, a, b), s.op('ADD', s.op('MULTIPLY', ra, s.op('SUBTRACT', 1., d)), s.op('MULTIPLY', rb, d)), 1., s.op('ADD', ha, s.op('MULTIPLY', d, 1.5)), f
     if nombre == 'malla':
         aros = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=170.)
         return ao, s.mez(s.rampa(aros, .25, .6), C(.30, .30, .32), C(.03, .03, .035)), .45, .85, s.op('MULTIPLY', aros, -1.), .003
@@ -125,7 +88,6 @@ def receta(nombre, s):
         a, b = (osc, cla) if propio else T['tela' if nombre == 'tela' else 'capa']
         c = s.mez(s.rampa(gr, .3, .7), a, b); c = s.mez(s.op('MULTIPLY', s.rampa(fino, .45, .75), .35), c, C(*(x * .6 for x in osc[:3])) if propio else T['mancha'])
         if propio: c, _ = motivo(s, propio, c, 0., sucio)
-        if PERSONAJE == 'juana' and nombre != 'tela': c = s.mez(dibujo(s, nombre), c, C(.55, .33, .07))
         c = s.mez(s.op('MULTIPLY', hueco, .75), c, sucio if propio else C(.03, .004, .005) if PERSONAJE == 'aquiles' else C(.05, .045, .05))
         if nombre == 'capa':  # polvo del camino en el bajo
             z = s.n('SeparateXYZ', 2, i_0=s.obj); c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', z, s.op('MULTIPLY', man, .25)), .85, .56), .55), c, C(.20, .13, .085))

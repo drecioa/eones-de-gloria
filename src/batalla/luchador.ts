@@ -8,6 +8,7 @@ import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
+const IMPULSO = 0.16, CAIDA = 0.66; // segundos de la animación «salto» en que los pies dejan el suelo y vuelven a pisarlo
 
 export interface Ficha {
   /** Sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
@@ -88,8 +89,20 @@ export class Luchador extends Combatiente {
   }
   async volver() {
     if (this.caido) return;
-    if (this.raiz.position.distanceTo(this.casa) > 0.05) await this.correr(this.casa, 0, 1.5); // ya ha hecho lo suyo: la vuelta es tiempo muerto
-    this.descansar();
+    const de = this.raiz.position.clone(), lejos = de.distanceTo(this.casa), salto: THREE.AnimationAction | undefined = this.acciones.salto;
+    if (lejos > 0.05 && salto) { // de un salto hacia atrás y sin dar la espalda al rival; solo lo tienen los modelos rehechos desde que existe
+      this.animar('salto');
+      await espera(IMPULSO);
+      polvo(de, 4, 1.2);
+      const vuelo = 0.4 + Math.min(0.35, lejos / 18);
+      salto.timeScale = (CAIDA - IMPULSO) / vuelo;
+      await durante(vuelo, (k) => { this.raiz.position.lerpVectors(de, this.casa, k).y = Math.min(0.5, lejos * 0.1) * 4 * k * (1 - k); });
+      salto.timeScale = 1;
+      polvo(this.casa, 6, 1.6);
+    } else {
+      if (lejos > 0.05) await this.correr(this.casa, 0, 1.5); // ya ha hecho lo suyo: la vuelta es tiempo muerto
+      this.descansar();
+    }
     await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
   }
   /** Estela del arma durante unos segundos. `parte` es lo que ocupa la hoja desde la punta hacia la mano. */
