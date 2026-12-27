@@ -1,4 +1,4 @@
-# Viste a Juana de Arco: arnés de placas, gorjal, sobreveste azul sembrada de lises de oro y melena lisa hasta los hombros.
+# Viste a Juana de Arco: arnés de placas, gorjal, sobreveste azul sembrada de lises de oro, melena lisa, espada y estandarte blanco.
 from ropero import *
 material('azul_j', 'tela', (.020, .050, .220), (.050, .130, .450))  # azul real
 
@@ -56,4 +56,19 @@ for l in 'lr':
     bm = trozo(lambda p, s=s, c=c, da=da, L=(m - c).length: p.x * s > abs(c.x) - .02 and (p - c).dot(da) > L - .03, [], .004, 2, subdiv=0); pesar(objeto('guantelete_' + l, bm, 'placa'), pesos_cuerpo)
     aro('quijote', l, 'thigh', 'calf', .30, .92, .014, 'placa', 'oro'); aro('corva', l, 'thigh', 'calf', .86, 1.16, .008, 'malla'); aro('greba', l, 'calf', 'foot', .10, .98, .015, 'placa', 'oro'); escarpe(l, 'placa')
     cupula('rodillera_' + l, H['calf_' + l] + V((0, -.022, 0)), V((0, -1, 0)), (.064, .072, .056), 1.45, 'placa', rodilla(l))
+
+# --- espada de mano y media en la derecha
+espada('r', .90, .030, 0, ('oro', .21), 'cuero_c', 'oro')
+
+# --- estandarte en la izquierda: asta con moharra y un paño blanco de dos puntas, con lises y ribete de oro, en tres huesos que ondean
+q = asta('l', 1.40, 1.12, 'madera', 'oro'); tallo(q, 'moharra', [(.0145, 1.38), (.024, 1.40), (.014, 1.43), (.030, 1.48), (.022, 1.54), (0, 1.64)], 'oro', 'l')
+eje = q.to_3x3() @ V((0, 0, 1)); vuelo = (V((0, 0, 1)) - eje * eje.z).normalized(); o0 = q.translation; LV, AV, Z0 = .96, .64, .66
+cadena('bandera', [o0 + eje * (Z0 + AV / 2) + vuelo * (LV * i / 3) for i in range(4)], 'hand_l')
+def pano(u, v): return o0 + eje * (Z0 + AV * v * (1 - .16 * u) + AV * .08 * u) + vuelo * (u * LV * (1 - .24 * (1 - abs(2 * v - 1)) * paso(.55, 1, u)) + .012)
+o = rejilla('bandera', pano, 96, 64, 'blanco')
+pesar(o, lambda p: (lambda t: {f'bandera_{i+1}': max(0, 1 - abs(t - i - .5)) if 0 < i < 2 or .5 < t < 2.5 else float(i == (0 if t <= .5 else 2)) for i in range(3)})((p - o0).dot(vuelo) / LV * 3))
+def en_pano(p):  # ribete arriba, abajo y junto al asta, un lis grande y dos menores hacia las puntas
+    x = (p - o0).dot(vuelo); u = x / LV; v = ((p - o0).dot(eje) - Z0 - AV * .08 * u) / (AV * (1 - .16 * u)); y = AV * v
+    return v < .07 or v > .93 or x < .045 or lis((x - .30) / 4.2, (y - .30) / 4.2) or lis((x - .64) / 2.2, (y - .46) / 2.2) or lis((x - .64) / 2.2, (y - .17) / 2.2)
+teñir(o, 'oro', en_pano); sc['bandera'] = [*(o0 + eje * Z0), *eje, *vuelo]
 fin(1.9, True, extras=('Eyes', 'Eyebrows', 'Eyelashes'))
