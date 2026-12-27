@@ -165,7 +165,7 @@ def resolver(p):
             m = p['mano' + L_]; br = p.get('brazo' + L_)
             if br:  # al correr el brazo es un péndulo que cuelga del hombro: balanceo, ángulo del codo y cuánto se abre
                 hacia = lambda g, x: V((x, -math.sin(math.radians(g)), -math.cos(math.radians(g)))).normalized(); s_ = 1 if l == 'l' else -1
-                h = M['upperarm_' + l].translation; c = h + hacia(br[0], s_ * br[2]) * (H[n] - H['upperarm_' + l]).length; m = c + hacia(br[0] + br[1], -s_ * .22) * (H['hand_' + l] - H[n]).length
+                h = M['upperarm_' + l].translation; c = h + hacia(br[0], s_ * br[2]) * (H[n] - H['upperarm_' + l]).length; m = c + hacia(br[0] + br[1], -s_ * (br[3] if len(br) > 3 else .22)) * (H['hand_' + l] - H[n]).length
                 p['codo' + L_] = c - (h + m) / 2
             arma = p['lanza'] if l == 'r' else p.get('asta')
             if arma:  # la mano gira para que el arma apunte donde toca y cierre alrededor de ella
@@ -382,7 +382,7 @@ def corre(p, u):
     p.update(brazoD=(6 + 24 * c, 74 + 10 * c, .24), brazoI=(12 - 8 * c, 88, .22) if p['escudo'] or p.get('asta') else libre(-c)); p.update(lanza=V((-.10, -.62, .78)))
     if PERSONAJE == 'aquiles': p.update(lanza=V((.04, -1, .16 + .05 * s)), escudo=V((.45, -.88, .08)))
     if PERSONAJE == 'juana':  # el brazo de la espada va y viene desde el hombro, y la hoja lo sigue un instante después
-        g = math.cos(a - .35); w = math.radians(84 + 32 * (1 + g)); p.update(asta=V((.05, .30 + .05 * s, 1)), brazoI=(16 - 9 * c, 100, .22), brazoD=(2 + 30 * c, 48 + 14 * g, .24), lanza=V((-.12, -math.sin(w), -math.cos(w))), pel=V((.015 * s, -.02, -.055 - .028 * math.cos(2 * (a - 2 * math.pi * APOYO / 2)))))
+        g = math.cos(a - .35); w = math.radians(58 + 7 * g); p.update(asta=V((.05, .30 + .05 * s, 1)), brazoI=(16 - 9 * c, 100, .22), brazoD=(-8 + 10 * c, 24 + 6 * g, .46, -.16), lanza=V((.16, -math.sin(w), -math.cos(w))), pel=V((.015 * s, -.02, -.055 - .028 * math.cos(2 * (a - 2 * math.pi * APOYO / 2)))))
         for l, f0, x in (('I', 0, .06), ('D', .5, -.06)): y, z, p['tal' + l] = zancada('l' if l == 'I' else 'r', (u + f0) % 1, p['pel']); p['pie' + l] = V((x, y, z))
     if E_: p.update(escudo=BASE['escudo'], lanza=BASE['lanza']); p.update(E_.get('carrera', {}))
     if E_ and not p['lanza']: p['brazoD'] = libre(c)
