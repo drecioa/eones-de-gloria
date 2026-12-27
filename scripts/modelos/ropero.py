@@ -198,6 +198,37 @@ def melena(color, largo_=.30, n=2200, sep=.006, hueco=62, ancho=.007, vuelo=.10,
         r.append((p, V((math.sin(a) * vuelo * 3 * k, -math.cos(a) * vuelo * 3 * k + .10, -1 + .9 * (1 - k)))))
     pesar(mechones('melena', [(p, d, largo_ * random.uniform(.7, 1.1)) for p, d in r], color, ancho, .05, .35), cuello_)
     concha('casquete', tinte_pelo(color), lambda g: ZO + (.058 if abs(g) < hueco - 12 else mezcla(.058, -.060, paso(hueco - 12, hueco + 12, abs(g)))), sep)
+def melena_lisa(color, zp, grueso=.008, onda=.0025, puntas=.022, cara=(1.05, 1.40), frente=(.034, .005), peso=cabeza, mete=.10):
+    """Pelo liso modelado sobre el cráneo: un casquete ceñido que cae en mechones hasta la altura zp. cara = ángulos entre los que deja libre el rostro; frente = altura del flequillo sobre los ojos y lo que se separa de la piel."""
+    piel = arbol; cima = piel.ray_cast(V((0, CR.y, 3)), V((0, 0, -1)))[0].z; ZE = cima - .105  # ecuador del cráneo
+    C = V((0, (piel.ray_cast(V((0, -1, ZE + .05)), V((0, 1, 0)))[0].y + piel.ray_cast(V((0, 1, ZE + .05)), V((0, -1, 0)))[0].y) / 2, ZE)); NU, NV, NC = 96, 28, 12
+    def radio_(d): h = piel.ray_cast(C, d); return min(.125, (h[0] - C).length) if h[0] else .1
+    R = [[radio_(V((math.sin(2 * math.pi * u / NU) * math.cos(e), -math.cos(2 * math.pi * u / NU) * math.cos(e), math.sin(e)))) for u in range(NU)] for e in [math.pi / 2 * (1 - k / NC) for k in range(NC + 1)]]
+    R = [[sum(f[(u + k) % NU] for k in (-2, -1, 0, 1, 2)) / 5 for u in range(NU)] for f in R]  # las orejas no hacen bulto
+    mech = lambda u: math.sin(u * 2.399) * .5 + math.sin(u * .9 + 1.3) * .5  # cada columna es un mechón, con su largo
+    def flanco(u): a = 2 * math.pi * u / NU; return paso(*cara, abs(math.atan2(math.sin(a), math.cos(a))))  # 0 en la cara, 1 a los lados y detrás
+    def columna(u, t, extra):
+        a = 2 * math.pi * u / NU; da = abs(math.atan2(math.sin(a), math.cos(a))); k = flanco(u); mejilla = k * (1 - paso(1.6, 2.2, da))
+        p = C + V((math.sin(a), -math.cos(a), 0)) * (R[NC][u] + grueso + extra * k + onda * 1.2 * (u % 3 - 1) * t) * (1 - (mete + mete * 1.4 * mejilla) * t * k)
+        p.z = ZE + (zp + puntas * mech(u) - ZE) * k * t; return p
+    def falta(u):  # cuánto hay que abrir la caída para que no toque orejas ni cuello
+        m = 0.
+        for i in range(1, 17):
+            p = columna(u, i / 16, 0.); q, n, _, d = piel.find_nearest(p); m = max(m, d + .010 if (p - q).dot(n) < 0 else .010 - d)
+        return min(.04, max(0., m))
+    EX = [falta(u) for u in range(NU)]
+    for _ in range(2): EX = [max(EX[(u + k) % NU] for k in (-1, 0, 1)) for u in range(NU)]
+    for _ in range(3): EX = [sum(EX[(u + k) % NU] for k in (-1, 0, 1)) / 3 for u in range(NU)]
+    def pelo(uu, vv):
+        u = round(uu * NU) % NU; iv = round(vv * NV); a = 2 * math.pi * u / NU; k = flanco(u)
+        if iv <= NC:
+            e = math.pi / 2 * (1 - iv / NC); d = V((math.sin(a) * math.cos(e), -math.cos(a) * math.cos(e), math.sin(e)))
+            p = C + d * (R[iv][u] + grueso + onda * (u % 2 * 2 - 1) * paso(2, 6, iv) + EX[u] * k * (lambda x: x * x * (3 - 2 * x))(max(0., (iv - 4) / (NC - 4))))
+        else: p = columna(u, (iv - NC) / (NV - NC), EX[u])
+        zf = ZO + frente[0]  # flequillo recto sobre las cejas, pegado a la frente
+        if p.z < zf and k < 1: q, n = piel.find_nearest(V((p.x, p.y, zf)))[:2]; p = p.lerp(q + n * frente[1], 1 - k)
+        return p
+    return pesar(rejilla('melena', pelo, NU, NV, tinte_pelo(color), True), peso)
 def tinte_pelo(color): n = 'pelo_x'; material(n, 'pelo', tuple(c * .55 for c in color), color); return n
 def bigotes(color, largo_=.045, n=45, cae=-.75):
     pelaje('bigote', [(V((s * random.uniform(.006, .030), CR.y - CY + .002 + .008 * random.random(), ZO - .058)), V((s * .9, -.10, cae))) for s in (1, -1) for _ in range(n)], color, largo_, cabeza, .0045, 0)
