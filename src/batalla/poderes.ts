@@ -541,7 +541,7 @@ const PODERES: Record<string, Poder> = {
     await durante(COGE - 0.6, (k) => {
       const frena = T.smoothstep(k, 0.8, 0.97), picado = T.smoothstep(k, 0.4, 0.62) * (1 - frena);
       vuela(baja, k ** 1.15, -1.1 * frena);
-      posarAguila(Math.sin(mundo.t * 11) * 0.8 * (1 - frena) + 0.9 * frena, picado, frena);
+      posarAguila(mundo.t * 11, 0.85 * (1 - frena) * (1 - picado), frena, picado, frena);
       if (picado > 0.5) soltar(aguila.position, { color: '#ffe28a', n: 1, fuerza: 0.3, vida: 0.4, tam: 0.08, radio: 0.5 });
     });
     await golpe;
@@ -553,14 +553,14 @@ const PODERES: Record<string, Poder> = {
     await durante(SUELTA - COGE, (k) => {
       vuela(baja, 1, -1.1);
       aguila.position.y += 0.08 * Math.sin(k * 19);
-      posarAguila(Math.cos(k * 19), 0, 1);
+      posarAguila(k * 19 + 1.57, 0.9, 0.35 * (1 - k), 0, 1);
     });
     plumas(6);
     polvo(p, 10, 2.2);
     await durante(SUBE, (k) => {
       const s = T.smoothstep(k, 0, 0.35);
       vuela(marcha, k ** 1.4, -1.1 * (1 - s));
-      posarAguila(Math.cos(k * 24), 0, 1 - s);
+      posarAguila(k * 21 + 1.57, 1, 0, 0, 1 - s);
     });
     aguila.visible = false;
     await efectos;
