@@ -229,6 +229,11 @@ def melena_lisa(color, zp, grueso=.008, onda=.0025, puntas=.022, cara=(1.05, 1.4
         if p.z < zf and k < 1: q, n = piel.find_nearest(V((p.x, p.y, zf)))[:2]; p = p.lerp(q + n * frente[1], 1 - k)
         return p
     return pesar(rejilla('melena', pelo, NU, NV, tinte_pelo(color), True), peso)
+def mechon(nombre, l, r, peso, color, veta=.12):
+    """Mechón con cuerpo que sigue la línea l y acaba en punta, con el color en los vértices."""
+    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(.55, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
+    ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); tono = random.uniform(.82, 1.08)
+    for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
 def tinte_pelo(color): n = 'pelo_x'; material(n, 'pelo', tuple(c * .55 for c in color), color); return n
 def bigotes(color, largo_=.045, n=45, cae=-.75):
     pelaje('bigote', [(V((s * random.uniform(.006, .030), CR.y - CY + .002 + .008 * random.random(), ZO - .058)), V((s * .9, -.10, cae))) for s in (1, -1) for _ in range(n)], color, largo_, cabeza, .0045, 0)
@@ -593,6 +598,16 @@ def kohl(sube=.004):
         oj = [v.co for v in bpy.data.objects['Eyes'].data.vertices if v.co.x * s > 0]; ex = (min(p.x for p in oj) + max(p.x for p in oj)) / 2; fo = min(p.y for p in oj); cara = lambda x, z: arbol.find_nearest(V((x, fo - .002 + .9 * max(0, abs(x) - abs(ex) - .008), z)))[0] + V((0, -.0008, 0))
         raya = [cara(ex + s * (-.0155 + .031 * t + .016 * max(0, t - 1)), ZO + .0085 * math.sin(math.pi * min(1, t)) ** .8 + sube * max(0, t - 1)) for t in [1.55 * i / 18 for i in range(19)]]; baja_ = [cara(ex + s * (-.0155 + .031 * t), ZO - .0065 * math.sin(math.pi * t)) for t in [i / 10 for i in range(11)]]
         for l, r in ((raya, .0019), (baja_, .0013)): pesar(tubo('raya', l, r, 'kohl', False, 5, [r * (1.1 - .7 * i / len(l)) for i in range(len(l))]), cabeza)
+LLAVE = ('########', '........', '######..', '#....#..', '#.##.#..', '#..#.#..', '####.#.#', '........', '########')
+def llave(col, fila): return LLAVE[fila][col % 8] == '#'
+def greca(nombre, borde, ancho, vueltas, peso, cierra, fondo, oro):
+    """Cinta con la llave griega. borde(u) da el punto y la dirección hacia la que crece. Va sobre una cuadrícula, así el dibujo sale con el borde limpio."""
+    nv = len(LLAVE); nu = vueltas * 8
+    def f(u, v): p, d = borde(u); return p + d * ancho * v
+    o = rejilla(nombre, f, nu, nv, fondo, cierra); o.data.materials.append(sastre.MATS[oro])
+    assert len(o.data.polygons) == nu * nv  # las caras salen por columnas
+    for c in o.data.polygons: c.material_index = int(llave(c.index // nv, c.index % nv))
+    pesar(o, peso)
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
     hundir()

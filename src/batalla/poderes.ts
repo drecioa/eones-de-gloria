@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
-import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -416,6 +416,50 @@ const PODERES: Record<string, Poder> = {
     void alAire('DESTELLO', l.hueso('punta_r'), '#8cc4ff', 0.3, 1, 0.2);
     await efectos;
     await hasta(t, 1.95);
+  },
+  // Lanza de Palas: la arroja como una jabalina, atraviesa al rival y vuelve a la mano hecha luz.
+  async atenea1(l, a, evs) {
+    const t = mundo.t, c = color(l), mano = () => l.hueso('hand_r');
+    void l.mirar(suelo(a));
+    l.animar('atenea1');
+    void espera(0.2).then(() => soltar(mano(), { color: c, n: 18, fuerza: 1.2, vida: 0.5, tam: 0.09 }));
+    await hasta(t, 0.7);
+    const o = mano(), meta = a.pecho(1.05), punta = () => lanza.localToWorld(v3(0, 0, 0.9)), dura = o.distanceTo(meta) / 24;
+    l.arma(0.001);
+    lanza.position.copy(o);
+    lanza.lookAt(meta);
+    lanza.visible = true;
+    // La punta llega al pecho con el golpe; el asta queda detrás.
+    const clava = meta.clone().sub(meta.clone().sub(o).normalize().multiplyScalar(0.75));
+    void estela(() => [punta().add(v3(0, 0.03, 0)), punta().sub(v3(0, 0.03, 0))], c, dura + 0.1, 0.22);
+    void espera(Math.max(0, dura - 0.15 * mundo.velocidad)).then(() => adelantar(evs));
+    await durante(dura, (k) => { lanza.position.lerpVectors(o, clava, k).y += 0.1 * Math.sin(k * Math.PI); });
+    void alAire('DESTELLO', meta, c, 0.4, 2.2, 0.3);
+    void fogonazo(meta, c, 30, 0.3);
+    soltar(meta, { color: c, n: 24, fuerza: 4, vida: 0.45, tam: 0.09, peso: 6 });
+    const efectos = aplicar(evs, l);
+    await hasta(t, 1.3);
+    lanza.visible = false;
+    await orbe(clava, mano(), c, 0.35, 26);
+    l.arma(1);
+    void alAire('DESTELLO', mano(), c, 0.3, 1.2, 0.25);
+    await efectos;
+    await hasta(t, 2.1);
+  },
+  // Égida: alza el escudo del búho y su luz cubre a cada aliado.
+  async atenea(l, _a, evs) {
+    const t = mundo.t, c = color(l), escudo = () => l.hueso('hand_l').lerp(l.hueso('lowerarm_l'), 0.5), cubre = (x: Luchador) => { if (x !== l) void haz(escudo, () => x.pecho(), c, 0.16, 0.02, 0.5); x.bañar(c); };
+    l.animar('atenea');
+    void atardecer(1.2, 0.6);
+    await hasta(t, 0.8, evs);
+    void alAire('DESTELLO', escudo(), c, 0.6, 3, 0.5);
+    void alAire('ONDA', escudo(), c, 0.4, 4.5, 0.7);
+    void fogonazo(escudo(), c, 35, 0.7);
+    void enSuelo('RUNAS', suelo(l), c, 0.8, 3, 1.3, 0.08);
+    if (!evs.length) for (const x of companeros(l)) cubre(x);
+    avisarTurnos();
+    await repartir(l, evs, cubre);
+    await hasta(t, 2);
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {
@@ -874,9 +918,9 @@ const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza
 Object.assign(PODERES, {
   hefesto1: melé(SALTO, true, brasas), templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
-  atenea1: melé(ESTOCADA, false), tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
+  tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
   hercules: grito, leonidas: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
-  atenea: alza(), isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
+  isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
   amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),

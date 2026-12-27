@@ -23,19 +23,11 @@ o = rejilla('sobrefalda', sobre, 160, 18, 'lana', True); pesar(o, tronco)
 for i in range(3):  # el paño se enrolla en la cintura
     f = 2 * math.pi * i / 3; pesar(tubo(f'rollo{i}', [cen(a, talle(a, ZT) + .040 + .012 * math.cos(9 * a + f), ZT + .022 + .017 * math.sin(9 * a + f) - .03 * math.sin(a + .5)) for a in [2 * math.pi * k / 110 for k in range(110)]], .017, 'lana', True, 8), tronco)
 
-# --- greca: llave griega sobre una cuadrícula, así el dibujo sale con el borde limpio
-LLAVE = ('########', '........', '######..', '#....#..', '#.##.#..', '#..#.#..', '####.#.#', '........', '########')
-def greca(nombre, borde, ancho, vueltas, peso, cierra):  # borde(u) -> (punto, dirección hacia la que crece la cinta)
-    nv = len(LLAVE); nu = vueltas * 8
-    def f(u, v): p, d = borde(u); return p + d * ancho * v
-    o = rejilla(nombre, f, nu, nv, 'lana', cierra); o.data.materials.append(sastre.MATS[O_])
-    assert len(o.data.polygons) == nu * nv  # las caras salen por columnas
-    for c in o.data.polygons: c.material_index = int(LLAVE[c.index % nv][c.index // nv % 8] == '#')
-    pesar(o, peso)
+# --- greca por los bajos
 def en_falda(f, sep, alto):
     def b(u): p, q = f(u, 1), f(u, .92); n = V((p.x, p.y, 0)).normalized() * sep; return p + n, (q - p).normalized()
     return b
-greca('greca_b', en_falda(falda, .006, .06), .080, 24, tronco, True); greca('greca_s', en_falda(sobre, .010, .05), .070, 25, tronco, True)
+greca('greca_b', en_falda(falda, .006, .06), .080, 24, tronco, True, 'lana', O_); greca('greca_s', en_falda(sobre, .010, .05), .070, 25, tronco, True, 'lana', O_)
 HIM = superficie('himation')
 for cara in (-1, 1):  # y por la diagonal del pecho y de la espalda
     x0, x1 = BX * .72, XD * .93; N = 10 * 8; L_ = []
@@ -44,7 +36,7 @@ for cara in (-1, 1):  # y por la diagonal del pecho y de la espalda
     for _ in range(14): L_ = [L_[0]] + [(a + b * 2 + c) / 4 for a, b, c in zip(L_, L_[1:], L_[2:])] + [L_[-1]]
     def borde(u, L_=L_, N=N, cara=cara):
         i = round(u * N); t = (L_[min(N, i + 1)] - L_[max(0, i - 1)]).normalized(); n = V((0, cara, 0)); d = n.cross(t).normalized(); return L_[i], -d if d.z > 0 else d
-    greca(f'greca_d{cara}', borde, .074, 10, pesos_cuerpo, False)
+    greca(f'greca_d{cara}', borde, .074, 10, pesos_cuerpo, False, 'lana', O_)
 
 # --- broche de sol en el hombro
 SB = superficie('himation', 'greca_d-1'); y = min(h[0].y for t in SB for dx in (-.02, 0, .02) if (h := t.ray_cast(V((BX + dx, -.6, BZ - .055)), V((0, 1, 0))))[0]); q = mira(V((BX, y - .002, BZ - .055)), V((.18, -1, .30))); hombro = lambda p: {'spine_03': .6, 'clavicle_l': .4}
@@ -67,10 +59,7 @@ for l in 'lr':
 concha('casquete', 'canas', lambda g: ZO + (.064 if abs(g) < 48 else mezcla(.064, -.085, paso(48, 78, abs(g)))), .007)
 def fuera_de(p, sep):
     c, n = arbol.find_nearest(p)[:2]; return c + n * sep if (p - c).dot(n) < sep and (p - c).length < .12 else p
-def mechon(nombre, l, r, peso):
-    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(.55, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
-    ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); tono = random.uniform(.82, 1.08)  # color por vértice: las canas no gastan textura, que hace falta para la greca
-    for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (.88 + .12 * (i % 2)); c.color = (.80 * k, .77 * k, .71 * k, 1)
+CANA = (.80, .77, .71)  # color por vértice: las canas no gastan textura, que hace falta para la greca
 for capa_, n, r in ((0, 26, .0165), (1, 24, .0150), (2, 18, .0125)):
     for i in range(n):
         A = mezcla(66, 294, (i + .5 * (capa_ % 2)) / (n - 1 + .5 * (capa_ % 2))) + random.uniform(-3, 3); s = 1 if A < 180 else -1; A_ = A if A < 180 else 360 - A; A0 = A_ if A_ > 125 else mezcla(4, A_, paso(60, 125, A_))
@@ -80,7 +69,7 @@ for capa_, n, r in ((0, 26, .0165), (1, 24, .0150), (2, 18, .0125)):
             R = math.sin(f); on = .021 * vu * math.sin(fase + 11 * t) * paso(.1, .5, t); rad = R + cae * (.52 - .22 * paso(130, 180, A_)) * (1 - .45 * cae)
             p = V(((CX + ab) * rad * math.sin(g), CR.y - (CY + ab) * rad * math.cos(g), CR.z + (CZ + ab) * math.cos(f) if cae == 0 else mezcla(CR.z, fin_, cae)))
             p += V((math.cos(g), math.sin(g), 0)) * on + V((math.sin(g), -math.cos(g), 0)) * on * .5 * math.cos(fase); l.append(fuera_de(p, .010 + .004 * capa_))
-        mechon('melena', l, r, cuello_)
+        mechon('melena', l, r, cuello_, CANA)
 caras = [(p.center.copy(), p.normal.copy()) for p in base.polygons if p.center.y < CR.y + .005 and p.normal.y < .30 and abs(p.center.x) < .085 and -.140 < p.center.z - ZO < -.030]
 random.shuffle(caras); raices = []
 for c, n in caras:
@@ -91,13 +80,13 @@ for c, n in raices:
     x = abs(c.x); L = .055 + .115 * math.exp(-(x / .045) ** 2) * paso(-.085, -.125, c.z - ZO) + .055 * paso(-.05, -.11, c.z - ZO); fase = random.uniform(0, 6.28); l = []; s = math.copysign(1, c.x)
     for k in range(11):
         t = k / 10; p = c - n * .004 + n * .026 * math.sin(math.pi * min(1, t * .75)) + V((c.x * -.55 * t * t, -.012 * t, -L * t)) + V((1, .3, 0)) * .0095 * math.sin(fase + 9 * t) * paso(0, .4, t); l.append(fuera_de(p, .004) if t > .15 else p)
-    mechon('barba', l, .0098 + .0040 * math.exp(-(x / .04) ** 2), cabeza)
+    mechon('barba', l, .0098 + .0040 * math.exp(-(x / .04) ** 2), cabeza, CANA)
 for s in (1, -1):  # bigote: tres mechones por lado, del surco de la nariz a la barba
     for i in range(4):
         l = []
         for k in range(10):
             t = k / 9; x = s * (.004 + .046 * t ** .85); z = ZO - .058 - .006 * i - .050 * t ** 1.8; h_ = arbol.ray_cast(V((x, -.6, z)), V((0, 1, 0)))[0]; l.append(V((x, (h_.y if h_ else CR.y - CY) - .007 - .007 * math.sin(math.pi * t), z)))
-        mechon('bigote', l, .0078, cabeza)
+        mechon('bigote', l, .0078, cabeza, CANA)
 
 # --- laurel de oro: dos ramas abiertas por delante, por encima del pelo
 for s in (1, -1):
