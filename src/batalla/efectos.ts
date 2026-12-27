@@ -434,15 +434,55 @@ export const triplano = new THREE.Group();
   scene.add(triplano);
 }
 
+/** El áspid de Cleopatra: un tubo de escamas que se dobla por los puntos que se le den, de la cola a la cabeza. */
+const ANILLOS = 30, CARAS = 8;
+export const aspid = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }));
+{
+  const color: number[] = [], caras: number[] = [];
+  for (let i = 0; i < ANILLOS; i++) for (let j = 0; j < CARAS; j++) {
+    color.push(...new THREE.Color(j > 4 ? '#d8c98c' : i % 4 < 2 ? '#7f9436' : '#37501c').toArray()); // vientre claro y lomo a franjas
+    const a = i * CARAS + j, b = i * CARAS + (j + 1) % CARAS;
+    if (i < ANILLOS - 1) caras.push(a, a + CARAS, b, b, a + CARAS, b + CARAS);
+  }
+  const g = aspid.geometry;
+  for (const n of ['position', 'normal']) g.setAttribute(n, new THREE.BufferAttribute(new Float32Array(ANILLOS * CARAS * 3), 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(color, 3));
+  g.setIndex(caras);
+  aspid.frustumCulled = false;
+  aspid.castShadow = true;
+  aspid.visible = false;
+  scene.add(aspid);
+}
+/** `sitio` dice dónde está cada parte del cuerpo, de 0 (cola) a 1 (morro). `capucha`, de 0 a 1, le abre el cuello. */
+export function doblarAspid(sitio: (k: number) => V, capucha = 0, grosor = 1) {
+  const { position, normal } = aspid.geometry.attributes, p = Array.from({ length: ANILLOS }, (_, i) => sitio(i / (ANILLOS - 1)));
+  const largo = v3(), antes = p[ANILLOS - 1].clone().sub(p[0]).normalize(), lado = v3(), alto = v3(), n = v3();
+  for (let i = 0; i < ANILLOS; i++) {
+    largo.subVectors(p[Math.min(i + 1, ANILLOS - 1)], p[Math.max(i - 1, 0)]);
+    if (largo.lengthSq() < 1e-8) largo.copy(antes); else antes.copy(largo.normalize());
+    if (i) lado.addScaledVector(largo, -lado.dot(largo)).normalize(); else lado.set(-largo.z, 0, largo.x).normalize(); // sigue la curva sin girar sobre sí mismo, para que el vientre quede siempre abajo
+    alto.crossVectors(lado, largo).normalize();
+    const k = i / (ANILLOS - 1), r = grosor * (k > 0.86 ? 0.085 * Math.sqrt(Math.max(0, 1 - ((k - 0.92) / 0.085) ** 2)) + 0.008 : 0.06 * Math.min(1, k * 3 + 0.08)), ancho = 1 + capucha * 1.5 * Math.exp(-(((k - 0.8) / 0.06) ** 2));
+    for (let j = 0; j < CARAS; j++) {
+      const a = (j / CARAS) * Math.PI * 2;
+      n.set(0, 0, 0).addScaledVector(lado, Math.cos(a) * ancho).addScaledVector(alto, Math.sin(a));
+      normal.setXYZ(i * CARAS + j, n.x, n.y, n.z); // con la capucha abierta no es unitaria, pero el sombreador la normaliza
+      n.multiplyScalar(r).add(p[i]);
+      position.setXYZ(i * CARAS + j, n.x, n.y, n.z);
+    }
+  }
+  position.needsUpdate = normal.needsUpdate = true;
+}
+
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
 export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = triplano.visible = true;
+  martillo.visible = triplano.visible = aspid.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = triplano.visible = false;
+  martillo.visible = triplano.visible = aspid.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }
