@@ -586,12 +586,12 @@ def usej(filas, oro, esmalte, sobre=('corpino',), sep_=.010):
     for c in o.data.polygons: k = kf.find(c.center)[1]; c.material_index = int(filas[k % NF] != oro and (k // NF) % 3 > 0)  # los esmaltes van en placas separadas por oro
     grosor(o, .004); pesar(o, en_hombros)
     for j in (0, 3, 6, NF): pesar(tubo(f'usej_r{j}', [P[i][j] + pega(P[i][j], 0)[1] * .003 for i in range(72)], .0055 if j in (0, NF) else .0032, oro), en_hombros)
-def kohl():
-    """Raya negra alrededor de cada ojo, rematada hacia la sien."""
+def kohl(sube=.004):
+    """Raya negra alrededor de cada ojo, rematada hacia la sien; sube es lo que alza la punta."""
     material('kohl', 'laca', (.003, .003, .004), (.008, .007, .009))
     for s in (1, -1):
         oj = [v.co for v in bpy.data.objects['Eyes'].data.vertices if v.co.x * s > 0]; ex = (min(p.x for p in oj) + max(p.x for p in oj)) / 2; fo = min(p.y for p in oj); cara = lambda x, z: arbol.find_nearest(V((x, fo - .002 + .9 * max(0, abs(x) - abs(ex) - .008), z)))[0] + V((0, -.0008, 0))
-        raya = [cara(ex + s * (-.0155 + .031 * t + .016 * max(0, t - 1)), ZO + .0085 * math.sin(math.pi * min(1, t)) ** .8 + .004 * max(0, t - 1)) for t in [1.55 * i / 18 for i in range(19)]]; baja_ = [cara(ex + s * (-.0155 + .031 * t), ZO - .0065 * math.sin(math.pi * t)) for t in [i / 10 for i in range(11)]]
+        raya = [cara(ex + s * (-.0155 + .031 * t + .016 * max(0, t - 1)), ZO + .0085 * math.sin(math.pi * min(1, t)) ** .8 + sube * max(0, t - 1)) for t in [1.55 * i / 18 for i in range(19)]]; baja_ = [cara(ex + s * (-.0155 + .031 * t), ZO - .0065 * math.sin(math.pi * t)) for t in [i / 10 for i in range(11)]]
         for l, r in ((raya, .0019), (baja_, .0013)): pesar(tubo('raya', l, r, 'kohl', False, 5, [r * (1.1 - .7 * i / len(l)) for i in range(len(l))]), cabeza)
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
