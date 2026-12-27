@@ -353,7 +353,7 @@ else:  # tajo de arriba abajo con la espada, con el estandarte en alto
     vuelve = pose(pel=V((0, -.12, -.09)), pyaw=-6, yaw=8, pit=3, manoD=V((-.28, -.46, 1.04)), lanza=V((.10, -.85, .40)), pieI=V((.135, -.38, .05)), talI=-8, talD=12)
 hacer('reposo', 4., [(0, BAJA), (4., BAJA)], respira, True)
 CICLO, APOYO, RAPIDEZ = .56, .34, 5.2  # segundos de dos zancadas, parte con el pie en el suelo y metros por segundo: el mismo VELOCIDAD de luchador.ts, para que no patine
-if PERSONAJE == 'juana': CICLO, APOYO = 14 / 30, .28  # piernas más cortas: pasos más seguidos en vez de más largos
+if PERSONAJE == 'juana': CICLO, APOYO = 18 / 30, .22  # piernas más cortas: apoyo más breve y más vuelo entre paso y paso
 def zancada(l, f, pel):
     """Pie de una carrera humana: apoya casi bajo la cadera, recoge el talón por detrás y adelanta la rodilla sin pasar de la horizontal."""
     L = RAPIDEZ * CICLO * APOYO; cy, cz = H['thigh_' + l].y + pel.y, H['thigh_' + l].z + pel.z; m, n = (H['calf_' + l] - H['thigh_' + l]).length, (H['foot_' + l] - H['calf_' + l]).length
@@ -365,7 +365,7 @@ def zancada(l, f, pel):
     y0, y1, tal0, tal1 = -L * .46, L * .54, -6, 48
     if f < APOYO: k = f / APOYO; return y0 + L * k, 0, tal0 * max(0, 1 - k / .25) + tal1 * max(0, (k - .45) / .55) ** 1.5
     k = (f - APOYO) / (1 - APOYO); (c1, r1), (c0, r0) = angulos(y1, tal1), angulos(y0, tal0); ks = [0, .16, .38, .62, .82, 1]
-    c, r = curva(ks, [c1, -14, 16, 48, 46, c0], k), curva(ks, [r1, 62, 104, 86, 38, r0], k); e = curva([0, .3, 1], [tal1 - r1 + c1, 14, tal0 - r0 + c0], k); tal = r - c + e
+    c, r = curva(ks, [c1, -18, 14, 52, 48, c0], k), curva(ks, [r1, 62, 104, 86, 38, r0], k); e = curva([0, .3, 1], [tal1 - r1 + c1, 14, tal0 - r0 + c0], k); tal = r - c + e
     g, h = math.radians(c), math.radians(c - r); t = V((0, cy - m * math.sin(g) - n * math.sin(h), cz - m * math.cos(g) - n * math.cos(h))); q = t - tobillo(0, tal)
     return q.y, q.z, tal
 def corre(p, u):
@@ -389,6 +389,14 @@ def corre(p, u):
     if PERSONAJE in AMBAS: p.update(brazoD=None, brazoI=None)
     if 'ala' in p: p.update(ala=-8 + 7 * math.cos(2 * a), pliega=50)
 hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], corre, True)
+# salto hacia atrás para volver al sitio: se agacha, empuja, recoge las piernas y cae flexionando. Los pies están en el aire entre IMPULSO y CAIDA de luchador.ts
+mueve = lambda k, dy, dz: BASE[k] + V((0, dy, dz)); pI, pD = BASE['pieI'], BASE['pieD']
+hacer('salto', 1.1, [(0, BAJA), (.14, pose(pel=V((0, -.04, -.27)), pit=24, hpit=-8, manoD=mueve('manoD', .14, -.12), manoI=mueve('manoI', .02, -.16))),
+    (.21, pose(pel=V((0, .13, .02)), pit=-12, hpit=6, talI=50, talD=36, manoD=mueve('manoD', -.10, .14), manoI=mueve('manoI', -.04, .14))),
+    (.44, pose(pel=V((0, .06, .03)), pit=18, hpit=-6, pieI=pI + V((0, -.12, .38)), talI=26, pieD=pD + V((0, -.10, .30)), talD=48, manoD=mueve('manoD', -.16, .20), manoI=mueve('manoI', -.06, .16))),
+    (.64, pose(pel=V((0, -.05, .01)), pit=8, hpit=2, pieI=pI + V((0, .04, .10)), talI=24, pieD=pD + V((0, .10, .03)), talD=30, manoD=mueve('manoD', -.08, .16), manoI=mueve('manoI', -.02, .12))),
+    (.72, pose(pel=V((0, .02, -.14)), pit=16, talI=8, talD=10, manoD=mueve('manoD', 0, 0), manoI=mueve('manoI', 0, -.04))),
+    (.83, pose(pel=V((0, .06, -.32)), pit=28, hpit=-14, manoD=mueve('manoD', .08, -.16), manoI=mueve('manoI', .02, -.20))), (1.1, BAJA)])
 sube = [(.20, pose(pel=V((0, .05, -.05)), pyaw=-20, manoD=V((-.36, -.34, 1.14)), codoD=V((-.8, .4, -.4)), lanza=V((.05, -.80, .60))))] if PERSONAJE == 'juana' else []  # la espada sale de abajo: sube por delante para que la muñeca no dé la vuelta de golpe
 hacer('ataque', 1.6, [(0, BAJA), *sube, (.42, alza), (.52, alza), (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
 if PERSONAJE == 'aquiles':

@@ -8,6 +8,7 @@ import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
+const IMPULSO = 0.16, CAIDA = 0.66; // segundos de la animación «salto» en que los pies dejan el suelo y vuelven a pisarlo
 
 export interface Ficha {
   /** Sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
@@ -88,10 +89,14 @@ export class Luchador extends Combatiente {
   async volver() {
     if (this.caido) return;
     const de = this.raiz.position.clone(), lejos = de.distanceTo(this.casa);
-    this.descansar();
+    const salto: THREE.AnimationAction | undefined = lejos > 0.05 ? this.acciones.salto : undefined; // solo la tienen los modelos rehechos desde que existe
+    if (salto) { this.animar('salto'); await espera(IMPULSO); } else this.descansar();
     if (lejos > 0.05) { // de un salto hacia atrás y sin dar la espalda al rival, como en Galaxy of Heroes
       polvo(de, 4, 1.2);
-      await durante(0.4 + Math.min(0.35, lejos / 18), (k) => { const s = k * (2 - k); this.raiz.position.lerpVectors(de, this.casa, s).y = Math.min(0.5, lejos * 0.1) * 4 * s * (1 - s); });
+      const vuelo = 0.4 + Math.min(0.35, lejos / 18);
+      if (salto) salto.timeScale = (CAIDA - IMPULSO) / vuelo;
+      await durante(vuelo, (k) => { const s = salto ? k : k * (2 - k); this.raiz.position.lerpVectors(de, this.casa, s).y = Math.min(0.5, lejos * 0.1) * 4 * s * (1 - s); });
+      if (salto) salto.timeScale = 1;
       polvo(this.casa, 6, 1.6);
     }
     await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
