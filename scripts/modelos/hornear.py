@@ -58,7 +58,7 @@ def receta(nombre, s):
             hebra = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(190, 190, 9)), i_Scale=1., i_Detail=3)
             c = s.mez(s.rampa(hebra, .35, .65), osc, cla); al = hebra
         c, al = motivo(s, propio, c, al, sucio); c = s.mez(s.op('MULTIPLY', hueco, .7), c, sucio)
-        return ao, c, s.rampa(fino, .3, .7, .26, .42) if nombre == 'laca' else .72, 0., al, .0016
+        return ao, c, s.rampa(fino, .3, .7, .26, .42) if nombre == 'laca' else (propio or {}).get('rugosidad', .72), 0., al, .0016
     if nombre == 'malla':
         aros = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=170.)
         return ao, s.mez(s.rampa(aros, .25, .6), C(.30, .30, .32), C(.03, .03, .035)), .45, .85, s.op('MULTIPLY', aros, -1.), .003

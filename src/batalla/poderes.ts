@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
-import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { abrirAlas, alAire, alas, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -369,6 +369,26 @@ const PODERES: Record<string, Poder> = {
     await durante(0.35, (k) => doblarAspid(cuerpo(lejos), 0, 1 - k));
     aspid.visible = false;
     await efectos;
+  },
+  // Alas protectoras: se vuelve hacia los suyos, abre los brazos y con ellos dos alas de oro que los curan.
+  async isis(l, _a, evs) {
+    const t = mundo.t, c = color(l), p = suelo(l);
+    void l.mirar(v3(p.x + (l.u.bando ? -0.8 : 0.8), 0, p.z + 1)); // hacia la cámara, para que las alas no se vean de canto
+    l.animar('isis');
+    void atardecer(1.4, 0.6);
+    await hasta(t, 0.5);
+    alas.visible = true;
+    const coloca = () => { alas.position.copy(l.pecho(1.3)); alas.rotation.y = l.raiz.rotation.y; alas.translateZ(-0.62); };
+    const plumas = () => soltar(l.pecho(1.6), { color: '#ffd977', n: 2, fuerza: 1.6, sube: 0.3, vida: 0.9, tam: 0.1, radio: 1.1 });
+    await durante(0.5, (k) => { coloca(); abrirAlas(k * (2 - k), 0.92 * Math.min(1, k * 3)); plumas(); });
+    void fogonazo(l.pecho(1.5), '#ffd977', 35, 0.7);
+    void enSuelo('ONDA', p, '#ffd977', 0.5, 9, 0.8);
+    const cura = repartir(l, evs, (x) => { void columna(suelo(x), c, 0.5, 6, 1); x.bañar(c); });
+    await durante(0.8, (k) => { coloca(); abrirAlas(1 - 0.08 * Math.sin(k * Math.PI * 2) ** 2, 0.92); plumas(); });
+    await durante(0.45, (k) => { coloca(); abrirAlas(1 - k * k, 0.92 * (1 - k)); });
+    alas.visible = false;
+    await cura;
+    await hasta(t, 2.4);
   },
   // Mjölnir: lo lanza, golpea entre rayos y vuelve a la mano.
   async thor(l, a, evs) {
@@ -834,7 +854,7 @@ Object.assign(PODERES, {
   atenea: alza(), isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
-  isis: conjuro(), amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
+  amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
