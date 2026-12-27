@@ -150,12 +150,11 @@ export async function combatir(d: DatosBatalla) {
   Object.assign(piso, d.naval ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : { y: 0.02, k: 1 });
   empezarCampo();
   ponerCampo(d.campo);
-  montarCampo(d.campo);
   lienzo.setAttribute('aria-label', d.naval ? 'Batalla naval entre dos escuadras' : 'Campo de batalla');
   d.hud.innerHTML = '<p class="hud-carga" role="status"></p>';
   renderer.setAnimationLoop(latido);
   try {
-    await formar(d.hud.querySelector('.hud-carga')!);
+    await Promise.all([formar(d.hud.querySelector('.hud-carga')!), montarCampo(d.campo)]);
   } catch (e) {
     renderer.setAnimationLoop(null);
     throw e;
@@ -535,4 +534,4 @@ function decir(texto: string) {
 }
 
 // Para las pruebas en desarrollo: permiten parar el bucle, dibujar cuadros sueltos y ver cada habilidad.
-if (import.meta.env.DEV) Object.assign(window, { verCampo: (c: Campo) => { ponerCampo(c); montarCampo(c); }, renderer, scene, camera, cuadro, campo, mundo, jugar, jugarNaval, entrarDeRefuerzo, actuar, reforzar, batalla: () => batalla });
+if (import.meta.env.DEV) Object.assign(window, { verCampo: (c: Campo) => { ponerCampo(c); void montarCampo(c); }, renderer, scene, camera, cuadro, campo, mundo, jugar, jugarNaval, entrarDeRefuerzo, actuar, reforzar, batalla: () => batalla });
