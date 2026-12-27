@@ -1,9 +1,10 @@
 // Capas con física: una red de puntos que cuelga de los hombros, cae por su peso, se retrasa al moverse el cuerpo y no lo atraviesa.
 import * as THREE from 'three';
 
-const COLUMNAS = 3, FILAS = 6; // la primera fila va cosida a los hombros
+const FILAS = 6; // la primera fila va cosida a los hombros
 const PASO = 1 / 60;
 const GRAVEDAD = 9.8, AIRE = 0.96; // lo que conserva de su velocidad en cada paso
+const ALA = 1.8; // giro de la columna de cada lado con las alas abiertas, en radianes: algo por encima del hombro
 const ARRASTRE = 0.8; // parte del movimiento del cuerpo que la tela sigue sin retrasarse: con menos, al correr, girarse o saltar vuela hasta la cabeza
 /** Tramos del cuerpo que la tela no atraviesa: de un hueso a otro, con su radio en metros. */
 const CUERPO: [string, string, number][] = [
@@ -18,7 +19,7 @@ function marco(largo: THREE.Vector3, ancho: THREE.Vector3, salida: THREE.Matrix4
   return salida.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
 }
 
-interface Punto { p: THREE.Vector3; antes: THREE.Vector3; /** Sitio en reposo respecto al pecho y a la cadera. */ enPecho: THREE.Vector3; enCadera: THREE.Vector3 }
+interface Punto { p: THREE.Vector3; antes: THREE.Vector3; /** Sitio en reposo respecto al pecho y a la cadera. */ enPecho: THREE.Vector3; enCadera: THREE.Vector3; /** Y con la capa abierta en dos alas, respecto al pecho. */ enAla: THREE.Vector3 }
 
 export class Capa {
   private pecho: THREE.Object3D;
@@ -26,6 +27,9 @@ export class Capa {
   private tramos: [THREE.Object3D, THREE.Object3D, number][];
   private red: Punto[][] = [];
   private huesos: { hueso: THREE.Object3D; giro: THREE.Quaternion }[][] = [];
+  /** De 0, colgando, a 1, abierta en dos alas a la altura de los brazos. */
+  alas = 0;
+  private cantos: THREE.Vector3[] = []; // hacia dónde queda el ancho de cada columna con las alas abiertas, en los ejes del pecho
   private largos: number[][] = [];
   private anchos: number[] = [];
   private resto = 0;
@@ -54,12 +58,19 @@ export class Capa {
       // El último punto no tiene hueso: es la punta del anterior, y sigue la línea de los dos de arriba.
       return sitio(c, f - 1).multiplyScalar(2).sub(sitio(c, f - 2));
     };
-    const mundo = Array.from({ length: COLUMNAS }, (_, c) => Array.from({ length: FILAS }, (_, f) => sitio(c, f)));
-    this.red = mundo.map((col) => col.map((p) => ({ p: new THREE.Vector3(), antes: new THREE.Vector3(), enPecho: p.clone().applyMatrix4(alPecho), enCadera: p.clone().applyMatrix4(aCadera) })));
+    const columnas = esqueleto.bones.filter((x) => /^capa\d_1$/.test(x.name)).length; // 3, o más si se abre en alas
+    const mundo = Array.from({ length: columnas }, (_, c) => Array.from({ length: FILAS }, (_, f) => sitio(c, f)));
+    const abre = mundo.map((_, c) => (c * 2 / (columnas - 1) - 1) * ALA);
+    this.cantos = abre.map((g) => new THREE.Vector3(Math.cos(g), Math.sin(g), 0).transformDirection(alPecho));
+    const enAla = (c: number, f: number) => {
+      const largo = mundo[c].slice(1, f + 1).reduce((s, p, i) => s + p.distanceTo(mundo[c][i]), 0);
+      return mundo[c][0].clone().add(new THREE.Vector3(Math.sin(abre[c]), -Math.cos(abre[c]), -0.12).multiplyScalar(largo)).applyMatrix4(alPecho);
+    };
+    this.red = mundo.map((col, c) => col.map((p, f) => ({ p: new THREE.Vector3(), antes: new THREE.Vector3(), enPecho: p.clone().applyMatrix4(alPecho), enCadera: p.clone().applyMatrix4(aCadera), enAla: enAla(c, f) })));
     this.largos = mundo.map((col) => col.slice(1).map((p, f) => p.distanceTo(col[f])));
     this.anchos = mundo[0].map((p, f) => p.distanceTo(mundo[1][f]));
     this.huesos = mundo.map((col, c) => col.slice(1).map((p, f) => {
-      marco(p.clone().sub(col[f]), mundo[2][f].clone().sub(mundo[0][f]), base);
+      marco(p.clone().sub(col[f]), mundo[columnas - 1][f].clone().sub(mundo[0][f]), base);
       const giro = new THREE.Quaternion().setFromRotationMatrix(base).invert().multiply(new THREE.Quaternion().setFromRotationMatrix(reposo(`capa${c + 1}_${f + 1}`)));
       return { hueso: hueso(`capa${c + 1}_${f + 1}`), giro };
     }));
@@ -85,6 +96,7 @@ export class Capa {
   }
 
   private paso() {
+    const columnas = this.red.length;
     this.t += PASO;
     for (const [c, col] of this.red.entries()) {
       for (const [f, { p, antes, enPecho }] of col.entries()) {
@@ -100,11 +112,11 @@ export class Capa {
       }
     }
     for (let i = 0; i < 5; i++) {
-      for (let c = 0; c < COLUMNAS; c++) for (let f = 1; f < FILAS; f++) this.atar(this.red[c][f - 1], this.red[c][f], this.largos[c][f - 1], this.largos[c][f - 1], f === 1 ? 0 : 0.5);
+      for (let c = 0; c < columnas; c++) for (let f = 1; f < FILAS; f++) this.atar(this.red[c][f - 1], this.red[c][f], this.largos[c][f - 1], this.largos[c][f - 1], f === 1 ? 0 : 0.5);
       // A lo ancho cede: se frunce al colgar y se abre un poco al volar.
-      for (let f = 1; f < FILAS; f++) for (let c = 1; c < COLUMNAS; c++) this.atar(this.red[c - 1][f], this.red[c][f], this.anchos[f] * 0.8, this.anchos[f] * 1.08, 0.5);
+      for (let f = 1; f < FILAS; f++) for (let c = 1; c < columnas; c++) this.atar(this.red[c - 1][f], this.red[c][f], this.anchos[f] * 0.8, this.anchos[f] * 1.08, 0.5);
       // Se dobla, pero no se pliega sobre sí misma: dos filas más abajo siempre queda lejos.
-      for (let c = 0; c < COLUMNAS; c++) for (let f = 2; f < FILAS; f++) { const l = this.largos[c][f - 2] + this.largos[c][f - 1]; this.atar(this.red[c][f - 2], this.red[c][f], l * 0.82, l, f === 2 ? 0 : 0.5); }
+      for (let c = 0; c < columnas; c++) for (let f = 2; f < FILAS; f++) { const l = this.largos[c][f - 2] + this.largos[c][f - 1]; this.atar(this.red[c][f - 2], this.red[c][f], l * 0.82, l, f === 2 ? 0 : 0.5); }
       this.apartar();
     }
   }
@@ -118,10 +130,10 @@ export class Capa {
   }
   private apartar() {
     // Los lados no se cruzan: si no, al girar deprisa la tela se retorcería como una cuerda.
-    const ancho = a.copy(this.red[2][0].p).sub(this.red[0][0].p).normalize();
+    const ultima = this.red.length - 1, ancho = a.copy(this.red[ultima][0].p).sub(this.red[0][0].p).normalize();
     for (let f = 1; f < FILAS; f++) {
-      const falta = this.anchos[f] * 1.4 - d.copy(this.red[2][f].p).sub(this.red[0][f].p).dot(ancho);
-      if (falta > 0) { this.red[2][f].p.addScaledVector(ancho, falta / 2); this.red[0][f].p.addScaledVector(ancho, -falta / 2); }
+      const falta = this.anchos[f] * ultima * 0.7 - d.copy(this.red[ultima][f].p).sub(this.red[0][f].p).dot(ancho);
+      if (falta > 0) { this.red[ultima][f].p.addScaledVector(ancho, falta / 2); this.red[0][f].p.addScaledVector(ancho, -falta / 2); }
     }
     // La espalda y la cadera son paredes: cada punto se queda por detrás de donde cuelga en reposo.
     for (const col of this.red) {
@@ -150,7 +162,16 @@ export class Capa {
     for (const [c, col] of this.huesos.entries()) {
       col[0].hueso.parent!.getWorldQuaternion(qPadre);
       for (const [f, { hueso, giro }] of col.entries()) {
-        marco(d.copy(this.red[c][f + 1].p).sub(this.red[c][f].p), a.copy(this.red[2][f].p).add(this.red[2][f + 1].p).sub(this.red[0][f].p).sub(this.red[0][f + 1].p), m);
+        const izq = this.red[0], der = this.red[this.red.length - 1];
+        d.copy(this.red[c][f + 1].p).sub(this.red[c][f].p);
+        a.copy(der[f].p).add(der[f + 1].p).sub(izq[f].p).sub(izq[f + 1].p);
+        const abre = c * 2 === this.red.length - 1 ? 0 : this.alas; // la columna del centro sigue colgando, para salvar la falda
+        if (abre) {
+          b.copy(this.red[c][f + 1].enAla).sub(this.red[c][f].enAla).transformDirection(this.pecho.matrixWorld);
+          d.normalize().lerp(b, abre);
+          a.normalize().lerp(b.copy(this.cantos[c]).transformDirection(this.pecho.matrixWorld), abre);
+        }
+        marco(d, a, m);
         q.setFromRotationMatrix(m).multiply(giro);
         hueso.quaternion.copy(qPadre.invert().multiply(q));
         qPadre.copy(q);
