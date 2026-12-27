@@ -43,6 +43,10 @@ def motivo(s, p, c, al, sucio):
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['escamas'])); c = s.mez(s.rampa(d, .30, .62, 0., .8), c, sucio); al = s.op('MULTIPLY', d, -1.6)
     if 'filas' in p:
         l = s.op('FRACT', s.op('MULTIPLY', s.op('ARCTAN2', x, y), 9.)); r = s.op('ADD', s.rampa(l, .10, .04), s.rampa(l, .90, .96)); c = s.mez(s.op('MULTIPLY', r, .85), c, sucio); al = s.op('ADD', al, s.op('MULTIPLY', r, -.8))
+    if 'vetas' in p:  # lapislázuli: nubes claras y motas oscuras
+        c = s.mez(s.rampa(s.ruido(15, 6, .7), .48, .60, 0., .6), c, C(*(x * 1.9 + .012 for x in p['claro']))); c = s.mez(s.rampa(s.ruido(24, 5, .7), .52, .62, 0., .8), c, C(*p['oscuro']))
+    if 'grano' in p:  # labrado menudo: cuentas con el fondo oscuro
+        d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['grano'])); c = s.mez(s.rampa(d, .28, .50, 0., .85), c, sucio); al = s.op('MULTIPLY', d, -1.4)
     return c, al
 def receta(nombre, s):
     """Devuelve color, rugosidad, metal y altura de cada material."""
@@ -107,6 +111,7 @@ def piel(s, img, labios):
     c = s.n('Gamma', 0, i_0=t, i_1=1.12);
     c = s.n('HueSaturation', 0, i_Hue=.497, i_Saturation=PIEL.get('sat', 1.12), i_Value=PIEL['valor'], i_Fac=1., i_Color=c)
     if 'tinte' in PIEL: c = s.n('VectorMath', 0, operation='MULTIPLY', i_0=c, i_1=PIEL['tinte'])
+    if labios and 'labios' in PIEL: c = s.mez(.75, c, C(*PIEL['labios']))
     x, y, z = [s.n('SeparateXYZ', k, i_0=s.obj) for k in range(3)]
     pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
     if not labios and PERSONAJE == 'aquiles':  # barba corta: mandíbula, mentón y bigote
