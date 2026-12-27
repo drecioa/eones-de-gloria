@@ -363,6 +363,7 @@ else:  # tajo de arriba abajo con la espada, con el estandarte en alto
 hacer('reposo', 4., [(0, BAJA), (4., BAJA)], respira, True)
 CICLO, APOYO, RAPIDEZ = .56, .34, 5.2  # segundos de dos zancadas, parte con el pie en el suelo y metros por segundo: el mismo VELOCIDAD de luchador.ts, para que no patine
 if PERSONAJE in HUMANOS: CICLO, APOYO = 18 / 30, .22  # piernas más cortas: apoyo más breve y más vuelo entre paso y paso
+if PERSONAJE == 'anubis': CICLO, APOYO, RAPIDEZ = 1.2, .28, 3.7  # marcha de zancadas largas y lentas; su velocidad es el `paso` de fichas.ts
 def zancada(l, f, pel):
     """Pie de una carrera humana: apoya casi bajo la cadera, recoge el talón por detrás y adelanta la rodilla sin pasar de la horizontal."""
     L = RAPIDEZ * CICLO * APOYO; cy, cz = H['thigh_' + l].y + pel.y, H['thigh_' + l].z + pel.z; m, n = (H['calf_' + l] - H['thigh_' + l]).length, (H['foot_' + l] - H['calf_' + l]).length
@@ -371,7 +372,7 @@ def zancada(l, f, pel):
     def angulos(y, tal):  # cadera y rodilla con el pie en el suelo
         t = tobillo(y, tal); dy, dz = cy - t.y, cz - t.z; d = min(math.hypot(dy, dz), (m + n) * .995); r = math.acos((m * m + n * n - d * d) / (2 * m * n))
         return math.degrees(math.atan2(dy, dz) + math.acos((m * m + d * d - n * n) / (2 * m * d))), 180 - math.degrees(r)
-    y0, y1, tal0, tal1 = -L * .46, L * .54, -6, 48; ca, ro = ((-14, 10, 38, 38), (56, 84, 68, 34)) if TUNICA else ((-18, 14, 52, 48), (62, 104, 86, 38))  # con falda larga, la rodilla sube menos
+    y0, y1, tal0, tal1 = -L * .46, L * .54, -6, 48; ca, ro = ((-16, 4, 30, 38), (46, 70, 54, 20)) if PERSONAJE == 'anubis' else ((-14, 10, 38, 38), (56, 84, 68, 34)) if TUNICA else ((-18, 14, 52, 48), (62, 104, 86, 38))  # con falda larga, la rodilla sube menos
     if f < APOYO: k = f / APOYO; return y0 + L * k, 0, tal0 * max(0, 1 - k / .25) + tal1 * max(0, (k - .45) / .55) ** 1.5
     k = (f - APOYO) / (1 - APOYO); (c1, r1), (c0, r0) = angulos(y1, tal1), angulos(y0, tal0); ks = [0, .16, .38, .62, .82, 1]
     c, r = curva(ks, [c1, *ca, c0], k), curva(ks, [r1, *ro, r0], k); e = curva([0, .3, 1], [tal1 - r1 + c1, 14, tal0 - r0 + c0], k); tal = r - c + e
@@ -396,6 +397,9 @@ def corre(p, u):
         if PERSONAJE == 'cleopatra': p.update(asta=V((.08, -.62 + .05 * s, .78)), brazoD=(-14 + 20 * c, 66 + 8 * g, .30, .02), lanza=V((.10, -1, .10)))  # el cetro va inclinado, con el loto por delante
     if E_: p.update(escudo=BASE['escudo'], lanza=BASE['lanza']); p.update(E_.get('carrera', {}))
     if E_ and not p['lanza']: p['brazoD'] = libre(c)
+    if PERSONAJE == 'anubis':  # marcha implacable: el tronco erguido y la mirada fija no se inmutan, el cetro va en alto y solo trabajan las piernas
+        p.update(pel=V((.012 * s, -.02, -.085 - .016 * math.cos(2 * (a - 2 * math.pi * APOYO / 2)))), pyaw=9 * c, prol=1.5 * s, ppit=3, yaw=-11 * c, pit=2, hyaw=0, hpit=4, brazoD=None, manoD=V((-.44, -.36 + .035 * c, 1.32)), codoD=BASE['codoD'], lanza=V((.02, -.10 + .03 * s, 1)), brazoI=(-2 - 15 * c, 34 - 6 * c, .22))
+        for l, f0, x in (('I', 0, .06), ('D', .5, -.06)): y, z, p['tal' + l] = zancada('l' if l == 'I' else 'r', (u + f0) % 1, p['pel']); p['pie' + l] = V((x, y, z))
     if PERSONAJE in AMBAS: p.update(brazoD=None, brazoI=None)
     if 'ala' in p: p.update(ala=-8 + 7 * math.cos(2 * a), pliega=50)
 hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], corre, True)

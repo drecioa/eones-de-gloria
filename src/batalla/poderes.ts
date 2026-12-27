@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
-import { alAire, aspid, atardecer, bala, balanza, columna, corazon, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, inclinar, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { balanza, corazon, inclinar } from './balanza.ts';
+import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';

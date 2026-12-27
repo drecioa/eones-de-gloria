@@ -1,5 +1,6 @@
 // Partículas, estelas, ondas, rayos y proyectiles. Sin imágenes que descargar: las texturas se dibujan en un lienzo.
 import * as THREE from 'three';
+import { balanza } from './balanza.ts';
 import { camera, luzEfectos, oscurecer, renderer, scene } from './escenario.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
@@ -416,43 +417,7 @@ export const martillo = new THREE.Group();
   martillo.visible = false;
   scene.add(martillo);
 }
-/** La balanza de Anubis, con el corazón a la izquierda de la pantalla y la pluma de Maat a la derecha. */
-export const balanza = new THREE.Group();
-export const corazon = new THREE.Mesh(
-  new THREE.ExtrudeGeometry(new THREE.Shape().moveTo(0, -0.1).bezierCurveTo(-0.13, 0, -0.1, 0.1, -0.045, 0.09).quadraticCurveTo(-0.01, 0.085, 0, 0.055).quadraticCurveTo(0.01, 0.085, 0.045, 0.09).bezierCurveTo(0.1, 0.1, 0.13, 0, 0, -0.1), { depth: 0.05, bevelSize: 0.025, bevelThickness: 0.03, bevelSegments: 3 }).translate(0, 0, -0.025),
-  new THREE.MeshStandardMaterial({ color: '#8a0f1c', emissive: '#7a0014', emissiveIntensity: 0.5, roughness: 0.3 }),
-);
-const cruz = new THREE.Group(), platos: THREE.Group[] = [], BRAZO = 0.46;
-{
-  const oro = new THREE.MeshStandardMaterial({ color: '#e0a93a', metalness: 0.9, roughness: 0.3 }), azul = new THREE.MeshStandardMaterial({ color: '#2a2aa8', roughness: 0.3 }), blanco = new THREE.MeshStandardMaterial({ color: '#ffffff', emissive: '#cfd8ff', emissiveIntensity: 0.35, side: THREE.DoubleSide });
-  const pieza = (a: THREE.Object3D, g: THREE.BufferGeometry, m: THREE.Material = oro) => { const o = new THREE.Mesh(g, m); o.castShadow = true; a.add(o); };
-  pieza(balanza, new THREE.TorusGeometry(0.045, 0.013, 8, 18));
-  pieza(balanza, new THREE.CylinderGeometry(0.016, 0.026, 0.2, 10).translate(0, -0.14, 0));
-  pieza(balanza, new THREE.SphereGeometry(0.045, 14, 10).scale(1, 1.2, 0.8).translate(0, -0.26, 0), azul);
-  cruz.position.y = -0.26;
-  pieza(cruz, new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-BRAZO, 0], [-0.3, 0.035], [0, -0.02], [0.3, 0.035], [BRAZO, 0]].map(([x, y]) => v3(x, y, 0))), 24, 0.02, 8));
-  for (const s of [-1, 1]) {
-    pieza(cruz, new THREE.SphereGeometry(0.034, 12, 8).translate(s * BRAZO, 0, 0));
-    const plato = new THREE.Group();
-    for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5, x = Math.cos(a) * 0.17, z = Math.sin(a) * 0.17; pieza(plato, new THREE.TubeGeometry(new THREE.LineCurve3(v3(), v3(x, -0.4, z)), 1, 0.007, 5)); }
-    pieza(plato, new THREE.SphereGeometry(0.19, 20, 6, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38).scale(1, 0.5, 1).translate(0, -0.365, 0), new THREE.MeshStandardMaterial({ color: '#e0a93a', metalness: 0.9, roughness: 0.3, side: THREE.DoubleSide }));
-    pieza(plato, new THREE.TorusGeometry(0.177, 0.012, 6, 24).rotateX(Math.PI / 2).translate(0, -0.4, 0));
-    platos.push(plato);
-    balanza.add(plato);
-  }
-  const barbas = new THREE.Shape().moveTo(-0.2, -0.03).quadraticCurveTo(-0.06, 0.09, 0.12, 0.06).quadraticCurveTo(0.2, 0.04, 0.23, 0).quadraticCurveTo(0.08, -0.05, -0.2, -0.03);
-  pieza(platos[1], new THREE.ShapeGeometry(barbas, 8).rotateZ(0.35).translate(0, -0.3, 0), blanco);
-  corazon.position.y = -0.31;
-  platos[0].add(corazon);
-  balanza.add(cruz);
-  balanza.visible = false;
-  scene.add(balanza);
-}
-/** `giro` en radianes: con él positivo baja el plato del corazón. */
-export function inclinar(giro: number) {
-  cruz.rotation.z = giro;
-  platos.forEach((p, i) => { const s = i ? 1 : -1; p.position.set(s * BRAZO * Math.cos(giro), cruz.position.y + s * BRAZO * Math.sin(giro), 0); });
-}
+scene.add(balanza);
 
 /** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
 export const triplano = new THREE.Group();
