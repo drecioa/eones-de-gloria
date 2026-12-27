@@ -308,7 +308,7 @@ ESTILOS['chamana'] = dict(base=dict(manoD=V((-.26, -.42, 1.16)), codoD=V((-.9, .
 E_ = ESTILOS.get(PERSONAJE)
 if E_: BASE.update(E_['base'], viento=0)
 if PERSONAJE == 'juana':
-    BASE.update(pel=V((0, .02, -.03)), pyaw=-12, yaw=6, hyaw=8, manoD=V((-.30, -.14, .96)), codoD=V((-.5, .4, -.8)), lanza=V((.12, -.40, -1)),
+    BASE.update(pel=V((0, .02, -.03)), pyaw=-12, yaw=6, hyaw=8, manoD=V((-.30, .04, .80)), codoD=V((-.4, .8, -.3)), lanza=V((.10, -.70, -.75)),
                 manoI=V((.36, -.24, 1.17)), codoI=V((.7, .1, -.7)), asta=V((.05, .06, 1)), viento=0,
                 pieI=V((.135, -.16, 0)), pieD=V((-.15, .13, 0)))
 BAJA = pose()
@@ -353,7 +353,8 @@ def corre(p, u):
     if PERSONAJE in AMBAS: p.update(brazoD=None, brazoI=None)
     if 'ala' in p: p.update(ala=-8 + 7 * math.cos(2 * a), pliega=50)
 hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], corre, True)
-hacer('ataque', 1.6, [(0, BAJA), (.42, alza), (.52, alza), (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
+sube = [(.20, pose(pel=V((0, .05, -.05)), pyaw=-20, manoD=V((-.36, -.34, 1.14)), codoD=V((-.8, .4, -.4)), lanza=V((.05, -.80, .60))))] if PERSONAJE == 'juana' else []  # la espada sale de abajo: sube por delante para que la muñeca no dé la vuelta de golpe
+hacer('ataque', 1.6, [(0, BAJA), *sube, (.42, alza), (.52, alza), (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
 if PERSONAJE == 'aquiles':
     herido = pose(pel=V((-.02, .15, -.08)), pyaw=-26, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, manoD=V((-.56, .08, 1.24)), lanza=V((-.22, .10, 1)), manoI=V((.42, -.20, 1.32)), escudo=V((.5, -.85, .2)), talI=-10, pieI=V((.15, -.17, 0)))
     encoge = pose(pel=V((0, .08, -.10)), pyaw=-20, yaw=2, pit=12, hpit=12, manoI=V((.28, -.36, 1.24)), escudo=V((.35, -.93, .1)))
@@ -361,8 +362,8 @@ elif E_:
     herido = pose(pel=V((-.02, .15, -.07)), pyaw=-24, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, talI=-10, manoD=BASE['manoD'] + V((-.10, .16, .06)), manoI=BASE['manoI'] + V((.04, .10, .08)))
     encoge = pose(pel=V((0, .08, -.09)), pyaw=-18, yaw=2, pit=12, hpit=12)
 else:
-    herido = pose(pel=V((-.02, .14, -.07)), pyaw=-24, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, manoD=V((-.44, -.06, 1.06)), lanza=V((-.30, -.60, .75)), manoI=V((.40, .02, 1.17)), asta=V((-.06, .22, 1)), talI=-10)
-    encoge = pose(pel=V((0, .07, -.09)), pyaw=-18, yaw=2, pit=12, hpit=12, manoD=V((-.24, -.34, 1.08)), lanza=V((.45, -.50, .74)))
+    herido = pose(pel=V((-.02, .14, -.07)), pyaw=-24, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, manoD=V((-.42, .02, .90)), lanza=V((-.10, -.85, -.50)), manoI=V((.40, .02, 1.17)), asta=V((-.06, .22, 1)), talI=-10)
+    encoge = pose(pel=V((0, .07, -.09)), pyaw=-18, yaw=2, pit=12, hpit=12, manoD=V((-.30, -.10, .86)), lanza=V((.15, -.85, -.50)))
 hacer('golpe', .9, [(0, BAJA), (.13, herido), (.26, herido), (.52, encoge), (.9, BAJA)])
 
 # --- lo común a los diez: aturdido, derrota y victoria
@@ -371,7 +372,7 @@ def aturde(p, u):
     if 'ala' in p: p.update(ala=-16 + 3 * d, pliega=30)
     p.update(pel=p['pel'] + V((.035 * d, 0, -.05)), pit=p['pit'] + 16 + 3 * c, rol=7 * d, hyaw=14 * c, hpit=26 + 6 * math.sin(2 * a), prol=2 * d)
     for k, x in (('manoD', -.36), ('manoI', .34)):
-        if not (k == 'manoI' and (p['escudo'] or p.get('asta'))): p[k] = V((x, -.16 + .03 * c, 1.0 + .015 * d))
+        if not (k == 'manoI' and (p['escudo'] or p.get('asta')) or k == 'manoD' and PERSONAJE == 'juana'): p[k] = V((x, -.16 + .03 * c, 1.0 + .015 * d))
 hacer('aturdido', 2., [(0, BAJA), (2., BAJA)], aturde, True)
 ROD = dict(pel=V((0, -.02, -.46)), pit=14, hpit=20, pieD=V((-.15, .42, .02)), pieI=V((.15, .40, .02)), pieDy=-6, pieIy=6, talD=72, talI=72, manoD=V((-.40, -.18, .72)), manoI=V((.38, -.18, .72)))
 PLANO = dict(escudo=V((.3, -.1, 1)) if BASE['escudo'] else None, lanza=V((.35, -.94, .02)) if BASE['lanza'] else None, **({'asta': V((-.10, -.98, .10))} if BASE.get('asta') else {}))
