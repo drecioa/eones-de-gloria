@@ -212,17 +212,17 @@ def resolver(p):
     if 'cuerda' in B: tensar(M, p)
     return M
 def tensar(M, p):
-    """Coloca la cuerda, las palas y la flecha. tensa = cuánto va la cuerda con la mano; coge = si la mano lleva la flecha; apunta = de colgar del puño a mirar al arco."""
+    """Coloca la cuerda, las palas y la flecha. tensa = cuánto va la cuerda con la mano; coge = si la mano lleva la flecha."""
     A = M['hand_l'] @ REST['hand_l'].inverted(); R = A.to_3x3(); c, ej, fr = A @ ARCO0['c'], R @ ARCO0['ej'], R @ ARCO0['fr']; eje = ej.cross(fr)
     Rd = M['hand_r'].to_3x3() @ REST['hand_r'].to_3x3().transposed(); dedos = M['hand_r'].translation + Rd @ (PUNO['r'] + DR['r'] * .012); medio = (c - fr * ARCO0['hondo']).lerp(dedos, p['tensa']); tira = (c - medio).dot(fr)
     L, h, piv = ARCO0['alto'], ARCO0['hondo'], .2 * ARCO0['alto']; lo, hi = 0, .7
     for _ in range(18):  # la cuerda no estira: se busca cuánto se doblan las palas para que llegue
         g = (lo + hi) / 2; z, y = piv + (L - piv) * math.cos(g) - h * math.sin(g), h * math.cos(g) + (L - piv) * math.sin(g); lo, hi = (g, hi) if math.hypot(z, tira - y) > L else (lo, g)
     for n, s in (('arco_a', 1), ('arco_b', -1)): M[n] = Matrix.Translation(c + ej * s * piv) @ (Matrix.Rotation(-s * g, 3, eje) @ R @ REST[n].to_3x3()).to_4x4()
-    M['cuerda'] = Matrix.Translation(medio) @ (R @ REST['cuerda'].to_3x3()).to_4x4(); k = p['apunta']
-    if p['coge'] > .001:
-        d0 = REST['flecha'].to_3x3() @ V((0, 1, 0)); lleva = -(M['spine_03'].to_3x3() @ REST['spine_03'].to_3x3().transposed() @ d0); hacia = (c + ej * .035 - dedos).normalized()
-        d = (lleva * (1 - k) ** 2 + V((-1.3, -.2, 0)) * 2 * k * (1 - k) + hacia * k * k).normalized(); G = (-d0).rotation_difference(d).to_matrix() @ REST['flecha'].to_3x3(); F = M['flecha']
+    M['cuerda'] = Matrix.Translation(medio) @ (R @ REST['cuerda'].to_3x3()).to_4x4()
+    if p['coge'] > .001:  # en la mano la flecha mira siempre al arco, y nunca hacia abajo
+        hacia = c + ej * .035 - dedos; hacia.z = max(hacia.z, 0); F = M['flecha']
+        G = (REST['flecha'].to_3x3() @ V((0, -1, 0))).rotation_difference(hacia).to_matrix() @ REST['flecha'].to_3x3()
         M['flecha'] = Matrix.Translation(F.translation.lerp(dedos, p['coge'])) @ F.to_quaternion().slerp(G.to_quaternion(), p['coge']).to_matrix().to_4x4()
 
 TALLA = H['upperarm_l'].z / 1.526
@@ -353,11 +353,11 @@ ESTILOS['isis'] = con(CONJURO, base=dict(pel=V((0, .02, -.02)), pyaw=-8, yaw=2, 
 # de perfil al rival, con el arco vertical en la izquierda; saca la flecha del carcaj, la monta, tensa hasta la mejilla y suelta
 TIRA = dict(pel=V((0, .02, -.05)), pyaw=-46, yaw=-26, hyaw=2, pieI=V((.10, -.26, 0)), pieIy=-4, pieD=V((-.13, .22, 0)), pieDy=-70, garra=.9)
 SACA = dict(TIRA, pyaw=-20, yaw=-10, manoI=V((.28, -.46, 1.18)), codoI=V((.8, .5, -.4)), asta=V((.16, -.12, 1)), manoD=V((-.13, .20, 1.80)), codoD=V((-.6, -.8, .3)), hpit=4, garra=.6)
-MONTA = dict(TIRA, coge=1, apunta=1, manoI=V((.08, -.62, 1.40)), codoI=V((.8, .5, -.4)), asta=V((.10, -.02, 1)), manoD=V((-.09, -.24, 1.42)), codoD=V((-.9, .1, .1)))
-TENSA = dict(TIRA, coge=1, apunta=1, tensa=1, manoI=V((.05, -.72, 1.56)), codoI=V((.8, .3, -.5)), asta=V((.08, 0, 1)), manoD=V((-.16, .12, 1.61)), codoD=V((-.5, .9, .15)))
+MONTA = dict(TIRA, coge=1, manoI=V((.08, -.62, 1.40)), codoI=V((.8, .5, -.4)), asta=V((.10, -.02, 1)), manoD=V((-.09, -.24, 1.42)), codoD=V((-.9, .1, .1)))
+TENSA = dict(TIRA, coge=1, tensa=1, manoI=V((.05, -.72, 1.56)), codoI=V((.8, .3, -.5)), asta=V((.08, 0, 1)), manoD=V((-.16, .12, 1.61)), codoD=V((-.5, .9, .15)))
 SUELTA = dict(TENSA, tensa=0, sale=0, garra=.25, manoD=V((-.26, .26, 1.58)))
 ESTILOS['arquero'] = dict(base=dict(lanza=None, escudo=None, garra=.45, pel=V((0, .02, -.03)), pyaw=-14, yaw=8, hyaw=6, manoD=V((-.36, -.12, 1.00)), codoD=V((-.6, .8, -.2)), manoI=V((.40, -.27, 1.10)), codoI=V((.7, .7, -.3)), asta=V((.10, -.10, 1)), pieI=V((.125, -.14, 0)), pieD=V((-.14, .11, 0)), pieDy=-34,
-    tensa=0, coge=0, apunta=0, sale=1), alza=TENSA, golpe=SUELTA, hunde={})
+    tensa=0, coge=0, sale=1), alza=TENSA, golpe=SUELTA, hunde={})
 ESTILOS['momia'] = con(ESTILOS['momia'], base=dict(manoD=V((-.32, -.46, 1.22)), manoI=V((.34, -.40, 1.16)), garra=.45))
 ESTILOS['khutulun'] = con(ESTILOS['momia'], base=dict(pel=V((0, .02, -.10)), pieI=V((.19, -.22, 0)), pieD=V((-.20, .18, 0)), garra=.8))
 ESTILOS['nightingale'] = con(ESTILOS['nightingale'], base=dict(lanza=V((.10, -.20, 1))), alza=dict(lanza=V((.10, -.20, 1))), golpe=dict(lanza=V((.10, -.50, .8))), hunde=dict(lanza=V((.10, -.50, .8))))
@@ -374,7 +374,7 @@ if PERSONAJE in HUMANOS and not E_:
                 pieI=V((.135, -.16, 0)), pieD=V((-.15, .13, 0)))
 if PERSONAJE == 'cleopatra': BASE.update(pyaw=-8, yaw=2, hpit=-2, manoD=V((-.36, -.26, .98)), codoD=V((-.35, .9, -.3)), lanza=V((.10, -.95, .22)), manoI=V((.40, -.20, 1.11)), asta=V((.02, .02, 1)), pieI=V((.105, -.11, 0)), pieD=V((-.12, .08, 0)), pieDy=-28)  # más erguida, con los pies juntos y el codo de la daga detrás
 BAJA = pose()
-SAQUE = [(0, BAJA), (.22, pose(**{**SACA, 'manoD': V((-.42, -.16, 1.52)), 'codoD': V((-.9, -.1, -.3))})), (.42, pose(**SACA)), (.46, pose(**{**SACA, 'coge': 1})), (.62, pose(**{**SACA, 'coge': 1, 'apunta': .25, 'pyaw': -32, 'yaw': -16, 'manoD': V((-.30, -.06, 1.86)), 'manoI': V((.18, -.54, 1.30))}))]  # la mano sube por fuera, coge la flecha y la saca por encima del hombro
+SAQUE = [(0, BAJA), (.22, pose(**{**SACA, 'manoD': V((-.42, -.16, 1.52)), 'codoD': V((-.9, -.1, -.3))})), (.36, pose(**SACA)), (.40, pose(**SACA, sale=0)), (.44, pose(**SACA, sale=0, coge=1)), (.62, pose(**{**SACA, 'coge': 1, 'pyaw': -32, 'yaw': -16, 'manoD': V((-.30, -.06, 1.86)), 'manoI': V((.18, -.54, 1.30))}))]  # la mano sube por fuera y saca la flecha por encima del hombro; del carcaj a la mano cambia sin verse, para que salga ya apuntando
 if PERSONAJE == 'aquiles':
     alza = pose(pel=V((0, .10, -.09)), pyaw=-30, yaw=-8, pit=-4, rol=-4, hyaw=0, hpit=4, manoD=V((-.40, .20, 1.60)), codoD=V((-.8, .5, -.2)), lanza=V((.10, -1, -.02)),
         manoI=V((.20, -.42, 1.28)), escudo=V((.25, -.95, .10)), talD=0, pieI=V((.15, -.22, .05)), talI=-14)

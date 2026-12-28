@@ -279,11 +279,12 @@ function abrirGrietas(p: THREE.Vector3, brasa: string, tam: number) {
   void enSuelo('GRIETAS', p, brasa, tam * 0.9, tam, 0.9);
 }
 /** Treinta y tres flechas repartidas entre los que reciben un golpe. */
+/** Las flechas caen desde delante de los que las reciben, que es de donde las disparan. */
 function lluvia(evs: Evento[]) {
-  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => suelo(de(e.a)));
+  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => de(e.a));
   for (let i = 0; metas.length && i < 33; i++) {
-    const m = metas[i % metas.length], fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
-    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + 3.4, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
+    const x = metas[i % metas.length], m = suelo(x), delante = x.u.bando ? -3.4 : 3.4, fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
+    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + delante, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
   }
 }
 const PODERES: Record<string, Poder> = {
