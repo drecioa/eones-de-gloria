@@ -357,9 +357,9 @@ export function relampago(b: V, color = '#7fb6ff', ancho = 0.5) {
 
 // ---- Proyectiles ----
 
-const metal = new THREE.MeshStandardMaterial({ color: '#b9bec8', metalness: 1, roughness: 0.3 }), madera = new THREE.MeshStandardMaterial({ color: '#7a5532' }), pluma = new THREE.MeshStandardMaterial({ color: '#d8d2c2', side: THREE.DoubleSide });
+const metal = new THREE.MeshStandardMaterial({ color: '#c08a48', metalness: 1, roughness: 0.35 }), madera = new THREE.MeshStandardMaterial({ color: '#5a3a24', roughness: 0.8 }), pluma = new THREE.MeshStandardMaterial({ color: '#d8d2c2', roughness: 0.9, side: THREE.DoubleSide });
 function hacerFlecha() {
-  const f = new THREE.Group(), punta = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6).rotateX(Math.PI / 2).translate(0, 0, 0.45), metal);
+  const f = new THREE.Group(), punta = new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.03, 0.01, 0.075).translate(0, 0, 0.45), metal);
   f.add(punta, new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.8, 6).rotateX(Math.PI / 2), madera));
   for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, -0.32).rotateZ(z), pluma));
   return f;

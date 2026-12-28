@@ -81,26 +81,6 @@ for p in cab.data.polygons:
     p.material_index = 1 if (c - V((0, -.235, -.0135 - CAE))).length < .0165 else 2 if r < .0185 else 0
 for s in (1, -1): esfera('ojo', V((s * OJO[0] * ES, OJO[1] * ES + AY, OJO[2] * ES + ZO)), .0142 * ES, 'ojo', cabeza)
 
-# --- superficies: S(u, v, mas) da el punto de una pieza levantado mas metros, para poner encima chapas y cantos de oro con relieve
-def lisa(P, fuera, cierra=True):
-    """Superficie que pasa por una malla de puntos P[u][v]. fuera(p) dice hacia dónde mira."""
-    nu, nv = len(P), len(P[0]) - 1; pu = (lambda i: i % nu) if cierra else (lambda i: max(0, min(nu - 1, i))); N = []
-    for i in range(nu):
-        N.append([])
-        for j in range(nv + 1): n = (P[pu(i + 1)][j] - P[pu(i - 1)][j]).cross(P[i][min(nv, j + 1)] - P[i][max(0, j - 1)]).normalized(); N[-1].append(n if n.dot(fuera(P[i][j])) > 0 else -n)
-    def S(u, v, mas=0):
-        x, y = u * (nu if cierra else nu - 1), max(0, min(.99999, v)) * nv; i, j = math.floor(x), int(y); a, b = x - i, y - j; q = lambda M: M[pu(i)][j].lerp(M[pu(i + 1)][j], a).lerp(M[pu(i)][j + 1].lerp(M[pu(i + 1)][j + 1], a), b); return q(P) + q(N).normalized() * mas
-    return S
-def chapa(nombre, S, mat, peso, nu, nv, mas=0, v0=0, v1=1, cierra=True, g=.004):
-    o = rejilla(nombre, lambda u, v: S(u, mezcla(v0, v1, v), mas - g), nu, nv, mat, cierra); grosor(o, g); return pesar(o, peso)
-def relieve(nombre, S, camino, ancho, mat, peso, alto=.005, cierra=False):
-    """Listón biselado que recorre la superficie por los puntos (u, v) del camino. ancho puede ser función del recorrido, de 0 a 1."""
-    n = len(camino); C = [S(*c) for c in camino]; an = ancho if callable(ancho) else lambda t: ancho; F = ((-.5, -.003), (-.5, alto * .55), (-.34, alto), (.34, alto), (.5, alto * .55), (.5, -.003), (-.5, -.003))
-    def f(u, v):
-        i = round(u * (n if cierra else n - 1)) % n; t = (C[(i + 1) % n] - C[i - 1]) if cierra else C[min(n - 1, i + 1)] - C[max(0, i - 1)]; m = (S(*camino[i], .01) - C[i]).normalized(); l = t.cross(m).normalized(); w, h = F[round(v * 6)]; return C[i] + l * w * an(i / max(1, n - 1)) + m * h
-    return pesar(rejilla(nombre, f, n if cierra else n - 1, 6, mat, cierra), peso)
-vuelta = lambda v, n=64: [(i / n, v) for i in range(n)]
-def recta(a, b, n=8): return [(mezcla(a[0], b[0], i / n), mezcla(a[1], b[1], i / n)) for i in range(n + 1)]
 
 # --- nemes: casco rígido de franjas que deja salir las orejas, con el canto de oro alrededor de la cara
 ZF, ZP_ = ZO + .054 * ES, ZH + .082  # línea de la frente y bajo del tocado
@@ -130,21 +110,7 @@ for s in (1, -1):  # aro por donde sale cada oreja y filo de oro de su borde
     pesar(tubo('filo_oreja', borde, .0038, O_, False, 6), cabeza)
 
 # --- collar ancho: dos filas de esmaltes entre tres cercos de oro
-NA, NF = 72, 10; zd, zt_ = ZH - .062, ZH - .052; hombro = caer(.235, -.02, .022)
-yd, yt = arbol.ray_cast(V((.05, -.8, zd)), V((0, 1, 0)))[0].y - .020, arbol.ray_cast(V((.05, .8, zt_)), V((0, -1, 0)))[0].y + .056
-def rigido_(i, j):  # un cono del cuello a un borde ovalado que descansa en el pecho, los hombros y la espalda
-    a, v = 2 * math.pi * i / NA, j / NF; c, n = math.cos(a), math.sin(a); dentro = V((.116 * n, H['neck_01'].y + .006 - .112 * c, ZN + .004 - .020 * max(0, c))); fuera = V((.262 * n, (yd if c > 0 else yt) * abs(c), mezcla(hombro, zd if c > 0 else zt_, c * c))); return dentro.lerp(fuera, v)
-P = [[rigido_(i, j) for j in range(NF + 1)] for i in range(NA)]
-def fuera_piel(p, sep): q, n = arbol.find_nearest(p)[:2]; return p + n * max(0, sep - (p - q).dot(n))
-suaviza = lambda P: [[(P[i - 1][j] + P[(i + 1) % NA][j] + P[i][j - 1] + P[i][j + 1]) / 4 if 0 < j < NF else (P[i - 1][j] + P[i][j] * 2 + P[(i + 1) % NA][j]) / 4 for j in range(NF + 1)] for i in range(NA)]
-for _ in range(14): P = [[fuera_piel(p, .013) for p in f_] for f_ in suaviza(P)]
-for _ in range(5): P = suaviza(P)  # sin la arruga que deja la clavícula
-usej_ = lisa(P, lambda p: V((p.x, p.y, .25))); hombros = lambda p: {'spine_03': 1 - (k := .6 * paso(H['upperarm_l'].x * .7, H['upperarm_l'].x * 1.15, abs(p.x))), ('clavicle_l' if p.x > 0 else 'clavicle_r'): k}
-chapa('usej', usej_, 'esmalte', hombros, NA, NF)
-for v, an in ((.045, .020), (.42, .013), (.93, .032)): relieve('usej_r', usej_, vuelta(v, 72), an, O_, hombros, .0085, True)
-for i in range(44):
-    if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta((i / 44, .08), (i / 44, .40), 2), .0048, O_, hombros, .0062)
-    if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta(((i + .5) / 44, .44), ((i + .5) / 44, .88), 3), .0055, O_, hombros, .0062)
+usej_, hombros = usej_placas(O_, 'esmalte')
 br = usej_(0, .54, .014); dn = ((usej_(0, .54, .02) - usej_(0, .54)).normalized() + V((0, -.7, 0))).normalized(); eje = Matrix.Translation(br) @ dn.to_track_quat('Z', 'Y').to_matrix().to_4x4() @ Matrix.Diagonal((.82, 1, 1, 1))
 pesar(torno('broche', [(0, -.004), (.046, -.004), (.047, .006), (.042, .013), (.034, .012), (.031, .004), (0, .004)], 30, O_, eje), rigido); esfera('broche_g', br + dn * .006, .030, 'gema', rigido, (.84, .62, 1.0))
 
@@ -166,14 +132,6 @@ chapa('lienzo', lienzo, 'lino', tronco, 120, 52, g=.005)
 relieve('solapa', lienzo, [(mezcla(.545, .43, i / 20), mezcla(.98, .04, (i / 20) ** .8)) for i in range(21)], .020, 'lino', tronco, .010)
 
 # --- brazos y piernas: chapas esmaltadas con nervios de oro
-def cana(l, hueso, sig, t0, t1, sep, abre=lambda t: 0, nu=40, nv=14):
-    """Superficie que ciñe un miembro. u=0 mira hacia delante."""
-    h, c = H[f'{hueso}_{l}'], H[f'{sig}_{l}']; d = (c - h).normalized(); x = V((0, -1, 0)); x = (x - d * x.dot(d)).normalized(); y = d.cross(x); L = (c - h).length; R = []
-    for i in range(nu):
-        r = x * math.cos(2 * math.pi * i / nu) + y * math.sin(2 * math.pi * i / nu); R.append([(k[3] if (k := arbol.ray_cast(h + d * L * mezcla(t0, t1, j / nv), r))[0] else .05) for j in range(nv + 1)])
-    for _ in range(3): R = [[max(R[i][j], (R[i - 1][j] + R[(i + 1) % nu][j] + R[i][max(0, j - 1)] + R[i][min(nv, j + 1)]) / 4) for j in range(nv + 1)] for i in range(nu)]
-    eje = lambda p: h + d * (p - h).dot(d)
-    return lisa([[h + d * L * mezcla(t0, t1, j / nv) + (x * math.cos(2 * math.pi * i / nu) + y * math.sin(2 * math.pi * i / nu)) * (min(.12, R[i][j]) + sep + abre(j / nv)) for j in range(nv + 1)] for i in range(nu)], lambda p: p - eje(p))
 for l in 'lr':
     w = lambda p, l=l: {'upperarm_' + l: 1}; S = cana(l, 'upperarm', 'lowerarm', .44, .74, .006); chapa('brazalete', S, 'esmalte', w, 40, 6)
     for v in (.12, .88): relieve('brazalete_r', S, vuelta(v, 40), .021, O_, w, .008, True)
@@ -188,13 +146,7 @@ for l in 'lr':
         relieve('greba_n', S, recta((c, .12), (c, .92), 14), .013, O_, w, .006)
         for s in (1, -1): relieve('greba_c', S, [(c + s * (.055 + .175 * (1 - paso(0, .55, t))), mezcla(.10, .92, t)) for t in [i / 22 for i in range(23)]], lambda t: .036 - .019 * t, O_, w, .0075)
     sandalia(l, O_, False); w = lambda p, l=l: {'foot_' + l: 1}
-    pl = [v.co for v in base.vertices if v.co.x * (1 if l == 'l' else -1) > 0 and v.co.z < .10]; y0, y1 = min(p.y for p in pl), H['foot_' + l].y - .028; PI = []
-    for i in range(25):  # empeine: una malla de lado a lado del pie y de los dedos al tobillo, para tender las tiras
-        PI.append([])
-        for j in range(17):
-            y = mezcla(y0 + .035, y1, j / 16); xs = [p.x for p in pl if abs(p.y - y) < .012 and p.z < .05]; c = V(((min(xs) + max(xs)) / 2, y, .012)); r = V((math.cos(math.pi * i / 24), 0, math.sin(math.pi * i / 24))); k = arbol.ray_cast(c + r * .16, -r); PI[-1].append((k[0] if k[0] and (k[0] - c).dot(r) > 0 else c + r * .04) + r * .004)
-    for _ in range(4): PI = [[(PI[max(0, i - 1)][j] + PI[min(24, i + 1)][j] + PI[i][max(0, j - 1)] + PI[i][min(16, j + 1)]) / 4 if 0 < i < 24 else PI[i][j] for j in range(17)] for i in range(25)]; PI = [[(q_ := arbol.find_nearest(p))[0] + q_[1] * max(.004, (p - q_[0]).dot(q_[1])) for p in f_] for f_ in PI]
-    pie = lisa(PI, lambda p: V((0, 0, 1)) + V((p.x - H['foot_' + l].x, 0, 0)) * 8, False); wp = lambda p: pesos_cuerpo(p)
+    pie, wp = empeine(l), pesos_cuerpo
     for a, b, c in ((.02, .24, .02), (.42, .56, .42), (.70, .98, .70)): relieve('correa', pie, [(i / 24, a + (b - a) * math.sin(math.pi * i / 24)) for i in range(25)], .021, O_, wp, .007)
     relieve('correa', pie, recta((.5, .22), (.5, 1), 14), .017, O_, wp, .008)
 
