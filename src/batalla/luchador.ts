@@ -66,6 +66,13 @@ export class Luchador extends Combatiente {
   descansar() {
     if (!this.caido) this.animar(this.efectos.aturdimiento && !this.petrificado ? 'aturdido' : 'reposo');
   }
+  /** Lo que le queda del gesto de ataque o de habilidad que está haciendo, en segundos. */
+  private get gesto() {
+    const a = this.actual, otros = ['golpe', 'salto', 'derrota'].map((n) => this.acciones[n]);
+    return a.loop === THREE.LoopOnce && !otros.includes(a) && a.isRunning() ? a.getClip().duration - a.time : 0;
+  }
+  /** Espera a que acabe su gesto. */
+  acabar() { return espera(this.gesto); }
   duracion(nombre: string) { return this.acciones[nombre].getClip().duration; }
   /** Sitio de un hueso en el mundo. `punta_r` y `punta_l` son las puntas de lo que lleva en cada mano. */
   hueso(nombre: string) { return this.huesos[nombre].getWorldPosition(v3()); }
@@ -122,7 +129,7 @@ export class Luchador extends Combatiente {
 
   encajar(critico: boolean, hacia?: THREE.Vector3) {
     this.brillar('#fff', critico ? 0.9 : 0.5, 0.14);
-    if (this.caido || this.petrificado) return;
+    if (this.caido || this.petrificado || this.gesto) return; // un daño devuelto no le corta el ataque
     this.animar('golpe');
     if (!hacia || calma || this.raiz.position.distanceTo(this.casa) > 0.01) return; // solo en su sitio: fuera de él, la vuelta a casa acabaría antes que el retroceso
     // El golpe lo echa atrás un palmo y vuelve.
