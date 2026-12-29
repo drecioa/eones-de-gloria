@@ -118,7 +118,7 @@ const NOMBRES: Record<string, [string, string?]> = {
   provocacion: ['Provocación', 'turnos'], aturdimiento: ['Aturdimiento', 'turnos'], celeridad: ['Celeridad', 'turnos'], regeneracion: ['Regeneración', 'turnos'], acierto: ['Acierto', 'turnos'],
   represalia: ['Represalia', 'turnos'], presagio: ['Presagio', 'turnos'], bendicion: ['Bendición', 'turnos'], lentitud: ['Lentitud', 'turnos'], debilidad: ['Debilidad', 'turnos'], silencio: ['Silencio', 'turnos'],
   herida: ['Herida', 'turnos'], maldicion: ['Maldición', 'turnos'], miedo: ['Miedo', 'turnos'], quemadura: ['Quemadura', 'turnos'], condena: ['Condena', 'turnos'], sangrado: ['Sangrado'],
-  otra: ['Daño del golpe añadido', '%'], puro: ['Daño', '%'], danovida: ['Daño por su vida', '%'], detona: ['Daño por cada efecto', '%'], drena: ['Daño que recupera', '%'], alarga: ['Efectos negativos', 'turnos'], prolonga: ['Efectos positivos', 'turnos'],
+  otra: ['Daño del ataque añadido', '%'], puro: ['Daño', '%'], danovida: ['Daño por su vida', '%'], detona: ['Daño por cada efecto', '%'], drena: ['Daño que recupera', '%'], alarga: ['Efectos negativos', 'turnos'], prolonga: ['Efectos positivos', 'turnos'],
 };
 /** Lo que cambia al llegar a ese nivel: lo nuevo, con su texto, y lo que sube, con el número de antes y el de ahora. */
 export function mejoraDe(h: Habilidad, nivel: number): string {
