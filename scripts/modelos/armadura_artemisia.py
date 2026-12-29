@@ -216,8 +216,8 @@ SH = ((1, 0), (.80, .30), (.34, .22), (.14, .95), (0, 1), (-.14, .95), (-.34, .2
 def acero(u, v): k = round(u * 16) % 16; x, y = SH[k] if k < 8 else (lambda p: (-p[0], -p[1]))(SH[k - 8]); an = mezcla(.0310, .0235, v / .78) if v < .78 else .0235 * ((1 - v) / .22) ** .85; return q @ V((an * x + .0002 * x, (.0062 * (1 - .55 * v)) * y * (1 if v < .99 else .2), mezcla(.080, .640, v)))
 pesar(rejilla('hoja_e', acero, 16, 18, 'acero_t', True), mano)
 
-# --- vaina a la cadera derecha, con brocal y contera de oro; `envaina` lleva la espada de la mano a su sitio dentro de ella
-G0 = V((-.186, -.182, zv(584))); ab = V((-.05, .05, -1)).normalized(); xv = V((1, -.35, 0)); xv = (xv - ab * xv.dot(ab)).normalized(); F = Matrix.Translation(G0) @ Matrix((xv, ab.cross(xv), ab)).transposed().to_4x4()
+# --- vaina pegada a la cadera derecha, de plano y con la punta hacia atrás, con brocal y contera de oro; `envaina` lleva la espada de la mano a su sitio dentro de ella
+G0 = V((-.222, -.11, .952)); ab = V((-.09, .36, -.93)).normalized(); xv = V((.15, -1, 0)); xv = (xv - ab * xv.dot(ab)).normalized(); F = Matrix.Translation(G0) @ Matrix((xv, ab.cross(xv), ab)).transposed().to_4x4()
 sc['envaina'] = [x for f in F @ q.inverted() for x in f]; sc['vaina'] = [*(F @ V((0, 0, .09))), *ab]; vn = lambda p: {'vaina': 1}
 def funda(perfil, mat, nu=28): n = len(perfil) - 1; return pesar(rejilla('funda', lambda u, v: (lambda r, z: F @ V((r * math.cos(2 * math.pi * u), .56 * r * math.sin(2 * math.pi * u), z)))(*perfil[round(v * n)]), nu, n, mat, True), vn)
 funda([(.030, .100), (.0395, .086), (.0425, .087), (.0425, .098), (.0390, .101), (.0375, .150), (.0395, .153), (.0395, .160), (.0370, .163), (.0370, .180), (.0395, .183), (.0395, .190), (.034, .192)], O_); teñir(piezas[-1], B_, lambda p: .101 < (F.inverted() @ p).z < .150)
