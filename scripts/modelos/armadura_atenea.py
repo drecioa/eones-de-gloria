@@ -7,10 +7,6 @@ ACABADO['piel'] = dict(valor=.80, sat=1.08, tinte=(1., .80, .62), labios=(.36, .
 ACABADO['detalle'] = 2.3, ('lana_g', 'hilo', 'bronce_b', 'oro_b')  # la greca y los búhos llevan más textura por centímetro que el resto
 O_, B_ = 'oro_a', 'bronce_a'; PX = ZO / 1373; YC = -.045  # metros por píxel de las vistas (los ojos mandan) y eje del torso
 def zv(y): return (1505 - y) * PX - .030 * paso(560, 440, y)  # altura de un píxel; el pecho de este cuerpo queda algo más bajo
-def interpola(pts, x):  # pts = [(x, y...)], ordenados
-    for a, b in zip(pts, pts[1:]):
-        if x <= b[0]: t = max(0, (x - a[0]) / (b[0] - a[0])); return [mezcla(p, q, t) for p, q in zip(a[1:], b[1:])]
-    return list(pts[-1][1:])
 
 # --- radio del torso alrededor de su eje, alisado: sobre él se ajusta todo el metal
 NA, NZ, Z0, Z1 = 180, 64, ZC - .08, ZH + .02
@@ -199,20 +195,8 @@ for s in (1, -1):
     pesar(tubo('carrillera_r', [carrillera(s, 0, i / 24, .001) for i in range(25)] + [carrillera(s, i / 6, 1, .001) for i in range(1, 7)] + [carrillera(s, 1, 1 - i / 24, .001) for i in range(1, 22)], .0046, O_, False, 6), cabeza)
 # soporte de la cresta, de proa a nuca, y la crin
 def lomo(f, h): r = V((0, math.sin(math.radians(f)), math.cos(math.radians(f)))); p = boveda(0 if r.y < 0 else 180, CC.z + RZ * max(0, r.z), 0) if r.z > 0 else boveda(180, CC.z + RZ * r.z * .8); return p + r * h, r
-F0, F1 = -34, 112; alto_l = lambda f: mezcla(.052, .024, paso(F0, 90, f)); ancho_l = lambda f: mezcla(.021, .012, paso(F0, 80, f))
-SEC = [(1, 0), (.62, .35), (.62, .7), (1, 1), (-1, 1), (-.62, .7), (-.62, .35), (-1, 0)]
-def soporte(u, v): f = mezcla(F0, F1, v); x, h = SEC[round(u * 7)]; p, _ = lomo(f - 6 * h * (1 - v), alto_l(f) * h - .004 * (h == 0)); return p + V((x * ancho_l(f), 0, 0))
-o = rejilla('soporte', soporte, 7, 30, B_); pesar(o, cabeza)
-for u in (3 / 7, 4 / 7): pesar(tubo('soporte_r', [soporte(u, i / 30) for i in range(31)], .0036, O_, False, 5), cabeza)
-o = rejilla('proa', lambda u, v: (lambda p: V((p.x * (2 * u - 1), p.y, p.z)))(soporte(round(v * 3) / 7, 0)), 1, 3, O_); grosor(o, .003); pesar(o, cabeza)
-CARM = (.36, .012, .020); largo_c = lambda f: mezcla(.112, .128, paso(F0, 60, f)) + .05 * paso(88, F1, f)
-def crin_(f, t, x):  # cada cerda sale hacia fuera y se vence hacia la nuca
-    p, r = lomo(f, alto_l(f) - .004); tg = V((0, r.z, -r.y)); L = largo_c(f); return p + r * L * t * (1 - .22 * t) + tg * L * (.16 * t + .42 * t * t) - V((0, 0, .035)) * t * t * paso(70, F1, f) + V((x * ancho_l(f) * (1 + .45 * math.sin(math.pi * min(1, t * .62))), 0, 0))
-o = rejilla('crin_alma', lambda u, v: crin_(mezcla(F0, F1, v), .90 * (1 - abs(2 * u - 1)) ** .8, math.copysign(.80, u - .5) * (1 - (1 - abs(2 * u - 1)) ** 6) * paso(-.02, .07, v)), 10, 40, 'crin'); ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-for i, k in enumerate(ca.data): k.color = (*(c * (.40 + .30 * (i // 11 % 2)) for c in CARM), 1)
-pesar(o, cabeza); puntas = []
-for i in range(2300): f = random.uniform(F0, F1 if i > 160 else F0 + 3); x = random.uniform(-1, 1); t = random.uniform(.15, .74); a, b = crin_(f, t, x), crin_(f, min(1, t + .2), x); puntas.append((a, b - a + V((x * .012, 0, 0)), largo_c(f) * mezcla(.55, .36, t)))
-pesar(mechones('cresta', puntas, tuple(c * 1.25 for c in CARM), .0030, .006, .38), cabeza)
+F0, F1 = -34, 112
+cresta(lomo, F0, F1, lambda f: mezcla(.052, .024, paso(F0, 90, f)), lambda f: mezcla(.021, .012, paso(F0, 80, f)), lambda f: mezcla(.112, .128, paso(F0, 60, f)) + .05 * paso(88, F1, f), (.36, .012, .020), B_, O_)
 
 # --- melena castaña y ondulada que sale del casco y cae por la espalda
 concha('casquete', 'castaño', lambda g: ZO + (.058 if abs(g) < 30 else mezcla(.058, -.030, paso(30, 66, abs(g)))), .008)

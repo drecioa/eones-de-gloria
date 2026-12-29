@@ -5,7 +5,7 @@ import type { Ficha } from './luchador.ts';
 export const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   zeus: { alto: 2.45 }, cesar: { alcance: 1.45 }, arturo: { alcance: 1.6, alto: 2.35 }, valquiria: { alcance: 1.75, alto: 2.5 }, aquiles: { alcance: 1.75 }, juana: { alcance: 1.4 }, thor: { alcance: 1.3 }, merlin: { alto: 2.5 },
   wukong: { alcance: 1.6, alto: 2.45 }, barbanegra: { alcance: 1.45, alto: 2.4 }, medusa: { alto: 2.5 }, gengis: {}, anubis: { alcance: 1.8, alto: 2.5, paso: 3.7 }, samurai: { alcance: 1.5, alto: 2.35 }, jaguar: { alcance: 1.45, alto: 2.45 }, cleopatra: { alcance: 1.25 },
-  atenea: { alcance: 1.75, alto: 2.45 }, hercules: { alcance: 1.5, alto: 2.3 }, leonidas: { alcance: 1.75, alto: 2.45 }, hefesto: { alcance: 1.35 }, isis: { alto: 2.45 }, ramses: { alto: 2.4, impacto: 1.22 }, momia: { alcance: 1.05, paso: 3 },
+  atenea: { alcance: 1.75, alto: 2.45 }, hercules: { alcance: 1.5, alto: 2.3 }, leonidas: { alcance: 1.9, alto: 2.45 }, hefesto: { alcance: 1.35 }, isis: { alto: 2.45 }, ramses: { alto: 2.4, impacto: 1.22 }, momia: { alcance: 1.05, paso: 3 },
   adriano: { alcance: 1.45 }, legionario: { alcance: 1.45, alto: 2.35 }, cid: { alcance: 1.55, alto: 2.3 }, templario: { alcance: 1.6 }, jinete: { alto: 2.35 }, odin: { alcance: 1.75, alto: 2.35 }, loki: { alcance: 1.25, alto: 2.55 }, ragnar: { alcance: 1.45 }, escudera: { alcance: 1.35 },
   amaterasu: { alto: 2.45 }, tomoe: { alcance: 1.75 }, musashi: { alcance: 1.45 }, ninja: {}, viriato: { alcance: 1.45, alto: 2.3 }, isabel: { alto: 2.3 }, capitan: { alcance: 1.7 }, quijote: { alcance: 1.95, alto: 2.3 }, lezo: { alto: 2.3 }, tercio: { alcance: 1.95, alto: 2.3 },
   moctezuma: { alto: 2.6 }, cuauhtemoc: { alcance: 1.45, alto: 2.3 }, quetzalcoatl: { alto: 2.6 }, inmortal: { alcance: 1.7 }, guanyu: { alcance: 1.85, alto: 2.35 }, mulan: { alcance: 1.45 }, terracota: { alcance: 1.7 }, gilgamesh: { alcance: 1.45, alto: 2.45 },
@@ -22,7 +22,7 @@ export const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   wellington: { alcance: 1.55, alto: 2.35 }, nightingale: {}, soliman: { alto: 2.5 }, mehmed: { alcance: 1.55, alto: 2.4 }, jenizaro: { alcance: 1.5, alto: 2.35 }, barbarroja: { alcance: 1.55, alto: 2.35 }, derviche: { alto: 2.25 }, abderraman: {},
   almanzor: { alcance: 1.55, alto: 2.3 }, tariq: { alcance: 1.75, alto: 2.35 }, wallada: {}, averroes: {},
 };
-/** Sitios de cada bando, de delante atrás. Los ocupan primero los que pelean cuerpo a cuerpo. */
+/** Sitios de cada bando: el centro de la primera fila, que es del líder, sus dos lados y la segunda fila. Los ocupan primero los que pelean cuerpo a cuerpo. */
 export const PUESTOS: [number, number][][] = [
   [[-2.4, 0.1], [-1.5, 2.1], [-3.2, -1.6], [-3.8, 1.9], [-4.7, 0.5]],
   [[2.2, -0.4], [1.9, -3.1], [3.9, 1.1], [3.7, -2.1], [5.8, -1.5]],

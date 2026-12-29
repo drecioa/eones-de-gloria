@@ -16,6 +16,7 @@ import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararCarro } from './carro.ts';
+import { prepararEspartanos } from './espartanos.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
 import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
@@ -108,6 +109,7 @@ const modelos = new Map<string, GLTF>(), cargador = new GLTFLoader().setMeshoptD
 async function formar(avance: HTMLElement) {
   const ids = new Set([...datos.aliados, ...datos.enemigos].map((m) => m.id));
   if (ids.has('ramses')) ids.add('carro');
+  if (ids.has('leonidas')) ids.add('espartano');
   // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría toda la colección.
   for (const [id, m] of modelos) {
     if (ids.has(id)) continue;
@@ -130,8 +132,8 @@ async function formar(avance: HTMLElement) {
     listos++;
     contar();
   }));
-  // En tierra se colocan delante los que pelean cuerpo a cuerpo.
-  const lejano = (u: Unidad) => Number(!FICHAS[u.heroe.id]?.alcance);
+  // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
+  const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
   const usados = new Set<string>();
   campo.luchadores = batalla.unidades.map((u) => {
@@ -142,6 +144,7 @@ async function formar(avance: HTMLElement) {
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
+  if (faltan.includes('espartano')) await prepararEspartanos(modelos.get('espartano')!);
   await (compilados ??= calentar());
 }
 /** Copia de un personaje que ya está en el campo: el mismo héroe puede pelear en los dos bandos. */

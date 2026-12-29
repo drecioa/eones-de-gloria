@@ -31,12 +31,12 @@ aligerar() {
   local parte=0.2 error=0.002; if [ "$1" = medusa ]; then parte=0.3 error=0.0008; fi  # sus serpientes son finas y con menos detalle salen angulosas
   npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/$1/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify true --simplify-ratio "$parte" --simplify-error "$error" \
-    --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
+    --flatten false --join false --instance false --palette false --texture-compress webp --texture-size "${2:-1024}"
 }
 construir() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in cuerpo "armadura_$1" hornear animar; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
-  aligerar "$1"
+  if [ "$1" = espartano ]; then aligerar "$1" 512; else aligerar "$1"; fi # sale un par de segundos, detrás de su escudo
 }
 # El decorado de un campo de batalla (construir.sh campo-desierto): tarda unos cuatro minutos y no entra en la tanda sin nombres.
 campo() {
