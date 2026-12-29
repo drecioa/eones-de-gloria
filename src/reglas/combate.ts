@@ -631,7 +631,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   return cantidad;
 }
 
-/** Acaba el ataque de `de`: cada atacado que siga en pie lo devuelve, si le toca. */
+/** Acaba el ataque de `de`: cada atacado que siga en pie y sin aturdir lo devuelve, si le toca. */
 function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
   for (const [a, { compania, nombre, fuerza }] of atacados) {
     // Vuelve contra quien atacó, salvo que un compañero suyo provoque.
@@ -640,7 +640,7 @@ function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
       const suyos = asistentes(b, a).filter((x) => es(x, 'China'));
       if (suyos.length) { const quien = alAzar(b, suyos); asistir(b, ev, quien, contra(quien), a); }
     }
-    if (nombre && a.vida > 0 && de.vida > 0) {
+    if (nombre && a.vida > 0 && de.vida > 0 && !a.efectos.aturdimiento) {
       ev.push({ tipo: 'habilidad', u: a.n, nombre });
       golpear(b, ev, a, contra(a), basico(a) * fuerza);
     }

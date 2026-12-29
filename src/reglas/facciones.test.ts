@@ -951,4 +951,7 @@ test('una represalia por ataque, no por golpe', () => {
   assert.deepEqual(represalias('musashi', 0), { golpes: 2, veces: 2, ultima: true });
   // Si esquiva el primer golpe pero no el segundo, también lo devuelve.
   assert.equal(represalias('dartagnan', 1, undefined, (b) => { b.unidades[1].efectos.presagio = 1; }).veces, 1);
+  // Aturdido no la devuelve, tampoco si lo aturde ese mismo ataque.
+  assert.equal(represalias('dartagnan', 0, undefined, (b) => { b.unidades[1].efectos.aturdimiento = 1; }).veces, 0);
+  assert.equal(represalias('medusa', 1).veces, 0);
 });

@@ -208,6 +208,9 @@ export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
   return [suyos, contras];
 }
 
+/** Si es el bando rival el que responde, y no un compañero que asiste: entonces quien atacó acaba antes su gesto y vuelve a su sitio. */
+export const responde = ([anuncio]: Evento[], a: Unidad) => anuncio.tipo === 'habilidad' && unidades()[anuncio.u].bando !== a.bando;
+
 // ---- Ataques básicos ----
 
 /** Mano con la que golpea y parte del brazo que no deja estela. Sin dato, la derecha con toda la hoja; a los de asta solo les brilla la punta. */
@@ -1280,7 +1283,7 @@ export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetiv
   await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
   avisarTurnos();
   for (const c of contras) {
-    if (c.some((e) => e.tipo === 'golpe' && e.a === u.n)) await l.acabar(); // la represalia no le corta el ataque
+    if (responde(c, u)) { await l.acabar(); await l.volver(); }
     await contragolpear(c);
   }
   await l.volver();
