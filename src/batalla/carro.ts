@@ -9,7 +9,7 @@ const PISADA = 0.3; // altura del menudillo por debajo de la cual el casco ya ha
 
 let cascos: { hueso: THREE.Object3D; alto: number }[] = [], caja: THREE.Object3D, rodadas = 0;
 const tierra = new THREE.Color(), SOL = new THREE.Color(1.75, 1.4, 0.95); // el polvo en el aire se ve más claro y cálido que el suelo
-let raiz: THREE.Object3D, mezclador: THREE.AnimationMixer, galope: THREE.AnimationClip, material: THREE.MeshStandardMaterial;
+let raiz: THREE.Object3D, mezclador: THREE.AnimationMixer, galope: THREE.AnimationClip;
 
 export async function prepararCarro({ scene: s, animations }: GLTF) {
   raiz = s;
@@ -19,9 +19,8 @@ export async function prepararCarro({ scene: s, animations }: GLTF) {
   cascos = [];
   s.traverse((o) => {
     if (/_casco/.test(o.name)) cascos.push({ hueso: o, alto: 0 });
-    if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; material = o.material; }
+    if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }
   });
-  material.alphaHash = true;
   await renderer.compileAsync(s, camera, scene);
 }
 
@@ -32,19 +31,19 @@ export function recorrido(puntos: [number, number, number][]) {
   return { en, rumbo: (t: number) => en(t + 0.02).sub(en(t - 0.02)).setY(0).normalize() };
 }
 
-/** Pone el carro en un punto mirando hacia `rumbo` y devuelve dónde pisa quien lo conduce. Con opacidad 0 lo retira. */
-export function llevarCarro(p: THREE.Vector3, rumbo: THREE.Vector3, opacidad = 1) {
-  if (opacidad <= 0) { scene.remove(raiz); return p; }
+/** Pone el carro en un punto mirando hacia `rumbo` y devuelve dónde pisa quien lo conduce. */
+export function llevarCarro(p: THREE.Vector3, rumbo: THREE.Vector3) {
   const avance = raiz.parent ? raiz.position.distanceTo(p) : 0;
   scene.add(raiz);
   raiz.position.copy(p);
   raiz.rotation.y = Math.atan2(rumbo.x, rumbo.z);
-  material.opacity = opacidad;
   mezclador.update((avance / CICLO) * galope.duration);
   raiz.updateMatrixWorld(true);
-  if (avance < 2) levantarPolvo(rumbo, avance); // al volver a entrar da un salto de un lado a otro de la pantalla
+  levantarPolvo(rumbo, avance);
   return caja.getWorldPosition(v3());
 }
+
+export const retirarCarro = () => scene.remove(raiz);
 
 /** Cada casco que pisa y cada rueda dejan una nube y lanzan chinas hacia atrás. */
 function levantarPolvo(rumbo: THREE.Vector3, avance: number) {

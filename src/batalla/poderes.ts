@@ -4,7 +4,7 @@ import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
-import { llevarCarro, recorrido } from './carro.ts';
+import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
@@ -289,32 +289,25 @@ function lluvia(evs: Evento[]) {
   }
 }
 const PODERES: Record<string, Poder> = {
-  // Carga de Qadesh: se desvanece, entra montado en su carro por detrás de los suyos, atraviesa al rival, sale de la pantalla y vuelve por donde vino.
+  // Carga de Qadesh: llama al carro con el arco y se desvanece, entra montado por detrás de los suyos, atraviesa al rival y se pierde fuera de la pantalla.
   async ramses(l, a, evs) {
     const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, calle = l.u.bando ? -4.8 : -4, meta = a.casa; // la calle pasa por el fondo, detrás de su equipo
-    const ida = recorrido([[0.85, -14 * s, calle], [1.75, -5.2 * s, calle], [2.65, meta.x, meta.z - 0.5], [3.75, 15 * s, meta.z]]);
-    const vuelta = recorrido([[3.85, -15 * s, calle], [4.7, -6.5 * s, calle], [5.6, 2 * s, calle]]);
+    const via = recorrido([[1.1, -14 * s, calle], [2, -5.2 * s, calle], [2.9, meta.x, meta.z - 0.5], [4, 15 * s, meta.z]]);
     l.animar('ramses');
-    const golpes = hasta(t0, 2.65, evs).then(() => aplicar(evs, l));
-    void espera(2.3).then(() => l.blandir('r', color(l), 0.5));
-    await hasta(t0, 0.5);
+    l.barras.visible = false; // taparía el arco en alto
+    const golpes = hasta(t0, 2.9, evs).then(() => aplicar(evs, l));
+    void espera(2.55).then(() => l.blandir('r', color(l), 0.5));
+    await hasta(t0, 0.75);
     subir(casa, '#ffd98a', 26, 0.5);
     await l.desvanecer(true);
-    const cabalgar = (via: typeof ida, fin: number, funde = 0.01) => cadaCuadro(() => {
-      const t = mundo.t - t0, r = via.rumbo(t);
-      l.raiz.position.copy(llevarCarro(via.en(t), r, t > fin ? 0 : Math.min(1, (fin - t) / funde)));
-      l.raiz.rotation.y = Math.atan2(r.x, r.z);
-      return t > fin;
-    });
     void l.desvanecer(false, 0.05);
-    await cabalgar(ida, 3.75);
-    if (!l.caido) { // si el rival le devuelve el golpe y cae, el carro se lo lleva y no vuelve
-      const regreso = cabalgar(vuelta, 5.6, 0.6);
-      await hasta(t0, 5);
-      subir(l.raiz.position, '#ffd98a', 40, 1.6);
-      await l.desvanecer(true, 0.35);
-      await regreso;
-    }
+    await cadaCuadro(() => {
+      const t = mundo.t - t0, r = via.rumbo(t);
+      l.raiz.position.copy(llevarCarro(via.en(t), r));
+      l.raiz.rotation.y = Math.atan2(r.x, r.z);
+      return t > 4;
+    });
+    retirarCarro();
     l.raiz.position.copy(casa);
     l.raiz.rotation.y = l.giro;
     if (!l.caido) { subir(casa, '#ffd98a', 26, 0.5); await l.desvanecer(false); }

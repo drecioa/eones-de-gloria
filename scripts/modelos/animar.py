@@ -379,7 +379,7 @@ if PERSONAJE in HUMANOS and not E_:
 if PERSONAJE == 'cleopatra': BASE.update(pyaw=-8, yaw=2, hpit=-2, manoD=V((-.36, -.26, .98)), codoD=V((-.35, .9, -.3)), lanza=V((.10, -.95, .22)), manoI=V((.40, -.20, 1.11)), asta=V((.02, .02, 1)), pieI=V((.105, -.11, 0)), pieD=V((-.12, .08, 0)), pieDy=-28)  # más erguida, con los pies juntos y el codo de la daga detrás
 BAJA = pose()
 # en el carro: rodillas flexionadas, inclinado hacia delante, riendas en la izquierda y espada en alto en la derecha
-ALZA = dict(carga=1, pit=-4, hpit=-10, yaw=-6, manoD=V((-.34, -.12, 1.98)), codoD=V((-.9, .2, -.2)), lanza=V((.12, -.35, .93)), manoI=V((.40, -.20, 1.12)), garra=1)
+ALZA = dict(pel=V((0, .01, 0)), pit=-5, hpit=-12, yaw=-24, manoI=V((.20, -.50, 1.96)), codoI=V((.8, .2, -.5)), asta=V((.05, .45, .89)), garra=1)  # llama al carro con el arco en alto
 MONTADO = dict(carga=1, pel=V((0, 0, -.10)), pyaw=-8, yaw=-6, pit=12, hyaw=2, hpit=-8, pieI=V((.17, -.20, 0)), pieIy=8, pieD=V((-.17, .20, 0)), pieDy=-22, manoI=V((.10, -.44, 1.08)), codoI=V((.8, .5, -.4)), asta=V((-.9, 0, .3)), manoD=V((-.40, -.24, 1.86)), codoD=V((-.9, .1, -.3)), lanza=V((.25, -.30, .92)), garra=1)
 ARMA = dict(MONTADO, yaw=-26, pit=4, manoD=V((-.44, .08, 1.94)), lanza=V((-.05, .45, .88)))
 TAJO = dict(MONTADO, yaw=20, pit=22, rol=-10, manoD=V((-.56, -.42, 1.10)), codoD=V((-.7, .6, .3)), lanza=V((-.35, -.90, .30)))
@@ -519,7 +519,7 @@ hacer('victoria', 2.4, [(0, BAJA), *sube, (.50, arriba), (.72, abajo), (1.02, ar
 FONDO = dict(pel=V((0, -.40, -.21)), pyaw=8, ppit=10, yaw=22, pit=14, hyaw=2, hpit=6, pieI=V((.13, -.68, 0)), pieIy=4, talD=34)  # zancada larga
 def traquetea(p, u):
     """Los botes del carro: flexiona las rodillas y cabecea al paso del galope."""
-    t = u * 6.1; k = paso_(.9, 1.0, t) * (1 - paso_(5.3, 5.4, t)); a = 2 * math.pi * t / .45
+    t = u * 4.4; k = paso_(1.12, 1.22, t) * (1 - paso_(3.9, 3.98, t)); a = 2 * math.pi * t / .45
     p['pel'] = p['pel'] + V((.022 * math.sin(a / 2), .015 * math.sin(a), k * .038 * math.sin(a))) * k; p['pit'] += k * 5 * math.sin(a - .8); p['rol'] += k * 4 * math.sin(a / 2); p['hpit'] -= k * 3 * math.sin(a - .8)
     p['manoI'] = p['manoI'] + V((0, .03 * math.sin(a), .025 * math.sin(a - .5))) * k; p['manoD'] = p['manoD'] + V((.02 * math.sin(a / 2), 0, .045 * math.sin(a - .9))) * k
 paso_ = lambda a, b, x: max(0, min(1, (x - a) / (b - a)))
@@ -580,9 +580,9 @@ HABILIDADES = {
     # saca la flecha, echa el cuerpo atrás y la suelta al cielo
     'arquero': ('arquero', 2.7, lambda: [*SAQUE, (.82, pose(**MONTA)), *[(t, pose(**{**TENSA, 'pit': -14, 'hpit': -26, 'manoI': V((.05, -.60, 1.82)), 'asta': V((.08, .50, .86)), 'manoD': V((-.18, .14, 1.40))})) for t in (1.12, 1.25)],
         *[(t, pose(**{**SUELTA, 'pit': -14, 'hpit': -26, 'manoI': V((.05, -.60, 1.82)), 'asta': V((.08, .50, .86)), 'manoD': V((-.28, .26, 1.32))})) for t in (1.32, 1.75)], (2.45, pose(sale=0)), (2.7, BAJA)]),
-    # alza la espada y se desvanece; en el carro va en vilo, da el tajo al pasar por el rival y sigue con la espada en alto. Reaparece en su sitio, ya con el arco. poderes.ts lleva el carro con estos mismos tiempos
-    'ramses': ('ramses', 6.1, lambda: [(0, BAJA), (.14, pose(carga=.5)), (.20, pose(carga=1, manoD=V((-.46, -.16, 1.24)))), (.45, pose(**ALZA)), (.86, pose(**ALZA)), (.90, pose(**MONTADO)), (1.35, pose(**{**MONTADO, 'pit': 20, 'yaw': 4, 'manoD': V((-.36, -.44, 1.80)), 'lanza': V((.05, -.85, .50))})), (1.80, pose(**MONTADO)), (2.10, pose(**MONTADO)),
-        (2.42, pose(**ARMA)), (2.65, pose(**TAJO)), (2.88, pose(**{**TAJO, 'manoD': V((-.50, .02, .98)), 'lanza': V((-.55, .75, -.35))})), (3.35, pose(**MONTADO)), (4.30, pose(**MONTADO)), (4.75, pose(**{**MONTADO, 'pit': 2, 'manoD': V((-.36, -.10, 1.98))})), (5.40, pose(**{**MONTADO, 'pit': 2, 'manoD': V((-.36, -.10, 1.98))})), (5.45, BAJA), (6.1, BAJA)], traquetea),
+    # alza el arco y se desvanece; en el carro va en vilo con la espada y da el tajo al pasar por el rival. Reaparece en su sitio, otra vez con el arco. poderes.ts lleva el carro con estos mismos tiempos
+    'ramses': ('ramses', 4.4, lambda: [(0, BAJA), (.20, pose(pel=V((0, .02, -.06)), pit=5, hpit=4, manoI=V((.42, -.36, 1.02)))), (.55, pose(**ALZA)), (1.08, pose(**ALZA)), (1.12, pose(**MONTADO)), (1.60, pose(**{**MONTADO, 'pit': 20, 'yaw': 4, 'manoD': V((-.36, -.44, 1.80)), 'lanza': V((.05, -.85, .50))})), (2.05, pose(**MONTADO)), (2.35, pose(**MONTADO)),
+        (2.67, pose(**ARMA)), (2.90, pose(**TAJO)), (3.13, pose(**{**TAJO, 'manoD': V((-.50, .02, .98)), 'lanza': V((-.55, .75, -.35))})), (3.60, pose(**MONTADO)), (3.98, pose(**MONTADO)), (4.02, BAJA), (4.4, BAJA)], traquetea),
     # planta el cetro, le arranca el corazón al rival, alza la balanza y cierra el puño al dictar sentencia
     'anubis': ('anubis', 2.8, lambda: [(0, BAJA), (.40, pose(pel=V((0, .03, -.05)), pyaw=-16, yaw=-6, pit=3, hyaw=2, hpit=4, manoI=V((.30, -.30, 1.16)), codoI=V((.8, .5, -.4)))),
         (.72, pose(pel=V((0, -.10, -.06)), pyaw=-20, yaw=-14, pit=5, hyaw=0, hpit=2, pieI=V((.14, -.34, 0)), talD=10, manoI=V((.18, -.82, 1.40)), codoI=V((.7, .3, -.7)), garra=.3)),
