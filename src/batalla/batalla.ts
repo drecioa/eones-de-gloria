@@ -54,7 +54,7 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   celeridad: 'su velocidad sube un 25 %',
   regeneracion: 'recupera el 6 % de su vida al empezar su turno',
   acierto: 'su probabilidad de crítico sube un 25 %',
-  represalia: 'devuelve cada golpe con la mitad de la fuerza de su ataque básico',
+  represalia: 'devuelve cada ataque, tenga los golpes que tenga, con la mitad de la fuerza de su básico',
   presagio: 'esquiva el próximo golpe',
   bendicion: 'no recibe efectos negativos',
   lentitud: 'su velocidad baja un 25 %',

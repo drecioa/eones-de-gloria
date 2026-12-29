@@ -263,7 +263,7 @@ const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x 
 function asistir(b: Batalla, ev: Evento[], quien: Unidad, objetivo: Unidad, para: Unidad) {
   if (quien.vida <= 0 || objetivo.vida <= 0) return;
   ev.push({ tipo: 'habilidad', u: quien.n, nombre: 'Asistencia' });
-  golpear(b, ev, quien, objetivo, basico(quien) * (1 + (quien.pasivas.guanyu?.asiste ?? 0) / 100), true);
+  golpear(b, ev, quien, objetivo, basico(quien) * (1 + (quien.pasivas.guanyu?.asiste ?? 0) / 100));
   for (const x of [quien, para]) avisar(b, ev, 'companera', x);
   avisar(b, ev, 'asiste', quien);
 }
@@ -333,7 +333,10 @@ const sano = (u: Unidad) => u.vida >= u.vidaMax * 0.7;
 const conMasAtaque = (us: Unidad[]) => us.reduce((m, x) => (x.ataque > m.ataque ? x : m));
 
 /** Lo que comparten los números de una misma acción: quién la hace, contra quién y a quién se ha elegido ya. */
+/** Los que reciben un mismo ataque, y si alguno lo devuelve. Un ataque de varios golpes se devuelve una sola vez, cuando acaba. */
+type Atacados = Map<Unidad, { compania: boolean; nombre?: string; fuerza: number }>;
 interface Jugada {
+  atacados: Atacados;
   b: Batalla;
   ev: Evento[];
   /** Dueño de la habilidad. */
@@ -472,11 +475,13 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
   const { b, ev, u } = j;
   const pegar = (parte: number, puro = false) => {
     const desde = ev.length;
-    j.hecho += golpear(b, ev, u, x, parte / 100, false, puro || !!j.sueltos.certero);
+    j.hecho += golpear(b, ev, u, x, parte / 100, j.atacados, puro || !!j.sueltos.certero);
     j.critico ||= ev.slice(desde).some((e) => e.tipo === 'golpe' && e.de === u.n && e.critico && !e.reflejo);
   };
   switch (n.que) {
-    case 'dano': case 'otra': pegar(v); return;
+    case 'dano': pegar(v); return;
+    // Ataca otra vez: antes le devuelven el primer ataque.
+    case 'otra': responder(b, ev, u, j.atacados); pegar(v); return;
     case 'puro': pegar(v, true); return;
     case 'danovida': pegar(v * u.vidaMax / u.ataque); return;
     case 'doble': case 'triple': for (let i = n.que === 'doble' ? 2 : 3; i; i--) pegar(v); return;
@@ -489,8 +494,8 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
     case 'drena': sanar(b, ev, x, j.hecho * v / 100); return;
     case 'hechiza': {
       const otros = j.enemigos.filter((e) => e !== x && e.vida > 0);
-      if (otros.length) golpear(b, ev, x, menosVida(otros), basico(x) * (1 + (j.sueltos.hechizo ?? 0) / 100), true);
-      else golpear(b, ev, u, x, j.sueltos.solo / 100);
+      if (otros.length) golpear(b, ev, x, menosVida(otros), basico(x) * (1 + (j.sueltos.hechizo ?? 0) / 100));
+      else golpear(b, ev, u, x, j.sueltos.solo / 100, j.atacados);
       return;
     }
     case 'cura': curar(b, ev, x, v / 100); return;
@@ -553,7 +558,7 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
 
 /** Ejecuta los números de una habilidad en el orden de su texto. Los seguidos que van a los mismos se hacen de uno en uno: primero todo lo de un aliado, luego lo del siguiente. */
 function ejecutar(b: Batalla, ev: Evento[], u: Unidad, numeros: Numero[], nivel: number, objetivo?: Unidad, sueltos: Record<string, number> = {}, el?: Unidad, antes?: Jugada['antes']) {
-  const j: Jugada = { b, ev, u, objetivo, el, sueltos, aliados: vivos(b, u.bando), enemigos: vivos(b, rival(u)), elegidos: {}, critico: false, hecho: 0, antes: antes ?? (numeros.some((n) => n.si.length || n.otros.length || n.que === 'copia') ? Object.fromEntries(b.unidades.map((x) => [x.n, { ...x.efectos }])) : {}) };
+  const j: Jugada = { atacados: new Map(), b, ev, u, objetivo, el, sueltos, aliados: vivos(b, u.bando), enemigos: vivos(b, rival(u)), elegidos: {}, critico: false, hecho: 0, antes: antes ?? (numeros.some((n) => n.si.length || n.otros.length || n.que === 'copia') ? Object.fromEntries(b.unidades.map((x) => [x.n, { ...x.efectos }])) : {}) };
   for (let i = 0; i < numeros.length;) {
     const { quien } = numeros[i];
     let fin = i;
@@ -572,6 +577,7 @@ function ejecutar(b: Batalla, ev: Evento[], u: Unidad, numeros: Numero[], nivel:
     }
     i = fin;
   }
+  responder(b, ev, u, j.atacados);
 }
 
 /** Llega el momento de las pasivas que esperan `cuando`. `quien` es a quien le pasa, o el bando entero. */
@@ -585,8 +591,8 @@ function avisar(b: Batalla, ev: Evento[], cuando: string, quien: Unidad | 0 | 1,
   }
 }
 
-/** Devuelve el daño hecho. Un golpe `puro` no se esquiva y no cuenta con la defensa. */
-function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, esContragolpe = false, puro = false): number {
+/** Devuelve el daño hecho. Un golpe `puro` no se esquiva y no cuenta con la defensa. Sin `atacados`, como en las asistencias y los contragolpes, nadie lo devuelve. */
+function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, atacados?: Atacados, puro = false): number {
   if (de.vida <= 0 || a.vida <= 0) return 0;
   if (a.efectos.presagio && !puro && de.bando !== a.bando) {
     delete a.efectos.presagio;
@@ -614,21 +620,39 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
     const devuelve = conLider(b, a, 'gilgamesh')?.devuelve;
     if (devuelve) herir(b, ev, de, { tipo: 'golpe', de: a.n, a: de.n, cantidad: Math.max(1, Math.round(cantidad * devuelve / 100)), critico: false, vida: 0, proteccion: 0, reflejo: true });
   }
-  if (a.heroe.id === 'terracota' && a.vida > 0 && !esContragolpe && de.vida > 0 && de.bando !== a.bando && b.rnd() * 100 < a.pasivas.terracota.prob) {
-    const suyos = asistentes(b, a).filter((x) => es(x, 'China'));
-    if (suyos.length) {
-      const quien = alAzar(b, suyos), validos = objetivos(b, quien);
-      asistir(b, ev, quien, validos.includes(de) ? de : validos[0], a);
-    }
-  }
-  const contragolpe = a.pasivas.leonidas?.prob ?? (a.efectos.provocacion ? a.pasivas.samurai?.prob : undefined), represalia = !!a.efectos.represalia;
-  if (a.vida > 0 && !esContragolpe && de.vida > 0 && de.bando !== a.bando && (represalia || (contragolpe && b.rnd() * 100 < contragolpe))) {
-    ev.push({ tipo: 'habilidad', u: a.n, nombre: represalia ? 'Represalia' : a.heroe.talentos[0].nombre });
-    // Vuelve contra quien golpeó, salvo que un compañero suyo provoque.
-    const validos = objetivos(b, a);
-    golpear(b, ev, a, validos.includes(de) ? de : validos[0], basico(a) * (represalia ? 0.5 : 1), true);
+  if (atacados && !atacados.has(a) && de.bando !== a.bando) {
+    const prob = a.pasivas.leonidas?.prob ?? (a.efectos.provocacion ? a.pasivas.samurai?.prob : undefined), represalia = !!a.efectos.represalia;
+    atacados.set(a, {
+      compania: a.heroe.id === 'terracota' && b.rnd() * 100 < a.pasivas.terracota.prob,
+      nombre: represalia ? 'Represalia' : prob && b.rnd() * 100 < prob ? a.heroe.talentos[0].nombre : undefined,
+      fuerza: represalia ? 0.5 : 1,
+    });
   }
   return cantidad;
+}
+
+/** Acaba el ataque de `de`: cada atacado que siga en pie lo devuelve, si le toca. */
+function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
+  for (const [a, { compania, nombre, fuerza }] of atacados) {
+    // Vuelve contra quien atacó, salvo que un compañero suyo provoque.
+    const contra = (x: Unidad) => { const validos = objetivos(b, x); return validos.includes(de) ? de : validos[0]; };
+    if (compania && a.vida > 0 && de.vida > 0) {
+      const suyos = asistentes(b, a).filter((x) => es(x, 'China'));
+      if (suyos.length) { const quien = alAzar(b, suyos); asistir(b, ev, quien, contra(quien), a); }
+    }
+    if (nombre && a.vida > 0 && de.vida > 0) {
+      ev.push({ tipo: 'habilidad', u: a.n, nombre });
+      golpear(b, ev, a, contra(a), basico(a) * fuerza);
+    }
+  }
+  atacados.clear();
+}
+
+/** Un ataque suelto de un golpe, como el segundo de Musashi. */
+function atacar(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number) {
+  const atacados: Atacados = new Map();
+  golpear(b, ev, de, a, mult, atacados);
+  responder(b, ev, de, atacados);
 }
 
 function comprobarFin(b: Batalla, ev: Evento[]) {
@@ -715,13 +739,13 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   if (!especial && !sana) {
     const dado = ev.slice(desde).find((e) => e.tipo === 'golpe' && e.de === u.n && !e.reflejo);
     if (u.pasivas.grace && dado?.tipo === 'golpe') saquear(b, ev, u, dado.cantidad * u.pasivas.grace.botinbasico / 100);
-    if (u.pasivas.wukong && b.rnd() * 100 < u.pasivas.wukong.prob) golpear(b, ev, u, objetivo, basico(u));
+    if (u.pasivas.wukong && b.rnd() * 100 < u.pasivas.wukong.prob) atacar(b, ev, u, objetivo, basico(u));
     const sun = conLider(b, u, 'suntzu');
     if (sun && b.rnd() * 100 < sun.prob) {
       const suyos = asistentes(b, u).filter((x) => es(x, 'China'));
       if (suyos.length) asistir(b, ev, alAzar(b, suyos), objetivo, u);
     }
-    if (u.pasivas.musashi) golpear(b, ev, u, objetivo, basico(u) * u.pasivas.musashi.segunda / 100);
+    if (u.pasivas.musashi) atacar(b, ev, u, objetivo, basico(u) * u.pasivas.musashi.segunda / 100);
     avisar(b, ev, 'basico', u, objetivo);
   }
   if (especial) {
