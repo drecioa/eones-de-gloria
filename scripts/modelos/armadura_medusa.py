@@ -38,7 +38,7 @@ def escote(x, y):
 def corse_(u, v): a = 2 * math.pi * u; return en_torso(a, mezcla(zv(660), Z1 - .005, v), .006)
 corse = rejilla('corse', corse_, 150, 48, 'cuero_m', True); bm = bmesh.new(); bm.from_mesh(corse.data)
 cortar(bm, lambda c: c.z - escote(c.x / PX, c.y)); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.002); lz = bordes(bm); bm.to_mesh(corse.data); bm.free(); pesar(corse, rigido); CO = superficie('corse')
-canto = max(lz, key=lambda l: min(p.z for p in l))
+canto = max(lz, key=len)  # el del escote; un pico suyo sale a veces como lazo aparte
 def cinta_oro(pts, ancho=.011, alto=.0045, cierra=False, peso=rigido, mat=O_, sup=CO, nombre='moldura', eje=lambda p: V((0, YC, p.z))):
     """Moldura ancha de media caña que se posa en una superficie."""
     n = len(pts); Q = []
@@ -47,9 +47,7 @@ def cinta_oro(pts, ancho=.011, alto=.0045, cierra=False, peso=rigido, mat=O_, su
     def f(u, v):
         i = round(u * (n if cierra else n - 1)) % n; t = (Q[(i + 1) % n][0] - Q[i - 1][0]) if cierra else Q[min(n - 1, i + 1)][0] - Q[max(0, i - 1)][0]; q, m = Q[i]; l = t.cross(m).normalized(); k = v * 2 - 1
         w = ancho(i / (n - 1)) if callable(ancho) else ancho; return q + l * k * w * .5 + m * (alto * math.sqrt(max(0, 1 - k * k)) - .0008)
-    o = rejilla(nombre, f, n if cierra else n - 1, 6, mat, cierra)
-    if sum(c.normal.dot(c.center - eje(c.center)) * c.area for c in o.data.polygons) < 0: o.data.flip_normals()  # Blender orienta al azar una cinta abierta, y del revés no se ve
-    pesar(o, peso)
+    pesar(rejilla(nombre, f, n if cierra else n - 1, 6, mat, cierra), peso)
 cinta_oro(suave(canto, 3, True), .017, .0060, True)
 fr = lambda x, y, cara=-1: ante(CO[0], x * PX, zv(y), .001, cara)
 def moldura(pts, ancho=.011, cara=-1, n=40): cinta_oro(suave([fr(tramo([p[0] for p in pts], i / n), tramo([p[1] for p in pts], i / n), cara) for i in range(n + 1)], 5), ancho)
@@ -157,14 +155,14 @@ for l in 'lr':
         p0 = T[b] - ej * .013; k = arbol.ray_cast(p0 + lomo * .03, -lomo); p0 = k[0] if k[0] else p0 + lomo * .006
         pesar(tubo('garra', [p0 - lomo * .0025 + ej * .036 * t - lomo * .013 * t * t for t in [i / 6 for i in range(7)]], r, 'garra', False, 6, [r * x for x in (.75, 1, 1, .85, .62, .36, .06)]), lambda p, b=b: {b: 1})
 
-# --- cabellera: un nudo de serpientes gruesas y seis que asoman la cabeza, cada una con dos huesos para que se mezan un poco
+# --- cabellera de serpientes
 def en_vista(X, Y, P): return V(((X - 300) * PX, CR.y + (P - 290) * PX, ZO - (Y - 220) * PX))  # de píxeles de las vistas de la cabellera, frente y perfil, a metros
-CK = en_vista(300, 190, 340); PASO_E = .028  # centro del nudo y largo de cada escama
+PASO_E = .028  # largo de cada escama
 def escamar(o, datos, tira=0):
     """Guarda en cada vértice su sitio en el dibujo de escamas: dirección alrededor del lomo, sumando 1 porque Blender no guarda colores negativos, y distancia a lo largo. tira=1 pide además desplegarlo entero en la textura."""
     ca = o.data.color_attributes.new('escama', 'FLOAT_COLOR', 'POINT')
     for k, (g, s) in zip(ca.data, datos): k.color = (1 + math.cos(g), 1 + math.sin(g), s, tira)
-def sierpe(nombre, pts, radios, peso, n=44, lados=12, lomo=lambda p: p - CK):
+def sierpe(nombre, pts, radios, peso, n, lados, lomo):
     """Cuerpo de serpiente con el lomo hacia fuera. peso(t) da los huesos a cada altura, de 0 a 1."""
     L = suave([V([tramo([p[k] for p in pts], i / n) for k in range(3)]) for i in range(n + 1)], 3); bm = bmesh.new(); aros, dat, d = [], [], 0
     for i, p in enumerate(L):
@@ -190,7 +188,7 @@ def molde(abierta):
     """Piezas de una cabeza en su sitio de molde: (malla, material)."""
     desde = len(piezas); caja = (-.045, -.034, -.075), (.045, .105, .062)
     if abierta: [esculpir('cabeza', f, *caja, .0030, S_) for f in (arriba, abajo)]
-    else: esculpir('cabeza', cerrada, (-.04, -.034, -.028), (.04, .100, .030), .0028, S_)
+    else: esculpir('cabeza', cerrada, (-.04, -.034, -.028), (.04, .100, .030), .0044, S_)
     a, b = (ALZA, BAJA_) if abierta else (0, 0)
     for s in (1, -1):
         w = {}; esfera('ojo', giro((s * .0205, .0485, .0085), a), .0062, 'ojo', lambda p: w); esfera('pupila', giro((s * .0236, .0510, .0092), a), .0044, 'pupila', lambda p: w, (.62, .42, 1.05))
@@ -208,37 +206,42 @@ def poner_cabeza(p, d, lomo, escala, hueso, abierta, giro_=0):
     d = V(d).normalized(); z = V(lomo); z = (z - d * z.dot(d)).normalized(); M = Matrix.Translation(p) @ Matrix((d.cross(z), d, z)).transposed().to_4x4() @ Matrix.Diagonal((escala, escala, escala, 1))
     for me, mat in MOLDE[abierta]:
         me = me.copy(); dat = [(math.atan2(v.co.x, v.co.z + .004), 3 + v.co.y / PASO_E * 1.6) for v in me.vertices]; me.transform(M); o = bpy.data.objects.new('cabeza', me); sc.collection.objects.link(o); piezas.append(o); escamar(o, dat); pesar(o, lambda p: {hueso: 1})
-arriba_ = lambda p: V((0, -.45, 1)) + (p - CK).normalized() * .6  # las que asoman llevan el lomo hacia arriba, para no enseñar el vientre
-# las seis que asoman: puntos (x, y) de la vista de frente y profundidad de la de perfil, del nudo a la cabeza; hacia dónde mira; escala
-ASOMAN = [
-    ([(215, 175, 330), (195, 130, 315), (186, 88, 300), (160, 62, 280), (128, 62, 262), (112, 82, 246)], (-.15, -.55, -.85), 1.05, False),
-    ([(365, 165, 330), (368, 125, 325), (348, 90, 310), (352, 55, 290), (385, 40, 265), (412, 44, 240)], (.62, -.72, -.22), 1.10, False),
-    ([(330, 215, 385), (350, 196, 345), (372, 200, 300), (405, 206, 268), (436, 190, 246), (452, 174, 232)], (.74, -.66, .02), 1.85, True),
-    ([(205, 215, 340), (178, 240, 320), (142, 236, 292), (108, 232, 268), (82, 240, 248)], (-.55, -.72, -.32), 1.15, False),
-    ([(215, 245, 345), (190, 268, 325), (152, 262, 300), (126, 276, 278), (134, 302, 256)], (.30, -.85, -.42), 1.10, False),
-    ([(360, 225, 365), (392, 240, 350), (430, 240, 335), (455, 262, 316), (456, 286, 296)], (-.12, -.60, -.78), 1.05, False)]
-for i, (pts, d, k, ab) in enumerate(ASOMAN, 1):
-    Q = [en_vista(*p) for p in pts]; b = f'sierpe{i}'; cadena(b, [Q[1], Q[len(Q) // 2], Q[-1]], 'head'); w = lambda t, b=b: (lambda x, y: {'head': 1 - x, b + '_1': x * (1 - y), b + '_2': x * y})(paso(.10, .42, t), paso(.48, .78, t))
-    r = .0200 * k; L = sierpe('sierpe', Q, [.034, .036, .035, .031, .027, r, r, r, r, r * .7], w, 40, lomo=arriba_); poner_cabeza(L[-1] + V(d).normalized() * .012, d, arriba_(L[-1]), k, b + '_2', ab)
-# las que enmarcan la cara y las del copete, sin cabeza a la vista: puntos y grosor en píxeles
-fija = lambda t: {'head': 1}
-MARCO = [([(312, 186, 214), (308, 160, 212), (290, 135, 216), (282, 108, 232), (300, 90, 255), (335, 92, 285), (360, 118, 315)], 24, .30), ([(308, 180, 222), (285, 166, 222), (258, 168, 228), (228, 182, 248), (205, 215, 285), (215, 255, 330)], 24, .35),
-    ([(318, 180, 222), (340, 168, 224), (362, 172, 236), (385, 190, 262), (398, 222, 305), (380, 255, 345)], 22, .35), ([(300, 160, 232), (268, 132, 236), (232, 122, 246), (196, 136, 262), (178, 172, 288), (190, 212, 325)], 26, .5), ([(325, 160, 236), (350, 130, 240), (384, 126, 252), (410, 150, 274), (408, 188, 306), (380, 214, 340)], 25, .5),
-    ([(290, 120, 256), (252, 92, 262), (218, 94, 276), (200, 126, 300), (212, 166, 335)], 25, .6), ([(330, 118, 262), (368, 90, 270), (402, 96, 288), (420, 128, 312), (400, 170, 345)], 25, .6), ([(222, 118, 320), (204, 70, 306), (224, 32, 296), (270, 20, 292), (314, 34, 298), (332, 78, 312), (320, 122, 330)], 27, .8),
-    ([(200, 190, 330), (150, 212, 318), (100, 204, 305), (78, 176, 300), (100, 146, 306), (150, 148, 322), (205, 160, 345)], 22, .8), ([(400, 160, 345), (438, 200, 345), (440, 246, 350), (405, 270, 352), (370, 250, 350)], 22, .8),
-    ([(255, 172, 240), (238, 200, 244), (222, 232, 250), (234, 262, 254), (218, 292, 260), (226, 318, 264), (240, 326, 262)], 13, .12), ([(352, 185, 246), (362, 215, 262), (352, 248, 276), (362, 280, 286), (354, 310, 292), (368, 338, 300)], 12, .12), ([(230, 240, 300), (205, 280, 312), (208, 320, 322), (240, 348, 336), (262, 330, 350)], 20, .4), ([(380, 250, 335), (398, 290, 335), (385, 330, 338), (356, 344, 348), (340, 320, 356)], 19, .4)]
-for pts, r, fin_ in MARCO: r *= PX; sierpe('sierpe', [en_vista(*p) for p in pts], [r * .85, r, r, r, r * .95, r * .8, r * fin_], fija, 40)
-# el nudo de atrás: vueltas que se cruzan por encima y por debajo sobre un bulbo oscuro
-random.seed(11); RK = (128, 142, 148)
-def bulbo(d, k=1.): return CK + V((d.x * RK[0], d.y * (RK[1] if d.y > 0 else 40), d.z * RK[2])) * PX * k
-for i in range(15):
-    e = V((math.cos(2.4 * i), 0, math.sin(2.4 * i))); c = V((.55 * math.sin(1.7 * i + .4), 1, .55 * math.cos(2.3 * i))).normalized(); e = (e - c * e.dot(c)).normalized(); n_ = c.cross(e); f0 = 2.1 * i; Q = []
-    for j in range(25):
-        t = j / 24; g = mezcla(-1.45, 1.45, t); w = .42 * math.sin(2 * math.pi * 1.25 * t + f0); d = (c * math.cos(g) + e * math.sin(g) + n_ * w).normalized()
-        if d.y < .02: d = V((d.x, .02, d.z)).normalized()
-        Q.append(bulbo(d, .90 + .12 * math.sin(2 * math.pi * 2.5 * t + f0 * 1.7) - .35 * (1 - paso(0, .12, t) * paso(1, .88, t))))
-    r = random.uniform(23, 28) * PX; sierpe('nudo', Q, [r * .6, r, r, r, r, r, r * .6], fija, 48, 10)
-o = rejilla('bulbo', lambda u, v: bulbo(V((math.sin(math.pi * v) * math.cos(2 * math.pi * u), math.sin(math.pi * v) * math.sin(2 * math.pi * u), math.cos(math.pi * v))), .76), 24, 12, S_, True); pesar(o, cabeza)
+# la melena: cada serpiente nace del cuero cabelludo, se arquea hacia fuera, cae como un mechón y levanta la cabeza al final. Todas llevan dos huesos para que se mezan un poco
+MELENA = []  # raíz (rumbo, altura) en grados, con 0 al frente y positivo hacia su izquierda; rumbo de la caída; largo; grosor; inclinación al nacer y al acabar; boca abierta
+def fila(alto, rumbos, largo, grosor, nace, acaba):
+    for i, a in enumerate(rumbos): k = random.uniform; MELENA.append((a, alto + k(-4, 4), a + k(-8, 8), largo * k(.86, 1.14), grosor * k(.9, 1.1), nace + k(-8, 8), acaba + k(-22, 22), False))
+random.seed(5)
+MELENA += [(58, 44, 40, .33, .031, 25, 4, True), (-52, 60, -52, .32, .024, 72, 5, False), (40, 66, 58, .32, .024, 78, 12, False), (-68, 24, -62, .33, .023, 15, 2, False), (-88, 0, -62, .27, .022, -20, -34, False), (90, -2, 70, .28, .022, -24, -40, False),  # las seis cabezas de las vistas, por delante
+    (-14, 50, -84, .36, .022, 48, -20, False), (16, 50, 88, .36, .022, 48, -15, False), (-40, 42, -92, .38, .022, 30, -10, False)]  # nacen en la frente y se abren a los lados, como una raya en medio
+fila(82, (-160, -40, 60, 150), .36, .024, 84, 14); fila(56, (-105, -145, 170, 128, 88), .42, .025, 52, 0); fila(28, (-98, -128, -160, 168, 136, 104), .44, .025, 18, -18); fila(2, (-112, -140, -168, 164, 136, 110), .40, .024, -8, -25); fila(-20, (-104, -128, -152, 180, 152, 128, 104), .33, .022, -30, -40)
+def melena():
+    """Trazado de cada serpiente: sigue su caída, sin meterse en el cuerpo ni en la cara y apartándose de sus vecinas."""
+    N = 16; n = len(MELENA); X = np.zeros((n, N, 3)); D = np.zeros((n, N - 1, 3)); R = np.zeros((n, N)); paso_l = np.array([m[3] / (N - 1) for m in MELENA])[:, None, None]
+    for k, (a, e, h, _, r, p0, p1, _) in enumerate(MELENA):
+        d = V((math.cos(grados(e)) * math.sin(grados(a)), -math.cos(grados(e)) * math.cos(grados(a)), math.sin(grados(e)))); X[k, 0] = CR + V((d.x * CX, d.y * CY, d.z * CZ)) * .90; f = 2.4 * k
+        for i in range(N - 1):
+            s = i / (N - 2); p = mezcla(mezcla(p0, -80, paso(.05, .60, s)), p1, paso(.66, .95, s)) + 20 * math.sin(9 * s + f) * paso(0, .3, s); g = h + 52 * math.sin(9.5 * s + f * 1.7) * paso(0, .35, s) * (1 - .5 * paso(.8, 1, s))
+            D[k, i] = math.cos(grados(p)) * math.sin(grados(g)), -math.cos(grados(p)) * math.cos(grados(g)), math.sin(grados(p))
+        R[k] = [r * tramo((.8, 1, 1, .9, .75, 1.25), i / (N - 1)) for i in range(N)]
+    X[:, 1:] = X[:, :1] + np.cumsum(D * paso_l, 1); de = np.repeat(np.arange(n), N); r_ = R.ravel(); libre = np.tile(np.arange(N) > 1, n); mira = r_[:, None] + r_[None]; ajeno = (de[:, None] != de[None]) & libre[:, None] & libre[None]
+    raices = X[:, 0].copy()
+    for _ in range(140):
+        c = (X[:, 1:] - X[:, :-1] - D * paso_l) * .30; X[:, :-1] += c; X[:, 1:] -= c
+        P = X.reshape(-1, 3); v = P[:, None] - P[None]; l = np.linalg.norm(v, axis=2) + 1e-6; P += (np.where(ajeno, np.maximum(0, mira * .96 - l) / l, 0)[..., None] * v).sum(1) * .30
+        for i in np.flatnonzero(libre):
+            p = V(P[i]); q, m, _, d = arbol.find_nearest(p); s = r_[i] + (.035 if p.z < ZH + .06 else .006)  # sobre los hombros hay manto y broche
+            if (p - q).dot(m) < s and d < .12: P[i] = q + m * s
+            if p.y < CR.y - .02 and abs(P[i, 0]) < (b := .078 + r_[i]) and P[i, 2] < ZO + .055: P[i, 0] = math.copysign(b, P[i, 0])  # la cara, despejada
+        X[:, 0] = raices
+    return X
+arriba_ = lambda p: V((0, -.25, 1)) + (p - CR).normalized() * .8  # el lomo, hacia fuera y hacia arriba, para no enseñar el vientre
+for i, (Q, (*_, r, _, _, ab)) in enumerate(zip(melena(), MELENA), 1):
+    Q = [V(q) for q in Q]; b = f'sierpe{i}'; cadena(b, [Q[2], Q[8], Q[-1]], 'head'); w = lambda t, b=b: (lambda x, y: {'head': 1 - x, b + '_1': x * (1 - y), b + '_2': x * y})(paso(.12, .45, t), paso(.45, .75, t)); k = r / .024 * (1.3 if ab else .95)
+    L = sierpe('sierpe', Q, [r * .8, r, r, r * .96, r * .88, .0195 * k, .0195 * k], w, 28, 8, arriba_); poner_cabeza(L[-1] + (L[-1] - L[-3]).normalized() * .012, L[-1] - L[-4], arriba_(L[-1]), k, b + '_2', ab)
+# las que bordean la frente y las dos finas que enmarcan la cara, sin cabeza a la vista: puntos y grosor en píxeles
+for pts, r in (([(306, 172, 212), (290, 158, 214), (268, 158, 222), (244, 174, 238), (226, 204, 262), (218, 244, 292), (226, 280, 320)], 17), ([(300, 166, 214), (318, 156, 214), (338, 158, 222), (360, 176, 240), (376, 206, 264), (382, 246, 294), (374, 280, 320)], 17),
+    ([(280, 150, 246), (255, 172, 240), (238, 200, 244), (222, 232, 250), (234, 262, 254), (218, 292, 260), (226, 318, 264), (240, 326, 262)], 13), ([(325, 160, 246), (352, 185, 246), (362, 215, 262), (352, 248, 276), (362, 280, 286), (354, 310, 292), (368, 338, 300)], 12)):
+    r *= PX; sierpe('sierpe', [en_vista(*p) for p in pts], [r * .85, r, r, r, r * .95, r * .8, r * .12], cabeza, 28, 8, arriba_)
 concha('casquete', S_, lambda g: ZO + (.052 if abs(g) < 42 else mezcla(.052, -.060, paso(42, 74, abs(g)))), .006)
 
 # --- la víbora que lanza en el ataque: estirada bajo el suelo, con un hueso cada poco. El juego la esconde y la mueve (src/batalla/serpientes.ts)

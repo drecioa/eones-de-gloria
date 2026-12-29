@@ -1,7 +1,7 @@
 import numpy as np
 # Anima el esqueleto con poses clave y cinemática inversa, y exporta el modelo para la web.
 from taller import PERSONAJE, OBRA, TUNICA
-import bpy, math
+import bpy, json, math
 from mathutils import Vector as V, Matrix, Quaternion as Q
 bpy.ops.wm.open_mainfile(filepath=OBRA + '/horneado.blend')
 sc = bpy.context.scene; sc.render.fps = 30; rig = bpy.data.objects['Esqueleto']
@@ -233,6 +233,7 @@ def tensar(M, p):
 TALLA = H['upperarm_l'].z / 1.526
 CUELGA = dict(averroes='D', **{n: 'I' for n in 'dama anahita nuwa hospitalario tubman nightingale carlomagno tudor'.split()})  # manos que llevan un farol, un cuenco o un orbe: siempre hacia abajo y sin pasar del hombro
 AMBAS = {'samurai': -.135, 'wukong': .42, 'tomoe': .42, 'guanyu': .42, 'godofredo': -.14, 'varego': -.26, 'lincoln': -.20, 'brigada': .34, 'jenizaro': .34, 'marine': .30}  # el arma se coge con las dos manos: distancia de la izquierda a la derecha
+DEL_JUEGO = ('capa', 'sierpe', 'vibora')
 def hacer(nombre, dur, ps, extra=None, bucle=False):
     act = bpy.data.actions.new(nombre); act.use_fake_user = True
     rig.animation_data_create(); rig.animation_data.action = act
@@ -256,7 +257,7 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
         if i % 2 and i != n: continue
         M = resolver(p)
         for b in ORDEN:
-            if b.startswith(('capa', 'sierpe', 'vibora')): continue  # las mueve el juego: capa.ts y serpientes.ts
+            if b.startswith(DEL_JUEGO): continue  # las mueve el juego: capa.ts y serpientes.ts
             pb = rig.pose.bones[b]; pa = B[b].parent
             loc = (REST[pa.name].inverted() @ REST[b]).inverted() @ (M[pa.name].inverted() @ M[b]) if pa else REST[b].inverted() @ M[b]
             l, q, _ = loc.decompose()
@@ -743,3 +744,11 @@ for im in [i for i in bpy.data.images if '_orm' in i.name]:  # donde una prenda 
     px = np.empty(len(im.pixels), np.float32); im.pixels.foreach_get(px); px[0::4] = np.maximum(px[0::4], .45); im.pixels.foreach_set(px); im.update(); im.pack()
 bpy.ops.export_scene.gltf(filepath=OBRA + '/crudo.glb', export_format='GLB', export_image_format='WEBP', export_image_quality=82, export_animation_mode='ACTIONS',
     export_yup=True, export_skins=True, export_morph=False, export_def_bones=False, export_all_influences=False, export_optimize_animation_size=True, export_vertex_color='MATERIAL', export_extras=False)
+# Blender escribe pistas fijas también para los huesos que mueve el juego: fuera, que con la cabellera de Medusa ocupaban medio mega
+crudo = open(OBRA + '/crudo.glb', 'rb').read(); n = int.from_bytes(crudo[12:16], 'little'); j = json.loads(crudo[20:20 + n])
+for a in j['animations']:
+    a['channels'] = [c for c in a['channels'] if not j['nodes'][c['target']['node']]['name'].startswith(DEL_JUEGO)]
+    usados = sorted({c['sampler'] for c in a['channels']}); a['samplers'] = [a['samplers'][i] for i in usados]
+    for c in a['channels']: c['sampler'] = usados.index(c['sampler'])
+t = json.dumps(j).encode(); t += b' ' * (-len(t) % 4); resto = crudo[20 + n:]
+open(OBRA + '/crudo.glb', 'wb').write(crudo[:8] + (20 + len(t) + len(resto)).to_bytes(4, 'little') + len(t).to_bytes(4, 'little') + crudo[16:20] + t + resto)
