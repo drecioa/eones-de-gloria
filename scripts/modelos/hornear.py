@@ -117,6 +117,7 @@ def piel(s, img, labios):
     c = s.n('Gamma', 0, i_0=t, i_1=1.12);
     c = s.n('HueSaturation', 0, i_Hue=.497, i_Saturation=PIEL.get('sat', 1.12), i_Value=PIEL['valor'], i_Fac=1., i_Color=c)
     if 'tinte' in PIEL: c = s.n('VectorMath', 0, operation='MULTIPLY', i_0=c, i_1=PIEL['tinte'])
+    if 'surcos' in PIEL: c = s.mez(s.op('MULTIPLY', s.rampa(s.ao(.035), .70, .97, 1, 0), PIEL['surcos']), c, C(.006, .004, .004))  # piel oscura: sin esto los músculos no se leen
     if labios and 'labios' in PIEL: c = s.mez(.75, c, C(*PIEL['labios']))
     x, y, z = [s.n('SeparateXYZ', k, i_0=s.obj) for k in range(3)]
     pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
@@ -130,7 +131,7 @@ def piel(s, img, labios):
     c = s.mez(mugre, c, C(.16, .085, .05)); c = s.mez(s.op('MULTIPLY', hueco, .55), c, C(.085, .03, .018))
     g = s.n('RGBToBW', 0, i_0=t); poro = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=520.)
     al = s.op('ADD', s.op('MULTIPLY', g, 1.6), s.op('ADD', s.op('MULTIPLY', poro, .16), s.op('MULTIPLY', den, .5)))
-    return ao, c, .42 if labios else s.op('ADD', s.rampa(s.ruido(30), .3, .7, .46, .60), s.op('MULTIPLY', den, .2)), 0., al, .0016
+    return ao, c, .42 if labios else s.op('ADD', s.rampa(s.ruido(30), .3, .7, *PIEL.get('rug', (.46, .60))), s.op('MULTIPLY', den, .2)), 0., al, .0016
 
 # lado final de cada textura (color, resto): se ve a distancia de batalla y hay diez personajes en memoria
 REDUCIDO = {'armadura': (1024, 512), 'cuerpo': (512, 256)}

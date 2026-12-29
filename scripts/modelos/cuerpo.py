@@ -23,7 +23,8 @@ FICHAS = {
         macro=dict(gender=1.0, age=0.6, muscle=1.0, weight=0.75, proportions=0.85, height=0.72), piel='middleage_caucasian_male/middleage_caucasian_male', pelo='long01',
         rasgos={'chin/chin-width-incr': .5, 'head/head-rectangular': .4, 'eyebrows/eyebrows-trans-down': .4, 'neck/measure-neck-circ-incr': .6, **MUSCULO}),
     'anubis': dict(
-        macro=dict(gender=1.0, age=0.55, muscle=1.0, weight=0.45, proportions=1.0, height=0.75), piel='young_african_male/young_african_male', pelo=None, rasgos=MUSCULO),
+        macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.42, proportions=1.0, height=0.74), piel='young_african_male/young_african_male', pelo=None,
+        rasgos={**MUSCULO, 'neck/measure-neck-circ-incr': .5, 'torso/torso-vshape-incr': .6, 'torso/torso-muscle-pectoral-incr': .5, 'torso/torso-muscle-dorsi-incr': .4, 'stomach/stomach-tone-incr': .7}),
     'samurai': dict(
         macro=dict(gender=1.0, age=0.6, muscle=0.8, weight=0.55, proportions=0.8, height=0.55), piel='middleage_asian_male/middleage_asian_male', pelo=None, raza='asian', rasgos={}),
     'cleopatra': dict(
@@ -121,7 +122,7 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
-ESCULPIDOS = {'zeus'}  # los que enseñan el torso desnudo: MakeHuman lo deja liso
+ESCULPIDOS = {'zeus': 1, 'anubis': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
@@ -151,7 +152,7 @@ def esculpir(b, rig):
     e = codo - hom; L = np.linalg.norm(e); e /= L; Q = P.copy(); Q[:, 0] = X; r = Q - hom; t = r @ e / L; M = N.copy(); M[:, 0] *= np.sign(P[:, 0]); fuera = np.array([.72, 0, .69]); fuera -= e * (fuera @ e); fuera /= np.linalg.norm(fuera)
     sup = np.clip(W['upperarm_l'] + W['upperarm_r'], 0, 1); d += .015 * g(t, .30, .17) * paso(-.35, .5, M @ fuera) * sup; d -= .007 * g(t, .50, .055) * paso(-.2, .5, M @ fuera) * sup
     d += .012 * g(t, .62, .17) * paso(.1, .8, -M[:, 1]) * sup; d += .010 * g(t, .55, .20) * paso(.1, .8, M[:, 1]) * sup
-    D = N * d[:, None]
+    D = N * d[:, None] * ESCULPIDOS[PERSONAJE]
     # contorno: el trapecio baja en cuesta del cuello al hombro y el costado cae en uve hasta la cintura
     xs = np.linspace(.085, hom[0] * 1.05, 10); arriba = (W['body'] > 0) & (W['head'] < .05) & (Z > hom[2] - .02) & (Z < cu + .03) & (abs(N[:, 2]) > .2); alto = np.array([Z[arriba & (abs(X - x) < .014)].max() for x in xs])
     sube = np.maximum(0, alto[0] + (alto[-1] - alto[0]) * (xs - xs[0]) / (xs[-1] - xs[0]) - .006 - alto); D[:, 2] += np.interp(X, xs, sube, 0, 0) * paso(hom[2] - .03, hom[2] + .03, Z) * paso(-.1, .6, N[:, 2])

@@ -129,8 +129,8 @@ def cadena(nombre, puntos, padre):
         b = rig.data.edit_bones.new(f'{nombre}_{i+1}'); b.head = inv @ puntos[i]; b.tail = inv @ puntos[i + 1]
         b.parent = rig.data.edit_bones[padre if i == 0 else f'{nombre}_{i}']; b.use_connect = i > 0
     bpy.ops.object.mode_set(mode='OBJECT')
-def capa(arboles, cadera, dz=0, ex=1, vuelo=.015, mat='capa', filas=3):
-    """Capa plisada con huesos propios. dz baja los hombros y ex estrecha respecto a los de Aquiles. filas son las de huesos, de lado a lado: con más de tres se abre bien en abanico."""
+def capa(arboles, cadera, dz=0, ex=1, vuelo=.015, mat='capa', filas=3, bajo=.46):
+    """Capa plisada con huesos propios. dz baja los hombros y ex estrecha respecto a los de Aquiles. filas son las de huesos, de lado a lado: con más de tres se abre bien en abanico. bajo es la altura del borde."""
     def espalda(x, z):
         h = [k[0].y for k in (a.ray_cast(V((x, .6, z)), V((0, -1, 0))) for a in arboles) if k[0] and k[0].y > -.12]
         return max(h) if h else -.02
@@ -144,12 +144,12 @@ def capa(arboles, cadera, dz=0, ex=1, vuelo=.015, mat='capa', filas=3):
     def caida(z): t = max(0, min(58.999, (1.60 - z) / .02)); i = int(t); return mezcla(PERFIL[i], PERFIL[i + 1], t - i)
     def tela(u, v):
         a = u * 2 - 1
-        x = a * mezcla(.185, .27, v ** .8) * ex; z = mezcla(1.572 - .035 * abs(a) ** 2 - .05 * (1 - abs(a)) ** 2, .46, v)
+        x = a * mezcla(.185, .27, v ** .8) * ex; z = mezcla(1.572 - .035 * abs(a) ** 2 - .05 * (1 - abs(a)) ** 2, bajo, v)
         y = mezcla(espalda(max(-.17, min(.17, x)), max(z, 1.06) + dz), caida(z), paso(0, .10, v)) + .022
         pl = mezcla(.004, .030, paso(0, .6, v)); f = a * 15 + .9 * math.sin(a * 4 + 1) + .5 * v
         return V((x + pl * .35 * math.cos(f), y + pl * math.sin(f) - .05 * abs(a) ** 3 * v, z + dz + .010 * math.sin(a * 9) * v))
     # las filas de huesos: la física de capa.ts las mueve en la página
-    ZS = [1.50, 1.29, 1.08, .87, .66, .46]; col = lambda c, z: mezcla(.150, .215, (1.572 - z) / 1.112) * ex * ((c - 1) * 2 / (filas - 1) - 1)
+    ZS = [1.50, 1.29, 1.08, .87, .66, .46] if bajo == .46 else [mezcla(1.50, bajo, i / 5) for i in range(6)]; col = lambda c, z: mezcla(.150, .215, (1.572 - z) / (1.572 - bajo)) * ex * ((c - 1) * 2 / (filas - 1) - 1)
     for c in range(1, filas + 1): cadena(f'capa{c}', [V((col(c, z), caida(z) + .022, z + dz)) for z in ZS], 'spine_03')
     o = rejilla('capa', tela, 90, 34, mat)
     for _ in range(2):
@@ -159,7 +159,7 @@ def capa(arboles, cadera, dz=0, ex=1, vuelo=.015, mat='capa', filas=3):
         if h: v.co.y = min(max(v.co.y, max(h) + .010), v.co.y + .06)
     def pc(p):
         if p.z - dz > 1.50: return {'spine_03': 1}
-        k = (1.50 + dz - p.z) / .208; i = min(4, int(k)); f = paso(0, 1, min(1, k - i)); w = {}
+        k = (1.50 + dz - p.z) / ((1.50 - bajo) / 5); i = min(4, int(k)); f = paso(0, 1, min(1, k - i)); w = {}
         u = max(-1, min(1, p.x / col(filas, p.z - dz))); x_ = (u + 1) / 2 * (filas - 1); c0 = min(filas - 2, int(x_))
         for c, s in ((c0 + 1, 1 - x_ + c0), (c0 + 2, x_ - c0)):
             for n, x in (('spine_03' if i == 0 else f'capa{c}_{i}', 1 - f), (f'capa{c}_{i+1}', f)): w[n] = w.get(n, 0) + s * x
@@ -172,11 +172,11 @@ def agarre(l, tumba=0):
     q = Matrix.Translation(mezcla(m, H['middle_01_' + l], .85) + palma * .034) @ ((idx - dr * idx.dot(dr) * .6).normalized() + dr * tumba).normalized().to_track_quat('Z', 'Y').to_matrix().to_4x4()
     if tumba: sc['tumba_' + l] = tumba  # animar.py la necesita para apuntar
     return q
-def sandalia(l, mat='cuero'):
+def sandalia(l, mat='cuero', tiras=True):
     """Tiras cortadas del propio pie y una suela con su contorno."""
     s = 1 if l == 'l' else -1
     pie = lambda p, s=s: p.x * s > 0 and p.z < .14
-    for i, (y0, y1) in enumerate([(-.155, -.130), (-.115, -.095), (-.080, -.058), (-.040, -.015)]):
+    for i, (y0, y1) in enumerate([(-.155, -.130), (-.115, -.095), (-.080, -.058), (-.040, -.015)] if tiras else []):
         fy = lambda p: p.y + .35 * (p.z - .03)
         bm = trozo(pie, [lambda p, a=y0: a - fy(p), lambda p, a=y1: fy(p) - a, lambda p: .004 - p.z], .004, 1)
         o = objeto(f'tira{l}{i}', bm, mat); grosor(o, .003); pesar(o, pesos_cuerpo)
