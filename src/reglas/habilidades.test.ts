@@ -43,6 +43,10 @@ test('Égida de Atenea: un turno al nivel 0, el texto completo al 6 y una mejora
   };
   const recuperan = (b: Batalla) => b.unidades.slice(1, 3).map((u) => Math.round((100 * u.proteccion) / u.proteccionMax));
   assert.equal(textoDe(egida, 0), 'Todos los aliados ganan Égida durante 1 turno.');
+  // El daño se dice frente al de un golpe normal, y si es el normal, sin cifra.
+  assert.match(textoDe(HEROES.capitan.basica, 0), /^Hace un 12% menos de daño a un enemigo y /);
+  assert.match(textoDe(HEROES.capitan.basica, 7), /^Hace daño a un enemigo y /);
+  assert.match(textoDe(HEROES.cleopatra.especiales[0], 0), /en pie, hace el daño normal\.$/);
   // Lo que se añade a una frase sale con la frase entera, para no perder su condición.
   assert.equal(mejoraDe(HEROES.anubis.basica, 7), 'Si ese enemigo queda con menos de la mitad de su vida, además le inflige Condena durante 2 turnos y le quita todos los efectos positivos.');
   let b = usa(0);

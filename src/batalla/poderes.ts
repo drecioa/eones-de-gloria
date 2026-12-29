@@ -183,7 +183,7 @@ export async function aplicar(evs: Evento[], quien?: Combatiente, mordisco = fal
   }
 }
 
-/** Las reglas no mandan sucesos al mover las barras de turno: se ve comparándolas con las de la última vez que se miraron. */
+/** Las reglas no mandan sucesos al mover los medidores de turno: se ve comparándolos con los de la última vez que se miraron. */
 export function avisarTurnos() {
   for (const l of campo.luchadores) {
     const cambia = Math.round(l.u.barra - l.barra);
