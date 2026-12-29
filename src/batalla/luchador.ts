@@ -58,7 +58,7 @@ export class Luchador extends Combatiente {
     for (const [n, a] of Object.entries(this.acciones)) if (!['reposo', 'carrera', 'aturdido', 'victoria'].includes(n)) a.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
     this.actual = this.acciones.reposo.play();
     this.actual.time = Math.random() * 4; // que no respiren todos a la vez
-    this.mezclador.addEventListener('finished', () => this.descansar());
+    this.mezclador.addEventListener('finished', (e) => { if (e.action === this.actual) this.descansar(); }); // si ya está con otra cosa, no se la corta
   }
 
   // ---- Movimiento ----

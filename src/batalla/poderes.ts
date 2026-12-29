@@ -246,6 +246,7 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1) {
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   const { alcance } = l.ficha, id = l.u.heroe.id;
+  if (id === 'tercio') { l.animar('cala'); await espera(l.duracion('cala') - 0.1); } // echa a andar con la pica ya calada
   if (alcance) await l.correr(a.raiz.position, alcance); else if (id !== 'dama') await l.mirar(a.raiz.position);
   let inicio = mundo.t;
   l.animar('ataque');
@@ -753,21 +754,19 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 2.15);
     await espartanos.retirar('#ffd98a');
   },
-  // Cuadro de picas: dos piqueros llegan a sus lados, los tres calan las picas de un pisotón y pinchan a la vez para que vayan a por él.
+  // Cuadro de picas: dos piqueros llegan andando a sus lados, los tres ponen la pica en oblicuo a la vez y aguantan la guardia para que vayan a por él.
   async tercio(l, _a, evs) {
-    const t = mundo.t, c = color(l), puntas = () => [l.hueso('punta_r'), ...piqueros.huesos('punta_r')];
+    const c = color(l);
+    await piqueros.llegar(l.raiz);
+    const t = mundo.t;
     l.animar('tercio');
-    void piqueros.llegar(l.raiz);
-    await hasta(t, 0.6, evs);
+    await hasta(t, 0.8, evs);
     for (const p of [suelo(l), ...piqueros.huesos('foot_l')]) polvo(p.setY(0), 10, 2);
     void enSuelo('ONDA', suelo(l), c, 0.5, 6, 0.7);
     if (!evs.length) for (const x of companeros(l)) x.bañar(c);
     avisarTurnos();
-    await hasta(t, 1.44);
-    for (const p of puntas()) { chispas(p, l, 16); void alAire('DESTELLO', p, '#fff1d0', 0.2, 1.1, 0.3); }
-    void alAire('ONDA', l.pecho(1.2), c, 0.4, 3.8, 0.6, 0.5);
     await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
-    await hasta(t, 2.15);
+    await hasta(t, 2.1);
     await piqueros.retirar('#ffd98a');
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
