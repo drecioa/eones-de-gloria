@@ -4,10 +4,11 @@ import { CAMPANA, enemigosDe, progresoNuevo } from '../src/reglas/campana.ts';
 import { SOBRES, abrirSobre } from '../src/reglas/tienda.ts';
 import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
 import { BARCOS } from '../src/reglas/barcos.ts';
-import { mejorasEnemigo } from '../src/reglas/progresion.ts';
+import { mejorasEnemigo, porNivel } from '../src/reglas/progresion.ts';
 
 const N = 5000;
-const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
+// Con las habilidades en todo lo que deja el nivel.
+const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel, habilidades: Array<number>(6).fill(porNivel(nivel)) }));
 const MITO = 'atenea aquiles hercules medusa isis', HISTORIA = 'cesar gengis leonidas cleopatra juana';
 const MIXTO_A = 'atenea gengis leonidas medusa juana', MIXTO_B = 'cesar aquiles hercules cleopatra isis';
 
@@ -35,7 +36,7 @@ medir('Historia contra mixto', eq(HISTORIA), eq(MIXTO_A));
 // la segunda, el que además ha igualado esas mejoras.
 console.log('\nCampaña: los cinco héroes iniciales en automático, al nivel de la batalla. Sin mejoras y con las mismas que el enemigo');
 CAMPANA.forEach((b, i) => {
-  medir(`${i + 1}. ${b.nombre}`, eq(MITO, b.nivel), enemigosDe(b));
+  medir(`${i + 1}. ${b.nombre}`, eq(MITO, b.nivel).map((m) => ({ ...m, habilidades: [] })), enemigosDe(b));
   medir('   con las mejoras del enemigo', eq(MITO, b.nivel).map((m) => ({ ...m, ...mejorasEnemigo(b.nivel) })), enemigosDe(b));
 });
 

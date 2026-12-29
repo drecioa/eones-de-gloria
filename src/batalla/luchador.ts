@@ -189,6 +189,7 @@ export class Luchador extends Combatiente {
     this.rastro = 0.13;
     const p = this.raiz.position, e = this.efectos;
     if (e.veneno) soltar(this.pecho(1), { color: '#7dff4a', n: 1, fuerza: 0.2, sube: 0.7, vida: 0.9, tam: 0.1, radio: 0.45 });
+    if (e.quemadura) soltar(this.pecho(0.8), { color: '#ff7a1f', n: 1, fuerza: 0.2, sube: 1, vida: 0.6, tam: 0.14, hasta: 0.03, radio: 0.35 });
     if (e.furia) subir(p, '#ff6a2a', 2, 0.4, 0.7, 0.1);
     if (e.frenesi) subir(p, '#7fb4ff', 1 + Math.floor(e.frenesi / 2), 0.4, 0.8, 0.09);
     if (e.egida) soltar(this.pecho(1.1), { color: '#9fd0ff', n: 1, fuerza: 0.05, vida: 0.7, tam: 0.07, radio: 0.7 });
