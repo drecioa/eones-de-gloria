@@ -1252,8 +1252,10 @@ Object.assign(PODERES, {
     const golpe = hasta(t, GOLPE, evs).then(() => {
       suena('chapoteo');
       void alAire('DESTELLO', a.pecho(0.6), c, 0.5, 2.6, 0.22);
-      void enSuelo('ONDA', p, '#e8fbff', 0.5, 5, 0.6);
-      for (const [tono, n] of [['#f4fcff', 60], ['#a4d6e2', 40]] as const) soltar(v3(p.x, 0.2, p.z), { color: tono, n, fuerza: 3.4, sube: 6, vida: 1.1, tam: 0.3, hasta: 0.75, alfa: 0.8, peso: 9, freno: 0.4, humo: true, radio: 0.5 });
+      // La ola revienta contra el rival: gotas gruesas que vuelan con el barco y vuelven a caer, y una cortina de agua pulverizada.
+      const b = v3(p.x, 0.3, p.z);
+      soltar(b, { color: '#ffffff', n: 170, fuerza: 4.4, sube: 6, vida: 1.2, tam: 0.15, hasta: 0.05, peso: 11, freno: 0.3, humo: true, radio: 0.5, hacia: trirreme.rumbo });
+      soltar(b, { color: '#e4f3f6', n: 45, fuerza: 2.8, sube: 4.4, vida: 1, tam: 0.35, hasta: 0.95, alfa: 0.6, peso: 7, freno: 0.6, humo: true, radio: 0.6 });
       void durante(0.7, (k) => { suelo(a).copy(p).addScaledVector(trirreme.rumbo, 0.5 * Math.sin(k * Math.PI)); });
       return aplicar(evs, l);
     });

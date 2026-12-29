@@ -1,9 +1,10 @@
 // El trirreme de Artemisia en tierra: entra remando sobre su propia ola, embiste y se deshace en espuma. Solo se carga si ella pelea.
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
-import { enSuelo, soltar, v3 } from './efectos.ts';
+import { soltar, v3 } from './efectos.ts';
 import { camera, renderer, scene } from './escenario.ts';
 import { alViento, aparejar, PALO, REMO, type Datos } from './nave.ts';
+import { ola } from './ola.ts';
 import { durante, mundo } from './tiempo.ts';
 
 const ESCALA = 1.6; // unos siete metros: más alto que los personajes sin salirse de la pantalla
@@ -30,7 +31,8 @@ export async function prepararTrirreme({ scene: s }: GLTF) {
     o.frustumCulled = false;
     telas.push(o.material);
   });
-  await renderer.compileAsync(raiz, camera, scene);
+  ola.lamina.scale.setScalar(ESCALA);
+  await renderer.compileAsync(new THREE.Group().add(raiz, ola.lamina), camera, scene);
 }
 
 const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
@@ -47,41 +49,59 @@ function remar(fase: number) {
 export function travesia(p: THREE.Vector3, s: number) {
   const rumbo = v3(0.86 * s, 0, 0.5).normalize(), fin = p.clone().addScaledVector(rumbo, -(datos.proa[0] * ESCALA + 0.25)).setY(0);
   const via = new THREE.CubicBezierCurve3(v3(-14 * s, 0, CALLE), v3(-5 * s, 0, CALLE), fin.clone().addScaledVector(rumbo, -4), fin);
-  let recorrido = 0;
+  let recorrido = 0, antes = mundo.t, gotas = 0;
+  const huella: [number, THREE.Vector3][] = [];
   const poner = (en: THREE.Vector3, hacia: THREE.Vector3, hundido = 0) => {
-    recorrido += raiz.position.distanceTo(en);
+    recorrido += v3(raiz.position.x, 0, raiz.position.z).distanceTo(en);
+    huella.push([recorrido, en.clone()]);
     raiz.position.copy(en).setY(0.08 * Math.sin(mundo.t * 5) - hundido);
     raiz.rotation.set(0.03 * Math.sin(mundo.t * 4), Math.atan2(-hacia.z, hacia.x), 0.05);
+    raiz.updateMatrixWorld(true);
     remar(recorrido * 1.5);
+    ola.lamina.position.copy(en).setY(0.02);
+    ola.lamina.rotation.y = raiz.rotation.y;
+    ola.lamina.updateMatrixWorld(true);
+    ola.t.value = mundo.t;
+    ola.avance.value = recorrido / ESCALA;
+    // La estela se dobla por donde ha venido el barco: se mira por dónde pasaba siete metros atrás.
+    const atras = ola.lamina.worldToLocal((huella.find(([m]) => m > recorrido - 7) ?? huella[0])[1].clone()), lejos = 1.85 - atras.x;
+    ola.curva.value = lejos > 2 ? atras.z / lejos ** 2 : 0;
   };
-  let mojado = -1;
-  /** La ola que lo lleva: dos bigotes de espuma en la proa, agua a los costados y charcos detrás. */
-  const ola = (fuerza: number) => {
-    for (const l of [-1, 1]) {
-      const fuera = raiz.localToWorld(v3(0, 0, l)).sub(raiz.position).setY(0).normalize();
-      soltar(raiz.localToWorld(v3(1.7, 0.06, 0.12 * l)), { color: '#f4fcff', n: 9, fuerza: 2.6 * fuerza, sube: 3.2 * fuerza, hacia: fuera, vida: 0.7, tam: 0.2, hasta: 0.6, alfa: 0.8, peso: 7, humo: true, radio: 0.15 });
-      soltar(raiz.localToWorld(v3(3 * Math.random() - 1.6, 0.04, 0.3 * l)), { color: '#5fb4c6', n: 8, fuerza: 0.9, sube: 0.9, hacia: fuera, vida: 0.8, tam: 0.4, hasta: 0.95, alfa: 0.6, peso: 3, humo: true, radio: 0.4 });
+  /** Lo que salpica, a un ritmo que no depende de los cuadros por segundo: la rompiente de la proa, la cresta que se abre y las palas de los remos. */
+  const salpicar = (brio: number) => {
+    gotas += (mundo.t - antes) * 30;
+    antes = mundo.t;
+    for (; gotas >= 1; gotas--) for (const l of [-1, 1]) {
+      const punto = (x: number, y: number, z: number) => ola.lamina.localToWorld(v3(x, y, z * l)), fuera = punto(0, 0, 1).sub(punto(0, 0, 0)).normalize();
+      const adelante = fuera.clone().addScaledVector(rumbo, 0.5).normalize();
+      soltar(punto(1.75, 0.22 * brio, 0.1), { color: '#ffffff', n: 12, fuerza: 2.6 * brio, sube: 4 * brio, hacia: adelante, vida: 0.8, tam: 0.12, hasta: 0.05, peso: 10, freno: 0.3, humo: true, radio: 0.16 });
+      soltar(punto(1.65, 0.25 * brio, 0.14), { color: '#eef8fa', n: 4, fuerza: 1.8 * brio, sube: 2.8 * brio, hacia: adelante, vida: 0.6, tam: 0.25, hasta: 0.7, alfa: 0.55, peso: 6, humo: true, radio: 0.15 });
+      const d = 2.4 * Math.random();
+      soltar(punto(1.85 - d, 0.3 * brio * Math.exp(-0.4 * d), 0.07 + 0.46 * d ** 0.74), { color: '#f4fbfc', n: 7, fuerza: 1.5 * brio, sube: 2.3 * brio, hacia: fuera, vida: 0.6, tam: 0.12, hasta: 0.05, alfa: 0.9, peso: 8, freno: 0.5, humo: true, radio: 0.12 });
+      soltar(punto(2.3 * Math.random() - 1.15, 0.1, 0.95), { color: '#dff0f3', n: 3, fuerza: 0.6, sube: 1.7, vida: 0.45, tam: 0.08, hasta: 0.05, alfa: 0.8, peso: 8, humo: true, radio: 0.12 });
     }
-    if (mundo.t < mojado) return;
-    mojado = mundo.t + 0.06;
-    void enSuelo('HALO', raiz.position, '#1f6f86', 2.4, 4.2, 0.9, 0, 0.5);
   };
   return {
     rumbo,
     /** Llega en `dura` segundos, empuja con lo que le queda y se deshace. */
     async embestir(dura: number) {
       for (const t of telas) t.opacity = 1;
+      ola.brio.value = ola.visible.value = 1;
       raiz.position.copy(via.v0);
-      scene.add(raiz);
-      await durante(dura, (k) => { const u = k ** 1.2; poner(via.getPoint(u), via.getTangent(u)); ola(1); });
-      await durante(0.45, (k) => { poner(fin.clone().addScaledVector(rumbo, 0.45 * Math.sin(k * Math.PI / 2)), rumbo); ola(1 - k); });
-      const alto = raiz.position.clone();
+      antes = mundo.t;
+      scene.add(raiz, ola.lamina);
+      await durante(dura, (k) => { const u = k ** 1.2; poner(via.getPoint(u), via.getTangent(u)); salpicar(1); });
+      // Al chocar, el agua que traía sube de golpe por la proa y luego se aplana.
+      await durante(0.45, (k) => { poner(fin.clone().addScaledVector(rumbo, 0.45 * Math.sin(k * Math.PI / 2)), rumbo); ola.brio.value = 1 + 0.9 * Math.sin(k * Math.PI) - 0.4 * k; salpicar(1.2 - 0.6 * k); });
+      const alto = raiz.position.clone().setY(0);
       await durante(0.6, (k) => {
         poner(alto, rumbo, 0.9 * k * k);
         for (const t of telas) t.opacity = 1 - k;
+        ola.brio.value = 0.6 * (1 - k);
+        ola.visible.value = 1 - k ** 3;
         for (let i = 0; i < 3; i++) soltar(raiz.localToWorld(v3(4.4 * Math.random() - 2.2, 0.6 * (1 - k) + 0.1, 0.5 * Math.random() - 0.25)), { color: '#dcecf0', n: 3, fuerza: 0.7, sube: 1.2, vida: 0.8, tam: 0.24, hasta: 0.6, alfa: 0.5, peso: 4, humo: true, radio: 0.3 });
       });
-      scene.remove(raiz);
+      scene.remove(raiz, ola.lamina);
     },
   };
 }
