@@ -15,6 +15,7 @@ import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
+import { prepararCarro } from './carro.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
 import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
@@ -106,6 +107,7 @@ const modelos = new Map<string, GLTF>(), cargador = new GLTFLoader().setMeshoptD
 /** Carga los modelos que falten y coloca a todos en el campo. */
 async function formar(avance: HTMLElement) {
   const ids = new Set([...datos.aliados, ...datos.enemigos].map((m) => m.id));
+  if (ids.has('ramses')) ids.add('carro');
   // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría toda la colección.
   for (const [id, m] of modelos) {
     if (ids.has(id)) continue;
@@ -139,6 +141,7 @@ async function formar(avance: HTMLElement) {
     return new Luchador(u, repetido ? gemelo(raiz) : raiz, animations, { ...FICHAS[id], puesto: PUESTOS[u.bando][sitios[u.bando].indexOf(u)] });
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
+  if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
   await (compilados ??= calentar());
 }
 /** Copia de un personaje que ya está en el campo: el mismo héroe puede pelear en los dos bandos. */

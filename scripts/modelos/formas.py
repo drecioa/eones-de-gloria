@@ -58,3 +58,48 @@ def torno(nombre, perfil, seg, mat, eje):
     n = len(perfil) - 1
     o = rejilla(nombre, lambda u, v: eje @ V((perfil[round(v * n)][0] * math.cos(2 * math.pi * u), perfil[round(v * n)][0] * math.sin(2 * math.pi * u), perfil[round(v * n)][1])), seg, n, mat, True)
     return o
+def pesar(o, f):
+    """f(punto) -> {hueso: peso}. Normaliza y sustituye los pesos que hubiera."""
+    o.vertex_groups.clear()
+    for v in o.data.vertices:
+        w = {k: x for k, x in f(v.co).items() if x > .001}; s = sum(w.values())
+        for k, x in w.items():
+            (o.vertex_groups.get(k) or o.vertex_groups.new(name=k)).add([v.index], x / s, 'REPLACE')
+ACABADO = {'mats': {}, 'piel': {}}
+def material(nombre, tipo, oscuro, claro, **op):
+    """Material propio de un personaje. tipo: metal, tela, cuero, pelo, laca o piedra; hornear.py le da el detalle."""
+    ACABADO['mats'][nombre] = dict(tipo=tipo, oscuro=oscuro, claro=claro, **op)
+    m = MATS['acero' if tipo == 'metal' else 'tela'].copy(); m.name = nombre; MATS[nombre] = m
+    m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*claro, 1)
+def mira(p, d): return Matrix.Translation(p) @ V(d).to_track_quat('Z', 'Y').to_matrix().to_4x4()
+# --- superficies: S(u, v, mas) da el punto de una pieza levantado mas metros, para poner encima chapas y cantos con relieve
+def lisa(P, fuera, cierra=True):
+    """Superficie que pasa por una malla de puntos P[u][v]. fuera(p) dice hacia dónde mira."""
+    nu, nv = len(P), len(P[0]) - 1; pu = (lambda i: i % nu) if cierra else (lambda i: max(0, min(nu - 1, i))); N = []
+    for i in range(nu):
+        N.append([])
+        for j in range(nv + 1): n = (P[pu(i + 1)][j] - P[pu(i - 1)][j]).cross(P[i][min(nv, j + 1)] - P[i][max(0, j - 1)]).normalized(); N[-1].append(n if n.dot(fuera(P[i][j])) > 0 else -n)
+    def S(u, v, mas=0):
+        x, y = u * (nu if cierra else nu - 1), max(0, min(.99999, v)) * nv; i, j = math.floor(x), int(y); a, b = x - i, y - j; q = lambda M: M[pu(i)][j].lerp(M[pu(i + 1)][j], a).lerp(M[pu(i)][j + 1].lerp(M[pu(i + 1)][j + 1], a), b); return q(P) + q(N).normalized() * mas
+    return S
+def chapa(nombre, S, mat, peso, nu, nv, mas=0, v0=0, v1=1, cierra=True, g=.004):
+    o = rejilla(nombre, lambda u, v: S(u, mezcla(v0, v1, v), mas - g), nu, nv, mat, cierra); grosor(o, g); return pesar(o, peso)
+def relieve(nombre, S, camino, ancho, mat, peso, alto=.005, cierra=False):
+    """Listón biselado que recorre la superficie por los puntos (u, v) del camino. ancho puede ser función del recorrido, de 0 a 1."""
+    n = len(camino); C = [S(*c) for c in camino]; an = ancho if callable(ancho) else lambda t: ancho; F = ((-.5, -.003), (-.5, alto * .55), (-.34, alto), (.34, alto), (.5, alto * .55), (.5, -.003), (-.5, -.003))
+    def f(u, v):
+        i = round(u * (n if cierra else n - 1)) % n; t = (C[(i + 1) % n] - C[i - 1]) if cierra else C[min(n - 1, i + 1)] - C[max(0, i - 1)]; m = (S(*camino[i], .01) - C[i]).normalized(); l = t.cross(m).normalized(); w, h = F[round(v * 6)]; return C[i] + l * w * an(i / max(1, n - 1)) + m * h
+    return pesar(rejilla(nombre, f, n if cierra else n - 1, 6, mat, cierra), peso)
+vuelta = lambda v, n=64: [(i / n, v) for i in range(n)]
+def recta(a, b, n=8): return [(mezcla(a[0], b[0], i / n), mezcla(a[1], b[1], i / n)) for i in range(n + 1)]
+def disco(p, d, r, w, oro='oro_c'): return pesar(torno('disco', [(0, .30 * r), (.35 * r, .27 * r), (.62 * r, .15 * r), (.72 * r, .06 * r), (.80 * r, .16 * r), (.93 * r, .15 * r), (r, .02 * r), (r, -.10 * r)], 30, oro, mira(p, d)), w)
+def sol_alado(S, c, ancho, alto, r, peso, filas=3, plumas=7, cola=.8, oro='oro_c'):
+    """Sol con dos alas desplegadas sobre la superficie S. c es su centro (u, v); ancho y alto van en unidades de u y v; r, en metros."""
+    for s in (1, -1):
+        for f in range(filas):
+            for i in range(plumas):
+                t = (i + .5) / plumas; an = mezcla(-.10, 1.15, t); L = (1 - .20 * f) * mezcla(1, .60, t); b = (c[0] + s * ancho * .10, c[1] - alto * .12)
+                p = [(b[0] + s * ancho * L * q * math.cos(an), b[1] - alto * .55 * paso(0, .8, q) * (1 - t) * .5 + alto * 1.35 * L * q * math.sin(an)) for q in [k / 7 for k in range(1, 8)]]
+                relieve('ala', lambda u, v, mas=0, f=f, i=i: S(u, v, mas + .003 * f + .0009 * (i % 2)), p, lambda q: r * .42 * (.75 + .25 * q) * (1 - .55 * paso(.86, 1, q)), oro, peso, .005 + .10 * r)
+    for i in range(5): a = (i - 2) * .20; relieve('cola', S, [(c[0] + ancho * .30 * q * a, c[1] + alto * cola * q) for q in [k / 6 for k in range(1, 7)]], lambda q: r * .36 * (.7 + .5 * q), oro, peso, .005 + .10 * r)
+    p = S(*c, .004); disco(p, S(*c, .02) - p, r, peso, oro)

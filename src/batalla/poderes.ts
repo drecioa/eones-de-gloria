@@ -3,6 +3,8 @@ import * as THREE from 'three';
 import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
+import { balanza, corazon, inclinar } from './balanza.ts';
+import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
@@ -250,7 +252,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
   } else {
-    await espera(inicio + IMPACTO - mundo.t);
+    await espera(inicio + (l.ficha.impacto ?? IMPACTO) - mundo.t);
     adelantar(evs);
     const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
     if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
@@ -293,14 +295,39 @@ function abrirGrietas(p: THREE.Vector3, brasa: string, tam: number) {
   void enSuelo('GRIETAS', p, brasa, tam * 0.9, tam, 0.9);
 }
 /** Treinta y tres flechas repartidas entre los que reciben un golpe. */
+/** Las flechas caen desde delante de los que las reciben, que es de donde las disparan. */
 function lluvia(evs: Evento[]) {
-  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => suelo(de(e.a)));
+  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => de(e.a));
   for (let i = 0; metas.length && i < 33; i++) {
-    const m = metas[i % metas.length], fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
-    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + 3.4, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
+    const x = metas[i % metas.length], m = suelo(x), delante = x.u.bando ? -3.4 : 3.4, fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
+    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + delante, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
   }
 }
 const PODERES: Record<string, Poder> = {
+  // Carga de Qadesh: llama al carro con el arco y se desvanece, entra montado por detrás de los suyos, atraviesa al rival y se pierde fuera de la pantalla.
+  async ramses(l, a, evs) {
+    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, calle = l.u.bando ? -4.8 : -4, meta = a.casa; // la calle pasa por el fondo, detrás de su equipo
+    const via = recorrido([[1.1, -14 * s, calle], [2, -5.2 * s, calle], [2.9, meta.x, meta.z - 0.5], [4, 15 * s, meta.z]]);
+    l.animar('ramses');
+    l.barras.visible = false; // taparía el arco en alto
+    const golpes = hasta(t0, 2.9, evs).then(() => aplicar(evs, l));
+    void espera(2.55).then(() => l.blandir('r', color(l), 0.5));
+    await hasta(t0, 0.75);
+    subir(casa, '#ffd98a', 26, 0.5);
+    await l.desvanecer(true);
+    void l.desvanecer(false, 0.05);
+    await cadaCuadro(() => {
+      const t = mundo.t - t0, r = via.rumbo(t);
+      l.raiz.position.copy(llevarCarro(via.en(t), r));
+      l.raiz.rotation.y = Math.atan2(r.x, r.z);
+      return t > 4;
+    });
+    retirarCarro();
+    l.raiz.position.copy(casa);
+    l.raiz.rotation.y = l.giro;
+    if (!l.caido) { subir(casa, '#ffd98a', 26, 0.5); await l.desvanecer(false); }
+    await golpes;
+  },
   // Cólera: salta y cae con todo el peso sobre la lanza.
   async aquiles(l, a, evs) {
     await l.correr(suelo(a), 1.95);
@@ -568,34 +595,49 @@ const PODERES: Record<string, Poder> = {
   },
   // Horda (y Carga de Qadesh): dispara al cielo y responde toda la estepa.
   async gengis(l, _a, evs) {
-    const t = mundo.t;
+    const suelta = l.u.heroe.id === 'arquero' ? 1.27 : 0.88, t = mundo.t + suelta - 0.88; // el arquero saca antes la flecha del carcaj
     l.animar(l.u.heroe.id);
     await hasta(t, 0.88);
-    const arco = l.hueso('punta_l');
-    for (const x of [-0.3, 0, 0.3]) void flecha(arco.clone().add(v3(0, x * 0.2, x * 0.2)), arco.clone().add(v3(-4 + x, 8, x)), 20);
+    const arco = l.hueso('punta_l'), haciaRival = l.u.bando ? -4 : 4;
+    for (const x of [-0.3, 0, 0.3]) void flecha(arco.clone().add(v3(0, x * 0.2, x * 0.2)), arco.clone().add(v3(haciaRival + x, 8, x)), 20);
     await hasta(t, 1.3);
     lluvia(evs);
     await hasta(t, 1.75, evs);
     for (const g of porObjetivo(evs)) await aplicar(g, l);
     await hasta(t, 2.5);
   },
-  // Peso del corazón: se lo arranca, lo sostiene en la palma y lo juzga.
+  // Peso del corazón: se lo arranca al rival, lo pesa contra la pluma de Maat y, como pesa más, dicta sentencia.
   async anubis(l, a, evs) {
-    const t = mundo.t;
+    const t = mundo.t, sitio = suelo(l).clone().add(v3(l.u.bando ? -1.95 : 1.95, 3.7, -0.5)); // la balanza flota ante él, por encima de las barras de vida
     void l.mirar(suelo(a));
     l.animar('anubis');
-    void atardecer(1.4, 0.9);
-    void enSuelo('RUNAS', suelo(a), '#b06cff', 0.6, 2.6, 1.8, -0.1);
-    await hasta(t, 0.8, evs);
-    const palma = () => l.hueso('hand_l').add(v3(0, 0.22, 0));
-    void haz(() => a.pecho(), palma, '#b06cff', 0.28, 0.16, 0.85);
+    void atardecer(1.8, 0.9);
+    void enSuelo('RUNAS', suelo(a), '#b06cff', 0.6, 2.6, 2.1, -0.1);
+    await hasta(t, 0.7);
+    void haz(() => a.pecho(), () => l.hueso('hand_l'), '#b06cff', 0.24, 0.14, 0.5);
     soltar(a.pecho(), { color: '#3a1a5a', n: 18, fuerza: 1.6, vida: 1.1, tam: 0.3, hasta: 1, alfa: 0.5, humo: true });
-    await aplicar(evs, l);
-    await orbe(a.pecho(), palma(), '#ff5ab0', 0.7, 9);
-    void alAire('DESTELLO', palma(), '#ff8ad0', 0.4, 1.8, 0.4);
-    void fogonazo(palma(), '#b06cff', 30, 0.5);
-    soltar(palma(), { color: '#ff8ad0', n: 24, fuerza: 1.8, vida: 0.7, tam: 0.1 });
-    await hasta(t, 2.1);
+    balanza.visible = true;
+    corazon.visible = false;
+    const coloca = (tam = 1) => { balanza.position.copy(sitio); balanza.scale.setScalar(2.1 * Math.max(0.01, tam)); };
+    const plato = () => corazon.getWorldPosition(v3());
+    inclinar(-0.12);
+    coloca();
+    const destino = plato(), vuela = orbe(a.pecho(), destino, '#ff3a5a', 0.7, a.pecho().distanceTo(destino) / 0.4);
+    await durante(0.4, (k) => coloca(k * (2 - k)));
+    await vuela;
+    corazon.visible = true;
+    void alAire('DESTELLO', plato(), '#ff8a9a', 0.4, 1.4, 0.3);
+    await durante(0.62, (k) => { coloca(); inclinar(-0.12 + 0.44 * k * k * (3 - 2 * k) + 0.07 * Math.sin(k * 14) * (1 - k)); corazon.scale.setScalar(1 + 0.12 * Math.max(0, Math.sin(k * 19))); });
+    await hasta(t, 1.92, evs);
+    soltar(plato(), { color: '#ff5a6a', n: 26, fuerza: 2.4, vida: 0.6, tam: 0.1 });
+    corazon.visible = false;
+    void fogonazo(a.pecho(), '#b06cff', 35, 0.5);
+    void columna(suelo(a), '#b06cff', 0.7, 6, 0.9);
+    const golpe = aplicar(evs, l);
+    await durante(0.35, (k) => { coloca(1 - k * k); inclinar(0.32 - 0.44 * k); });
+    balanza.visible = false;
+    await golpe;
+    await hasta(t, 2.7);
   },
   // Águila de Zeus: la llama con la mano en alto y señala al rival; ella baja en picado, le clava las garras y vuelve al cielo.
   async zeus(l, a, evs) {
@@ -1051,7 +1093,7 @@ Object.assign(PODERES, {
     await repartir(l, evs, (x) => { void columna(suelo(x), c, 0.7, 9, 1.4); void enSuelo('RUNAS', suelo(x), c, 0.5, 2.2, 1.2, 0.1); });
     await hasta(t, 1.95);
   },
-  jinete: disparo(1, 20), ninja: disparo(3, 24), ramses: PODERES.gengis,
+  jinete: disparo(1, 20), ninja: disparo(3, 24),
 } satisfies Record<string, Poder>);
 let proximo = 0;
 /** Lo que desprenden siempre algunos: humo y brasas de las mechas de Barbanegra, chispas del rayo de Zeus. */

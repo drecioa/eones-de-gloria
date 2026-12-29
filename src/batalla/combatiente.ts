@@ -40,7 +40,7 @@ export abstract class Combatiente {
   protected mallas: { o: THREE.Mesh; propio: THREE.MeshStandardMaterial; piedra?: THREE.MeshStandardMaterial }[] = [];
   private lienzo = document.createElement('canvas');
   private textura = new THREE.CanvasTexture(this.lienzo);
-  protected barras = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textura, depthTest: false, fog: false, toneMapped: false }));
+  readonly barras = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textura, depthTest: false, fog: false, toneMapped: false }));
   private pintado = '';
   protected rastro = 0;
 
