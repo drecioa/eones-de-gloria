@@ -1,7 +1,7 @@
 # Viste a Leónidas según las vistas de Diego: coraza musculada y grebas de bronce, faldellín carmesí con pteruges, casco de cresta roja, capa prendida al hombro derecho, lanza y escudo con la lambda.
 from ropero import *
-material('bronce_l', 'metal', (.120, .056, .018), (.37, .190, .062)); material('oro_l', 'metal', (.50, .25, .045), (.90, .56, .16)); material('bronce_e', 'metal', (.085, .036, .012), (.29, .130, .040))
-material('carmesi', 'tela', (.075, .002, .004), (.255, .004, .008)); material('cuero_l', 'cuero', (.030, .014, .010), (.105, .050, .034)); material('cuero_s', 'cuero', (.045, .018, .010), (.150, .064, .036)); material('asta_l', 'madera', (.070, .022, .012), (.215, .078, .040)); material('tabla', 'madera', (.050, .018, .010), (.165, .066, .034), vetas=1)
+material('bronce_l', 'metal', (.120, .056, .018), (.38, .172, .050)); material('oro_l', 'metal', (.50, .25, .045), (.90, .56, .16)); material('bronce_e', 'metal', (.085, .036, .012), (.29, .130, .040))
+material('carmesi', 'tela', (.075, .001, .002), (.245, .001, .004)); material('cuero_l', 'cuero', (.030, .014, .010), (.105, .050, .034)); material('cuero_s', 'cuero', (.045, .018, .010), (.150, .064, .036)); material('asta_l', 'madera', (.070, .022, .012), (.215, .078, .040)); material('tabla', 'madera', (.050, .018, .010), (.165, .066, .034), vetas=1)
 ACABADO['piel'] = dict(valor=.80, sat=1.14, tinte=(1., .80, .62)); ACABADO['cejas'] = (.20, .13, .09); ACABADO['ojos'] = (.55, .42, .32); random.seed(11)
 B_, O_, C_ = 'bronce_l', 'oro_l', 'carmesi'; PX, PE = ZO / 1387, ZO / 1258  # metros por píxel de las vistas sin equipo y con él: los ojos mandan
 def zv(y): return (1500 - y) * PX  # altura de un píxel de la vista sin equipo
@@ -18,9 +18,9 @@ def musculo(c, n):  # abdominales en tres filas, oblicuos y el escalón del peto
     for m in (450, 500, 545): h += .005 * g(x, 100, 18) * g(y + .5 * (x - 100), m, 14)
     return h - .005 * g(x, 0, 8) * paso(600, 540, y)
 prenda('coraza', B_, zv(612), ZN + .005, .014, -.055, (.112, .105), 4, musculo, None); o = bpy.data.objects['coraza']; pesar(o, piel); CO = superficie('coraza')
-bm = bmesh.new(); bm.from_mesh(o.data)
+bm = bmesh.new(); bm.from_mesh(o.data); cortar(bm, lambda p: min(-.02 - p.y, ZN - zv(278) - math.hypot(p.x, p.z - ZN))); bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=.0012); bm.to_mesh(o.data)
 for l in bordes(bm):
-    if max(p.z for p in l) > zv(480): pesar(tubo('ribete', suave(l, 14, True), .0068, O_, True, 8), piel)
+    if max(p.z for p in l) > zv(480): pesar(tubo('ribete', suave(l, 5, True), .0068, O_, True, 8), piel)
 bm.free()
 def moldura(pts, r, w=rigido): pesar(tubo('moldura', pts, r, O_, False, 8), w)
 moldura([ante(CO[0], x * PX, canto_p(x * PX) + .001, .003) for x in range(-134, 135, 4)], .0058)
@@ -91,7 +91,7 @@ F0, F1 = -26, 108
 cresta(lomo, F0, F1, lambda f: mezcla(.046, .020, paso(F0 + 20, 95, f)), lambda f: mezcla(.022, .013, paso(F0, 80, f)), lambda f: mezcla(.150, .165, paso(F0, 50, f)) + .06 * paso(80, F1, f), (.27, .004, .007), B_, O_)
 
 # --- barba cerrada y rizos que asoman bajo la nuca
-PELO = (.050, .022, .010); barba_ondas(PELO, .020, .022, .010, .036, .0056, .45, .62)
+PELO = (.044, .017, .007); barba_ondas(PELO, .019, .009, .005, .032, .0046, .45, .45)
 for capa_, n, r in ((0, 22, .0100), (1, 20, .0088), (2, 17, .0078)):
     for i in range(n):
         A = mezcla(86, 274, (i + .5 * (capa_ % 2)) / (n - .5)) + random.uniform(-4, 4); g = math.radians(A); de = V((math.sin(g), -math.cos(g), 0)); ot = V((math.cos(g), math.sin(g), 0)); fase = random.uniform(0, 6.28); z0, z1 = ze(258), ze(mezcla(326, 338, abs(math.cos(g))) - 16 * capa_ + random.uniform(-6, 5)); l = []

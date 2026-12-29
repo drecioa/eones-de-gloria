@@ -245,7 +245,7 @@ def barba_ondas(color, corto=.055, punta=.115, medio=.055, guia=.046, r_guia=.00
     random.shuffle(caras); raices = []; K, KB = round(10 * fino), round(9 * fino)
     for c, n in caras:
         x, z = abs(c.x), c.z - ZO
-        if z > (-.066 if x < .044 else -.030 - .4 * (.085 - x)) or x < .028 and -.098 < z < -.066: continue
+        if z > (-.066 if x < .044 else -.030 - .4 * (.085 - x)) or x < .028 and -.098 < z < -.066 or fino < 1 and x > .028 and z < -.112 and n.z > -.3: continue  # corta, dejaría mechones sueltos en el cuello
         if all((c - a).length > .0135 * fino for a, _ in raices): raices.append((c, n))
     for c, n in raices:
         x = abs(c.x); L = corto + punta * math.exp(-(x / .045) ** 2) * paso(-.085, -.125, c.z - ZO) + medio * paso(-.05, -.11, c.z - ZO); fase = random.uniform(0, 6.28); l = []; s = math.copysign(1, c.x)
