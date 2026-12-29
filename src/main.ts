@@ -6,7 +6,7 @@ import { HABILIDAD_MAX, mejoraDe, recargaReal, textoDe, tipoMejora, type Habilid
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
 import { BARCOS, EN_LINEA, type Barco } from './reglas/barcos.ts';
 import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, costeHabilidad, delCapitan, habilidadesDe, nivelParaHabilidad, subirHabilidad, topeHabilidad, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
-import { controlesSonido, fanfarria, musica, sonarCartas } from './sonido.ts';
+import { alLograr, controlesSonido, fanfarria, musica, sonarCartas, suena } from './sonido.ts';
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, ENERGIA_MAX, EQUIPOS_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, flotaDe, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
 
@@ -585,7 +585,7 @@ function panelHabilidades(id: string, habilidades: string[][], elegida: number) 
 /** Sube la habilidad `i` y devuelve lo que hay que contarle al jugador. */
 function mejorarHabilidad(id: string, i: number) {
   const h = habilidadesDe(unidad(id))[i], nombre = h.nombre, nivel = progreso.habilidades[id]?.[i] ?? 0, freno = frenoHabilidad(id, i, nivel);
-  if (subirHabilidad(progreso, id, i)) return `${nombre} sube al nivel ${nivel + 1}. ${mejoraDe(h, nivel + 1)}`;
+  if (alLograr(subirHabilidad(progreso, id, i), 'ui-mejora')) return `${nombre} sube al nivel ${nivel + 1}. ${mejoraDe(h, nivel + 1)}`;
   return freno === 'Máximo' ? `${nombre} ya está al nivel máximo.` : freno ? `${freno}.` : `Cuesta ${costeHabilidad(h, nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`;
 }
 
@@ -647,15 +647,15 @@ function detalle(id: string, ids: string[], volver: (id: string) => void, elegid
     },
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
-    nivel: () => mejorar('[data-a=nivel]', subirNivel(progreso, id) ? `${h.nombre} sube al nivel ${m.nivel + 1}.`
+    nivel: () => mejorar('[data-a=nivel]', alLograr(subirNivel(progreso, id), 'ui-mejora') ? `${h.nombre} sube al nivel ${m.nivel + 1}.`
       : m.nivel >= NIVEL_MAX ? 'Ya está en el nivel máximo.' : m.nivel >= topeNivel ? `Ningún personaje pasa de tu nivel de jugador, que es el ${progreso.jugador}. Sube con la experiencia de las batallas.` : `Cuesta ${costeNivel(m.nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`),
-    estrella: () => mejorar('[data-a=estrella]', subirEstrella(progreso, id) ? `${h.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
+    estrella: () => mejorar('[data-a=estrella]', alLograr(subirEstrella(progreso, id), 'ui-mejora') ? `${h.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
       : m.estrellas >= ESTRELLAS_MAX ? 'Ya tiene todas las estrellas.'
       : `Necesitas ${costeEstrella} fragmentos de ${h.nombre} y tienes ${fragmentos}. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(id))} También salen en los sobres de la tienda.`),
     pieza: (boton) => {
       const t = Number(boton.dataset.t), p = PIEZAS[t], pieza = p.grados[m.grado - 1], puesta = `${pieza} (${p.nombre.toLowerCase()}): ${p.da}.`;
       const texto = m.puestas.includes(t) ? `Lleva ${puesta}`
-        : !ponerPieza(progreso, id, t) ? `${pieza} (${p.nombre.toLowerCase()}, ${p.da}): necesitas ${costePieza(m.grado)} y tienes ${progreso.piezas[indicePieza(m.grado, t)]}. ${dondeSeGana((i) => recompensa(CAMPANA[i], i, CAMPANA.length).grado === m.grado)}`
+        : !alLograr(ponerPieza(progreso, id, t), 'ui-equipar') ? `${pieza} (${p.nombre.toLowerCase()}, ${p.da}): necesitas ${costePieza(m.grado)} y tienes ${progreso.piezas[indicePieza(m.grado, t)]}. ${dondeSeGana((i) => recompensa(CAMPANA[i], i, CAMPANA.length).grado === m.grado)}`
         : progreso.grados[id] > m.grado ? `Equipamiento completo: ${h.nombre} pasa al grado ${ROMANOS[m.grado]}.` : `Se pone ${puesta}`;
       mejorar(`[data-t="${t}"]`, texto);
     },
@@ -707,9 +707,9 @@ function detalleBarco(id: string, ids: string[], volver: (id: string) => void, e
     mejorar: () => mejorar('[data-a=mejorar]', mejorarHabilidad(id, elegida)),
     anterior: ir(-1, 'anterior'),
     siguiente: ir(1, 'siguiente'),
-    nivel: () => mejorar('[data-a=nivel]', subirNivelBarco(progreso, id) ? `${x.nombre} sube al nivel ${m.nivel + 1}.`
+    nivel: () => mejorar('[data-a=nivel]', alLograr(subirNivelBarco(progreso, id), 'ui-mejora') ? `${x.nombre} sube al nivel ${m.nivel + 1}.`
       : m.nivel >= NIVEL_MAX ? 'Ya está en el nivel máximo.' : m.nivel >= topeNivel ? `Ningún barco pasa del nivel de su capitán: ${capitan.nombre} tiene el ${topeNivel}.` : `Cuesta ${costeNivel(m.nivel)} de oro y tienes ${progreso.oro}. Lo da cualquier batalla.`),
-    estrella: () => mejorar('[data-a=estrella]', subirEstrellaBarco(progreso, id) ? `${x.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
+    estrella: () => mejorar('[data-a=estrella]', alLograr(subirEstrellaBarco(progreso, id), 'ui-mejora') ? `${x.nombre} asciende a ${m.estrellas + 1} estrellas: más vida y más ataque.`
       : m.estrellas >= ESTRELLAS_MAX ? 'Ya tiene todas las estrellas.'
       : `Necesitas ${costeEstrella} planos de ${x.nombre} y tienes ${planos}. Los deja ${capitan.nombre} al caer derrotado. ${dondeSeGana((i) => CAMPANA[i].enemigos.includes(x.capitan))}`),
   });
@@ -753,6 +753,7 @@ function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] })
     abrir: (b) => {
       const sobre = SOBRES.find((s) => s.id === b.dataset.id)!, cartas = abrirSobre(progreso, sobre, Date.now());
       if (!cartas) return tienda(volver);
+      suena('ui-monedas');
       guardar();
       sonarCartas(cartas.map((c) => c.rareza));
       tienda(volver, { sobre, cartas });
@@ -768,7 +769,7 @@ function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] })
 
 async function luchar(i: number, mar = false) {
   const b = (mar ? CAMPANA_NAVAL : CAMPANA)[i];
-  musica('batalla');
+  musica(b.escenario);
   pantalla.className = 'hud';
   pantalla.onclick = null;
   pantalla.innerHTML = '<p class="hud-carga" role="status">Preparando la batalla…</p>';
