@@ -17,6 +17,8 @@ export interface Ficha {
   alcance?: number;
   /** Metros por segundo al ir hacia el rival, si no son los de todos: la RAPIDEZ que tenga en animar.py. */
   paso?: number;
+  /** Segundo de «ataque» en que suelta el disparo, si no es el de todos. */
+  impacto?: number;
   /** Altura de las barras, para los que llevan sombrero u orejas. */
   alto?: number;
 }

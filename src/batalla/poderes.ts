@@ -236,7 +236,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
   } else {
-    await espera(inicio + IMPACTO - mundo.t);
+    await espera(inicio + (l.ficha.impacto ?? IMPACTO) - mundo.t);
     adelantar(evs);
     const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
     if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
@@ -279,11 +279,12 @@ function abrirGrietas(p: THREE.Vector3, brasa: string, tam: number) {
   void enSuelo('GRIETAS', p, brasa, tam * 0.9, tam, 0.9);
 }
 /** Treinta y tres flechas repartidas entre los que reciben un golpe. */
+/** Las flechas caen desde delante de los que las reciben, que es de donde las disparan. */
 function lluvia(evs: Evento[]) {
-  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => suelo(de(e.a)));
+  const metas = evs.filter((e) => e.tipo === 'golpe').map((e) => de(e.a));
   for (let i = 0; metas.length && i < 33; i++) {
-    const m = metas[i % metas.length], fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
-    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + 3.4, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
+    const x = metas[i % metas.length], m = suelo(x), delante = x.u.bando ? -3.4 : 3.4, fin = v3(m.x + (Math.random() - 0.5) * 1.5, 0.3, m.z + (Math.random() - 0.5) * 1.5);
+    void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + delante, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
   }
 }
 const PODERES: Record<string, Poder> = {
@@ -554,11 +555,11 @@ const PODERES: Record<string, Poder> = {
   },
   // Horda (y Carga de Qadesh): dispara al cielo y responde toda la estepa.
   async gengis(l, _a, evs) {
-    const t = mundo.t;
+    const suelta = l.u.heroe.id === 'arquero' ? 1.27 : 0.88, t = mundo.t + suelta - 0.88; // el arquero saca antes la flecha del carcaj
     l.animar(l.u.heroe.id);
     await hasta(t, 0.88);
-    const arco = l.hueso('punta_l');
-    for (const x of [-0.3, 0, 0.3]) void flecha(arco.clone().add(v3(0, x * 0.2, x * 0.2)), arco.clone().add(v3(-4 + x, 8, x)), 20);
+    const arco = l.hueso('punta_l'), haciaRival = l.u.bando ? -4 : 4;
+    for (const x of [-0.3, 0, 0.3]) void flecha(arco.clone().add(v3(0, x * 0.2, x * 0.2)), arco.clone().add(v3(haciaRival + x, 8, x)), 20);
     await hasta(t, 1.3);
     lluvia(evs);
     await hasta(t, 1.75, evs);
