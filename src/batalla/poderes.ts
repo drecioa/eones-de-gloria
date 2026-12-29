@@ -272,7 +272,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else if (id === 'dama') {
     return estrellar(l, a, evs, inicio);
   } else if (id === 'isabel') {
-    return cetroDeLuz(l, a, evs, inicio);
+    return cetroDeLuz(l, a, evs, inicio, 5.6); // apunta algo por encima: más bajo, el cetro queda detrás de las barras de vida de los suyos
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
@@ -381,8 +381,8 @@ async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
 }
 
 /** Mandato real de Isabel: la luz se junta en el rubí del cetro, que apunta al rival y lo deja señalado. Los tiempos son los de «ataque» e «isabel1» en animar.py. */
-async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number) {
-  const c = color(l), rubi = () => l.hueso('punta_r'), senala = (l.senala = { a: a.pecho(1.8), k: 0 }), suave = THREE.MathUtils.smoothstep;
+async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number, alto = 1.8) {
+  const c = color(l), rubi = () => l.hueso('punta_r'), senala = (l.senala = { a: a.pecho(alto), k: 0 }), suave = THREE.MathUtils.smoothstep;
   void durante(1.75, () => { senala.k = suave(mundo.t - t, 0.4, 0.64) * (1 - suave(mundo.t - t, 1.3, 1.7)); }).then(() => { l.senala = null; });
   await hasta(t, 0.2);
   void cadaCuadro(() => { const p = v3().randomDirection().multiplyScalar(0.55); soltar(rubi().add(p), { color: c, n: 2, fuerza: 2.2, vida: 0.24, tam: 0.08, hacia: p.negate().normalize(), radio: 0.02 }); return mundo.t > t + 0.6; });
