@@ -641,8 +641,8 @@ def cana(l, hueso, sig, t0, t1, sep, abre=lambda t: 0, nu=40, nv=14):
     eje = lambda p: h + d * (p - h).dot(d)
     return lisa([[h + d * L * mezcla(t0, t1, j / nv) + (x * math.cos(2 * math.pi * i / nu) + y * math.sin(2 * math.pi * i / nu)) * (min(.12, R[i][j]) + sep + abre(j / nv)) for j in range(nv + 1)] for i in range(nu)], lambda p: p - eje(p))
 def fuera_piel(p, sep): q, n = arbol.find_nearest(p)[:2]; return p + n * max(0, sep - (p - q).dot(n))
-def usej_placas(oro, esmalte, ancho=.262, baja=.062):
-    """Collar ancho egipcio de dos filas de esmaltes entre tres cercos de oro. Devuelve su superficie y sus pesos. baja = cuánto cae por debajo del hombro."""
+def usej_placas(oro, esmalte, ancho=.262, baja=.062, barras=0):
+    """Collar ancho egipcio de dos filas de esmaltes entre tres cercos de oro. Devuelve su superficie y sus pesos. baja = cuánto cae por debajo del hombro. barras: en vez de esas dos filas, una sola de barras anchas, tantas por cada cuarto de vuelta."""
     NA, NF = 72, 10; zd, zt_ = ZH - baja, ZH - baja + .010; hombro = caer(ancho - .027, -.02, .022)
     yd, yt = arbol.ray_cast(V((.05, -.8, zd)), V((0, 1, 0)))[0].y - .020, arbol.ray_cast(V((.05, .8, zt_)), V((0, -1, 0)))[0].y + .056
     def rigido_(i, j):  # un cono del cuello a un borde ovalado que descansa en el pecho, los hombros y la espalda
@@ -653,11 +653,54 @@ def usej_placas(oro, esmalte, ancho=.262, baja=.062):
     for _ in range(5): P = suaviza(P)  # sin la arruga que deja la clavícula
     usej_ = lisa(P, lambda p: V((p.x, p.y, .25))); hombros = lambda p: {'spine_03': 1 - (k := .6 * paso(H['upperarm_l'].x * .7, H['upperarm_l'].x * 1.15, abs(p.x))), ('clavicle_l' if p.x > 0 else 'clavicle_r'): k}
     chapa('usej', usej_, esmalte, hombros, NA, NF)
-    for v, an in ((.045, .020), (.42, .013), (.93, .032)): relieve('usej_r', usej_, vuelta(v, 72), an, oro, hombros, .0085, True)
-    for i in range(44):
+    for v, an in ((.045, .020), (.42, .013), (.93, .032))[::1 + bool(barras)]: relieve('usej_r', usej_, vuelta(v, 72), an, oro, hombros, .0085, True)
+    for i in range(4 * barras): relieve('usej_t', usej_, recta(((i + .5) / (4 * barras), .08), ((i + .5) / (4 * barras), .90), 4), lambda t: .008 + .007 * t, oro, hombros, .0055)
+    for i in range(0 if barras else 44):
         if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta((i / 44, .08), (i / 44, .40), 2), .0048, oro, hombros, .0062)
         if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta(((i + .5) / 44, .44), ((i + .5) / 44, .88), 3), .0055, oro, hombros, .0062)
     return usej_, hombros
+def nemes_real(oro, esmalte, gema, cobra=1., vuelo=1.15):
+    """Tocado de faraón: franjas que salen en abanico de las sienes por la coronilla y bajan rectas hasta los hombros, con la diadema y la cobra erguida. vuelo: cuanto menor, antes se ensancha. Devuelve su superficie, los pesos y la fila de la frente."""
+    ZF, ZP_ = ZO + .058, ZH + .058; YC = CR.y + .004; RX, RY = CX + .017, CY + .024; ZT_ = CR.z + CZ + .018
+    NG, NB, NA_ = 96, 30, 40  # de lado a lado; filas bajo la frente; filas del abanico
+    def bajo_(g_, t):  # t: 0 en la frente y 1 en el hombro. g_: 0 y 1 son los dos cantos de la cara
+        z = mezcla(ZF, ZP_, t); rx = mezcla(RX, .206, t ** vuelo); ry = mezcla(RY, .158, t); yc = YC + .016 * paso(.3, 1, t)
+        g0 = mezcla(mezcla(66, 72, paso(0, .22, t)), math.degrees(math.asin(.094 / .206)), paso(.30, .80, t)); a = math.radians(mezcla(g0, 360 - g0, g_)); k = 1 / (abs(math.sin(a)) ** 2.6 + abs(math.cos(a)) ** 2.6) ** (1 / 2.6); k = mezcla(1, k, paso(.2, .8, t)); return V((rx * k * math.sin(a), yc - ry * k * math.cos(a), z))
+    YP = bajo_(0, 0).y
+    def abanico_(g_, f):  # f: 0 mira hacia atrás y 1 llega a la frente
+        ph = math.radians(168) * f; a = math.radians(mezcla(90, -90, g_)); d = V((math.sin(a), math.cos(a) * math.cos(ph), math.cos(a) * math.sin(ph))); o = V((0, YP - YC, 0)); A, B, C_ = RX, RY, ZT_ - ZF
+        e = lambda v: V((v.x / A, v.y / B, v.z / C_)); p, q = e(o), e(d); b = p.dot(q); c = p.dot(p) - 1; s = (-b + math.sqrt(max(0, b * b - q.dot(q) * c))) / q.dot(q); return V((0, YC, ZF)) + o + d * s
+    NEM = [[abanico_(i / NG, 1 - j / NA_) if j < NA_ else bajo_(i / NG, (j - NA_) / NB) for j in range(NA_ + NB + 1)] for i in range(NG + 1)]
+    for _ in range(4): NEM = [[(NEM[i][max(0, j - 1)] + NEM[i][j] * 2 + NEM[i][min(NA_ + NB, j + 1)]) / 4 for j in range(NA_ + NB + 1)] for i in range(NG + 1)]
+    nemes = lisa(NEM, lambda p: V((p.x, p.y - YC, max(0, p.z - ZF))), False); VF = NA_ / (NA_ + NB)
+    cae = lambda p: {'head': (k := paso(ZH + .05, ZO - .04, p.z)), 'spine_03': 1 - k}
+    chapa('nemes', nemes, esmalte, cae, 96, 70, 0, 0, 1, False, .006)
+    def franja(v0, v1): S = lambda u, v, mas=0: nemes(u, mezcla(v0, v1, v), mas + .0042 * min(1, 5 * v, 5 - 5 * v)); chapa('franja', S, oro, cae, 96, 5, .0006, 0, 1, False, .003)
+    for i in range(6): c = VF * (i + .62) / 6; franja(c - .026, c + .026)
+    for i in range(5): c = mezcla(VF, 1, (i + .60) / 5); franja(c - .020, min(1, c + .020))
+    for u in (.004, .996): relieve('nemes_b', nemes, [(u, mezcla(VF * .98, .998, i / 30)) for i in range(31)], .013, oro, cae, .010)
+    relieve('nemes_p', nemes, [(i / 72, .994) for i in range(73)], .014, oro, cae, .009)
+    def frente_(u, v, mas=0):  # diadema de oro de sien a sien
+        a = (u - .5) * math.radians(150); z = ZF + .006 + (.5 - v) * .026; return V(((RX + .006 + mas) * math.sin(a), YC - (RY + .006 + mas) * math.cos(a), z))
+    chapa('frontal', frente_, oro, cabeza, 64, 4, .002, 0, 1, False, .006)
+    for v in (.05, .95): relieve('frontal_c', frente_, [(i / 64, v) for i in range(65)], .006, oro, cabeza, .006)
+    fr = frente_(.5, .3, .004)  # cobra erguida: cuello, capucha abierta y cabeza
+    CO = [fr + V(p) * cobra for p in ((0, .004, -.012), (0, -.010, .004), (0, -.020, .020), (0, -.019, .040), (0, -.014, .058), (0, -.018, .073), (0, -.034, .078), (0, -.050, .073))]
+    CO = [CO[i].lerp(CO[i + 1], t / 4) for i in range(7) for t in range(4)] + [CO[-1]]; pesar(tubo('cobra', CO, .008, oro, False, 10, [cobra * (.0095 + .004 * math.exp(-((i - 24) / 3) ** 2) - .005 * paso(25, 28, i)) for i in range(29)]), cabeza)
+    o = rejilla('capucha', lambda u, v: fr + cobra * V((.030 * math.sin(math.pi * v) ** .7 * (u * 2 - 1), -.022 + .010 * (u * 2 - 1) ** 2 + .006 * v, .008 + .060 * v)), 10, 12, oro); grosor(o, .005); pesar(o, cabeza)
+    for s in (1, -1): esfera('cobra_o', CO[26] + cobra * V((s * .0085, -.001, .004)), .0032 * cobra, gema, cabeza)
+    pesar(tubo('cobra_c', [V((0, *p)) for p in ((fr.y + .004, ZF + .034), (fr.y + .022, ZF + .064), (fr.y + .050, ZT_ + .002), (fr.y + .085, ZT_ + .006))], .008, oro, False, 8, [.010, .009, .008, .004]), cabeza)
+    return nemes, cae, VF
+def falda_corta(ZF_, NP):
+    """Falda de la cintura a la altura ZF_, con NP pliegues, que cae por fuera de los muslos. Con pl=0 da la superficie lisa."""
+    PIERNA = [[0.] * 72 for _ in range(12)]
+    for j in range(12):  # lo que sobresalen los muslos a cada altura, para que la tela caiga por fuera
+        z = mezcla(1.03, ZF_, j / 11); r = [min(.235, radio(2 * math.pi * i / 72, z, 0)) for i in range(72)]; r = [max(r[(i + k) % 72] for k in (-1, 0, 1)) for i in range(72)]; PIERNA[j] = [max(PIERNA[j - 1][i] if j else 0, sum(r[(i + k) % 72] for k in range(-3, 4)) / 7) for i in range(72)]
+    def muslo(a, v): x, y = a / (2 * math.pi) * 72 % 72, max(0, min(.999, v)) * 11; i, j = int(x), int(y); f = lambda j: mezcla(PIERNA[j][i], PIERNA[j][(i + 1) % 72], x - i); return mezcla(f(j), f(j + 1), y - j)
+    def falda(u, v, mas=0, pl=1):
+        a = 2 * math.pi * u; z = mezcla(1.100, ZF_, v); r0 = talle(a, max(z, ZC)) + .012; r1 = 1 / math.hypot(math.sin(a) / .238, math.cos(a) / .180); r = max(mezcla(r0, max(r0 + .010, r1), v ** .85), (muslo(a, (1.03 - z) / (1.03 - ZF_)) + .004) * paso(.15, .5, v))
+        f = (u * NP) % 1; return cen(a, r + pl * (.004 + .013 * v ** .7) * ((f / .80 if f < .80 else (1 - f) / .20) - .45) + (1 - pl) * .006 + mas, z)
+    return falda
 def empeine(l):
     """Malla de lado a lado del pie y de los dedos al tobillo, para tender las tiras de una sandalia."""
     pl = [v.co for v in base.vertices if v.co.x * (1 if l == 'l' else -1) > 0 and v.co.z < .10]; y0, y1 = min(p.y for p in pl), H['foot_' + l].y - .028; PI = []

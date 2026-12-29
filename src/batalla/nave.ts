@@ -282,6 +282,7 @@ export class Nave extends Combatiente {
     if (!insignia && parte < 0.55) soltar(this.punto(-0.5, 0.6, 0), { color: '#2f2a28', n: 1, fuerza: 0.15, sube: 1.1, vida: 2, tam: 0.3, hasta: 1.2, alfa: 0.38 * (1.2 - parte), humo: true, freno: 0.3, radio: 0.25 });
     if (!insignia && parte < 0.3) for (const x of [-0.7, 0.35]) soltar(this.punto(x, 0.5, 0.1), { color: '#ff7a1f', n: 2, fuerza: 0.2, sube: 1.1, vida: 0.55, tam: 0.3, hasta: 0.04, radio: 0.2 });
     if (e.veneno) soltar(this.cubierta(), { color: '#7dff4a', n: 2, fuerza: 0.2, sube: 0.8, vida: 0.8, tam: 0.24, hasta: 0.03, radio: 0.3 });
+    if (e.quemadura) soltar(this.cubierta(), { color: '#ff7a1f', n: 2, fuerza: 0.2, sube: 1.1, vida: 0.6, tam: 0.26, hasta: 0.03, radio: 0.3 });
     if (e.furia) soltar(this.punto((Math.random() - 0.5) * 3, 0.4, (Math.random() - 0.5) * 0.9), { color: '#ff5a2a', n: 1, fuerza: 0.1, sube: 1.4, vida: 1, tam: 0.12 });
     if (e.egida) soltar(this.pecho(1), { color: '#9fd0ff', n: 2, fuerza: 0.05, vida: 0.8, tam: 0.1, radio: 1.7 });
     if (e.brecha) soltar(this.cubierta(), { color: '#c9a070', n: 1, fuerza: 0.5, vida: 0.7, tam: 0.07, peso: 3, radio: 0.4 });

@@ -1,6 +1,6 @@
 # Genera el cuerpo de cada personaje con MakeHuman.
 from taller import TALLER, PERSONAJE, OBRA
-import comun, bpy, glob, sys, os
+import comun, bpy, glob, sys, os, math
 bpy.ops.wm.read_factory_settings(use_empty=True)
 S = comun.iniciar()
 H, T, L = S('services.humanservice','HumanService'), S('services.targetservice','TargetService'), S('services.locationservice','LocationService')
@@ -68,7 +68,7 @@ FICHAS.update(
     hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
     leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
     adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
-    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
+    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3),
     cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),
     odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
     escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
@@ -117,6 +117,9 @@ FICHAS['ramses']['cejas'] = 'eyebrow012'; FICHAS['ramses']['rasgos'].update({'he
 # Arquero: joven moreno, de hombros anchos, cintura estrecha y músculo seco. La melena va en su armadura.
 FICHAS['arquero'] = gente(YC, None, .53, 1, .42, .62, 1, fuerte=1, nariz=.45, cejas=.5, pomulos=.4, menton=.2, labios=.35)
 FICHAS['arquero']['cejas'] = 'eyebrow012'; FICHAS['arquero']['rasgos'].update({'head/head-oval': .35, 'chin/chin-bones-incr': .4, 'head/head-fat-decr': .4, 'stomach/stomach-tone-incr': .6})
+# Momia: guardián enjuto y fibroso con la boca abierta en un rugido. «boca» es cuánto la abre; la mandíbula lleva hueso propio para morder.
+FICHAS['momia'] = gente(MC, None, .58, 1, .46, .64, 1, fuerte=1, pomulos=1, cejas=1, cuadrada=.3, menton=.2)
+FICHAS['momia']['boca'] = 1.45; FICHAS['momia']['rasgos'].update({'head/head-fat-decr': 1., 'torso/torso-vshape-incr': .9, 'torso/torso-muscle-dorsi-incr': .5, 'stomach/stomach-tone-incr': .6, 'eyebrows/eyebrows-angle-down': .6, **{f'expression/units/caucasian/{x}': w for x, w in (('mouth-upward-retraction', .6), ('nose-compression', .8))}, **{f'cheek/{l}-cheek-volume-decr': .8 for l in 'lr'}})
 # Zeus: viejo de cara y hercúleo de cuerpo. La melena y la barba van en su armadura.
 FICHAS['zeus'] = gente(OC, None, .66, 1, .62, .80, 1, fuerte=1, nariz=.5, cejas=.5, menton=.5, cuadrada=.4, cuello=.5, pomulos=.3)
 FICHAS['zeus']['rasgos'].update({'torso/measure-hips-circ-decr': .5, 'stomach/stomach-tone-incr': .6})
@@ -135,7 +138,7 @@ FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cu
 FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-age-incr': .6, 'head/head-scale-horiz-decr': .3, 'head/head-fat-decr': .4, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .5, 'forehead/forehead-nubian-incr': .4, 'stomach/stomach-tone-incr': .5, 'torso/torso-scale-horiz-incr': .5, 'torso/torso-muscle-dorsi-incr': .7, 'torso/torso-muscle-pectoral-incr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', 1), ('upperarm-muscle-incr', 1), ('lowerarm-muscle-incr', 1), ('upperarm-fat-incr', .3))},
     **{f'{x}': w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-bag-incr', .5), (f'cheek/{l}-cheek-volume-decr', .5), (f'cheek/{l}-cheek-inner-decr', .4))}})
-ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
@@ -183,6 +186,22 @@ def esculpir(b, rig):
         gq = b.vertex_groups[q]
         for i in np.nonzero((zona > 0) | (W['spine_03'] > 0))[0]: gq.add([int(i)], float(W[q][i]), 'REPLACE')
     bpy.data.objects.remove(b2); bpy.data.meshes.remove(me)
+def articular(b, rig, abre):
+    """Abre la boca y le pone hueso a la mandíbula: cada punto la sigue tanto como lo mueve el gesto de abrirla."""
+    import numpy as np
+    from mathutils import Matrix
+    T.load_target(b, f'{tr}/expression/units/caucasian/mouth-open.target.gz', weight=0, name='boca'); k = b.data.shape_keys.key_blocks; k['boca'].slider_max = 2; k['boca'].value = abre; n = len(b.data.vertices)
+    A, B = np.empty(n * 3), np.empty(n * 3); k['boca'].data.foreach_get('co', A); k['boca'].relative_key.data.foreach_get('co', B); D = (A - B).reshape(-1, 3); P = B.reshape(-1, 3); d = np.linalg.norm(D, axis=1)
+    ojo = P[[v.index for v in b.data.vertices if any(b.vertex_groups[g.group].name == 'helper-l-eye' for g in v.groups)]].mean(0); eje = np.array((0, ojo[1] + .075, ojo[2] - .035))  # la bisagra, delante de la oreja
+    r = np.linalg.norm((P - eje)[:, 1:], axis=1); ang = d / np.maximum(r, .02); w = np.clip(ang / np.percentile(ang[d > d.max() * .8], 50), 0, 1); w[d < 1e-5] = 0
+    bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); inv = rig.matrix_world.inverted(); e = rig.data.edit_bones.new('mandibula')
+    e.head = inv @ (b.matrix_world @ Matrix.Translation(eje.tolist()).translation); e.tail = inv @ (b.matrix_world @ Matrix.Translation((eje + (0, -.09, -.06)).tolist()).translation); e.parent = rig.data.edit_bones['head']; bpy.ops.object.mode_set(mode='OBJECT')
+    g = b.vertex_groups.new(name='mandibula'); cab = b.vertex_groups['head']
+    for i in np.nonzero(w > .02)[0].tolist():
+        resto = [(x, x.weight) for x in b.data.vertices[i].groups if b.vertex_groups[x.group].name in rig.data.bones]
+        for x, q in resto: x.weight = q * (1 - w[i])
+        g.add([i], float(w[i]), 'REPLACE')
+    print('mandibula', int((w > .02).sum()), 'grados', math.degrees(float(np.percentile(ang[d > d.max() * .8], 50))))
 F = FICHAS[PERSONAJE]
 m = T.get_default_macro_info_dict()
 m.update(F['macro'], race={r: float(r == F.get('raza', 'caucasian')) for r in ('asian', 'caucasian', 'african')})
@@ -193,6 +212,7 @@ for n, w in F['rasgos'].items():
     T.load_target(b, f'{tr}/{n}.target.gz', weight=w)
 rig = H.add_builtin_rig(b, 'game_engine')
 H.set_character_skin(D + f"skins/{F['piel']}.mhmat", b, skin_type='MAKESKIN')
+if 'boca' in F: articular(b, rig, F['boca'])
 for tipo, f in [('Eyes', 'eyes/high-poly/high-poly'), ('Eyebrows', 'eyebrows/{0}/{0}'.format(F.get('cejas', 'eyebrow010'))), ('Eyelashes', 'eyelashes/eyelashes01/eyelashes01'), *([('Hair', f"hair/{F['pelo']}/{F['pelo']}")] if F['pelo'] else [])]:
     o = H.add_mhclo_asset(D + f + '.mhclo', b, asset_type=tipo, subdiv_levels=0)
     o.name = tipo

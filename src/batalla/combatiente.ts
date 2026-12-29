@@ -8,6 +8,8 @@ import { calma, durante } from './tiempo.ts';
 
 export const EFECTOS: Record<Efecto, string> = {
   provocacion: 'Provoca', aturdimiento: 'Aturdido', veneno: 'Veneno', brecha: 'Brecha', egida: 'Égida', furia: 'Furia', marca: 'Marca', sigilo: 'Sigilo', frenesi: 'Frenesí',
+  celeridad: 'Celeridad', regeneracion: 'Regeneración', acierto: 'Acierto', represalia: 'Represalia', presagio: 'Presagio', bendicion: 'Bendición',
+  lentitud: 'Lentitud', debilidad: 'Debilidad', silencio: 'Silencio', herida: 'Herida', maldicion: 'Maldición', miedo: 'Miedo', quemadura: 'Quemadura', condena: 'Condena', sangrado: 'Sangrado',
 };
 const iconos = Object.fromEntries(Object.keys(EFECTOS).map((e) => {
   const i = new Image();
@@ -115,16 +117,18 @@ export abstract class Combatiente {
     this.pintado = clave;
     const g = this.lienzo.getContext('2d')!;
     g.clearRect(0, 0, 256, 116);
+    // A partir de cinco encogen, para que quepan todos.
+    const lado = Math.min(54, 252 / activos.length - 2);
     activos.forEach((e, i) => {
-      const x = 128 + (i - activos.length / 2) * 58;
-      g.drawImage(iconos[e], x, 1, 54, 54);
-      g.font = 'bold 30px system-ui, sans-serif';
+      const x = 128 + (i - activos.length / 2) * (lado + 4 * (lado / 54)), y = 55 - lado;
+      g.drawImage(iconos[e], x, y, lado, lado);
+      g.font = `bold ${Math.max(22, lado * 0.55)}px system-ui, sans-serif`;
       g.lineWidth = 6;
       g.strokeStyle = '#15131f';
       g.fillStyle = '#fff';
       const n = String(this.efectos[e]);
-      g.strokeText(n, x + 34, 56);
-      g.fillText(n, x + 34, 56);
+      g.strokeText(n, x + lado * 0.63, 56);
+      g.fillText(n, x + lado * 0.63, 56);
     });
     g.fillStyle = '#0c0c12e6';
     const insignia = u.puesto === 'insignia'; // no se le puede atacar: solo enseña su turno

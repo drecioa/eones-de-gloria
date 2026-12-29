@@ -8,7 +8,7 @@ import {
   actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos,
   type Batalla, type Efecto, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
-import { textoBasico } from '../reglas/heroes.ts';
+import { recargaReal, textoDe } from '../reglas/habilidades.ts';
 import { EN_LINEA } from '../reglas/barcos.ts';
 import { aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
@@ -51,6 +51,21 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   marca: 'recibe un 25 % más de daño',
   sigilo: 'no se le puede elegir como objetivo mientras quede un compañero a la vista',
   frenesi: 'hace un 6 % más de daño por cada uno; no caduca ni se puede quitar',
+  celeridad: 'su velocidad sube un 25 %',
+  regeneracion: 'recupera el 6 % de su vida al empezar su turno',
+  acierto: 'su probabilidad de crítico sube un 25 %',
+  represalia: 'devuelve cada golpe con la mitad de la fuerza de su ataque básico',
+  presagio: 'esquiva el próximo golpe',
+  bendicion: 'no recibe efectos negativos',
+  lentitud: 'su velocidad baja un 25 %',
+  debilidad: 'hace un 25 % menos de daño',
+  silencio: 'solo puede usar su ataque básico',
+  herida: 'no recupera vida ni protección',
+  maldicion: 'no recibe efectos positivos',
+  miedo: 'cada golpe que recibe le quita un 10 % de barra de turno',
+  quemadura: 'pierde el 3 % de su vida y protección máximas al empezar su turno, y su defensa baja un 25 %',
+  condena: 'cuando se acaba, pierde el 20 % de su vida y protección máximas',
+  sangrado: 'pierde el 1,5 % de su vida y protección máximas por cada uno al empezar su turno; no caduca, pero se puede quitar',
 };
 const turnos = (n: number) => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 // Milisegundos que hay que mantener pulsado para que aparezca la explicación.
@@ -224,7 +239,7 @@ function pedirDecision(u: Unidad) {
 /** 0 es el básico y 1 la primera especial, como en `actuar`. */
 function elegir(habilidad: number) {
   const u = batalla.activa;
-  if (!decision || !u || !objetivo || (habilidad && u.recargas[habilidad - 1] !== 0)) return;
+  if (!decision || !u || !objetivo || (habilidad && (u.efectos.silencio || u.recargas[habilidad - 1] !== 0))) return;
   decision({ habilidad, objetivo });
 }
 
@@ -305,7 +320,7 @@ function mantener(texto: () => string, deBoton: boolean) {
 
 function ayudaDe(u: Unidad) {
   const efectos = (Object.keys(EFECTOS) as Efecto[]).filter((e) => u.efectos[e])
-    .map((e) => `${EFECTOS[e]} (${e === 'frenesi' ? `× ${u.efectos[e]}` : turnos(u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
+    .map((e) => `${EFECTOS[e]} (${e === 'frenesi' || e === 'sangrado' ? `× ${u.efectos[e]}` : turnos(u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
   return `${u.heroe.nombre}, nivel ${u.nivel}\n${efectos.join('\n') || 'Sin efectos de estado.'}`;
 }
 
@@ -451,7 +466,7 @@ function pintarHud() {
   panelMio.querySelector('b')!.textContent = m.heroe.nombre;
   ponerHabilidades(m, pasivas, botones);
   // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
-  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && m.recargas[i - 1] > 0))));
+  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (m.efectos.silencio || m.recargas[i - 1] > 0)))));
   pintarReserva(toca);
   pintarObjetivo();
 }
@@ -465,7 +480,7 @@ function pintarReserva(toca: boolean) {
   if (caja.dataset.reserva !== clave) {
     caja.dataset.reserva = clave;
     caja.innerHTML = espera.map((u) => {
-      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${u.heroe.talentos[0].texto} Gasta el turno del buque insignia y pide un hueco en la línea.`;
+      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${textoDe(u.heroe.talentos[0], u.habilidades[1 + u.heroe.especiales.length])} Gasta el turno del buque insignia y pide un hueco en la línea.`;
       return `<button data-a="refuerzo" data-n="${u.n}" data-ayuda="${texto}" aria-label="${texto}"><img src="${medallonUrl(u.heroe)}" alt=""></button>`;
     }).join('');
   }
@@ -488,15 +503,15 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
     (boton as HTMLElement).dataset.ayuda = texto;
     boton.setAttribute('aria-label', texto);
   };
-  poner(botones.children[0], iconoBasico(h.id), `${h.nombreBasico} (básico): ${textoBasico(h)}`);
-  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.nombreBasico; });
+  poner(botones.children[0], iconoBasico(h.id), `${h.basica.nombre} (básico): ${textoDe(h.basica, u.habilidades[0])}`);
+  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.basica.nombre; });
   h.especiales.forEach((e, i) => {
     const boton = botones.children[i + 1], r = u.recargas[i];
-    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${e.texto}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));
+    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`));
     boton.querySelector('.cuenta')!.textContent = r > 0 ? String(r) : '';
     boton.classList.toggle('apagada', mini && r > 0);
   });
-  h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${t.texto}`));
+  h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${textoDe(t, u.habilidades[1 + h.especiales.length + i])}`));
 }
 
 /** Panel del enemigo elegido: nombre, barra de vida, habilidades, imagen y nivel. */

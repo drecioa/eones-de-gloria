@@ -1,5 +1,6 @@
 // La campaña de la versión piloto y el progreso del jugador.
-import { HABILIDAD_MAX, HEROES, NIVEL_MAX, nivelDeAntes } from './heroes.ts';
+import { HABILIDAD_MAX } from './habilidades.ts';
+import { HEROES, NIVEL_MAX, nivelDeAntes } from './heroes.ts';
 import { BARCOS, EN_LINEA, EN_RESERVA } from './barcos.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, recompensa } from './progresion.ts';
 import type { Miembro } from './combate.ts';
