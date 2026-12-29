@@ -247,8 +247,12 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1) {
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   const { alcance } = l.ficha, id = l.u.heroe.id;
-  if (id === 'tercio') { l.animar('cala'); await espera(l.duracion('cala') - 0.2); } // echa a andar con la pica ya calada: el final del gesto son ya los primeros pasos
-  if (alcance) await l.correr(a.raiz.position, alcance); else if (id !== 'dama') await l.mirar(a.raiz.position);
+  if (id === 'tercio') { // cala la pica y echa a andar poco a poco, que pesa
+    l.animar('cala');
+    void l.mirar(a.raiz.position);
+    await espera(0.45);
+    await l.correr(a.raiz.position, alcance!, 1, 0.484); // QUIETO y PRIMERO de animar.py
+  } else if (alcance) await l.correr(a.raiz.position, alcance); else if (id !== 'dama') await l.mirar(a.raiz.position);
   let inicio = mundo.t;
   l.animar('ataque');
   if (id === 'momia') {

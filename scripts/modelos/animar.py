@@ -554,15 +554,17 @@ def corre(p, u):
         p.update(pieD=V((-.09 - .13 * math.sin(math.pi * k), -L * .46 + L * (g if g < 1 else 1 - e), .03 * math.sin(math.pi * k))), pieDy=-24, talD=50 * max(0, g - .3) / .7 if g < 1 else 50 + 12 * math.sin(math.pi * k) - 50 * k ** 3)
     if PERSONAJE in AMBAS or PERSONAJE == 'dama': p.update(brazoD=None, brazoI=None)
     if 'ala' in p: p.update(ala=-8 + 7 * math.cos(2 * a), pliega=50)
-ARRANCA = .24 if PERSONAJE == 'tercio' else 0  # parte del ciclo en la que echa a andar: el pie izquierdo sigue donde lo tiene en reposo y el derecho ya va por el aire
+ARRANCA = .5 if PERSONAJE == 'tercio' else 0  # parte del ciclo en la que empieza: el derecho acaba de pisar, tras el primer paso de «cala»
 hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], lambda p, u: corre(p, u + ARRANCA), True)
 if PERSONAJE == 'tercio':
     corre(p0 := pose(), 0); corre(p1 := pose(), ARRANCA); calada, paso = ({k: p[k] for k in BASE} for p in (p0, p1))
-    def cala(p, u):  # baja la pica con los pies quietos, levanta el derecho y, desde .6, ya anda: así el paso a «carrera» no se nota
-        t = u * .8
-        if t >= .6: return corre(p, ARRANCA + (t - .6) / CICLO)
-        w = max(0, (t - .34) / .26) ** 2; p.update({k: BASE[k] + (paso[k] - BASE[k]) * w for k in ('pieI', 'pieD', 'pieIy', 'pieDy', 'talI', 'talD')})
-    hacer('cala', .8, [(0, BAJA), (.28, pose(junta=1, sep=.42, resbala=.5, pel=V((0, 0, -.04)), pyaw=-14, yaw=-14, manoD=V((-.34, -.02, 1.16)), codoD=V((-.2, 1, -.4)), codoI=V((.8, .3, -.6)), lanza=V((.03, -.66, .75)))), (.6, paso), (.8, paso)], cala)
+    QUIETO = .45; PRIMERO = 2 * (paso['pieI'].y - BASE['pieI'].y) * TALLA / RAPIDEZ; print('primer paso', PRIMERO)  # segundos: los mismos de basico, en poderes.ts
+    def cala(p, u):  # baja la pica con los pies quietos y da el primer paso mientras el juego lo lleva de 0 a RAPIDEZ: el izquierdo no se mueve del suelo y el derecho pasa por el aire
+        t = u * 1.2 - QUIETO
+        if t >= PRIMERO: return corre(p, ARRANCA + (t - PRIMERO) / CICLO)
+        k = max(0, t / PRIMERO); e = k * k * (3 - 2 * k); I, D = BASE['pieI'], BASE['pieD']
+        p.update(pieI=I.lerp(paso['pieI'], k * k), pieIy=BASE['pieIy'] * (1 - k), talI=paso['talI'] * k ** 3, pieD=D.lerp(paso['pieD'], e) + V((0, 0, .09 * math.sin(math.pi * k))), pieDy=BASE['pieDy'] + (paso['pieDy'] - BASE['pieDy']) * e, talD=paso['talD'] * k ** 3 + 34 * math.sin(math.pi * min(1, k * 1.3)))
+    hacer('cala', 1.2, [(0, BAJA), (.28, pose(junta=1, sep=.42, resbala=.5, pel=V((0, 0, -.04)), pyaw=-14, yaw=-14, manoD=V((-.34, -.02, 1.16)), codoD=V((-.2, 1, -.4)), codoI=V((.8, .3, -.6)), lanza=V((.03, -.66, .75)))), (.64, paso), (1.2, paso)], cala)
     def marcha(p, u):  # la pica al hombro derecho, sujeta por abajo, y el otro brazo suelto al compás
         a = 2 * math.pi * u; c, s = math.cos(a), math.sin(a); corre(p, u); g = math.radians(12 + 22 * c)
         p.update(junta=0, resbala=.55, pyaw=5 * c, yaw=-7 * c, pit=2, ppit=2, hyaw=0, hpit=2, manoD=V((-.24, -.32, 1.10 + .008 * s)), codoD=V((-.6, .5, -.8)), lanza=V((.03, .32 + .01 * s, .50)), pieDy=-6, pieIy=6, brazoI=(-4 + 20 * c, 26 + 6 * c, .20), asta=V((.05, -math.cos(g), math.sin(g))))
@@ -786,7 +788,7 @@ HABILIDADES = {
           for t, y_, x, z, q in ((1.14, -8, -.50, 1.18, -.16), (1.26, 6, -.26, 1.14, .12), (1.46, -8, -.50, 1.18, -.16), (1.58, 6, -.26, 1.14, .12), (1.80, 2, -.34, 1.14, .02))], (2.6, BAJA)]),
     # firmes; a la vez que sus compañeros, da un paso, baja la pica en oblicuo con el cuento en el suelo y aguanta la guardia, agachado tras ella
     'tercio': ('tercio', 3.0, lambda: [(0, BAJA), (.30, BAJA), (.56, pose(pel=V((0, .02, -.08)), pyaw=-20, yaw=-8, hpit=3, junta=1, sep=.36, resbala=.1, manoD=V((-.38, -.12, 1.10)), codoD=V((-.4, 1, -.3)), codoI=V((.9, .2, -.4)), lanza=V((.03, -.34, .94)), pieI=V((.15, -.34, .14)), talI=-8)),
-        *[(t, pose(pel=V((0, -.08, z)), pyaw=-30, ppit=8, yaw=-10, pit=16, hyaw=8, hpit=h - 4, junta=1, sep=.46, resbala=.15, manoD=V((-.27, .02, .84)), codoD=V((-.5, 1, .1)), codoI=V((.9, .1, -.4)), lanza=V((.06, -.68, .73)), pieI=V((.15, -.52, 0)), pieIy=4, pieD=V((-.17, .34, 0)), pieDy=-50, talD=16)) for t, z, h in ((.80, -.34, 4), (.92, -.31, 0), (1.5, -.32, -2), (2.2, -.31, -2))],
+        *[(t, pose(pel=V((0, -.08, z)), pyaw=-30, ppit=8, yaw=-10, pit=16, hyaw=8, hpit=h - 4, junta=1, sep=.46, resbala=.38, manoD=V((-.27, .04, .69)), codoD=V((-.5, 1, .1)), codoI=V((.9, .1, -.4)), lanza=V((.06, -.68, .73)), pieI=V((.15, -.52, 0)), pieIy=4, pieD=V((-.17, .34, 0)), pieDy=-50, talD=16)) for t, z, h in ((.80, -.34, 4), (.92, -.31, 0), (1.5, -.32, -2), (2.2, -.31, -2))],
         (2.6, vuelve), (3.0, BAJA)]),
     # sostiene el hierro con las tenazas sobre el yunque y lo golpea tres veces. El yunque lo pone poderes.ts, a un paso por delante
     'hefesto': ('hefesto', 3.0, lambda: [(0, BAJA), *[k for t in (.42, .96, 1.50) for k in ((t, forja(alza=1)), (t + .22, forja(alza=0)), (t + .30, forja(alza=.06)))], (2.20, forja(alza=.45)), (3.0, BAJA)]),
