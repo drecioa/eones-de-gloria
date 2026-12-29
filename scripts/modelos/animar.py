@@ -637,16 +637,10 @@ HABILIDADES = {
     # sin dejar de mirar al frente, alza el cuenco al cielo con las dos manos y lo sostiene mientras cae la luz
     'dama': ('dama', 2.7, lambda: [(0, BAJA), (.34, pose(pel=V((0, .02, -.08)), pyaw=0, yaw=0, pit=9, hpit=14, hyaw=0, cuenco=V((0, .01, -.03)))), *[(t, pose(pel=V((0, .02, .01)), pyaw=0, yaw=0, pit=-8, hyaw=0, hpit=-14, pieI=V((.11, -.18, 0)), cuenco=V((0, -.05, z)), codoD=V((-.9, .1, -.5)), codoI=V((.9, .1, -.5)), abreI=22, abreD=22)) for t, z in ((.86, .56), (1.30, .59), (1.80, .58))],
         (2.25, pose(pel=V((0, .02, -.03)), pyaw=-4, yaw=0, hyaw=0, hpit=4, cuenco=V((0, -.03, .12)), abreI=6, abreD=6)), (2.7, BAJA)]),
-    # alza el cetro al cielo sin dejar de mirar al frente y lo sostiene mientras las dos coronas se hacen una
+    # alza el cetro al cielo sin dejar de mirar al frente y lo sostiene mientras baja la luz
     'isabel': ('isabel', 2.6, lambda: [(0, BAJA), (.36, pose(pel=V((0, .03, -.05)), pyaw=0, yaw=0, pit=5, hyaw=0, hpit=6, manoD=V((-.24, -.38, 1.12)), manoI=V((.14, -.34, 1.18)), codoI=V((.8, .3, -.6)), garra=.2, abreD=14, abreI=8)),
         *[(t, pose(pel=V((0, .01, .005)), pyaw=0, yaw=0, pit=-7, hyaw=0, hpit=-13, manoD=V((-.32, -.26, z)), codoD=V((-1, .1, -.3)), lanza=V((.02, -.06, 1)), manoI=V((.46, -.34, 1.26)), codoI=V((.7, .6, -.5)), garra=.1, abreD=38, abreI=26, pieI=V((.11, -.18, 0)))) for t, z in ((.84, 1.96), (1.30, 1.98), (1.75, 1.97))],
         (2.15, pose(pel=V((0, .01, -.03)), manoD=V((-.36, -.36, 1.46)), codoD=V((-.8, .4, -.5)), manoI=V((.38, -.22, 1.08)), abreD=20, abreI=12)), (2.6, BAJA)]),
-    # cruza el cetro ante el pecho, barre con él toda la fila rival y lo clava al frente como una orden
-    'isabel1': ('isabel', 2.6, lambda: [(0, BAJA), (.40, pose(pel=V((0, .05, -.05)), pyaw=8, yaw=14, pit=2, hyaw=0, hpit=2, manoD=V((.02, -.58, 1.40)), codoD=V((-.8, -.1, -.5)), lanza=V((.42, -.20, .88)), manoI=V((.32, -.12, 1.02)), abreD=24, abreI=8)),
-        (.52, pose(pel=V((0, .05, -.05)), pyaw=9, yaw=15, pit=2, hyaw=0, hpit=2, manoD=V((.03, -.58, 1.42)), codoD=V((-.8, -.1, -.5)), lanza=V((.45, -.18, .88)), manoI=V((.32, -.12, 1.02)), abreD=24, abreI=8)),
-        (.80, pose(pel=V((0, -.08, -.03)), pyaw=0, yaw=0, pit=2, hyaw=0, hpit=-4, manoD=V((-.24, -.72, 1.50)), codoD=V((-.9, .1, -.4)), lanza=V((-.02, -.55, .83)), manoI=V((.40, -.10, 1.06)), pieI=V((.11, -.26, 0)), talD=8, abreD=32, abreI=12)),
-        *[(t, pose(pel=V((0, -.08, -.03)), pyaw=-10, yaw=-14, pit=0, hyaw=0, hpit=-8, manoD=V((-.60, -.46, z)), codoD=V((-.8, .4, -.4)), lanza=V((-.34, -.30, .89)), manoI=V((.16, -.34, 1.22)), codoI=V((.8, .3, -.6)), garra=.15, pieI=V((.11, -.26, 0)), talD=8, abreD=40, abreI=10)) for t, z in ((1.12, 1.54), (1.75, 1.52))],
-        (2.15, pose(pel=V((0, -.02, -.03)), manoD=V((-.42, -.38, 1.28)), codoD=V((-.7, .6, -.5)), lanza=V((-.10, -.12, 1)), manoI=V((.26, -.18, 1.08)), abreD=20)), (2.6, BAJA)]),
     # se lleva la mano al corazón y alza el anj ante los suyos
     'isis1': ('isis', 2.3, lambda: [(0, BAJA), (.36, pose(pel=V((0, .03, -.06)), pit=6, hpit=10, hyaw=0, manoD=V((-.36, -.34, 1.10)), manoI=V((.10, -.24, 1.32)), codoI=V((.9, .2, -.4)))),
         *[(t, pose(pel=V((0, -.08, 0)), pyaw=-12, yaw=6, pit=-5, hpit=-12, hyaw=0, pieI=V((.12, -.26, 0)), talD=10, manoD=V((-.26, -.42, z)), codoD=V((-.8, .2, -.5)), lanza=V((.02, -.12, 1)), manoI=V((.10, -.24, 1.36)), codoI=V((.9, .2, -.4)))) for t, z in ((.80, 1.66), (1.50, 1.70))],

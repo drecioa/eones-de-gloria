@@ -147,7 +147,7 @@ const MIRA = dibujo(128, (g, r) => {
   g.strokeStyle = '#fff'; g.lineWidth = 8; circulo(g, r * 0.66);
   for (let i = 0; i < 4; i++) { g.rotate(1.5708); g.beginPath(); g.moveTo(r * 0.45, 0); g.lineTo(r * 0.95, 0); g.stroke(); }
 });
-/** Cruz flordelisada dentro de un aro, la señal de la Santa Hermandad. */
+/** Cruz flordelisada dentro de un aro, la señal de Isabel. */
 const CRUZ = dibujo(256, (g, r) => {
   g.strokeStyle = g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8;
   g.lineWidth = 6; circulo(g, r * 0.92);
@@ -443,23 +443,6 @@ export const lanza = new THREE.Group();
   lanza.visible = false;
   scene.add(lanza);
 }
-/** Las coronas de Castilla y de Aragón, que Isabel hace una. Todas las piezas comparten material para apagarse a la vez. */
-export const oroCorona = new THREE.MeshStandardMaterial({ color: '#f0b440', metalness: 0.85, roughness: 0.3, emissive: '#b06a10', emissiveIntensity: 0.55, side: THREE.DoubleSide, transparent: true });
-export const coronas = [0, 1].map(() => {
-  const o = new THREE.Group(), rubi = new THREE.MeshStandardMaterial({ color: '#c01024', roughness: 0.15, emissive: '#80000c' });
-  const aro = [[0.3, 0], [0.315, 0.02], [0.305, 0.04], [0.32, 0.13], [0.335, 0.15], [0.325, 0.17]].map(([x, y]) => new THREE.Vector2(x, y));
-  o.add(new THREE.Mesh(new THREE.LatheGeometry(aro, 32), oroCorona));
-  const lis = new THREE.Shape([[-0.03, 0], [-0.02, 0.05], [-0.075, 0.035], [-0.085, 0.09], [-0.03, 0.1], [0, 0.23], [0.03, 0.1], [0.085, 0.09], [0.075, 0.035], [0.02, 0.05], [0.03, 0]].map(([x, y]) => new THREE.Vector2(x, y)));
-  const hoja = new THREE.ExtrudeGeometry(lis, { depth: 0.012, bevelSize: 0.006, bevelThickness: 0.006, bevelSegments: 1 }).translate(0, 0.16, 0.32);
-  for (let i = 0; i < 8; i++) {
-    const a = (i * Math.PI) / 4, piedra = new THREE.Mesh(new THREE.SphereGeometry(0.032, 10, 8).scale(1, 1.3, 0.5).translate(0, 0.085, 0.318), rubi), flor = new THREE.Mesh(hoja, oroCorona);
-    piedra.rotation.y = flor.rotation.y = a;
-    o.add(flor, piedra);
-  }
-  o.visible = false;
-  scene.add(o);
-  return o;
-});
 /** `fondo` moteado de manchas oscuras: hierro forjado o madera quemada. */
 export const cascarilla = (fondo: string, mota: string) => dibujo(256, (g, r) => {
   g.fillStyle = fondo; g.fillRect(-r, -r, 2 * r, 2 * r);
@@ -502,10 +485,10 @@ export async function calentar() {
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
   martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = true;
-  for (const f of [...flechas, ...balas, ...coronas]) f.visible = true;
+  for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
   martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = false;
-  for (const f of [...flechas, ...balas, ...coronas]) f.visible = false;
+  for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }
 export function actualizarEfectos() {

@@ -7,7 +7,7 @@ import { balanza, corazon, inclinar } from './balanza.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, atardecer, bala, barra, columna, coronas, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, oroCorona, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
+import { acero, alAire, atardecer, bala, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { VUELO, sueltas } from './serpientes.ts';
@@ -371,8 +371,9 @@ async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   void durante(1.75, () => { senala.k = suave(mundo.t - t, 0.4, 0.64) * (1 - suave(mundo.t - t, 1.3, 1.7)); }).then(() => { l.senala = null; });
   await hasta(t, 0.2);
   void cadaCuadro(() => { const p = v3().randomDirection().multiplyScalar(0.55); soltar(rubi().add(p), { color: c, n: 2, fuerza: 2.2, vida: 0.24, tam: 0.08, hacia: p.negate().normalize(), radio: 0.02 }); return mundo.t > t + 0.6; });
-  await hasta(t, 0.66, evs);
+  await hasta(t, 0.66);
   let k = 0;
+  suena('luz');
   void durante(0.12, (q) => { k = q; });
   void haz(rubi, () => rubi().lerp(a.pecho(), k), c, 0.34, 0, 0.62);
   void alAire('DESTELLO', rubi(), '#fff0c4', 0.4, 1.7, 0.55);
@@ -753,55 +754,27 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, () => {});
     await hasta(t, 2.3);
   },
-  // Tanto monta: alza el cetro sin dejar de mirar al frente; las coronas de Castilla y Aragón bajan sobre el aliado, se hacen una y lo ciñen de luz.
+  // Tanto monta: alza el cetro sin dejar de mirar al frente y la luz ciñe al aliado.
   async isabel(l, _a, evs) {
     const t = mundo.t, c = color(l), salto = (q: Luchador) => q.u.barra - q.barra, x = companeros(l).sort((p, q) => salto(q) - salto(p))[0] ?? l; // el elegido es a quien le ha saltado la barra de turno
-    const UNE = 1.45, BAJA = 1.95, sobre = suelo(x).clone().add(v3(0, x.ficha.alto ?? 2.2, 0));
     l.animar('isabel');
     void atardecer(1.3, 0.5);
     await hasta(t, 0.7);
     void alAire('DESTELLO', l.hueso('punta_r'), c, 0.4, 1.8, 0.6);
-    void durante(BAJA - 0.7, () => {
-      const k = Math.min(1, (mundo.t - t - 0.7) / (UNE - 0.7)), q = Math.max(0, (mundo.t - t - UNE) / (BAJA - UNE)), s = k * k * (3 - 2 * k);
-      oroCorona.opacity = Math.min(1, k * 3, (1 - q) * 3);
-      coronas.forEach((o, i) => {
-        const lado = (i ? 1 : -1) * 1.7 * (1 - s), g = 1.9 * (1 - s);
-        o.visible = i === 0 || k < 1; // unidas, basta con una
-        o.position.copy(sobre).add(v3(lado * Math.cos(g), 0.3 + 1.1 * (1 - s) - 0.4 * q * q, lado * Math.sin(g)));
-        o.rotation.y = g * 2 + q;
-        o.scale.setScalar(1.15 + 0.25 * Math.sin(Math.PI * q));
-        if (k < 1) soltar(o.position, { color: '#ffe9b8', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.07, radio: 0.3 });
-      });
-    }).then(() => { for (const o of coronas) o.visible = false; });
-    await hasta(t, UNE);
-    const junto = sobre.clone().add(v3(0, 0.45, 0));
-    void alAire('DESTELLO', junto, '#fff0c4', 0.6, 2.6, 0.5);
-    void fogonazo(junto, c, 32, 0.6);
+    await hasta(t, 1.1);
+    void fogonazo(x.pecho(), c, 32, 0.6);
     void columna(suelo(x), c, 0.7, 8, 1.1);
     void enSuelo('ONDA', suelo(x), c, 0.5, 3.6, 0.7);
     avisarTurnos();
     await repartir(l, evs, (q) => q.bañar(c));
     await hasta(t, 2.2);
   },
-  // Santa Hermandad: barre a los rivales con el cetro y a los pies de cada uno queda la cruz de la hermandad; al más fuerte le cae además la luz que lo hace callar.
-  async isabel1(l, _a, evs) {
-    const t = mundo.t, c = color(l), rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido), calla = evs.find((e) => e.tipo === 'efecto' && e.efecto === 'silencio') as { a: number } | undefined;
-    l.animar('isabel1');
-    void atardecer(1.5, 0.6);
-    await hasta(t, 0.56);
-    void l.blandir('r', c, 0.6, 0.45);
-    await hasta(t, 0.8);
-    void alAire('DESTELLO', l.hueso('punta_r'), c, 0.4, 1.8, 0.5);
-    for (const x of rivales.sort((p, q) => suelo(p).z - suelo(q).z)) {
-      void enSuelo('CRUZ', suelo(x), '#ff3a1c', 2.8, 1.7, 1.7);
-      subir(suelo(x), '#ffb35a', 16, 0.7, 0.8, 0.08);
-      await espera(0.09);
-    }
-    await hasta(t, 1.3);
-    if (calla) void caeLuz(de(calla.a), c, 0.6, 0.9);
-    avisarTurnos();
-    await repartir(l, evs, () => {});
-    await hasta(t, 2.2);
+  // Santa Hermandad: señala con el cetro al rival elegido, como en Mandato real, y la cruz sale también a los pies de los demás.
+  async isabel1(l, a, evs) {
+    const t = mundo.t, rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido && x !== a);
+    l.animar('ataque');
+    void hasta(t, 0.8).then(() => { for (const x of rivales) void enSuelo('CRUZ', suelo(x), color(l), 1.1, 2.1, 1.1, 0.06); });
+    await cetroDeLuz(l, a, evs, t);
   },
   // Muro de escudos: dos espartanos llegan a sus lados, los tres se plantan de un pisotón y golpean las lanzas contra los escudos para que vayan a por él.
   async leonidas(l, _a, evs) {
