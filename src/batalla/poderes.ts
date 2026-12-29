@@ -138,6 +138,13 @@ export async function aplicar(evs: Evento[], quien?: Combatiente, mordisco = fal
         await espera(0.12);
         break;
       }
+      case 'pierde': {
+        const l = en(e.a);
+        delete l.efectos[e.efecto];
+        l.flotar(`− ${EFECTOS[e.efecto]}`, '#b9b3a6', 'nota');
+        await espera(0.12);
+        break;
+      }
       case 'aturdido': en(e.u).flotar('Pierde el turno', '#ffe27a', 'nota'); await espera(0.7); break;
       case 'resiste': {
         const l = en(e.a);
@@ -209,6 +216,9 @@ export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
   }
   return [suyos, contras];
 }
+
+/** Si es el bando rival el que responde, y no un compañero que asiste: entonces quien atacó acaba antes su gesto y vuelve a su sitio. */
+export const responde = ([anuncio]: Evento[], a: Unidad) => anuncio.tipo === 'habilidad' && unidades()[anuncio.u].bando !== a.bando;
 
 // ---- Ataques básicos ----
 
@@ -1362,7 +1372,7 @@ export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetiv
   await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
   avisarTurnos();
   for (const c of contras) {
-    if (c.some((e) => e.tipo === 'golpe' && e.a === u.n)) await l.acabar(); // la represalia no le corta el ataque
+    if (responde(c, u)) { await l.acabar(); await l.volver(); }
     await contragolpear(c);
   }
   await l.volver();
