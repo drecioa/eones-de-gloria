@@ -111,7 +111,9 @@ def receta(nombre, s):
         if propio and 'cuarteado' in propio:  # cuero cuarteado: las grietas dejan ver el tono vivo
             d = s.n('TexVoronoi', 0, i_Vector=s.n('VectorMath', 0, operation='ADD', i_0=s.obj, i_1=s.n('VectorMath', 0, operation='MULTIPLY', i_0=s.n('TexNoise', 'Color', i_Vector=s.obj, i_Scale=22.), i_1=(.05, .05, .05))), i_Scale=40., feature='DISTANCE_TO_EDGE')
             c = s.mez(s.op('MULTIPLY', s.rampa(d, 0., .11, .55, 0.), s.rampa(man, .38, .62, .10, 1.)), c, C(*propio['cuarteado']))
-        return ao, c, s.op('ADD', s.rampa(man, .3, .7, .50, .72), s.op('MULTIPLY', canto, .1)), 0., s.op('ADD', s.op('MULTIPLY', poro, .5), man), .0022
+        if propio and 'oxido' in propio:  # pintura saltada: óxido en los cantos y en desconchones sueltos
+            c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', s.op('MULTIPLY', canto, .16), s.op('ADD', s.op('MULTIPLY', fino, .55), s.op('MULTIPLY', man, .45))), .60 - .05 * propio.get('mas', 0), .68), .85), c, C(*propio['oxido']))
+        return ao, c, s.op('ADD', s.rampa(man, .3, .7, *(propio or {}).get('rug', (.50, .72))), s.op('MULTIPLY', canto, .1)), 0., s.op('ADD', s.op('MULTIPLY', poro, .5), man), .0022
     if nombre in ('tela', 'capa', 'bandera'):
         hilo = s.op('MULTIPLY', s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='X'), s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='Z'))
         a, b = (osc, cla) if propio else T['tela' if nombre == 'tela' else 'capa']

@@ -391,6 +391,23 @@ export async function flecha(a: V, b: V, rapidez = 17, clavada = 0) {
   if (clavada) void espera(clavada).then(() => { f.visible = false; });
   else f.visible = false;
 }
+/** La bala de cobre de Patton, más grande de lo que sería para que se vea volar. Con más talla y más rápida es el proyectil de su Sherman. */
+const plomo = new THREE.Mesh(
+  new THREE.LatheGeometry([[0, -0.075], [0.026, -0.075], [0.028, -0.07], [0.028, 0.012], [0.026, 0.034], [0.02, 0.055], [0.011, 0.069], [0, 0.074]].map(([r, z]) => new THREE.Vector2(r, z)), 14).rotateX(Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: '#c4703a', metalness: 0.9, roughness: 0.32 }),
+);
+plomo.visible = false;
+scene.add(plomo);
+export async function balazo(a: V, b: V, talla = 1.5, rapidez = 14) {
+  const dura = a.distanceTo(b) / rapidez;
+  plomo.scale.setScalar(talla);
+  plomo.position.copy(a);
+  plomo.lookAt(b);
+  plomo.visible = true;
+  void estela(() => [plomo.position.clone().add(v3(0, 0.014, 0)), plomo.position.clone().sub(v3(0, 0.014, 0))], '#ffcf9a', dura, 0.07);
+  await durante(dura, (k) => plomo.position.lerpVectors(a, b, k));
+  plomo.visible = false;
+}
 /** Bola de energía con cola de chispas. `ondula` en metros la hace serpentear. */
 export async function orbe(a: V, b: V, color: string, tam: number, rapidez = 13, ondula = 0) {
   const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
