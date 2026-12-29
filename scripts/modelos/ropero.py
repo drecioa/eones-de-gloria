@@ -20,6 +20,10 @@ class Paleta(dict):
 sastre.MATS = formas.MATS = Paleta(sastre.MATS)
 
 # --- ayudas
+def tramo(l, t): t = max(0, min(.99999, t)) * (len(l) - 1); i = int(t); return mezcla(l[i], l[i + 1], t - i)
+def suave(l, n, cierra=False):
+    for _ in range(n): l = [(l[i - 1 if i or cierra else 0] + l[i] * 2 + l[(i + 1) % len(l) if cierra else min(len(l) - 1, i + 1)]) / 4 for i in range(len(l))]
+    return l
 def mira(p, d): return Matrix.Translation(p) @ V(d).to_track_quat('Z', 'Y').to_matrix().to_4x4()
 def en(*huesos): return lambda p: {h: 1 / len(huesos) for h in huesos}
 def rodilla(l): return en('thigh_' + l, 'calf_' + l)
@@ -234,6 +238,27 @@ def mechon(nombre, l, r, peso, color, veta=.12):
     N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(.55, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
     ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); tono = random.uniform(.82, 1.08)
     for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
+def fuera_de(p, sep):
+    c, n = arbol.find_nearest(p)[:2]; return c + n * sep if (p - c).dot(n) < sep and (p - c).length < .12 else p
+def barba_ondas(color, corto=.055, punta=.115, medio=.055, guia=.046, r_guia=.0078, veta=.12):
+    """Barba y bigote de mechones con cuerpo, ondulados. punta es lo que alarga el centro y guia, lo que se abre el bigote."""
+    caras = [(p.center.copy(), p.normal.copy()) for p in base.polygons if p.center.y < CR.y + .005 and p.normal.y < .30 and abs(p.center.x) < .085 and -.140 < p.center.z - ZO < -.030]
+    random.shuffle(caras); raices = []
+    for c, n in caras:
+        x, z = abs(c.x), c.z - ZO
+        if z > (-.066 if x < .044 else -.030 - .4 * (.085 - x)) or x < .028 and -.098 < z < -.066: continue
+        if all((c - a).length > .0135 for a, _ in raices): raices.append((c, n))
+    for c, n in raices:
+        x = abs(c.x); L = corto + punta * math.exp(-(x / .045) ** 2) * paso(-.085, -.125, c.z - ZO) + medio * paso(-.05, -.11, c.z - ZO); fase = random.uniform(0, 6.28); l = []; s = math.copysign(1, c.x)
+        for k in range(11):
+            t = k / 10; p = c - n * .004 + n * .026 * math.sin(math.pi * min(1, t * .75)) + V((c.x * -.55 * t * t, -.012 * t, -L * t)) + V((1, .3, 0)) * .0095 * math.sin(fase + 9 * t) * paso(0, .4, t); l.append(fuera_de(p, .004) if t > .15 else p)
+        mechon('barba', l, .0098 + .0040 * math.exp(-(x / .04) ** 2), cabeza, color, veta)
+    for s in (1, -1):  # bigote: tres mechones por lado, del surco de la nariz a la barba
+        for i in range(4):
+            l = []
+            for k in range(10):
+                t = k / 9; x = s * (.004 + guia * t ** .85); z = ZO - .058 - .006 * i - .050 * t ** 1.8; h_ = arbol.ray_cast(V((x, -.6, z)), V((0, 1, 0)))[0]; l.append(V((x, (h_.y if h_ else CR.y - CY) - .007 - .007 * math.sin(math.pi * t), z)))
+            mechon('bigote', l, r_guia, cabeza, color, veta)
 def tinte_pelo(color): n = 'pelo_x'; material(n, 'pelo', tuple(c * .55 for c in color), color); return n
 def bigotes(color, largo_=.045, n=45, cae=-.75):
     pelaje('bigote', [(V((s * random.uniform(.006, .030), CR.y - CY + .002 + .008 * random.random(), ZO - .058)), V((s * .9, -.10, cae))) for s in (1, -1) for _ in range(n)], color, largo_, cabeza, .0045, 0)

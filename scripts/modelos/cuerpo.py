@@ -69,7 +69,7 @@ YC, MC, OC, FC = 'young_caucasian_male', 'middleage_caucasian_male', 'old_caucas
 FICHAS.update(
     hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
     leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
-    hefesto=gente(MC, 'short04', .72, 1, .90, .52, .6, fuerte=1, cejas=.6, cuadrada=.4, cuello=.6), adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
+    adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
     legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), ramses=gente('young_african_male', None, .60, .9, .42, .70, .95, nariz=.6, pomulos=.5, fuerte=1), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
     cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),
     odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
@@ -121,8 +121,13 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
-ESCULPIDOS = {'zeus'}  # los que enseñan el torso desnudo: MakeHuman lo deja liso
-def esculpir(b, rig):
+# Hefesto: herrero ancho y macizo, de brazos enormes y ceño fruncido. La melena y la barba van en su armadura.
+FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cuadrada=.6, menton=.5, pomulos=.5, cejas=.8, ancha=.3)
+FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-age-incr': .6, 'head/head-scale-horiz-decr': .3, 'head/head-fat-decr': .4, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .5, 'forehead/forehead-nubian-incr': .4, 'stomach/stomach-tone-incr': .5, 'torso/torso-scale-horiz-incr': .5, 'torso/torso-muscle-dorsi-incr': .7, 'torso/torso-muscle-pectoral-incr': .6,
+    **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', 1), ('upperarm-muscle-incr', 1), ('lowerarm-muscle-incr', 1), ('upperarm-fat-incr', .3))},
+    **{f'{x}': w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-bag-incr', .5), (f'cheek/{l}-cheek-volume-decr', .5), (f'cheek/{l}-cheek-inner-decr', .4))}})
+ESCULPIDOS = {'zeus': 1, 'hefesto': 1.5}  # cuánto se marcan los músculos en los que enseñan el torso desnudo: MakeHuman lo deja liso
+def esculpir(b, rig, fuerza):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
     n = len(b.data.vertices); h = lambda x: np.array(rig.matrix_world @ rig.data.bones[x].head_local)
@@ -156,7 +161,7 @@ def esculpir(b, rig):
     xs = np.linspace(.085, hom[0] * 1.05, 10); arriba = (W['body'] > 0) & (W['head'] < .05) & (Z > hom[2] - .02) & (Z < cu + .03) & (abs(N[:, 2]) > .2); alto = np.array([Z[arriba & (abs(X - x) < .014)].max() for x in xs])
     sube = np.maximum(0, alto[0] + (alto[-1] - alto[0]) * (xs - xs[0]) / (xs[-1] - xs[0]) - .006 - alto); D[:, 2] += np.interp(X, xs, sube, 0, 0) * paso(hom[2] - .03, hom[2] + .03, Z) * paso(-.1, .6, N[:, 2])
     lado = paso(.3, .9, abs(N[:, 0])) * tronco; D[:, 0] += np.sign(P[:, 0]) * lado * (.022 * g(Z, pz - .10, .075) - .010 * g(Z, zo + .02, .055))
-    k = b.shape_key_add(name='musculos', from_mix=False); c = np.empty(n * 3); k.data.foreach_get('co', c); k.data.foreach_set('co', c + D.ravel()); k.value = 1
+    k = b.shape_key_add(name='musculos', from_mix=False); c = np.empty(n * 3); k.data.foreach_get('co', c); k.data.foreach_set('co', c + D.ravel() * fuerza); k.value = 1
     # axila: el costado sigue a la columna, no al brazo, y el paso de uno a otro es gradual
     v = np.array([x.vertices[:] for x in b.data.edges]); gr = np.maximum(np.bincount(v.ravel(), minlength=n), 1); zona = paso(.42, .30, t) * (Z > pz - .15) * (Z < hom[2] + .10) * (X < codo[0]) * (Z < cu + .02)
     for l, s in (('l', 1), ('r', -1)):
@@ -182,7 +187,7 @@ H.set_character_skin(D + f"skins/{F['piel']}.mhmat", b, skin_type='MAKESKIN')
 for tipo, f in [('Eyes', 'eyes/high-poly/high-poly'), ('Eyebrows', 'eyebrows/{0}/{0}'.format(F.get('cejas', 'eyebrow010'))), ('Eyelashes', 'eyelashes/eyelashes01/eyelashes01'), *([('Hair', f"hair/{F['pelo']}/{F['pelo']}")] if F['pelo'] else [])]:
     o = H.add_mhclo_asset(D + f + '.mhclo', b, asset_type=tipo, subdiv_levels=0)
     o.name = tipo
-if PERSONAJE in ESCULPIDOS: esculpir(b, rig)
+if PERSONAJE in ESCULPIDOS: esculpir(b, rig, ESCULPIDOS[PERSONAJE])
 for o in bpy.data.objects: print(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '', [x.type for x in o.modifiers], [x.name for x in o.data.materials] if o.type == 'MESH' else '')
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OBRA + '/cuerpo.blend')

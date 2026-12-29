@@ -7,14 +7,10 @@ ACABADO['piel'] = dict(valor=.80, sat=1.08, tinte=(1., .80, .62), labios=(.36, .
 ACABADO['detalle'] = 2.3, ('lana_g', 'hilo', 'bronce_b', 'oro_b')  # la greca y los búhos llevan más textura por centímetro que el resto
 O_, B_ = 'oro_a', 'bronce_a'; PX = ZO / 1373; YC = -.045  # metros por píxel de las vistas (los ojos mandan) y eje del torso
 def zv(y): return (1505 - y) * PX - .030 * paso(560, 440, y)  # altura de un píxel; el pecho de este cuerpo queda algo más bajo
-def tramo(l, t): t = max(0, min(.99999, t)) * (len(l) - 1); i = int(t); return mezcla(l[i], l[i + 1], t - i)
 def interpola(pts, x):  # pts = [(x, y...)], ordenados
     for a, b in zip(pts, pts[1:]):
         if x <= b[0]: t = max(0, (x - a[0]) / (b[0] - a[0])); return [mezcla(p, q, t) for p, q in zip(a[1:], b[1:])]
     return list(pts[-1][1:])
-def suave(l, n, cierra=False):
-    for _ in range(n): l = [(l[i - 1 if i or cierra else 0] + l[i] * 2 + l[(i + 1) % len(l) if cierra else min(len(l) - 1, i + 1)]) / 4 for i in range(len(l))]
-    return l
 
 # --- radio del torso alrededor de su eje, alisado: sobre él se ajusta todo el metal
 NA, NZ, Z0, Z1 = 180, 64, ZC - .08, ZH + .02

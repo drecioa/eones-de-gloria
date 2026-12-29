@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
-import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { acero, alAire, aspid, atardecer, bala, barra, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -285,6 +285,33 @@ function lluvia(evs: Evento[]) {
     void espera(Math.random() * 0.7).then(async () => { await flecha(v3(fin.x + 3.4, 8, fin.z - 1), fin, 22, 1.6); polvo(fin, 1, 0.8); });
   }
 }
+/** Punto del suelo a `m` metros por delante. */
+const frente = (l: Luchador, m: number) => suelo(l).clone().add(v3(Math.sin(l.raiz.rotation.y) * m, 0, Math.cos(l.raiz.rotation.y) * m));
+/** Coloca el yunque con el cuerno hacia `giro`: el de la fragua, sobre su tocón, o el que cae del cielo, más grande y apoyado en el suelo. */
+function ponerYunque(p: THREE.Vector3, giro: number, cae: 0 | 1) {
+  tocon.visible = barra.visible = !cae;
+  acero.emissiveIntensity = 0;
+  yunque.scale.setScalar(cae ? 2.1 : 1);
+  yunque.position.copy(p).setY(cae ? 9 : -0.95);
+  yunque.rotation.y = giro;
+  yunque.visible = true;
+}
+/** El yunque se deshace en brasas. */
+async function fundirYunque(dura: number) {
+  const e = yunque.scale.x, y = yunque.position.y, de = acero.emissiveIntensity;
+  await durante(dura, (k) => {
+    acero.emissiveIntensity = de + (1.6 - de) * k;
+    yunque.scale.setScalar(e * (1 - 0.9 * k * k));
+    yunque.position.y = y * (1 - 0.9 * k * k);
+    soltar(yunque.position.clone().setY(0.5), { color: '#ff8a2a', n: 3, fuerza: 0.8, sube: 1.2, vida: 0.7, tam: 0.12, radio: 0.3 });
+  });
+  yunque.visible = false;
+}
+/** Chispas del hierro al rojo, que saltan hacia fuera y caen. */
+const chispas = (p: THREE.Vector3, l: Luchador, n: number) => {
+  soltar(p, { color: '#ffd9a0', n, fuerza: 5, sube: 2, vida: 0.55, tam: 0.07, peso: 9 });
+  soltar(p, { color: color(l), n: n / 2, fuerza: 3, sube: 2.4, vida: 0.7, tam: 0.12, peso: 6 });
+};
 const PODERES: Record<string, Poder> = {
   // Cólera: salta y cae con todo el peso sobre la lanza.
   async aquiles(l, a, evs) {
@@ -460,6 +487,53 @@ const PODERES: Record<string, Poder> = {
     avisarTurnos();
     await repartir(l, evs, cubre);
     await hasta(t, 2);
+  },
+  // Martillo y yunque: alza las tenazas, un yunque al rojo cae del cielo ante el rival y lo golpea con el martillo.
+  async hefesto1(l, a, evs) {
+    await l.correr(suelo(a), 1.9);
+    const t = mundo.t, c = color(l), p = frente(l, 0.97), cara = p.clone().setY(0.82);
+    l.animar('hefesto1');
+    void espera(0.3).then(() => alAire('DESTELLO', l.hueso('punta_l'), c, 0.3, 1.6, 0.4));
+    await hasta(t, 0.5);
+    ponerYunque(p, l.raiz.rotation.y, 1);
+    acero.emissiveIntensity = 0.9;
+    await durante(0.34, (k) => { yunque.position.y = 9 * (1 - k * k) - 0.92; soltar(yunque.position.clone().setY(yunque.position.y + 1.6), { color: c, n: 3, fuerza: 0.6, vida: 0.5, tam: 0.22 }); });
+    abrirGrietas(p, c, 2.8);
+    polvo(p, 20, 3.4);
+    void enSuelo('ONDA', p, c, 0.5, 5, 0.5);
+    void fogonazo(cara, c, 30, 0.35);
+    void l.blandir('r', c, 1, 0.35);
+    await hasta(t, 1.54, evs);
+    chispas(cara, l, 60);
+    void alAire('DESTELLO', cara, c, 0.5, 3, 0.35);
+    void enSuelo('ONDA', p, c, 0.5, 7, 0.6);
+    const efectos = aplicar(evs, l);
+    await espera(0.35);
+    await fundirYunque(0.45);
+    await efectos;
+    await hasta(t, 2.3);
+  },
+  // Forja divina: saca el yunque del suelo y templa en tres golpes la armadura de los suyos.
+  async hefesto(l, _a, evs) {
+    const t = mundo.t, c = color(l), p = frente(l, 0.97), cara = p.clone().setY(0.85);
+    l.animar('hefesto');
+    void atardecer(1.8, 0.5);
+    ponerYunque(p, l.raiz.rotation.y, 0);
+    void enSuelo('RUNAS', p, c, 0.5, 2.6, 2.2, 0.08);
+    await durante(0.36, (k) => { yunque.position.y = -0.95 * (1 - k); soltar(p, { color: c, n: 2, fuerza: 1.4, sube: 1, vida: 0.5, tam: 0.1, radio: 0.3 }); });
+    for (const s of [0.64, 1.18, 1.72]) {
+      await hasta(t, s);
+      chispas(cara, l, 34);
+      void fogonazo(cara, c, 16, 0.25);
+    }
+    void alAire('ONDA', cara, c, 0.4, 5, 0.7);
+    void enSuelo('ONDA', suelo(l), c, 0.5, 8, 0.8);
+    const forjar = async (x: Luchador) => { await orbe(cara, x.pecho(), c, 0.45, 14, 0.4); subir(suelo(x), c, 26, 0.55, 0.9, 0.1); x.bañar(c); };
+    if (!evs.length) for (const x of companeros(l)) void forjar(x);
+    avisarTurnos();
+    void espera(0.7).then(() => fundirYunque(0.4));
+    await repartir(l, evs, forjar);
+    await hasta(t, 2.9);
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {
@@ -916,11 +990,11 @@ const canones = ordena(async (l, evs, t) => {
 const luces: Adorno = (_l, a, c) => { void columna(suelo(a), c, 0.5, 8, 0.9); };
 const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza: 4.5, sube: 1.5, vida: 0.7, tam: 0.13 });
 Object.assign(PODERES, {
-  hefesto1: melé(SALTO, true, brasas), templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
+  templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
   tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
   hercules: grito, leonidas: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
-  isis1: alza(), hefesto: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
+  isis1: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
   amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),

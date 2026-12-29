@@ -393,9 +393,9 @@ def filo(q, nombre, mat, mano, z0, z1, ancho, curva=0, grueso=.006, forma=lambda
         a = 2 * math.pi * u; w = ancho * forma(v) + .0004
         return q @ V((w * math.copysign(abs(math.cos(a)) ** 1.2, math.cos(a)) + curva * v * v, grueso * (1 - .6 * v) * math.copysign(abs(math.sin(a)) ** 1.6, math.sin(a)), mezcla(z0, z1, v)))
     pesar(rejilla(nombre, f, 12, 24, mat, True), lambda p: {'hand_' + mano: 1})
-def bloque(nombre, mat, eje, medidas, peso, bisel=.008):
+def bloque(nombre, mat, eje, medidas, peso, bisel=.008, tramos=2):
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((*medidas, 1)))
-    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bisel, segments=2, affect='EDGES'); bm.transform(eje); pesar(objeto(nombre, bm, mat, False), peso)
+    bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bisel, segments=tramos, affect='EDGES'); bm.transform(eje); pesar(objeto(nombre, bm, mat, False), peso)
 def ver_prueba():
     if '--ver' in sys.argv:
         import ver
