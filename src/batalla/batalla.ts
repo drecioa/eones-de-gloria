@@ -18,6 +18,7 @@ import { ambientar, montarCampo } from './campos.ts';
 import { prepararCarro } from './carro.ts';
 import { prepararEspartanos } from './espartanos.ts';
 import { prepararSuelta } from './serpientes.ts';
+import { prepararTanque } from './tanque.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
 import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
@@ -111,6 +112,7 @@ async function formar(avance: HTMLElement) {
   const ids = new Set([...datos.aliados, ...datos.enemigos].map((m) => m.id));
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
+  if (ids.has('patton')) ids.add('tanque');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
   // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría toda la colección.
@@ -147,6 +149,7 @@ async function formar(avance: HTMLElement) {
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
+  if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
   if (faltan.includes('espartano')) await prepararEspartanos(modelos.get('espartano')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
   await (compilados ??= calentar());
