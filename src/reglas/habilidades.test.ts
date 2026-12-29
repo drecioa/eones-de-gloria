@@ -42,7 +42,9 @@ test('Égida de Atenea: un turno al nivel 0, el texto completo al 6 y una mejora
     return b;
   };
   const recuperan = (b: Batalla) => b.unidades.slice(1, 3).map((u) => Math.round((100 * u.proteccion) / u.proteccionMax));
-  assert.equal(textoDe(egida, 0), 'Todos los aliados ganan Égida 1 turno.');
+  assert.equal(textoDe(egida, 0), 'Todos los aliados ganan Égida durante 1 turno.');
+  // Lo que se añade a una frase sale con la frase entera, para no perder su condición.
+  assert.equal(mejoraDe(HEROES.anubis.basica, 7), 'Si ese enemigo queda con menos de la mitad de su vida, además le inflige Condena durante 2 turnos y le quita todos los efectos positivos.');
   let b = usa(0);
   assert.deepEqual([b.unidades[2].efectos.egida, recuperan(b)], [1, [0, 0]]);
   b = usa(6);
