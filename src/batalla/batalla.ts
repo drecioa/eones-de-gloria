@@ -473,7 +473,7 @@ function pintarHud() {
   panelMio.querySelector('b')!.textContent = m.heroe.nombre;
   ponerHabilidades(m, pasivas, botones);
   // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
-  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (m.efectos.silencio || m.recargas[i - 1] > 0)))));
+  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (!!m.efectos.silencio || m.recargas[i - 1] > 0)))));
   pintarReserva(toca);
   pintarObjetivo();
 }
@@ -514,9 +514,10 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
   botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.basica.nombre; });
   h.especiales.forEach((e, i) => {
     const boton = botones.children[i + 1], r = u.recargas[i];
-    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`));
+    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`) + (u.efectos.silencio ? ' Bloqueada por el Silencio.' : ''));
     boton.querySelector('.cuenta')!.textContent = r > 0 ? String(r) : '';
     boton.classList.toggle('apagada', mini && r > 0);
+    boton.classList.toggle('bloqueada', !!u.efectos.silencio);
   });
   h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${textoDe(t, u.habilidades[1 + h.especiales.length + i])}`));
 }
