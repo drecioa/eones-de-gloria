@@ -6,9 +6,10 @@ import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
 import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, aspid, atardecer, bala, barra, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
+import { acero, alAire, atardecer, bala, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
+import { VUELO, sueltas } from './serpientes.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
 
 /** Segundo de la animación de ataque en el que el arma llega o sale el disparo. */
@@ -305,27 +306,46 @@ async function arrojarRayo(l: Luchador, a: Luchador) {
   l.arma(1);
 }
 
-/** Una víbora sale de la cabellera de Medusa, le recorre el brazo, salta de su mano abierta y muerde al rival en el pecho. */
+/** Una víbora sale de la cabellera de Medusa, le recorre el brazo, se encoge en su mano y salta con la boca abierta a morder al rival en el pecho. */
 async function lanzarVibora(l: Luchador, a: Luchador, evs: Evento[], inicio: number) {
-  const s = l.serpientes!, frente = a.pecho().sub(l.pecho()).setY(0).normalize(), presa = a.pecho(1.3).addScaledVector(frente, -0.22);
-  const camino = () => {
-    const mano = l.hueso('middle_01_l'), brazo = [l.hueso('head').add(v3(0, 0.1, 0)), l.hueso('upperarm_l').add(v3(0, 0.14, 0)), l.hueso('lowerarm_l').add(v3(0, 0.09, 0)), mano.clone().add(v3(0, 0.05, 0))], lejos = mano.distanceTo(presa), lado = v3(-frente.z, 0, frente.x);
-    const aire = [1, 2, 3, 4, 5, 6, 7].map((i) => mano.clone().lerp(presa, i / 8).addScaledVector(lado, (i % 2 ? -0.16 : 0.16) * Math.min(1, lejos / 4)).add(v3(0, (0.12 * (i % 2) + 0.022 * i * (8 - i)) * Math.min(1, lejos / 4), 0)));
-    return new THREE.CatmullRomCurve3([...brazo, ...aire, presa], false, 'centripetal');
+  const vibora = sueltas.vibora, frente = a.pecho().sub(l.pecho()).setY(0).normalize(), presa = a.pecho(1.3).addScaledVector(frente, -0.16);
+  const curva = (p: THREE.Vector3[]) => new THREE.CatmullRomCurve3(p, false, 'centripetal'), { lerp, smoothstep } = THREE.MathUtils;
+  const brazo = () => curva([l.hueso('head').add(v3(0, 0.1, 0)), l.hueso('upperarm_l').add(v3(0, 0.12, 0)), l.hueso('lowerarm_l').add(v3(0, 0.08, 0)), l.hueso('middle_01_l').add(v3(0, 0.05, 0))]);
+  /** La víbora entera en el aire: entre dos posturas, con el morro en `morro` y la cola vencida por su peso (`cae`). */
+  const postura = (de: [number, number][], hacia: [number, number][], k: number, morro: THREE.Vector3, cae = 0) => de.map(([atras, alto], i) => {
+    const d = lerp(atras, hacia[i][0], k);
+    return morro.clone().addScaledVector(frente, -d).add(v3(0, lerp(alto, hacia[i][1], k) - cae * d * d, 0));
+  });
+  const LARGO = 1.55, FINA = 0.5, { contraida, desplegada, ataque, cierre } = VUELO; // sale del pelo con el grosor de las demás y crece por el brazo
+  const mano = () => l.hueso('middle_01_l').addScaledVector(frente, 0.32).add(v3(0, 0.35, 0)); // encogida, el cuerpo descansa en la palma
+  await hasta(inicio, 0.18);
+  await durante(0.27, (k) => { const c = brazo(); vibora.reptar(c, c.getLength() * k * (2 - k), { talla: FINA }); });
+  await durante(0.13, (k) => {
+    const c = brazo(), total = c.getLength(), largo = LARGO * FINA, en = postura(contraida, contraida, 0, mano());
+    const p = curva(en.map((q, i) => c.getPointAt(Math.max(0, 1 - (largo * (1 - i / (en.length - 1))) / total)).lerp(q, k)));
+    vibora.reptar(p, p.getLength(), { talla: Math.min(1, p.getLength() / LARGO) });
+  });
+  const volar = (p: THREE.Vector3[], resto = {}) => { // entre dos posturas el camino mengua: se estira hasta el largo del cuerpo para que quepa la cola
+    const morro = p.at(-1)!, k = (LARGO + 0.01) / curva(p).getLength(), c = curva(p.map((q) => q.clone().sub(morro).multiplyScalar(k).add(morro)));
+    vibora.reptar(c, c.getLength(), resto);
   };
-  const BRAZO = 0.85, GROSOR = 1.7; // metros de camino hasta la mano, y cuánto engorda para que se vea desde la cámara
-  await hasta(inicio, 0.36);
-  await durante(IMPACTO - 0.36, (k) => s.reptar(camino(), BRAZO * k * k, GROSOR));
+  await durante(inicio + IMPACTO - 0.03 - mundo.t, () => volar(postura(contraida, contraida, 0, mano())));
   adelantar(evs);
-  let ultimo = camino(), largo = ultimo.getLength();
-  await durante((largo - BRAZO) / 7.5, (k) => { ultimo = camino(); largo = ultimo.getLength(); s.reptar(ultimo, BRAZO + (largo - BRAZO) * k, GROSOR); });
+  const sale = mano(), lejos = sale.distanceTo(presa);
+  await durante(lejos / 7.5, (k) => {
+    const morro = sale.clone().lerp(presa, k).add(v3(0, 0.05 * lejos * Math.sin(k * Math.PI), 0));
+    volar(k < 0.35 ? postura(contraida, desplegada, k / 0.35, morro) : postura(desplegada, ataque, smoothstep(k, 0.35, 0.8), morro), { boca: smoothstep(k, 0.08, 0.45) });
+  });
   soltar(presa, { color: '#9dff5a', n: 14, fuerza: 2, vida: 0.5, tam: 0.07, peso: 7 });
   const efectos = aplicar(evs, l);
-  await durante(0.4, (k) => s.reptar(ultimo, largo - 0.07 * Math.sin(k * Math.PI * 3) ** 2, GROSOR)); // muerde y sacude, sin soltar la presa
-  const puntos = [0.1, 0.35, 0.6, 0.85].map((k) => ultimo.getPointAt(1 - (k * 1.6) / largo));
-  for (const p of puntos) soltar(p, { color: '#7fae4a', n: 7, fuerza: 0.5, sube: 0.4, vida: 0.7, tam: 0.16, hasta: 0.5, alfa: 0.4, humo: true });
-  await durante(0.18, (k) => s.reptar(ultimo, largo, GROSOR * (1 - 0.95 * k)));
-  s.guardar();
+  let fin: THREE.Vector3[] = [];
+  await durante(0.45, (k) => { // cierra la boca y sacude, sin soltar la presa
+    fin = postura(ataque, cierre, Math.min(1, k * 5), presa.clone().addScaledVector(frente, 0.05 - 0.07 * Math.sin(k * Math.PI * 3) ** 2), 0.3 * k * k);
+    volar(fin, { boca: lerp(1, 0.3, Math.min(1, k * 6)) });
+  });
+  for (const p of fin.filter((_, i) => i % 3 === 1)) soltar(p, { color: '#7fae4a', n: 7, fuerza: 0.5, sube: 0.4, vida: 0.7, tam: 0.16, hasta: 0.5, alfa: 0.4, humo: true });
+  await durante(0.25, (k) => volar(fin, { boca: 0.3, opacidad: 1 - k }));
+  vibora.guardar();
   await efectos;
 }
 
@@ -463,36 +483,38 @@ const PODERES: Record<string, Poder> = {
     }
     await hasta(t, 2.3);
   },
-  // Áspid: señala al rival con el cetro y una cobra sale de debajo de su vestido, repta hasta él, se yergue y le muerde el tobillo.
+  // Áspid: señala al rival con el cetro y una cobra sale de debajo de su vestido, repta hasta él, se enrosca, se yergue con la capucha abierta y le muerde el tobillo.
   async cleopatra(l, a, evs) {
-    const t = mundo.t, LARGO = 2, ALZADA = 0.75, TIRON = 0.6; // metros: largo, cuello que levanta y lo que avanza al morder
+    const t = mundo.t, aspid = sueltas.aspid, SUELO = 0.055, ROSCA = 0.3; // metros: del suelo al centro del cuerpo, y radio del aro en que se enrosca
     void l.mirar(suelo(a));
     l.animar('cleopatra');
     await hasta(t, 0.6);
-    const sale = suelo(l), meta = a.casa.clone().setY(sale.y), hacia = meta.clone().sub(sale).normalize(), lado = v3(-hacia.z, 0, hacia.x), lejos = sale.distanceTo(meta) - 0.75, dura = lejos / 5.5;
-    /** Punto del rastro a `m` metros de Cleopatra. Todo el cuerpo pasa por el mismo rastro, como una serpiente de verdad. */
-    const rastro = (m: number) => sale.clone().addScaledVector(hacia, Math.max(0, m)).addScaledVector(lado, Math.sin(Math.max(0, m) * 5) * 0.2 * Math.min(1, Math.max(0, m), Math.max(0, lejos - m))).setY(0.06);
-    /** Con el cuello en alto (`alza`) y, al morder, estirado a ras de suelo hasta el tobillo del rival (`muerde`). */
-    const cuerpo = (m: number, alza = 0, muerde = 0) => (x: number) => {
-      const s = m - (1 - x) * LARGO, cuello = Math.max(0, s - (m - ALZADA)); // metros de cuello que puede levantar
-      const p = rastro(s - cuello * alza), k = cuello / ALZADA;
-      p.y += alza * ((1 - muerde) * Math.sin(k * Math.PI / 2) * (ALZADA - 0.1) + muerde * (0.14 * Math.sin(k * Math.PI) + 0.07 * k));
-      return p.addScaledVector(hacia, alza * ((1 - muerde) * (Math.sin(k * Math.PI) * -0.14 + 0.14 * k ** 4) + muerde * 0.62 * k));
-    };
-    aspid.visible = true;
-    await durante(dura, (k) => {
-      doblarAspid(cuerpo(k * lejos));
-      if (Math.random() < 0.25) soltar(rastro(k * lejos), { color: '#b8a888', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.25, humo: true });
+    const sale = suelo(l), meta = a.casa.clone().setY(sale.y), hacia = meta.clone().sub(sale).normalize(), lado = v3(-hacia.z, 0, hacia.x), lejos = sale.distanceTo(meta) - 1.25;
+    const en = (f: number, x: number, y: number) => sale.clone().addScaledVector(hacia, f).addScaledVector(lado, x).add(v3(0, y, 0));
+    const n = Math.ceil(lejos / 0.16), rastro = Array.from({ length: n }, (_, i) => { const f = (lejos * i) / n; return en(f, Math.sin(f * 5) * 0.2 * Math.min(1, f, lejos - f), SUELO); });
+    for (let i = 0; i <= 12; i++) { const g = (i / 12) * Math.PI * 2, r = ROSCA - (0.12 * i) / 12; rastro.push(en(lejos + Math.sin(g) * r, ROSCA - Math.cos(g) * r, SUELO)); }
+    /** Los últimos puntos del camino, el cuello: metros hacia el rival y de alto. Pasa por encima de su propio aro. */
+    const TIENDE = [[0.13, 0.09], [0.28, 0.15], [0.42, 0.16], [0.55, 0.13], [0.7, 0.13], [0.85, 0.15]], ALZA = [[0.13, 0.05], [0.22, 0.19], [0.19, 0.38], [0.14, 0.56], [0.2, 0.72], [0.44, 0.76]], MUERDE = [[0.17, 0.14], [0.38, 0.27], [0.58, 0.29], [0.75, 0.24], [0.92, 0.17], [1.09, 0.13]];
+    const camara = Math.sign(lado.z) * 1.05; // radianes que se vuelve hacia la cámara al erguirse, para lucir la capucha
+    const camino = (de: number[][], a_: number[][], k: number, vuelta = 0) => new THREE.CatmullRomCurve3([...rastro, ...de.map(([f, y], i) => {
+      const d = f + (a_[i][0] - f) * k;
+      return en(lejos + d * Math.cos(vuelta), 0.12 * (1 - i / 5) + d * Math.sin(vuelta), y + (a_[i][1] - y) * k);
+    })], false, 'centripetal');
+    const mover = (de: number[][], a_: number[][], k: number, resto = {}, atras = 0, vuelta = 0) => { const c = camino(de, a_, k, vuelta); c.arcLengthDivisions = 400; aspid.reptar(c, c.getLength() - atras, resto); };
+    const llega = camino(TIENDE, TIENDE, 0), total = llega.getLength();
+    await durante(total / 7, (k) => {
+      aspid.reptar(llega, total * k);
+      if (Math.random() < 0.25) soltar(llega.getPointAt(k), { color: '#b8a888', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.25, humo: true });
     });
-    await durante(0.25, (k) => doblarAspid(cuerpo(lejos, k * (2 - k)), k));
-    await espera(0.12);
+    await durante(0.28, (k) => mover(TIENDE, ALZA, k * (2 - k), { capucha: k }, 0, camara * k));
+    await durante(0.4, (k) => mover(ALZA, ALZA, 0, { capucha: 1 }, 0, camara * (1 - Math.max(0, k * 2 - 1) ** 2)));
     adelantar(evs);
-    await durante(0.13, (k) => doblarAspid(cuerpo(lejos + TIRON * k * k, 1, k * k), 1));
+    await durante(0.14, (k) => mover(ALZA, MUERDE, k * k, { capucha: 1 - 0.7 * k, boca: Math.min(1, k * 2) }));
     const efectos = aplicar(evs, l, true);
-    await durante(0.45, (k) => doblarAspid(cuerpo(lejos + TIRON - 0.08 * Math.sin(k * Math.PI * 3) ** 2, 1, 1), 1 - k)); // tira sin soltar la presa
-    await durante(0.2, (k) => doblarAspid(cuerpo(lejos + TIRON * (1 - k), 1 - k, 1)));
-    await durante(0.35, (k) => doblarAspid(cuerpo(lejos), 0, 1 - k));
-    aspid.visible = false;
+    await durante(0.5, (k) => mover(MUERDE, MUERDE, 0, { capucha: 0.3 * (1 - k), boca: Math.max(0.3, 1 - k * 6) }, 0.08 * Math.sin(k * Math.PI * 3) ** 2)); // tira sin soltar la presa
+    await durante(0.25, (k) => mover(MUERDE, TIENDE, k * (2 - k), { boca: 0.3 * (1 - k) }));
+    await durante(0.35, (k) => mover(TIENDE, TIENDE, 0, { opacidad: 1 - k }));
+    aspid.guardar();
     await efectos;
   },
   // Abre los brazos y con ellos la capa de plumas, como dos alas que cubren a los suyos.
