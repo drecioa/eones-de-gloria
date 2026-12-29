@@ -876,6 +876,16 @@ test('energía: cada victoria o simulación la gasta, vuelve con el tiempo hasta
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
 });
 
+test('modo de pruebas: se lucha y se simula sin energía y sin gastarla, y se guarda', () => {
+  const p = { ...progresoNuevo(), energia: 3, energiaEn: 1e12, pruebas: true };
+  assert.ok(puedeLuchar(p, 1e12) && ganar(p, 0, 0, 1e12) && simular(p, 0, 1e12));
+  assert.deepEqual([p.energia, p.energiaEn], [3, 1e12]);
+  assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  assert.equal(puedeLuchar({ ...p, pruebas: false }, 1e12), false);
+  // Los guardados anteriores al modo lo tienen apagado.
+  assert.equal(leerProgreso(JSON.stringify({ ...p, pruebas: undefined }))!.pruebas, false);
+});
+
 test('gemas: cada victoria da unas pocas, y cada estrella de batalla nueva y cada nivel de jugador pagan una sola vez', () => {
   const p = progresoNuevo();
   // La primera victoria sube al jugador al nivel 2 y la tercera al 3.
