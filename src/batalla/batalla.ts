@@ -64,7 +64,7 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   silencio: 'solo puede usar su ataque básico',
   herida: 'no recupera vida ni protección',
   maldicion: 'no recibe efectos positivos',
-  miedo: 'cada golpe que recibe le quita un 10% de barra de turno',
+  miedo: 'cada golpe que recibe le quita un 10% de medidor de turno',
   quemadura: 'pierde el 3% de su vida y protección máximas al empezar su turno, y su defensa baja un 25%',
   condena: 'cuando se acaba, pierde el 20% de su vida y protección máximas',
   sangrado: 'pierde el 1,5% de su vida y protección máximas por cada uno al empezar su turno; no caduca, pero se puede quitar',
@@ -487,7 +487,7 @@ function pintarReserva(toca: boolean) {
   if (caja.dataset.reserva !== clave) {
     caja.dataset.reserva = clave;
     caja.innerHTML = espera.map((u) => {
-      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${textoDe(u.heroe.talentos[0], u.habilidades[1 + u.heroe.especiales.length])} Gasta el turno del buque insignia y pide un hueco en la línea.`;
+      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con el medidor de turno lleno. Al entrar: ${textoDe(u.heroe.talentos[0], u.habilidades[1 + u.heroe.especiales.length])} Gasta el turno del buque insignia y pide un hueco en la línea.`;
       return `<button data-a="refuerzo" data-n="${u.n}" data-ayuda="${texto}" aria-label="${texto}"><img src="${medallonUrl(u.heroe)}" alt=""></button>`;
     }).join('');
   }
