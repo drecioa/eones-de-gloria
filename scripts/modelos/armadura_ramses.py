@@ -5,36 +5,8 @@ material('lino', 'tela', (.46, .39, .30), (.76, .69, .57)); material('cuero_s', 
 material('astil', 'madera', (.060, .026, .013), (.17, .078, .040)); material('vane', 'tela', (.50, .43, .33), (.80, .73, .61)); material('bronce_f', 'metal', (.30, .17, .05), (.58, .37, .13))
 ACABADO['piel'] = dict(valor=.64, sat=1.05, tinte=(1., .80, .60), rug=(.50, .66), surcos=.5); ACABADO['cejas'] = (.08, .06, .055)
 
-# --- nemes: franjas azules y de oro que salen en abanico de las sienes por la coronilla y bajan rectas hasta los hombros
-ZF, ZP_ = ZO + .058, ZH + .058; YC = CR.y + .004; RX, RY = CX + .017, CY + .024; ZT_ = CR.z + CZ + .018
-NG, NB, NA_ = 96, 30, 40  # de lado a lado; filas bajo la frente; filas del abanico
-def bajo_(g_, t):  # t: 0 en la frente y 1 en el hombro. g_: 0 y 1 son los dos cantos de la cara
-    z = mezcla(ZF, ZP_, t); rx = mezcla(RX, .206, t ** 1.15); ry = mezcla(RY, .158, t); yc = YC + .016 * paso(.3, 1, t)
-    g0 = mezcla(mezcla(66, 72, paso(0, .22, t)), math.degrees(math.asin(.094 / .206)), paso(.30, .80, t)); a = math.radians(mezcla(g0, 360 - g0, g_)); k = 1 / (abs(math.sin(a)) ** 2.6 + abs(math.cos(a)) ** 2.6) ** (1 / 2.6); k = mezcla(1, k, paso(.2, .8, t)); return V((rx * k * math.sin(a), yc - ry * k * math.cos(a), z))
-YP = bajo_(0, 0).y
-def abanico_(g_, f):  # f: 0 mira hacia atrás y 1 llega a la frente
-    ph = math.radians(168) * f; a = math.radians(mezcla(90, -90, g_)); d = V((math.sin(a), math.cos(a) * math.cos(ph), math.cos(a) * math.sin(ph))); o = V((0, YP - YC, 0)); A, B, C_ = RX, RY, ZT_ - ZF
-    e = lambda v: V((v.x / A, v.y / B, v.z / C_)); p, q = e(o), e(d); b = p.dot(q); c = p.dot(p) - 1; s = (-b + math.sqrt(max(0, b * b - q.dot(q) * c))) / q.dot(q); return V((0, YC, ZF)) + o + d * s
-NEM = [[abanico_(i / NG, 1 - j / NA_) if j < NA_ else bajo_(i / NG, (j - NA_) / NB) for j in range(NA_ + NB + 1)] for i in range(NG + 1)]
-for _ in range(4): NEM = [[(NEM[i][max(0, j - 1)] + NEM[i][j] * 2 + NEM[i][min(NA_ + NB, j + 1)]) / 4 for j in range(NA_ + NB + 1)] for i in range(NG + 1)]
-nemes = lisa(NEM, lambda p: V((p.x, p.y - YC, max(0, p.z - ZF))), False); VF = NA_ / (NA_ + NB)
-cae = lambda p: {'head': (k := paso(ZH + .05, ZO - .04, p.z)), 'spine_03': 1 - k}
-chapa('nemes', nemes, 'esmalte', cae, 96, 70, 0, 0, 1, False, .006)
-def franja(v0, v1): S = lambda u, v, mas=0: nemes(u, mezcla(v0, v1, v), mas + .0042 * min(1, 5 * v, 5 - 5 * v)); chapa('franja', S, O_, cae, 96, 5, .0006, 0, 1, False, .003)
-for i in range(6): c = VF * (i + .62) / 6; franja(c - .026, c + .026)
-for i in range(5): c = mezcla(VF, 1, (i + .60) / 5); franja(c - .020, min(1, c + .020))
-for u in (.004, .996): relieve('nemes_b', nemes, [(u, mezcla(VF * .98, .998, i / 30)) for i in range(31)], .013, O_, cae, .010)
-relieve('nemes_p', nemes, [(i / 72, .994) for i in range(73)], .014, O_, cae, .009)
-def frente_(u, v, mas=0):  # diadema de oro de sien a sien
-    a = (u - .5) * math.radians(150); z = ZF + .006 + (.5 - v) * .026; return V(((RX + .006 + mas) * math.sin(a), YC - (RY + .006 + mas) * math.cos(a), z))
-chapa('frontal', frente_, O_, cabeza, 64, 4, .002, 0, 1, False, .006)
-for v in (.05, .95): relieve('frontal_c', frente_, [(i / 64, v) for i in range(65)], .006, O_, cabeza, .006)
-fr = frente_(.5, .3, .004)  # cobra erguida: cuello, capucha abierta y cabeza
-CO = [fr + V(p) for p in ((0, .004, -.012), (0, -.010, .004), (0, -.020, .020), (0, -.019, .040), (0, -.014, .058), (0, -.018, .073), (0, -.034, .078), (0, -.050, .073))]
-CO = [CO[i].lerp(CO[i + 1], t / 4) for i in range(7) for t in range(4)] + [CO[-1]]; pesar(tubo('cobra', CO, .008, O_, False, 10, [.0095 + .004 * math.exp(-((i - 24) / 3) ** 2) - .005 * paso(25, 28, i) for i in range(29)]), cabeza)
-o = rejilla('capucha', lambda u, v: fr + V((.030 * math.sin(math.pi * v) ** .7 * (u * 2 - 1), -.022 + .010 * (u * 2 - 1) ** 2 + .006 * v, .008 + .060 * v)), 10, 12, O_); grosor(o, .005); pesar(o, cabeza)
-for s in (1, -1): esfera('cobra_o', CO[26] + V((s * .0085, -.001, .004)), .0032, 'gema', cabeza)
-pesar(tubo('cobra_c', [V((0, *p)) for p in ((fr.y + .004, ZF + .034), (fr.y + .022, ZF + .064), (fr.y + .050, ZT_ + .002), (fr.y + .085, ZT_ + .006))], .008, O_, False, 8, [.010, .009, .008, .004]), cabeza)
+# --- nemes de franjas azules y de oro, con la cobra
+_, cae, _ = nemes_real(O_, 'esmalte', 'gema')
 
 # --- manto azul: un paño cruza el pecho desde el hombro izquierdo y la capa cae por la espalda, algo corrida hacia ese lado
 hz_ = ZH + .050
@@ -47,13 +19,7 @@ chapa('pano', pliegues, 'lapis', lambda p: rigido(p) if p.z < ZH - .06 else peso
 relieve('pano_g', pliegues, recta((.022, .01), (.022, .99), 70), .020, 'galon', lambda p: rigido(p) if p.z < ZH - .06 else pesos_cuerpo(p), .006)
 
 # --- faldellín plisado, delantal azul en punta y, sobre la cadera izquierda, la vuelta del manto
-ZF_ = .600; NP = 34; NU = NP * 6; PIERNA = [[0.] * 72 for _ in range(12)]
-for j in range(12):  # lo que sobresalen los muslos a cada altura, para que la tela caiga por fuera
-    z = mezcla(1.03, ZF_, j / 11); r = [min(.235, radio(2 * math.pi * i / 72, z, 0)) for i in range(72)]; r = [max(r[(i + k) % 72] for k in (-1, 0, 1)) for i in range(72)]; PIERNA[j] = [max(PIERNA[j - 1][i] if j else 0, sum(r[(i + k) % 72] for k in range(-3, 4)) / 7) for i in range(72)]
-def muslo(a, v): x, y = a / (2 * math.pi) * 72 % 72, max(0, min(.999, v)) * 11; i, j = int(x), int(y); f = lambda j: mezcla(PIERNA[j][i], PIERNA[j][(i + 1) % 72], x - i); return mezcla(f(j), f(j + 1), y - j)
-def falda(u, v, mas=0, pl=1):
-    a = 2 * math.pi * u; z = mezcla(1.100, ZF_, v); r0 = talle(a, max(z, ZC)) + .012; r1 = 1 / math.hypot(math.sin(a) / .238, math.cos(a) / (.180 if math.cos(a) > 0 else .180)); r = max(mezcla(r0, max(r0 + .010, r1), v ** .85), (muslo(a, (1.03 - z) / (1.03 - ZF_)) + .004) * paso(.15, .5, v))
-    f = (u * NP) % 1; return cen(a, r + pl * (.004 + .013 * v ** .7) * ((f / .80 if f < .80 else (1 - f) / .20) - .45) + (1 - pl) * .006 + mas, z)
+ZF_ = .600; NP = 34; NU = NP * 6; falda = falda_corta(ZF_, NP)
 chapa('faldellin', falda, 'lino', tronco, NU, 16, g=.005)
 lisa_ = lambda u, v, mas=0: falda(u % 1, v, mas, 0)
 def delantal(u, v, mas=0): w = mezcla(.030, .046, v); return lisa_((u - .5) * 2 * w, v * (1.10 + .10 * (1 - abs(u * 2 - 1)) * paso(.8, 1, v)), .016 + .006 * v + mas)
