@@ -3,3 +3,4 @@ dist/
 .env*
 CLAUDE.local.md
 __pycache__/
+android/build/
