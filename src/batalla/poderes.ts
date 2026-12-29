@@ -236,13 +236,16 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
+  } else if (l.serpientes) {
+    await lanzarVibora(l, a, evs, inicio);
+    evs = []; // ya los ha aplicado al morder
   } else {
     await espera(inicio + (l.ficha.impacto ?? IMPACTO) - mundo.t);
     adelantar(evs);
     const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
     if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
     else if (POLVORA[id]) await disparar(l, 'r', a.pecho(), POLVORA[id]);
-    else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6, 13, id === 'medusa' ? 0.25 : 0);
+    else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6);
   }
   await aplicar(evs, l);
   await espera(inicio + l.duracion('ataque') * 0.82 - mundo.t);
@@ -257,6 +260,30 @@ async function arrojarRayo(l: Luchador, a: Luchador) {
   await espera(0.75);
   void alAire('DESTELLO', l.hueso('hand_r'), '#ffe9a0', 0.3, 1.2, 0.25);
   l.arma(1);
+}
+
+/** Una víbora sale de la cabellera de Medusa, le recorre el brazo, salta de su mano abierta y muerde al rival en el pecho. */
+async function lanzarVibora(l: Luchador, a: Luchador, evs: Evento[], inicio: number) {
+  const s = l.serpientes!, frente = a.pecho().sub(l.pecho()).setY(0).normalize(), presa = a.pecho(1.3).addScaledVector(frente, -0.22);
+  const camino = () => {
+    const mano = l.hueso('middle_01_l'), brazo = [l.hueso('head').add(v3(0, 0.1, 0)), l.hueso('upperarm_l').add(v3(0, 0.14, 0)), l.hueso('lowerarm_l').add(v3(0, 0.09, 0)), mano.clone().add(v3(0, 0.05, 0))], lejos = mano.distanceTo(presa), lado = v3(-frente.z, 0, frente.x);
+    const aire = [1, 2, 3, 4, 5, 6, 7].map((i) => mano.clone().lerp(presa, i / 8).addScaledVector(lado, (i % 2 ? -0.16 : 0.16) * Math.min(1, lejos / 4)).add(v3(0, (0.12 * (i % 2) + 0.022 * i * (8 - i)) * Math.min(1, lejos / 4), 0)));
+    return new THREE.CatmullRomCurve3([...brazo, ...aire, presa], false, 'centripetal');
+  };
+  const BRAZO = 0.85, GROSOR = 1.7; // metros de camino hasta la mano, y cuánto engorda para que se vea desde la cámara
+  await hasta(inicio, 0.36);
+  await durante(IMPACTO - 0.36, (k) => s.reptar(camino(), BRAZO * k * k, GROSOR));
+  adelantar(evs);
+  let ultimo = camino(), largo = ultimo.getLength();
+  await durante((largo - BRAZO) / 7.5, (k) => { ultimo = camino(); largo = ultimo.getLength(); s.reptar(ultimo, BRAZO + (largo - BRAZO) * k, GROSOR); });
+  soltar(presa, { color: '#9dff5a', n: 14, fuerza: 2, vida: 0.5, tam: 0.07, peso: 7 });
+  const efectos = aplicar(evs, l);
+  await durante(0.4, (k) => s.reptar(ultimo, largo - 0.07 * Math.sin(k * Math.PI * 3) ** 2, GROSOR)); // muerde y sacude, sin soltar la presa
+  const puntos = [0.1, 0.35, 0.6, 0.85].map((k) => ultimo.getPointAt(1 - (k * 1.6) / largo));
+  for (const p of puntos) soltar(p, { color: '#7fae4a', n: 7, fuerza: 0.5, sube: 0.4, vida: 0.7, tam: 0.16, hasta: 0.5, alfa: 0.4, humo: true });
+  await durante(0.18, (k) => s.reptar(ultimo, largo, GROSOR * (1 - 0.95 * k)));
+  s.guardar();
+  await efectos;
 }
 
 /** El que contragolpea devuelve su básico: en el sitio si le tiene al lado, o corriendo hasta él. */
@@ -644,9 +671,10 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 0.82);
     for (const s of [-0.035, 0.035]) void haz(ojos(s), () => a.pecho(1.45), '#8dff4a', 0.2, 0.05, 0.75);
     void cadaCuadro(() => { soltar(a.pecho(1.2), { color: '#a8ff6a', n: 2, fuerza: 1.6, vida: 0.4, tam: 0.12, radio: 0.4 }); return mundo.t > t + 1.45; });
-    void fogonazo(a.pecho(), '#8dff4a', 30, 0.9);
+    void fogonazo(a.pecho(), '#8dff4a', 14, 0.9);
     await hasta(t, 1.2, evs);
     void enSuelo('ONDA', suelo(a), '#c8d0b8', 0.4, 2.6, 0.5);
+    soltar(a.pecho(0.8), { color: '#8d8f86', n: 30, fuerza: 1.6, vida: 0.9, tam: 0.2, hasta: 0.6, alfa: 0.5, humo: true, radio: 0.5 }); // la piedra brota entre polvo
     await aplicar(evs, l);
     await brillo;
     await hasta(t, 2);

@@ -39,9 +39,6 @@ FICHAS = {
         macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.50, proportions=0.9, height=0.56), piel='young_asian_male/young_asian_male', pelo=None, raza='asian', rasgos=MUSCULO),
     'merlin': dict(
         macro=dict(gender=1.0, age=0.9, muscle=0.5, weight=0.45, proportions=0.7, height=0.66), piel='old_caucasian_male/old_caucasian_male', pelo='long01', rasgos={'nose/nose-greek-incr': .4}),
-    'medusa': dict(
-        macro=dict(gender=0.0, age=0.55, muscle=0.7, weight=0.42, proportions=1.0, height=0.66, cupsize=0.6), piel='young_caucasian_female/young_caucasian_female', pelo=None,
-        rasgos={'cheek/l-cheek-bones-incr': .6, 'cheek/r-cheek-bones-incr': .6, 'eyebrows/eyebrows-trans-down': .5}),
     'gengis': dict(
         macro=dict(gender=1.0, age=0.62, muscle=0.8, weight=0.72, proportions=0.7, height=0.56), piel='middleage_asian_male/middleage_asian_male', pelo=None, raza='asian', rasgos={'head/head-rectangular': .3}),
     'cesar': dict(
@@ -128,6 +125,11 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
+# Medusa: alta y atlética, de pómulos marcados, mandíbula firme y ceño fruncido con las cejas y los ojos rasgados hacia arriba. La cabeza va rapada bajo las serpientes.
+FICHAS['medusa'] = gente(FC, None, .56, .95, .44, .70, 1, .75, pomulos=.6, labios=1)
+FICHAS['medusa']['cejas'] = 'eyebrow003'; FICHAS['medusa']['rasgos'].update({'head/head-oval': .3, 'head/head-scale-horiz-decr': .6, 'head/head-scale-vert-decr': .5, 'head/head-fat-decr': .6, 'chin/chin-prominent-incr': .3, 'chin/chin-bones-incr': .4, 'chin/chin-height-incr': .3, 'nose/nose-scale-horiz-decr': .4, 'mouth/mouth-angles-down': .2, 'mouth/mouth-scale-vert-incr': .5,
+    'eyebrows/eyebrows-trans-down': .5, 'eyebrows/eyebrows-angle-down': .8, 'neck/measure-neck-circ-decr': .5, 'neck/neck-scale-vert-incr': .7, 'torso/measure-shoulder-dist-decr': .8, 'torso/torso-scale-vert-decr': .8, 'torso/measure-napetowaist-dist-decr': .6, 'torso/measure-waist-circ-decr': .4, 'breast/breast-trans-up': 1, 'torso/torso-scale-horiz-decr': .4, 'stomach/stomach-tone-incr': .5,
+    **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .3), ('upperarm-muscle-incr', .3), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .5), (f'eyes/{l}-eye-corner2-up', 1.), (f'eyes/{l}-eye-corner1-down', .4), (f'eyes/{l}-eye-scale-incr', .5))}})
 # Hefesto: herrero ancho y macizo, de brazos enormes y ceño fruncido. La melena y la barba van en su armadura.
 FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cuadrada=.6, menton=.5, pomulos=.5, cejas=.8, ancha=.3)
 FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-age-incr': .6, 'head/head-scale-horiz-decr': .3, 'head/head-fat-decr': .4, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .5, 'forehead/forehead-nubian-incr': .4, 'stomach/stomach-tone-incr': .5, 'torso/torso-scale-horiz-incr': .5, 'torso/torso-muscle-dorsi-incr': .7, 'torso/torso-muscle-pectoral-incr': .6,

@@ -16,6 +16,12 @@ arm.data.uv_layers.new(name='UVMap')
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.2, scale_to_bounds=False)
 bpy.ops.object.mode_set(mode='OBJECT')
+if 'escama' in arm.data.color_attributes:  # cada serpiente se despliega en una sola tira, abierta por el vientre, para que las escamas no se corten
+    m, uv, e = arm.data, arm.data.uv_layers[0].uv, arm.data.color_attributes['escama'].data; tira = [c for c in m.polygons if len(c.vertices) == 4 and all(e[i].color[3] > .5 for i in c.vertices)]; dentro = {c.index for c in tira}; area = lambda P: abs(sum(P[i - 1][0] * P[i][1] - P[i][0] * P[i - 1][1] for i in range(len(P)))) / 2
+    resto = [c for c in m.polygons if c.index not in dentro]; k = math.sqrt(sum(area([uv[i].vector for i in c.loop_indices]) for c in resto) / sum(c.area for c in resto))
+    for c in tira:
+        g = [math.atan2(e[i].color[1] - 1, e[i].color[0] - 1) for i in c.vertices]; g = [a + 2 * math.pi if max(g) - min(g) > math.pi and a < 0 else a for a in g]
+        for i, v, a in zip(c.loop_indices, c.vertices, g): uv[i].vector = (a * .033 * k, e[v].color[2] * .028 * k)
 if 'detalle' in ACABADO:  # dibujos menudos, como una greca: sus caras se agrandan en la textura y se vuelve a repartir el sitio
     k, finos = ACABADO['detalle']; finos = {i for i, m in enumerate(arm.data.materials) if m.name in finos}; uv = arm.data.uv_layers[0].uv
     for c in arm.data.polygons:
@@ -47,6 +53,11 @@ def motivo(s, p, c, al, sucio):
         c = s.mez(s.op('LESS_THAN', v.outputs[0], s.op('MULTIPLY', s.n('SeparateColor', 0, i_0=v.outputs[1]), .17)), c, C(*p['estrellas']))
     if 'escamas' in p:
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['escamas'])); c = s.mez(s.rampa(d, .30, .62, 0., .8), c, sucio); al = s.op('MULTIPLY', d, -1.6)
+    if 'tubo' in p:  # serpientes: rombos imbricados por el lomo y placas claras en el vientre; su sitio viene en el atributo escama
+        panza, k = p['tubo']; e = s.n('VertexColor', 0, layer_name='escama'); g = s.op('DIVIDE', s.op('ARCTAN2', s.op('SUBTRACT', s.n('SeparateXYZ', 1, i_0=e), 1.), s.op('SUBTRACT', s.n('SeparateXYZ', 0, i_0=e), 1.)), 2 * math.pi); b = s.op('MULTIPLY', s.n('SeparateXYZ', 2, i_0=e), k); a = s.op('MULTIPLY', g, 10.)
+        P, Q = s.op('ADD', a, b), s.op('SUBTRACT', b, a); lado = lambda v: s.op('ABSOLUTE', s.op('SUBTRACT', s.op('FRACT', v), .5)); d = s.op('MULTIPLY', s.op('MAXIMUM', lado(P), lado(Q)), 2.); vientre = s.rampa(s.op('ABSOLUTE', g), .30, .37)
+        c = s.mez(s.n('TexWhiteNoise', 0, i_Vector=s.n('CombineXYZ', 0, i_0=s.op('FLOOR', P), i_1=s.op('FLOOR', Q))), c, C(*(x * .62 for x in p['oscuro']))); c = s.mez(s.op('MULTIPLY', s.rampa(d, .50, .80), .75), c, C(*panza)); c = s.mez(s.op('MULTIPLY', s.rampa(d, .88, .98), .7), c, sucio)
+        placa = s.op('MULTIPLY', lado(s.op('MULTIPLY', b, 1.4)), 2.); c = s.mez(vientre, c, s.mez(s.rampa(placa, .78, .95), C(*panza), C(*(x * .35 for x in panza)))); al = s.op('MULTIPLY', s.mez(vientre, d, placa), -1.2)
     if 'filas' in p:
         l = s.op('FRACT', s.op('MULTIPLY', s.op('ARCTAN2', x, y), 9.)); r = s.op('ADD', s.rampa(l, .10, .04), s.rampa(l, .90, .96)); c = s.mez(s.op('MULTIPLY', r, .85), c, sucio); al = s.op('ADD', al, s.op('MULTIPLY', r, -.8))
     if 'vetas' in p:  # lapislázuli: nubes claras y motas oscuras
@@ -70,7 +81,7 @@ def receta(nombre, s):
             hebra = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(190, 190, 9)), i_Scale=1., i_Detail=3)
             c = s.mez(s.rampa(hebra, .35, .65), osc, cla); al = hebra
         c, al = motivo(s, propio, c, al, sucio); c = s.mez(s.op('MULTIPLY', hueco, .7), c, sucio)
-        return ao, c, s.rampa(fino, .3, .7, .26, .42) if nombre == 'laca' else (propio or {}).get('rugosidad', .72), 0., al, .0016
+        return ao, c, propio['rugosidad'] if propio and 'rugosidad' in propio else s.rampa(fino, .3, .7, .26, .42) if nombre == 'laca' else .72, 0., al, .0016
     if nombre == 'malla':
         aros = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=170.)
         return ao, s.mez(s.rampa(aros, .25, .6), C(.30, .30, .32), C(.03, .03, .035)), .45, .85, s.op('MULTIPLY', aros, -1.), .003
@@ -123,7 +134,7 @@ def piel(s, img, labios):
     c = s.n('HueSaturation', 0, i_Hue=.497, i_Saturation=PIEL.get('sat', 1.12), i_Value=PIEL['valor'], i_Fac=1., i_Color=c)
     if 'tinte' in PIEL: c = s.n('VectorMath', 0, operation='MULTIPLY', i_0=c, i_1=PIEL['tinte'])
     if 'surcos' in PIEL: c = s.mez(s.op('MULTIPLY', s.rampa(s.ao(.035), .70, .97, 1, 0), PIEL['surcos']), c, C(.006, .004, .004))  # piel oscura: sin esto los músculos no se leen
-    if labios and 'labios' in PIEL: c = s.mez(.75, c, C(*PIEL['labios']))
+    if labios and 'labios' in PIEL: c = s.mez(PIEL.get('cubre', .75), c, C(*PIEL['labios']))
     x, y, z = [s.n('SeparateXYZ', k, i_0=s.obj) for k in range(3)]
     pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
     if not labios and PERSONAJE == 'aquiles':  # barba corta: mandíbula, mentón y bigote
@@ -144,7 +155,7 @@ import time; t = time.time()
 hornear(arm, 'armadura', TAM, receta, REDUCIDO['armadura']); print('armadura', time.time() - t)
 if cuerpo: hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
 # materiales sencillos para lo pequeño
-def simple(o, rug, alfa, tinte=None, lado=256):
+def simple(o, rug, alfa, tinte=None, lado=256, iris=None):
     if not o: return
     m = o.data.materials[0]; img = next((n.image for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image), None); print(o.name, img and tuple(img.size))
     m2 = bpy.data.materials.new(o.name.lower()); s = N(m2); pr = s.t.nodes['Principled BSDF']; pr.inputs['Roughness'].default_value = rug
@@ -155,12 +166,17 @@ def simple(o, rug, alfa, tinte=None, lado=256):
                 g = (px[i] + px[i + 1] + px[i + 2]) / 3
                 for k in range(3): px[i + k] = min(1, g * tinte[k])
             img.pixels.foreach_set(px); img.pack()
+        if iris:  # ojo de reptil: iris de color con la pupila en rendija
+            n = img.size[0]; px = np.empty(n * n * 4, np.float32); img.pixels.foreach_get(px); px = px.reshape(n, n, 4); Y, X = np.mgrid[0:n, 0:n] / n
+            for cx, cy in ((.289, .293), (.705, .705)):  # centros de los dos iris en la textura de MakeHuman
+                x, y = (X - cx) / .114, (Y - cy) / .114; r = np.hypot(x, y); g = .62 + .38 * np.sin(np.arctan2(y, x) * 34) ** 2 * r; k = (g * np.clip((1.02 - r) / .16, .12, 1) * np.clip((np.hypot(x / .20, y / .86) - .95) / .2, 0, 1))[..., None]; px[r < 1, :3] = (np.array(iris) * k)[r < 1]
+            img.pixels.foreach_set(px.ravel()); img.pack()
         if max(img.size) > lado: img.scale(lado, lado)
         x = s.t.nodes.new('ShaderNodeTexImage'); x.image = img; s.t.links.new(x.outputs[0], pr.inputs['Base Color'])
         if alfa: s.t.links.new(x.outputs[1], pr.inputs['Alpha'])
     m2.use_backface_culling = False; o.data.materials.clear(); o.data.materials.append(m2)
 O = bpy.data.objects.get
-simple(O('Eyes'), .08, True, ACABADO.get('ojos')); simple(O('Eyebrows'), .8, True, ACABADO.get('cejas')); simple(O('Eyelashes'), .8, True); simple(O('Hair'), .6, True, T['pelo'], 512)
+simple(O('Eyes'), .08, True, ACABADO.get('ojos'), iris=ACABADO.get('iris')); simple(O('Eyebrows'), .8, True, ACABADO.get('cejas')); simple(O('Eyelashes'), .8, True); simple(O('Hair'), .6, True, T['pelo'], 512)
 if crin:
     m = bpy.data.materials.new('penacho'); s = N(m); pr = s.t.nodes['Principled BSDF']; pr.inputs['Roughness'].default_value = .7; m.use_backface_culling = False
     s.t.links.new(s.n('VertexColor', 0, layer_name='Color'), pr.inputs['Base Color']); crin.data.materials.clear(); crin.data.materials.append(m)

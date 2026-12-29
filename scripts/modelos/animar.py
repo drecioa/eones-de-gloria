@@ -109,7 +109,7 @@ def curva(ts, xs, t):
 APOYADA = {'cleopatra': ('manoI', 'asta', 1.09), 'isis': ('manoD', 'lanza', 1.04), 'anubis': ('manoD', 'lanza', 1.34), 'atenea': ('manoD', 'lanza', 1.17), 'arquero': ('manoI', 'asta', .74), 'ramses': ('manoI', 'asta', .74)}  # mano, vara que lleva y cuánto baja esta desde el puño
 # Topes de una articulación humana, en grados: muñeca hacia el índice, hacia el meñique y hacia la palma o el dorso, y giro del antebrazo
 RADIAL, CUBITAL, FLEXION, PRONACION = 20, 35, 60, 80
-HUMANOS = {'juana', 'cleopatra', 'isis', 'anubis', 'zeus', 'atenea', 'arquero', 'ramses', 'hefesto'}  # shortcut: solo quien ya tiene las posturas ajustadas a los topes; añadir a los demás al rehacer cada modelo
+HUMANOS = {'juana', 'cleopatra', 'isis', 'anubis', 'zeus', 'atenea', 'arquero', 'ramses', 'hefesto', 'medusa'}  # shortcut: solo quien ya tiene las posturas ajustadas a los topes; añadir a los demás al rehacer cada modelo
 def muneca(l, A, R):
     """Giro del antebrazo y de la mano más parecidos a A y R que puede hacer una persona. Los dos se miden desde el reposo."""
     e = (H['hand_' + l] - H['lowerarm_' + l]).normalized(); idx = H['index_01_' + l] - H['pinky_01_' + l]; pal = e.cross(idx).normalized(); lado = pal.cross(e)
@@ -255,7 +255,7 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
         if i % 2 and i != n: continue
         M = resolver(p)
         for b in ORDEN:
-            if b.startswith('capa'): continue  # las mueve la física de capa.ts
+            if b.startswith(('capa', 'sierpe', 'vibora')): continue  # las mueve el juego: capa.ts y serpientes.ts
             pb = rig.pose.bones[b]; pa = B[b].parent
             loc = (REST[pa.name].inverted() @ REST[b]).inverted() @ (M[pa.name].inverted() @ M[b]) if pa else REST[b].inverted() @ M[b]
             l, q, _ = loc.decompose()
@@ -373,6 +373,10 @@ ESTILOS['marine'] = dict(base=FUSIL['base'], alza=APUNTA, golpe={**APUNTA, 'mano
 ESTILOS['hefesto'] = con(TAJO, base=dict(pel=V((0, .01, -.03)), pyaw=-10, yaw=6, hyaw=6, hpit=3, manoD=V((-.42, -.32, 1.12)), codoD=V((-.55, .85, -.2)), lanza=V((.03, -.08, 1)), escudo=None, manoI=V((.42, -.32, 1.10)), codoI=V((.55, .85, -.2)), asta=V((-.02, -.10, 1)), pieI=V((.18, -.13, 0)), pieD=V((-.19, .12, 0)), pieDy=-34),
     alza=dict(manoD=V((-.40, -.08, 1.66)), codoD=V((-.95, .3, -.1)), lanza=V((.02, .18, .98)), manoI=V((.18, -.72, 1.14)), codoI=V((.9, .3, -.4))),
     golpe=dict(manoD=V((-.12, -1.02, 1.08)), codoD=V((-.95, .3, .1)), lanza=V((.06, -.68, .72)), manoI=V((.52, -.42, .98)), codoI=V((.6, .8, -.2))), hunde=dict(manoD=V((-.10, -1.00, .96)), lanza=V((.06, -.86, .50))))
+# erguida y con las garras listas; se recoge sobre su izquierda y lanza esa mano abierta, con la derecha atrás y baja
+ESTILOS['medusa'] = dict(base=dict(lanza=None, escudo=None, asta=None, garra=.40, pel=V((0, .01, -.02)), pyaw=-10, yaw=4, hyaw=6, hpit=3, manoD=V((-.42, -.20, 1.04)), codoD=V((-.6, .8, -.2)), manoI=V((.40, -.36, 1.16)), codoI=V((.7, .7, -.3)), pieI=V((.12, -.14, 0)), pieD=V((-.13, .11, 0)), pieDy=-32),
+    alza=dict(pel=V((0, .09, -.06)), pyaw=8, yaw=12, pit=-5, hyaw=0, hpit=4, garra=.75, manoI=V((.47, -.30, 1.30)), codoI=V((.9, .4, -.3)), manoD=V((-.44, -.24, 1.12)), codoD=V((-.7, .7, -.2)), pieI=V((.12, -.20, .04)), talI=-10),
+    golpe=dict(pel=V((0, -.26, -.13)), pyaw=-26, ppit=5, yaw=-14, pit=9, hyaw=0, hpit=-2, garra=.10, manoI=V((.08, -.92, 1.42)), codoI=V((.8, .1, -.6)), manoD=V((-.52, .10, 1.00)), codoD=V((-.5, .9, .2)), pieI=V((.13, -.52, 0)), pieIy=4, talD=26), hunde=dict(pel=V((0, -.28, -.14)), manoI=V((.07, -.95, 1.40))))
 # golpea el tambor que lleva en el brazo izquierdo
 ESTILOS['chamana'] = dict(base=dict(manoD=V((-.26, -.42, 1.16)), codoD=V((-.9, .4, -.3)), lanza=V((.55, -.50, .66)), manoI=V((.26, -.34, 1.10)), codoI=V((.8, .5, -.5)), escudo=V((-.30, -.80, .52))),
     alza=dict(pit=-5, hpit=-6, yaw=-6, manoD=V((-.44, -.30, 1.52)), lanza=V((.10, -.30, .95)), manoI=V((.26, -.38, 1.22))), golpe=dict(pel=V((0, -.02, -.07)), pit=8, hpit=6, yaw=14, manoD=V((-.16, -.56, 1.24)), lanza=V((.80, -.05, .10)), manoI=V((.24, -.38, 1.20))), hunde=dict(manoD=V((-.20, -.58, 1.28))))
@@ -587,10 +591,9 @@ HABILIDADES = {
     # se agacha, abre los brazos y ruge
     'jaguar': ('jaguar', 2.2, lambda: [(0, BAJA), (.36, pose(pel=V((0, .02, -.26)), pit=30, hpit=30, manoD=V((-.30, -.40, .92)), lanza=V((.30, -.80, -.10)), manoI=V((.26, -.46, 1.0)), escudo=V((.2, -.95, .1)), pieI=V((.20, -.26, 0)), pieD=V((-.22, .18, 0)))),
         *[(t, pose(pel=V((0, -.08, -.10)), pit=-14 + d, hyaw=6 * d, hpit=-20 + d, yaw=0, manoD=V((-.74, -.10, 1.50)), codoD=V((-.6, .7, -.5)), lanza=V((-.35, -.15, 1)), manoI=V((.70, -.12, 1.46)), codoI=V((.6, .7, -.5)), escudo=V((.7, -.7, .2)), pieI=V((.22, -.34, 0)), pieD=V((-.24, .20, 0)))) for t, d in ((.68, 0), (.80, 2), (.92, -2), (1.04, 2), (1.16, -2), (1.35, 0))], (2.2, BAJA)]),
-    # se yergue y clava la mirada
-    'medusa': ('medusa', 2.4, lambda: [(0, BAJA), (.50, pose(pel=V((0, .10, .0)), pit=-12, hpit=22, hyaw=0, manoD=V((-.62, .02, 1.30)), manoI=V((.62, .02, 1.30)))),
-        *[(t, pose(pel=V((0, -.20, -.08)), pyaw=0, yaw=0, pit=16, hyaw=0, hpit=h, pieI=V((.14, -.40, 0)), talD=16, manoD=V((-.70, -.20, 1.62)), codoD=V((-.6, .6, -.5)), manoI=V((.70, -.20, 1.62)), codoI=V((.6, .6, -.5)))) for t, h in ((.82, -2), (1.55, 0))], (2.4, BAJA)]),
-    # apunta al cielo y suelta: la lluvia de flechas la dibuja main.ts
+    # baja la cara con los brazos recogidos y de golpe los abre y clava la mirada, echada hacia el rival
+    'medusa': ('medusa', 2.4, lambda: [(0, BAJA), (.48, pose(pel=V((0, .08, -.07)), pyaw=0, yaw=0, pit=10, hyaw=0, hpit=30, garra=.8, manoD=V((-.16, -.48, 1.16)), codoD=V((-.9, .3, -.5)), manoI=V((.18, -.50, 1.10)), codoI=V((.9, .3, -.5)))),
+        *[(t, pose(pel=V((0, -.20, -.09)), pyaw=0, yaw=0, pit=13 + d, hyaw=0, hpit=-4 + d, garra=.15, pieI=V((.14, -.42, 0)), talD=18, manoD=V((-.62, -.10, 1.16 + .01 * d)), codoD=V((-.6, .8, -.2)), manoI=V((.62, -.12, 1.18 + .01 * d)), codoI=V((.6, .8, -.2)))) for t, d in ((.82, 0), (1.2, 2), (1.6, 0))], (2.4, BAJA)]),
     'gengis': ('gengis', 2.2, lambda: [(0, BAJA), *[(t, pose(**{**E_['alza'], 'pit': -16, 'hpit': -26, 'manoI': V((.06, -.58, 1.86)), 'asta': V((.10, .55, .84)), 'manoD': V((-.12, .14 * k - .06, 1.52 - .06 * k)), 'garra': 1})) for t, k in ((.45, 0), (.78, 1))],
         (.88, pose(**{**E_['golpe'], 'pit': -16, 'hpit': -26, 'manoI': V((.06, -.60, 1.88)), 'asta': V((.10, .50, .86)), 'manoD': V((-.26, .26, 1.42))})), (1.45, pose(**{**E_['golpe'], 'pit': -14, 'hpit': -24, 'manoI': V((.06, -.60, 1.84)), 'asta': V((.10, .45, .88)), 'manoD': V((-.28, .24, 1.38))})), (2.2, BAJA)]),
     # saca la flecha, echa el cuerpo atrás y la suelta al cielo
