@@ -4,8 +4,8 @@ import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
-import { apartarse, llevarCarro, PISO, recorrido } from './carro.ts';
-import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, piso, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
+import { llevarCarro, recorrido } from './carro.ts';
+import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -289,36 +289,35 @@ function lluvia(evs: Evento[]) {
   }
 }
 const PODERES: Record<string, Poder> = {
-  // Carga de Qadesh: llama a su carro, salta a él, arrolla al rival, se sale de la pantalla y vuelve por detrás de los suyos.
+  // Carga de Qadesh: se desvanece, entra montado en su carro por detrás de los suyos, atraviesa al rival, sale de la pantalla y vuelve por donde vino.
   async ramses(l, a, evs) {
-    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, otros = campo.luchadores.filter((x) => x !== l);
-    const calle = l.u.bando ? -4.8 : -4, sube = v3(casa.x - 0.6 * s, 0, calle), meta = a.casa;
-    // Entra por el fondo, detrás de los suyos, y tuerce hacia el rival: le pasa por la derecha, el lado de la espada.
-    const ida = recorrido([[0.35, -15 * s, calle], [1.5, sube.x, calle], [2.08, (sube.x + meta.x) / 2 - 0.4 * s, calle * 0.8 + meta.z * 0.2], [2.65, meta.x, meta.z - 0.9], [3.75, 15 * s, meta.z - 0.2]]);
-    const vuelta = recorrido([[3.8, -15 * s, calle], [4.95, sube.x, calle], [5.75, sube.x + 4 * s, calle]]);
+    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, calle = l.u.bando ? -4.8 : -4, meta = a.casa; // la calle pasa por el fondo, detrás de su equipo
+    const ida = recorrido([[0.85, -14 * s, calle], [1.75, -5.2 * s, calle], [2.65, meta.x, meta.z - 0.5], [3.75, 15 * s, meta.z]]);
+    const vuelta = recorrido([[3.85, -15 * s, calle], [4.7, -6.5 * s, calle], [5.6, 2 * s, calle]]);
     l.animar('ramses');
     const golpes = hasta(t0, 2.65, evs).then(() => aplicar(evs, l));
     void espera(2.3).then(() => l.blandir('r', color(l), 0.5));
-    let huella = 0;
-    await cadaCuadro((dt) => {
-      const t = mundo.t - t0, tramo = t < 3.78 ? ida : vuelta, c = tramo.en(Math.max(t, tramo === ida ? 0.35 : 3.8)), r = tramo.rumbo(t);
-      if (t > 0.35) llevarCarro(c, r, Math.min(1, (5.75 - t) / 0.7));
-      if (t > 0.35 && t < 5.3 && (huella -= dt) < 0) {
-        huella = 0.05;
-        for (const x of [3.6, 1.8, -0.5]) soltar(c.clone().addScaledVector(r, x).setY(0.15), { color: piso.polvo, n: 3, fuerza: 1.1, vida: 1.1, tam: 0.5, hasta: 1.7, sube: 0.7, alfa: 0.38, freno: 2.5, humo: true, radio: 0.9 });
-        if (t > 5) subir(c.clone().addScaledVector(r, 1.5), '#ffd98a', 12, 1.6); // y se deshace en polvo de oro
-      }
-      for (const x of otros) x.raiz.position.copy(x.casa).add(apartarse(x.casa, c, r));
-      if (l.caido) l.raiz.position.y = 0; // el rival le devolvió el golpe y no vuelve
-      else if (t > 0.95) {
-        const baja = t > 4.95, k = Math.min(1, baja ? (t - 4.95) / 0.45 : (t - 0.95) / 0.55), en = baja ? 1 - k : k; // en: 0 en su sitio y 1 en la caja
-        l.raiz.position.lerpVectors(casa, baja || k < 1 ? sube : c, en).y = PISO * en + 5.6 * k * (1 - k);
-        if (k === 1 && !baja) l.raiz.rotation.y = Math.atan2(r.x, r.z);
-        else l.raiz.rotation.y = l.giro;
-      }
-      return t > 5.75;
+    await hasta(t0, 0.5);
+    subir(casa, '#ffd98a', 26, 0.5);
+    await l.desvanecer(true);
+    const cabalgar = (via: typeof ida, fin: number, funde = 0.01) => cadaCuadro(() => {
+      const t = mundo.t - t0, r = via.rumbo(t);
+      l.raiz.position.copy(llevarCarro(via.en(t), r, t > fin ? 0 : Math.min(1, (fin - t) / funde)));
+      l.raiz.rotation.y = Math.atan2(r.x, r.z);
+      return t > fin;
     });
-    for (const x of otros) x.raiz.position.copy(x.casa);
+    void l.desvanecer(false, 0.05);
+    await cabalgar(ida, 3.75);
+    if (!l.caido) { // si el rival le devuelve el golpe y cae, el carro se lo lleva y no vuelve
+      const regreso = cabalgar(vuelta, 5.6, 0.6);
+      await hasta(t0, 5);
+      subir(l.raiz.position, '#ffd98a', 40, 1.6);
+      await l.desvanecer(true, 0.35);
+      await regreso;
+    }
+    l.raiz.position.copy(casa);
+    l.raiz.rotation.y = l.giro;
+    if (!l.caido) { subir(casa, '#ffd98a', 26, 0.5); await l.desvanecer(false); }
     await golpes;
   },
   // Cólera: salta y cae con todo el peso sobre la lanza.

@@ -54,6 +54,7 @@ def caballo(P):
 # --- huesos: los de cada caballo llevan su letra delante
 rig = bpy.data.objects.new('Esqueleto', bpy.data.armatures.new('Esqueleto')); sc.collection.objects.link(rig); HU = {'carro': ((0, 0, SUELO), None), 'rueda_l': ((.80, .30, .475), 'carro'), 'rueda_r': ((-.80, .30, .475), 'carro'), 'yugo': ((0, Y0 - .24, 1.72), 'carro')}
 LOCAL = dict(cuerpo=((0, 0, 1.35), None), pecho=((0, -.10, 1.32), 'cuerpo'), grupa=((0, .20, 1.36), 'cuerpo'), cuello=((0, -.46, 1.44), 'pecho'), nuca=((0, -.76, 1.74), 'cuello'), cabeza=((0, -1.02, 2.04), 'nuca'),
+    **{f'crin{i}_{l}': ((s * .02, *p), pa) for i, p, pa in ((1, (-.56, 1.79), 'cuello'), (2, (-.92, 2.10), 'nuca')) for l, s in (('l', 1), ('r', -1))},
     cola1=((0, .86, 1.56), 'grupa'), cola2=((0, .99, 1.28), 'cola1'), cola3=((0, 1.02, .96), 'cola2'))
 for l, s in (('l', 1), ('r', -1)):
     LOCAL |= {f'brazo_{l}': ((s * .17, -.62, 1.24), 'pecho'), f'mano_{l}': ((s * .165, -.585, .97), f'brazo_{l}'), f'canam_{l}': ((s * PD, -.572, .575), f'mano_{l}'), f'cascom_{l}': ((s * PD, -.558, .185), f'canam_{l}'),
@@ -114,7 +115,7 @@ def mechones(n):
     cr = [V(p) for p in ((0, -1.045, 2.165), (0, -.92, 2.140), (0, -.76, 1.985), (0, -.60, 1.830), (0, -.45, 1.715), (0, -.32, 1.640))]
     for i in range(86):
         t = i / 85 * 4.999; j = int(t); c = cr[j].lerp(cr[j + 1], t - j); s = 1 if i % 2 else -1; q = arbol.ray_cast(c + V((0, 0, .3)), V((0, 0, -1)))[0] or c; k = musculos(q, n)
-        mechon(q + V((s * azar.uniform(.0, .022), 0, -.012)), V((s * .55, .35, .95)), V((s * azar.uniform(.25, .55), azar.uniform(.55, 1.0), -.75)), azar.uniform(.26, .38), azar.uniform(.020, .030), lambda p, k=k: k)
+        mechon(q + V((s * azar.uniform(.0, .022), 0, -.012)), V((s * .55, .35, .95)), V((s * azar.uniform(.25, .55), azar.uniform(.55, 1.0), -.75)), azar.uniform(.26, .38), azar.uniform(.020, .030), lambda p, k=k, q=q, b=f'{n}_crin{1 + (t < 2.4)}_{"l" if s > 0 else "r"}': {**{h: x * (1 - f) for h, x in k.items()}, b: sum(k.values()) * f} if (f := paso(.03, .22, (p - q).length)) else k)  # la punta ondea
     for i in range(9): mechon(V((azar.uniform(-.03, .03), -1.055, 2.150)), V((0, -.8, .7)), V((azar.uniform(-.3, .3), -.45, -1)), azar.uniform(.09, .13), .017, lambda p: {n + '_cabeza': 1})
     def cola(p): h = 1.60 - p.z + max(0, p.y - .95) * .4; b = paso(.18, .38, h); c = paso(.45, .72, h); return {n + '_cola1': 1 - b, n + '_cola2': b * (1 - c), n + '_cola3': b * c}
     for i in range(46):
