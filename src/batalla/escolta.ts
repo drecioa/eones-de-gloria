@@ -73,4 +73,4 @@ function escolta(gesto: string, anda: string, paso: number, dura: number, desde:
 /** Los dos del muro de escudos de Leónidas: llegan a la carrera, con su gesto ya empezado. */
 export const espartanos = escolta('leonidas', 'carrera', 5.2, 0.36, 0.36);
 /** Los dos que cierran el cuadro con el Piquero de Tercio: llegan al paso, con la pica al hombro, y él los espera. */
-export const piqueros = escolta('tercio', 'marcha', 2, 1.5, 0);
+export const piqueros = escolta('tercio', 'marcha', 2, 0.9, 0);

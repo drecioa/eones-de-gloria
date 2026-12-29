@@ -554,9 +554,15 @@ def corre(p, u):
         p.update(pieD=V((-.09 - .13 * math.sin(math.pi * k), -L * .46 + L * (g if g < 1 else 1 - e), .03 * math.sin(math.pi * k))), pieDy=-24, talD=50 * max(0, g - .3) / .7 if g < 1 else 50 + 12 * math.sin(math.pi * k) - 50 * k ** 3)
     if PERSONAJE in AMBAS or PERSONAJE == 'dama': p.update(brazoD=None, brazoI=None)
     if 'ala' in p: p.update(ala=-8 + 7 * math.cos(2 * a), pliega=50)
-hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], corre, True)
+ARRANCA = .24 if PERSONAJE == 'tercio' else 0  # parte del ciclo en la que echa a andar: el pie izquierdo sigue donde lo tiene en reposo y el derecho ya va por el aire
+hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], lambda p, u: corre(p, u + ARRANCA), True)
 if PERSONAJE == 'tercio':
-    corre(p0 := pose(), 0); calada = {k: p0[k] for k in BASE}; hacer('cala', .7, [(0, BAJA), (.28, pose(junta=1, sep=.42, resbala=.5, pel=V((0, 0, -.04)), pyaw=-14, yaw=-14, manoD=V((-.34, -.02, 1.16)), codoD=V((-.2, 1, -.4)), codoI=V((.8, .3, -.6)), lanza=V((.03, -.66, .75)))), (.58, calada), (.7, calada)])  # baja la pica antes de echar a andar
+    corre(p0 := pose(), 0); corre(p1 := pose(), ARRANCA); calada, paso = ({k: p[k] for k in BASE} for p in (p0, p1))
+    def cala(p, u):  # baja la pica con los pies quietos, levanta el derecho y, desde .6, ya anda: así el paso a «carrera» no se nota
+        t = u * .8
+        if t >= .6: return corre(p, ARRANCA + (t - .6) / CICLO)
+        w = max(0, (t - .34) / .26) ** 2; p.update({k: BASE[k] + (paso[k] - BASE[k]) * w for k in ('pieI', 'pieD', 'pieIy', 'pieDy', 'talI', 'talD')})
+    hacer('cala', .8, [(0, BAJA), (.28, pose(junta=1, sep=.42, resbala=.5, pel=V((0, 0, -.04)), pyaw=-14, yaw=-14, manoD=V((-.34, -.02, 1.16)), codoD=V((-.2, 1, -.4)), codoI=V((.8, .3, -.6)), lanza=V((.03, -.66, .75)))), (.6, paso), (.8, paso)], cala)
     def marcha(p, u):  # la pica al hombro derecho, sujeta por abajo, y el otro brazo suelto al compás
         a = 2 * math.pi * u; c, s = math.cos(a), math.sin(a); corre(p, u); g = math.radians(12 + 22 * c)
         p.update(junta=0, resbala=.55, pyaw=5 * c, yaw=-7 * c, pit=2, ppit=2, hyaw=0, hpit=2, manoD=V((-.24, -.32, 1.10 + .008 * s)), codoD=V((-.6, .5, -.8)), lanza=V((.03, .32 + .01 * s, .50)), pieDy=-6, pieIy=6, brazoI=(-4 + 20 * c, 26 + 6 * c, .20), asta=V((.05, -math.cos(g), math.sin(g))))
