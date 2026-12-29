@@ -134,12 +134,14 @@ FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'he
 FICHAS['leonidas'] = gente(MC, None, .58, 1, .56, .66, 1, fuerte=1, cuello=.7, cuadrada=.45, menton=.5, pomulos=.4, cejas=.9, nariz=.5)
 FICHAS['leonidas']['cejas'] = 'eyebrow012'; FICHAS['leonidas']['rasgos'].update({'eyebrows/eyebrows-angle-down': .45, 'head/head-fat-decr': .5, 'chin/chin-bones-incr': .5, 'stomach/stomach-tone-incr': .6, 'torso/torso-vshape-incr': .5, 'torso/torso-muscle-dorsi-incr': .5, 'torso/torso-muscle-pectoral-incr': .5,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .9), ('upperarm-muscle-incr', .9), ('lowerarm-muscle-incr', .8))}, **{f'cheek/{l}-cheek-volume-decr': .3 for l in 'lr'}})
+# El espartano de su muro: el mismo soldado, más joven y con otra cara.
+FICHAS['espartano'] = {**FICHAS['leonidas'], 'rasgos': {**FICHAS['leonidas']['rasgos'], 'nose/nose-hump-incr': .5, 'head/head-square': .2, 'chin/chin-width-decr': .3}}
 # Hefesto: herrero ancho y macizo, de brazos enormes y ceño fruncido. La melena y la barba van en su armadura.
 FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cuadrada=.6, menton=.5, pomulos=.5, cejas=.8, ancha=.3)
 FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-age-incr': .6, 'head/head-scale-horiz-decr': .3, 'head/head-fat-decr': .4, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .5, 'forehead/forehead-nubian-incr': .4, 'stomach/stomach-tone-incr': .5, 'torso/torso-scale-horiz-incr': .5, 'torso/torso-muscle-dorsi-incr': .7, 'torso/torso-muscle-pectoral-incr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', 1), ('upperarm-muscle-incr', 1), ('lowerarm-muscle-incr', 1), ('upperarm-fat-incr', .3))},
     **{f'{x}': w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-bag-incr', .5), (f'cheek/{l}-cheek-volume-decr', .5), (f'cheek/{l}-cheek-inner-decr', .4))}})
-ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np

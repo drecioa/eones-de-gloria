@@ -1,5 +1,6 @@
 # Viste a Leónidas según las vistas de Diego: coraza musculada y grebas de bronce, faldellín carmesí con pteruges, casco de cresta roja, capa prendida al hombro derecho, lanza y escudo con la lambda.
 from ropero import *
+REY = PERSONAJE == 'leonidas'  # los espartanos de su muro (armadura_espartano.py) visten lo mismo, sin cresta ni embozo y con el escudo del umbo
 material('bronce_l', 'metal', (.120, .056, .018), (.38, .172, .050)); material('oro_l', 'metal', (.50, .25, .045), (.90, .56, .16)); material('bronce_e', 'metal', (.085, .036, .012), (.29, .130, .040))
 material('carmesi', 'tela', (.075, .001, .002), (.245, .001, .004)); material('cuero_l', 'cuero', (.030, .014, .010), (.105, .050, .034)); material('cuero_s', 'cuero', (.045, .018, .010), (.150, .064, .036)); material('asta_l', 'madera', (.070, .022, .012), (.215, .078, .040)); material('tabla', 'madera', (.050, .018, .010), (.165, .066, .034), vetas=1)
 ACABADO['piel'] = dict(valor=.80, sat=1.14, tinte=(1., .80, .62)); ACABADO['cejas'] = (.20, .13, .09); ACABADO['ojos'] = (.55, .42, .32); random.seed(11)
@@ -88,7 +89,7 @@ moldura([boveda(0, mezcla(ze(229), ceja(0), i / 12), .001) for i in range(13)], 
 def lomo(f, h):  # punto del casco a f grados de la coronilla, de proa a nuca
     r = V((0, math.sin(math.radians(f)), math.cos(math.radians(f)))); z = CC.z + RZ * r.z * (1 if r.z > 0 else .85); return boveda(0 if r.y < 0 else 180, z) + r * h, r
 F0, F1 = -26, 108
-cresta(lomo, F0, F1, lambda f: mezcla(.046, .020, paso(F0 + 20, 95, f)), lambda f: mezcla(.022, .013, paso(F0, 80, f)), lambda f: mezcla(.150, .165, paso(F0, 50, f)) + .06 * paso(80, F1, f), (.27, .004, .007), B_, O_)
+if REY: cresta(lomo, F0, F1, lambda f: mezcla(.046, .020, paso(F0 + 20, 95, f)), lambda f: mezcla(.022, .013, paso(F0, 80, f)), lambda f: mezcla(.150, .165, paso(F0, 50, f)) + .06 * paso(80, F1, f), (.27, .004, .007), B_, O_)
 
 # --- barba cerrada y rizos que asoman bajo la nuca
 PELO = (.044, .017, .007); barba_ondas(PELO, .019, .009, .005, .032, .0046, .45, .45)
@@ -100,35 +101,36 @@ for capa_, n, r in ((0, 22, .0100), (1, 20, .0088), (2, 17, .0078)):
         mechon('melena', l, r, cuello_, PELO, .5)
 
 # --- capa: larga por la espalda y, encima, el embozo que sale del broche y rodea los hombros
-capa([arbol, *CO], lambda a: talle(a, ZC) + .045, ZH - 1.53, 1.60, .015, C_, 5, .30)
-CP = superficie('coraza', 'capa'); hx, hy = H['upperarm_l'].x, H['upperarm_l'].y; X = lambda x: (x - 512) * PE
-BR = ante(CO[0], X(414), ze(394), .020)
-FILAS = [  # canto del cuello y canto de fuera, del broche hacia su izquierda y de vuelta por la espalda
-    ((X(424), BR.y, ze(380)), (X(420), BR.y, ze(410))), ((X(462), -.125, ze(378)), (X(480), -.16, ze(448))), ((X(520), -.125, ze(376)), (X(575), -.165, ze(500))), ((X(580), -.085, ze(352)), (hx + .030, -.13, ze(498))), ((.098, -.020, ZH + .040), (hx + .112, -.015, ze(498))),
-    ((.080, .045, ZH + .045), (hx + .035, .13, ze(540))), ((0, .070, ZH + .050), (0, .175, ze(640))), ((-.080, .045, ZH + .045), (-hx - .035, .13, ze(520))), ((-.098, -.020, ZH + .040), (-hx - .095, -.010, ze(452))), ((X(425), -.060, ze(362)), (-hx - .020, -.105, ze(448))), ((X(408), BR.y, ze(384)), (X(398), BR.y, ze(408)))]
-NU, NV = 40, 120; CE = V((0, .010, ZH - .16))
-def curva(k, t): x = t * (len(FILAS) - 1); i = min(len(FILAS) - 2, int(x)); f = x - i; p = [V(FILAS[max(0, min(len(FILAS) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
-DIR = [[curva(0, j / NV).lerp(curva(1, j / NV), i / NU) - CE for j in range(NV + 1)] for i in range(NU + 1)]
-def choca(d):  # lo que sobresale el cuerpo vestido en esa dirección, sin seguir el brazo más allá del hombro
-    n = d.normalized(); L = min(d.length + .10, (hx + .105) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *CP) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
-SU = [[choca(d) for d in f] for f in DIR]; blando = lambda R: [[sum(R[max(0, min(NU, i + a))][max(0, min(NV, j + b))] for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2))) / 7 for j in range(NV + 1)] for i in range(NU + 1)]; RR = SU
-for _ in range(14): RR = [[max(a, b) for a, b in zip(*f)] for f in zip(SU, blando(RR))]
-for _ in range(3): RR = blando(RR)
-S = lisa([[CE + DIR[i][j].normalized() * RR[i][j] for j in range(NV + 1)] for i in range(NU + 1)], lambda p: p - CE, False)
-def embozo(u, v):  # pliegues redondos de distinto grueso que corren de un hombro a otro y se juntan en el broche
-    b = min(1, 8 * v, 8 * (1 - v)); x = 5.2 * u + .35 * math.sin(2 * math.pi * v + 1) + .12 * math.sin(9 * v); f = .5 + .5 * math.sin(2 * math.pi * x); g = .5 + .5 * math.sin(2 * math.pi * x * .37 + 5 * v); return S(u, v, .003 + b * (.014 * f ** 1.3 + .008 * g))
-def pw(p):  # la tela sigue al hombro solo a medias, para que no se estire al levantar el brazo
-    w = {}
-    for k, x in piel(p).items(): k = 'clavicle_' + k[-1] if k.startswith(('lowerarm', 'hand')) else k; w[k] = w.get(k, 0) + x
-    r = {'spine_03': .30 + w.pop('neck_01', 0) * .7}
-    for k, x in w.items(): r[k] = r.get(k, 0) + .7 * x * (.55 if k.startswith('upperarm') else 1); 
-    for l in 'lr': r['clavicle_' + l] = r.get('clavicle_' + l, 0) + .7 * .45 * w.get('upperarm_' + l, 0)
-    return r
-o = rejilla('embozo', embozo, 48, 120, C_); grosor(o, .004); pesar(o, pw)
-BR = max((ante(t, X(410), ze(390), .014) for t in superficie('embozo', 'coraza')), key=lambda p: -p.y); q = mira(BR + V((0, -.012, 0)), (-.20, -1, .22)); w = lambda p: {'spine_03': .7, 'clavicle_r': .3}
-pesar(torno('broche', [(0, .010), (.026, .010), (.029, .014), (.034, .016), (.0395, .012), (.041, .004), (.039, -.006), (0, -.006)], 32, O_, q), w)
-for s in (1, -1):  # corona de laurel
-    for i in range(6): g = math.radians(-70 + 26 * i); c = V((s * .0185 * math.cos(g), .0185 * math.sin(g), .011)); d = V((-s * math.sin(g) + s * .5 * math.cos(g), math.cos(g) + .5 * math.sin(g), 0)).normalized(); lat = V((-d.y, d.x, 0)); pesar(rejilla('hoja', lambda u, v: q @ (c + d * .0125 * v + lat * (2 * u - 1) * .0032 * math.sin(math.pi * min(1, v * .9 + .08)) + V((0, 0, .0022 * (1 - abs(2 * u - 1))))), 2, 4, O_), w)
+capa([arbol, *CO], lambda a: talle(a, ZC) + .045, ZH - 1.53, *((1.60, .015, C_, 5) if REY else (1.36, .015, C_, 3)), .30)
+if REY:
+    CP = superficie('coraza', 'capa'); hx, hy = H['upperarm_l'].x, H['upperarm_l'].y; X = lambda x: (x - 512) * PE
+    BR = ante(CO[0], X(414), ze(394), .020)
+    FILAS = [  # canto del cuello y canto de fuera, del broche hacia su izquierda y de vuelta por la espalda
+        ((X(424), BR.y, ze(380)), (X(420), BR.y, ze(410))), ((X(462), -.125, ze(378)), (X(480), -.16, ze(448))), ((X(520), -.125, ze(376)), (X(575), -.165, ze(500))), ((X(580), -.085, ze(352)), (hx + .030, -.13, ze(498))), ((.098, -.020, ZH + .040), (hx + .112, -.015, ze(498))),
+        ((.080, .045, ZH + .045), (hx + .035, .13, ze(540))), ((0, .070, ZH + .050), (0, .175, ze(640))), ((-.080, .045, ZH + .045), (-hx - .035, .13, ze(520))), ((-.098, -.020, ZH + .040), (-hx - .095, -.010, ze(452))), ((X(425), -.060, ze(362)), (-hx - .020, -.105, ze(448))), ((X(408), BR.y, ze(384)), (X(398), BR.y, ze(408)))]
+    NU, NV = 40, 120; CE = V((0, .010, ZH - .16))
+    def curva(k, t): x = t * (len(FILAS) - 1); i = min(len(FILAS) - 2, int(x)); f = x - i; p = [V(FILAS[max(0, min(len(FILAS) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
+    DIR = [[curva(0, j / NV).lerp(curva(1, j / NV), i / NU) - CE for j in range(NV + 1)] for i in range(NU + 1)]
+    def choca(d):  # lo que sobresale el cuerpo vestido en esa dirección, sin seguir el brazo más allá del hombro
+        n = d.normalized(); L = min(d.length + .10, (hx + .105) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *CP) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
+    SU = [[choca(d) for d in f] for f in DIR]; blando = lambda R: [[sum(R[max(0, min(NU, i + a))][max(0, min(NV, j + b))] for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2))) / 7 for j in range(NV + 1)] for i in range(NU + 1)]; RR = SU
+    for _ in range(14): RR = [[max(a, b) for a, b in zip(*f)] for f in zip(SU, blando(RR))]
+    for _ in range(3): RR = blando(RR)
+    S = lisa([[CE + DIR[i][j].normalized() * RR[i][j] for j in range(NV + 1)] for i in range(NU + 1)], lambda p: p - CE, False)
+    def embozo(u, v):  # pliegues redondos de distinto grueso que corren de un hombro a otro y se juntan en el broche
+        b = min(1, 8 * v, 8 * (1 - v)); x = 5.2 * u + .35 * math.sin(2 * math.pi * v + 1) + .12 * math.sin(9 * v); f = .5 + .5 * math.sin(2 * math.pi * x); g = .5 + .5 * math.sin(2 * math.pi * x * .37 + 5 * v); return S(u, v, .003 + b * (.014 * f ** 1.3 + .008 * g))
+    def pw(p):  # la tela sigue al hombro solo a medias, para que no se estire al levantar el brazo
+        w = {}
+        for k, x in piel(p).items(): k = 'clavicle_' + k[-1] if k.startswith(('lowerarm', 'hand')) else k; w[k] = w.get(k, 0) + x
+        r = {'spine_03': .30 + w.pop('neck_01', 0) * .7}
+        for k, x in w.items(): r[k] = r.get(k, 0) + .7 * x * (.55 if k.startswith('upperarm') else 1); 
+        for l in 'lr': r['clavicle_' + l] = r.get('clavicle_' + l, 0) + .7 * .45 * w.get('upperarm_' + l, 0)
+        return r
+    o = rejilla('embozo', embozo, 48, 120, C_); grosor(o, .004); pesar(o, pw)
+    BR = max((ante(t, X(410), ze(390), .014) for t in superficie('embozo', 'coraza')), key=lambda p: -p.y); q = mira(BR + V((0, -.012, 0)), (-.20, -1, .22)); w = lambda p: {'spine_03': .7, 'clavicle_r': .3}
+    pesar(torno('broche', [(0, .010), (.026, .010), (.029, .014), (.034, .016), (.0395, .012), (.041, .004), (.039, -.006), (0, -.006)], 32, O_, q), w)
+    for s in (1, -1):  # corona de laurel
+        for i in range(6): g = math.radians(-70 + 26 * i); c = V((s * .0185 * math.cos(g), .0185 * math.sin(g), .011)); d = V((-s * math.sin(g) + s * .5 * math.cos(g), math.cos(g) + .5 * math.sin(g), 0)).normalized(); lat = V((-d.y, d.x, 0)); pesar(rejilla('hoja', lambda u, v: q @ (c + d * .0125 * v + lat * (2 * u - 1) * .0032 * math.sin(math.pi * min(1, v * .9 + .08)) + V((0, 0, .0022 * (1 - abs(2 * u - 1))))), 2, 4, O_), w)
 
 # --- lanza de asta de madera, punta facetada y contera
 ARR, ABA = 1.02, .98; q = agarre('r'); mano = lambda p: {'hand_r': 1}; tallo(q, 'asta', [(0, -ABA + .02), (.0165, -ABA + .02), (.0165, ARR - .30), (0, ARR - .30)], 'asta_l', 'r', 14)
@@ -142,13 +144,15 @@ o = rejilla('punta', punta, 8, 5, O_, True); [setattr(p, 'use_smooth', False) fo
 E = eje_escudo(); R = .335; w = lambda p: {'lowerarm_l': 1}; PF = [(0, .072), (.25, .069), (.50, .058), (.72, .040), (.835, .024), (.85, .032), (.865, .034), (.955, .030), (.985, .024), (1, .014), (1, .002), (.98, -.004)]
 o = torno('escudo', [(R * a, b) for a, b in PF], 64, 'bronce_e', E); inv = E.inverted(); teñir(o, B_, lambda p: (inv @ p).to_2d().length > R * .842); pesar(o, w)
 pesar(torno('tablas', [(R * .98, -.004), (R * .90, -.002), (R * .86, .004), (0, .010)], 64, 'tabla', E), w)
-for r, h in ((.858, .033), (.985, .022)): pesar(tubo('escudo_r', [E @ V((R * r * math.cos(k), R * r * math.sin(k), h)) for k in [2 * math.pi * i / 72 for i in range(72)]], .0052, O_, True, 6), w)
-for i in range(14): k = 2 * math.pi * i / 14; esfera('clavo', E @ V((R * .915 * math.cos(k), R * .915 * math.sin(k), .031)), .0125, O_, w, (1, 1, 1))
-fondo = lambda x, y: interpola([(a * R, b) for a, b in PF[:5]], math.hypot(x, y))[0]
-def pata(s, u, v, m=0):  # en píxeles de la vista equipada, con el centro del escudo en (700, 668): del vértice al pie, que acaba en serifa
-    t = v; x0, x1 = mezcla(0, 137, t), mezcla(0, 80, max(0, (t - .27) / .73)); x1 = 0 if t < .27 else x1; x0 = max(x0, 9 * t); k = paso(.90, 1, t); x1 -= 13 * k ** 2 - 0; x0 += 2 * k; x = mezcla(x1, x0, u) * s; y = 180 - 268 * t; e = R / 212; return E @ V((y * e, -x * e, fondo(x * e, y * e) + m))
-for s in (1, -1):
-    o = rejilla('lambda', lambda u, v: pata(s, u, v, .0085 * min(1, 6 * u, 6 * (1 - u), 14 * (1 - v)) + .001), 12, 26, O_); pesar(o, w)
+for r, h in ((.858, .033), (.985, .022)) if REY else ((.985, .022),): pesar(tubo('escudo_r', [E @ V((R * r * math.cos(k), R * r * math.sin(k), h)) for k in [2 * math.pi * i / 72 for i in range(72)]], .0052, O_, True, 6), w)
+for i in range(14 if REY else 0): k = 2 * math.pi * i / 14; esfera('clavo', E @ V((R * .915 * math.cos(k), R * .915 * math.sin(k), .031)), .0125, O_, w, (1, 1, 1))
+if REY:
+    fondo = lambda x, y: interpola([(a * R, b) for a, b in PF[:5]], math.hypot(x, y))[0]
+    def pata(s, u, v, m=0):  # en píxeles de la vista equipada, con el centro del escudo en (700, 668): del vértice al pie, que acaba en serifa
+        t = v; x0, x1 = mezcla(0, 137, t), mezcla(0, 80, max(0, (t - .27) / .73)); x1 = 0 if t < .27 else x1; x0 = max(x0, 9 * t); k = paso(.90, 1, t); x1 -= 13 * k ** 2 - 0; x0 += 2 * k; x = mezcla(x1, x0, u) * s; y = 180 - 268 * t; e = R / 212; return E @ V((y * e, -x * e, fondo(x * e, y * e) + m))
+    for s in (1, -1):
+        o = rejilla('lambda', lambda u, v: pata(s, u, v, .0085 * min(1, 6 * u, 6 * (1 - u), 14 * (1 - v)) + .001), 12, 26, O_); pesar(o, w)
+else: pesar(torno('umbo', [(.112, .060), (.112, .074), (.094, .080), (.084, .076), (.076, .100), (.052, .120), (.026, .129), (0, .131)], 40, O_, E), w)
 pesar(rejilla('abrazadera', lambda u, v: E @ V((-.062 * math.cos(math.pi * u), mezcla(-.055, .035, v), .004 - .125 * math.sin(math.pi * u) ** .7)), 16, 2, 'cuero_s'), w); grosor(piezas[-1], .004)
 for s in (1, -1):
     bloque('placa', O_, E @ Matrix.Translation((s * .070, -.010, .002)), (.030, .105, .010), w, .003, 1)
@@ -156,7 +160,7 @@ for s in (1, -1):
 qa = agarre('l'); asa = [qa @ V((0, 0, z)) for z in (-.080, 0, .080)]; pesar(tubo('asa', asa, .0135, 'cuero_s', False, 10), lambda p: {'hand_l': 1})
 for p in (asa[0], asa[2]): c = inv @ p; pesar(tubo('asa_s', [p, p.lerp(E @ V((c.x, c.y, .004)), .5), E @ V((c.x, c.y, .004))], .0095, O_, False, 8), w)
 
-for o in piezas:  # las hombreras quedan siempre bajo el embozo y asomarían al mover los brazos
+for o in piezas if REY else ():  # las hombreras quedan siempre bajo el embozo y asomarían al mover los brazos
     if o.name.startswith(('coraza', 'ribete')): quitar(o, lambda p: abs(p.x) > .13 and p.z > ZH - .01)
 quitar(cuerpo, lambda p: zv(874) < p.z < zv(620) and abs(p.x) < .25 and p.y > -.2 and por_brazo(p) < .04 or zv(850) < p.z < zv(330) and por_brazo(p) < -.12 and abs(p.x) < .13 or p.z > ZO + .085)
 terminar(('Eyes', 'Eyebrows', 'Eyelashes')); ver_prueba()

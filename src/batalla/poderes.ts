@@ -4,8 +4,9 @@ import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/comb
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
+import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, aspid, atardecer, bala, barra, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, muro, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
+import { acero, alAire, aspid, atardecer, bala, barra, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
@@ -602,37 +603,26 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, forjar);
     await hasta(t, 2.9);
   },
-  // Muro de escudos: se planta de un pisotón, los escudos de los suyos cierran la línea a sus lados y golpea la lanza contra el suyo para que vayan a por él.
+  // Muro de escudos: dos espartanos llegan a sus lados, los tres se plantan de un pisotón y golpean las lanzas contra los escudos para que vayan a por él.
   async leonidas(l, _a, evs) {
-    const t = mundo.t, c = color(l), borde = () => l.hueso('hand_l').lerp(l.hueso('hand_r'), 0.4);
+    const t = mundo.t, c = color(l), rey = () => l.hueso('hand_l').lerp(l.hueso('hand_r'), 0.4);
     l.animar('leonidas');
-    muro.position.copy(suelo(l));
-    muro.rotation.y = l.raiz.rotation.y;
-    for (const e of muro.children) e.position.y = -0.5;
-    muro.visible = true;
+    void llegarEspartanos(l.raiz);
     await hasta(t, 0.5, evs);
-    polvo(suelo(l), 16, 2.6);
+    for (const p of [rey(), ...escudosEspartanos()]) { polvo(p.clone().setY(0), 10, 2); chispas(p, l, 8); }
     void enSuelo('ONDA', suelo(l), c, 0.5, 6, 0.7);
-    const cierra = muro.children.map(async (e, i) => { // primero los de su lado y luego los de fuera
-      await espera(i < 2 ? 0 : 0.18);
-      polvo(e.getWorldPosition(v3(0, 0, 0)).setY(0), 7, 1.4);
-      await durante(0.2, (k) => { e.position.y = -0.5 + 0.95 * (k + 0.6 * k * (1 - k)); });
-      chispas(e.getWorldPosition(v3(0, 0, 0)), l, 8);
-    });
-    await Promise.all(cierra);
     if (!evs.length) for (const x of companeros(l)) x.bañar(c);
     avisarTurnos();
     const efectos = hasta(t, 1.26).then(() => repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); }));
     for (const s of [1.26, 1.58]) {
       await hasta(t, s);
-      chispas(borde(), l, 26);
+      for (const p of [rey(), ...escudosEspartanos()]) chispas(p, l, 18);
       void alAire('ONDA', l.pecho(1.2), c, 0.4, 3.8, 0.6, 0.5);
       void fogonazo(l.pecho(), c, 18, 0.3);
     }
     await efectos;
-    await hasta(t, 2.1);
-    await durante(0.3, (k) => { for (const e of muro.children) e.position.y = 0.45 - 0.95 * k * k; });
-    muro.visible = false;
+    await hasta(t, 2.15);
+    await retirarEspartanos('#ffd98a');
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {

@@ -4,6 +4,7 @@ from taller import PERSONAJE, OBRA, TUNICA
 import bpy, math
 from mathutils import Vector as V, Matrix, Quaternion as Q
 bpy.ops.wm.open_mainfile(filepath=OBRA + '/horneado.blend')
+SOLDADO = PERSONAJE == 'espartano'; PERSONAJE = 'leonidas' if SOLDADO else PERSONAJE  # se mueve como su rey
 sc = bpy.context.scene; sc.render.fps = 30; rig = bpy.data.objects['Esqueleto']
 for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.objects.remove(o)
 # Huesos nuevos sin deformar el cuerpo: la punta de cada arma, de donde salen estelas y disparos, y las armas que se lanzan (martillo y rayo) o crecen (bastón).
@@ -744,6 +745,8 @@ for ps, (dur, ids) in GESTOS.items():
     for n in ids.split():
         if n.rstrip('1') == PERSONAJE: hacer(n, dur, ps())
 
+if SOLDADO:
+    for a in [a for a in bpy.data.actions if a.name not in ('reposo', 'carrera', 'leonidas')]: bpy.data.actions.remove(a)
 rig.animation_data.action = bpy.data.actions['reposo']; sc.frame_set(0)
 for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.objects.remove(o)
 for o in bpy.data.objects: print(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '')
