@@ -24,6 +24,8 @@ export interface Numero {
   /** Uno por nivel. */
   valores: number[];
   oculto: boolean;
+  /** Daño que se cuenta frente al de un golpe normal (100): «un 30% más». */
+  frente: boolean;
   otros: Numero[];
 }
 type Trozo = { texto: string; desde: number } | { numero: Numero };
@@ -43,11 +45,13 @@ function leer(plantilla: string): Partes {
     const clausula = /^\[(\d)(?:@(\S+))? ([^\]]*)\]$/.exec(parte), desde = clausula ? Number(clausula[1]) : 0;
     if (clausula) ocupados.add(desde);
     const texto = clausula ? (/^[,.;]/.test(clausula[3]) ? '' : ' ') + clausula[3] : parte;
-    for (const trozo of texto.split(/(\{[^}]*\})/)) {
+    const piezas = texto.split(/(\{[^}]*\})/);
+    for (const [i, trozo] of piezas.entries()) {
       const m = NUMERO.exec(trozo);
       if (!m) { if (trozo) p.trozos.push({ texto: trozo, desde }); continue; }
       const [, quien = '', de, cuando, que, extras, cifras = ''] = m;
-      const n: Numero = { quien, de, que, si: [], cuando: cuando ?? clausula?.[2] ?? principal, desde, valores: [], oculto: !cifras || cifras.endsWith('!'), otros: [] };
+      const n: Numero = { quien, de, que, si: [], cuando: cuando ?? clausula?.[2] ?? principal, desde, valores: [], oculto: !cifras || cifras.endsWith('!'), otros: [],
+        frente: /^(dano|doble|triple|otra|puro|solo|segunda)$/.test(que) && !piezas[i + 1].startsWith('%') };
       for (const x of extras.match(/[?|*+][^?|*+]+/g) ?? []) {
         if (x[0] === '*' || x[0] === '+') n.cada = x.slice(1); else n.si.push(x.slice(1));
         if (x[0] === '|' || x[0] === '+') n.modo = x[0];
@@ -77,11 +81,22 @@ function leer(plantilla: string): Partes {
 }
 
 const cifra = (x: number) => String(x).replace('.', ',');
-const limpiar = (t: string) => t.replace(/\b1 turnos\b/g, '1 turno').replace(/^\s+|\s+$/g, '');
+const limpiar = (t: string) => t.replace(/(daño( normal)?) de daño/g, '$1').replace(/\b1 turnos\b/g, '1 turno').replace(/\b1 acumulaciones\b/g, '1 acumulación').replace(/^\s+|\s+$/g, '');
+
+const frente = (x: number) => `${Math.abs(x - 100)}% ${x > 100 ? 'más' : 'menos'}`;
+/** Un número dentro del texto. El daño se dice frente al de un golpe normal: «daño» a secas, o «un 30% más de daño». */
+function escribir(n: Numero, x: number): string {
+  if (!n.frente) return cifra(x);
+  if (x === 100) return n.modo || n.que === 'segunda' ? 'el daño normal' : 'daño';
+  return `${n.modo && x < 100 ? 'solo ' : ''}un ${frente(x)}`;
+}
+
+/** El texto con los números de `nivel` y las cláusulas que se ganan hasta el nivel `hasta`. */
+const montar = (h: Habilidad, nivel: number, hasta: number) =>
+  limpiar(leer(h.plantilla).trozos.map((t) => ('texto' in t ? (t.desde <= hasta ? t.texto : '') : t.numero.desde <= hasta && !t.numero.oculto ? escribir(t.numero, t.numero.valores[nivel]) : '')).join(''));
 
 /** Lo que hace la habilidad a ese nivel, para las pantallas. */
-export const textoDe = (h: Habilidad, nivel = 0) =>
-  limpiar(leer(h.plantilla).trozos.map((t) => ('texto' in t ? (t.desde <= nivel ? t.texto : '') : t.numero.desde <= nivel && !t.numero.oculto ? cifra(t.numero.valores[nivel]) : '')).join(''));
+export const textoDe = (h: Habilidad, nivel = 0) => montar(h, nivel, nivel);
 
 /** Turnos que tarda en recargarse a ese nivel. */
 export const recargaReal = (h: Habilidad, nivel: number) => h.recarga! - (nivel >= HABILIDAD_MAX && leer(h.plantilla).adelanta ? 1 : 0);
@@ -107,9 +122,9 @@ export const tipoMejora = (h: Habilidad, nivel: number): Mejora =>
 
 // Cómo se llama cada número en la lista de mejoras, y en qué se mide.
 const NOMBRES: Record<string, [string, string?]> = {
-  dano: ['Daño', '%'], doble: ['Daño de cada golpe', '%'], triple: ['Daño de cada estocada', '%'], solo: ['Daño si está solo', '%'], hechizo: ['Fuerza del golpe', '%'], segunda: ['Fuerza del segundo golpe', '%'],
+  dano: ['Daño', '%'], doble: ['Daño de cada golpe', '%'], triple: ['Daño de cada estocada', '%'], solo: ['Daño si está solo', '%'], hechizo: ['Fuerza del golpe', '%'], segunda: ['Daño del segundo golpe', '%'],
   cura: ['Curación', '%'], prot: ['Protección', '%'], protmax: ['Protección', '%'], escudo: ['Protección inicial', '%'], revive: ['Vida al volver', '%'], vuelve: ['Vida al volver', '%'], colliget: ['Curación extra', '%'],
-  barra: ['Barra de turno', '%'], quita: ['Barra de turno que quita', '%'], roba: ['Barra de turno que roba', '%'], sacrificio: ['Vida que sacrifica', '%'],
+  barra: ['Medidor de turno', '%'], quita: ['Medidor de turno que quita', '%'], roba: ['Medidor de turno que roba', '%'], sacrificio: ['Vida que sacrifica', '%'],
   velocidad: ['Velocidad'], velocidadtope: ['Velocidad'], frena: ['Velocidad que quita'], defensa: ['Defensa'], ataque: ['Ataque', '%'], vidamax: ['Vida', '%'],
   criticoes: ['Probabilidad de crítico', '%'], critico: ['Crítico', '%'], griegos: ['Crítico por cada aliado', '%'], mas: ['Daño extra', '%'], menos: ['Reducción de daño', '%'], talon: ['Daño extra que recibe', '%'], asiste: ['Daño al asistir', '%'],
   prob: ['Probabilidad', '%'], resiste: ['Probabilidad', '%'], firme: ['Probabilidad', '%'], botin: ['Daño que recupera', '%'], botinbasico: ['Daño que recupera', '%'], devuelve: ['Daño que devuelve', '%'],
@@ -118,19 +133,20 @@ const NOMBRES: Record<string, [string, string?]> = {
   provocacion: ['Provocación', 'turnos'], aturdimiento: ['Aturdimiento', 'turnos'], celeridad: ['Celeridad', 'turnos'], regeneracion: ['Regeneración', 'turnos'], acierto: ['Acierto', 'turnos'],
   represalia: ['Represalia', 'turnos'], presagio: ['Presagio', 'turnos'], bendicion: ['Bendición', 'turnos'], lentitud: ['Lentitud', 'turnos'], debilidad: ['Debilidad', 'turnos'], silencio: ['Silencio', 'turnos'],
   herida: ['Herida', 'turnos'], maldicion: ['Maldición', 'turnos'], miedo: ['Miedo', 'turnos'], quemadura: ['Quemadura', 'turnos'], condena: ['Condena', 'turnos'], sangrado: ['Sangrado'],
-  otra: ['Daño del ataque añadido', '%'], puro: ['Daño', '%'], danovida: ['Daño por su vida', '%'], detona: ['Daño por cada efecto', '%'], drena: ['Daño que recupera', '%'], alarga: ['Efectos negativos', 'turnos'], prolonga: ['Efectos positivos', 'turnos'],
+  otra: ['Daño del ataque añadido', '%'], puro: ['Daño que ignora la defensa', '%'], danovida: ['Daño por su vida', '%'], detona: ['Daño por cada efecto', '%'], drena: ['Daño que recupera', '%'], alarga: ['Efectos negativos', 'turnos'], prolonga: ['Efectos positivos', 'turnos'],
 };
 /** Lo que cambia al llegar a ese nivel: lo nuevo, con su texto, y lo que sube, con el número de antes y el de ahora. */
 export function mejoraDe(h: Habilidad, nivel: number): string {
-  const { trozos, numeros } = leer(h.plantilla), con = (n: number) => limpiar(trozos.map((t) => ('texto' in t ? (t.desde === nivel ? t.texto : '') : t.numero.desde === n && !t.numero.oculto ? cifra(t.numero.valores[nivel]) : '')).join(''));
-  const nuevo = con(nivel).replace(/^[,.;]\s*/, '').replace(/,$/, '').replace(/^(y|o|Además) /, '');
+  const { numeros } = leer(h.plantilla), frases = (hasta: number) => montar(h, nivel, hasta).split(/(?<=\.) /);
+  // Las frases enteras, para que lo nuevo no pierda su condición.
+  const antes = frases(nivel - 1), nuevas = frases(nivel).filter((f) => !antes.includes(f)).map((f) => f.replace(/^Además, (.)/, (_, c) => c.toUpperCase()).replace(/\.$/, ''));
   const suben = numeros.filter((n) => n.desde < nivel && !n.oculto && n.valores[nivel] !== n.valores[nivel - 1]).map((n) => {
-    const [nombre, unidad = ''] = NOMBRES[n.que], v = (x: number) => (unidad === '%' ? `${cifra(x)}\u00a0%` : cifra(x));
+    const [nombre, unidad = ''] = NOMBRES[n.que], v = (x: number) => (n.frente ? (x === 100 ? 'normal' : frente(x)) : unidad === '%' ? `${cifra(x)}%` : cifra(x));
     const cual = n.modo === '|' ? ' con ventaja' : n.modo === '+' ? ' por cada uno' : /^(otros|enotros|otrodebil|noher)$/.test(n.quien) && !n.de ? ' a los demás' : n.de && !n.de.startsWith('!') ? ` (${n.de.replace('&', ', ')})` : '';
     return `${nombre}${cual}: ${v(n.valores[nivel - 1])} → ${v(n.valores[nivel])}${unidad === 'turnos' ? ' turnos' : ''}`;
   });
   const adelanta = nivel === HABILIDAD_MAX && leer(h.plantilla).adelanta ? ['Se recarga un turno antes'] : [];
-  return [...(nuevo ? [nuevo[0].toUpperCase() + nuevo.slice(1).replace(/\.$/, '')] : []), ...suben, ...adelanta].join('. ') + '.';
+  return [...nuevas, ...suben, ...adelanta].join('. ') + '.';
 }
 /** Las condiciones, cuentas, objetivos y acciones que usa, para comprobar que combate.ts los conoce todos. */
 export const numerosDe = (h: Habilidad) => leer(h.plantilla).numeros;

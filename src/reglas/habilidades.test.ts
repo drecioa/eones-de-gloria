@@ -42,7 +42,13 @@ test('Égida de Atenea: un turno al nivel 0, el texto completo al 6 y una mejora
     return b;
   };
   const recuperan = (b: Batalla) => b.unidades.slice(1, 3).map((u) => Math.round((100 * u.proteccion) / u.proteccionMax));
-  assert.equal(textoDe(egida, 0), 'Todos los aliados ganan Égida 1 turno.');
+  assert.equal(textoDe(egida, 0), 'Todos los aliados ganan Égida durante 1 turno.');
+  // El daño se dice frente al de un golpe normal, y si es el normal, sin cifra.
+  assert.match(textoDe(HEROES.capitan.basica, 0), /^Hace un 12% menos de daño a un enemigo y /);
+  assert.match(textoDe(HEROES.capitan.basica, 7), /^Hace daño a un enemigo y /);
+  assert.match(textoDe(HEROES.cleopatra.especiales[0], 0), /en pie, hace el daño normal\.$/);
+  // Lo que se añade a una frase sale con la frase entera, para no perder su condición.
+  assert.equal(mejoraDe(HEROES.anubis.basica, 7), 'Si ese enemigo queda con menos de la mitad de su vida, además le inflige Condena durante 2 turnos y le quita todos los efectos positivos.');
   let b = usa(0);
   assert.deepEqual([b.unidades[2].efectos.egida, recuperan(b)], [1, [0, 0]]);
   b = usa(6);
@@ -163,4 +169,23 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
     assert.ok(r.gana > 0.4 && r.gana < 0.6, `${a} contra ${c}: ${r.gana}`);
     assert.ok(r.acciones > 30 && r.acciones < 100, `${a} contra ${c}: ${r.acciones} acciones`);
   }
+});
+
+test('quien quita o roba efectos positivos los quita, se ve y el enemigo ya no los usa', () => {
+  let probadas = 0;
+  for (const h of Object.values(HEROES)) for (const [i, s] of [h.basica, ...h.especiales].entries()) {
+    const quita = numerosDe(s).find((n) => /^(disipa|robaefecto)/.test(n.que));
+    if (!quita) continue;
+    const b = crearBatalla(eq([h.id], HABILIDAD_MAX), eq(['hercules'], 0), () => 0.3), [u, x] = b.unidades;
+    x.vida = (x.vidaMax *= 50) * 0.4; // Anubis solo los quita por debajo de la mitad
+    x.efectos = { furia: 3, celeridad: 3, represalia: 3 };
+    u.recargas.fill(0);
+    b.activa = u;
+    const ev = actuar(b, i, i && !h.especiales[i - 1].aEnemigo ? u : x), uno = /uno$|robaefecto$/.test(quita.que);
+    assert.equal(Object.keys(x.efectos).filter((k) => ['furia', 'celeridad', 'represalia'].includes(k)).length, uno ? 2 : 0, `${h.id}, ${s.nombre}`);
+    assert.equal(ev.filter((e) => e.tipo === 'pierde' && e.a === x.n).length, uno ? 1 : 3, `${h.id}, ${s.nombre}: se ve`);
+    if (!uno) assert.ok(!ev.some((e) => e.tipo === 'habilidad' && e.nombre === 'Represalia'), `${h.id}, ${s.nombre}: sin Represalia`);
+    probadas++;
+  }
+  assert.ok(probadas > 20);
 });

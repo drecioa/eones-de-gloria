@@ -139,6 +139,13 @@ export async function aplicar(evs: Evento[], quien?: Combatiente, mordisco = fal
         await espera(0.12);
         break;
       }
+      case 'pierde': {
+        const l = en(e.a);
+        delete l.efectos[e.efecto];
+        l.flotar(`− ${EFECTOS[e.efecto]}`, '#b9b3a6', 'nota');
+        await espera(0.12);
+        break;
+      }
       case 'aturdido': en(e.u).flotar('Pierde el turno', '#ffe27a', 'nota'); await espera(0.7); break;
       case 'resiste': {
         const l = en(e.a);
@@ -176,13 +183,13 @@ export async function aplicar(evs: Evento[], quien?: Combatiente, mordisco = fal
   }
 }
 
-/** Las reglas no mandan sucesos al mover las barras de turno: se ve comparándolas con las de la última vez que se miraron. */
+/** Las reglas no mandan sucesos al mover los medidores de turno: se ve comparándolos con los de la última vez que se miraron. */
 export function avisarTurnos() {
   for (const l of campo.luchadores) {
     const cambia = Math.round(l.u.barra - l.barra);
     l.barra = l.u.barra;
     if (l.caido || l.u.vida <= 0 || l.u.puesto === 'reserva' || Math.abs(cambia) < 5) continue;
-    l.flotar(l.u.barra >= 100 ? '¡Actúa ya!' : `${cambia > 0 ? '+' : '−'}${Math.abs(cambia)} % de turno`, cambia > 0 ? '#ffd98a' : '#c0a8ff', 'nota');
+    l.flotar(l.u.barra >= 100 ? '¡Actúa ya!' : `${cambia > 0 ? '+' : '−'}${Math.abs(cambia)}% de turno`, cambia > 0 ? '#ffd98a' : '#c0a8ff', 'nota');
     if (cambia > 0) subir(l.raiz.position, '#ffb35a', 18, 0.5, 0.9, 0.1);
   }
 }
@@ -210,6 +217,9 @@ export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
   }
   return [suyos, contras];
 }
+
+/** Si es el bando rival el que responde, y no un compañero que asiste: entonces quien atacó acaba antes su gesto y vuelve a su sitio. */
+export const responde = ([anuncio]: Evento[], a: Unidad) => anuncio.tipo === 'habilidad' && unidades()[anuncio.u].bando !== a.bando;
 
 // ---- Ataques básicos ----
 
@@ -326,7 +336,7 @@ async function caeLuz(x: Luchador, c: string, ancho: number, dura: number) {
   void cadaCuadro(() => { soltar(v3(p.x, 1.5 + 2.5 * Math.random(), p.z), { color: '#fff0c4', n: 1, fuerza: 0.2, sube: -1.6, vida: 1, tam: 0.07, freno: 0.3, radio: 0.7 * ancho }); return mundo.t > fin; });
 }
 
-/** Plegaria de la Dama de Elche: estrella el cuenco contra el suelo, la luz cae sobre el rival y otro cuenco le nace en las manos. Los tiempos son los de su «ataque» en animar.py. */
+/** Plegaria de la Dama de Elche: estrella el cuenco contra el suelo, señala al rival mientras le cae la luz y otro cuenco le nace en las manos. Los tiempos son los de su «ataque» en animar.py. */
 async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   const SUELTA = 0.66, ROMPE = 0.8, frente = v3(Math.sin(l.raiz.rotation.y), 0, Math.cos(l.raiz.rotation.y)), TAM = 1.5; // desde la cámara, a su tamaño no se distinguiría
   await hasta(t, SUELTA);
@@ -344,19 +354,27 @@ async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   suena('ceramica');
   polvo(cae, 7, 1.4);
   soltar(cae.setY(0.1), { color: '#ffd98a', n: 16, fuerza: 2.2, sube: 1, vida: 0.45, tam: 0.07, peso: 7 });
-  await hasta(t, 1.0);
+  await hasta(t, 0.88);
+  const senala = (l.senala = { a: a.pecho(1.3), k: 0 }), suave = THREE.MathUtils.smoothstep;
+  void cadaCuadro(() => {
+    senala.k = suave(mundo.t - t, 0.88, 1.5) * (1 - suave(mundo.t - t, 2.06, 2.42));
+    if (mundo.t - t < 2.42) return false;
+    l.senala = null;
+    return true;
+  });
+  await hasta(t, 1.4);
   const luz = caeLuz(a, color(l), 0.75, 0.9);
-  await hasta(t, 1.18, evs);
+  await hasta(t, 1.58, evs);
   await luz;
   void enSuelo('ONDA', suelo(a), color(l), 0.4, 3, 0.45);
   const efectos = aplicar(evs, l);
-  await hasta(t, 1.75);
+  await hasta(t, 2.15);
   void desvanecerCuenco(0.4);
-  await hasta(t, 2.05);
+  await hasta(t, 2.5);
   soltar(l.hueso('arma').add(v3(0, 0.07, 0)), { color: '#ffe9b8', n: 14, fuerza: 0.6, vida: 0.5, tam: 0.08, radio: 0.12 });
   await durante(0.25, (k) => l.arma(Math.max(0.001, k)));
   await efectos;
-  await hasta(t, 2.4);
+  await hasta(t, 2.85);
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
@@ -1420,7 +1438,7 @@ export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetiv
   await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
   avisarTurnos();
   for (const c of contras) {
-    if (c.some((e) => e.tipo === 'golpe' && e.a === u.n)) await l.acabar(); // la represalia no le corta el ataque
+    if (responde(c, u)) { await l.acabar(); await l.volver(); }
     await contragolpear(c);
   }
   await l.volver();

@@ -6,7 +6,7 @@ import { alAire, atardecer, bala, columna, enSuelo, flecha, fogonazo, haz, orbe,
 import { scene } from './escenario.ts';
 import { manchar } from './mar.ts';
 import { astillas, cañonazo, surtidor, type Nave } from './nave.ts';
-import { adelantar, anunciar, aplicar, avisarTurnos, campo, COLOR, hasta, porObjetivo, separar, sincronizar } from './poderes.ts';
+import { adelantar, anunciar, aplicar, avisarTurnos, campo, COLOR, hasta, porObjetivo, responde, separar, sincronizar } from './poderes.ts';
 import { cadaCuadro, durante, espera, mundo } from './tiempo.ts';
 
 type V = THREE.Vector3;
@@ -409,8 +409,9 @@ export async function jugarNaval(evs: Evento[], u: Unidad, habilidad: number, ob
   await (especial ? PODERES[especial.id] : BASICOS[u.heroe.id])(l, de(objetivo.n), suyos);
   avisarTurnos();
   // Los barcos que asisten o devuelven el golpe, con su básico.
-  for (const [anuncio, ...suyo] of contras as [Extract<Evento, { tipo: 'habilidad' }>, ...Evento[]][]) {
-    const x = de(anuncio.u);
+  for (const c of contras) {
+    if (responde(c, u)) await l.volver();
+    const [anuncio, ...suyo] = c as [Extract<Evento, { tipo: 'habilidad' }>, ...Evento[]], x = de(anuncio.u);
     sonar(anuncio, campo.luchadores.map((y) => y.u));
     x.flotar(anuncio.nombre, '#ff9a7a', 'nota');
     await BASICOS[x.u.heroe.id](x, de((suyo[0] as { a: number }).a), suyo);

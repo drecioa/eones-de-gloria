@@ -738,7 +738,7 @@ function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] })
       <span class="dibujo" aria-hidden="true"></span>
       <h2>${s.nombre}</h2>
       <b>${s.cartas} cartas</b>
-      <dl>${RAREZAS.map((r, i) => `<div class="r${i}"><dt>${r}</dt><dd>${s.pesos[i]} %</dd></div>`).join('')}</dl>
+      <dl>${RAREZAS.map((r, i) => `<div class="r${i}"><dt>${r}</dt><dd>${s.pesos[i]}%</dd></div>`).join('')}</dl>
       ${boton(s, precio(s), n ? '' : 'data-foco')}
     </li>`).join('')}</ul>
     <small>Probabilidad de cada carta. La mitad son fragmentos y la mitad piezas, de los grados que ya da la campaña. Solo salen fragmentos de personajes a los que todavía les sirven. El sobre de bronce es gratis una vez al día.</small>

@@ -109,7 +109,7 @@ for s in (1, -1):
 c = gla(-198 * F, 408); tapon(c, NG, .160, .018, 'fundicion', CA, 24); pesar(torno('rotula', [(.13, .012), (.115, .055), (.075, .095), (.040, .112), (.038, .150), (.022, .155)], 20, 'fundicion', mira(c, NG * .75 + V((0, -.5, 0)))), CA); d = V((0, -1, .02)); a = c + NG * .10; pesar(tubo('ametralladora', [a, a + d * .22], .014, 'hierro_t', False, 8), CA); pesar(tubo('ametralladora', [a, a + d * .13], .022, 'hierro_t', False, 8), CA)
 MG = Matrix((V((1, 0, 0)), NG.cross(V((1, 0, 0))), NG)).transposed().to_4x4(); MG.translation = gla(178 * F, 398); caja('mirilla', MG, (.29, .15, .036), 'oliva_t', CA, .008); caja('mirilla_a', MG @ Matrix.Translation((0, .012, .030)), (.22, .095, .050), 'oliva_t', CA, .008); caja('mirilla_v', MG @ Matrix.Translation((0, .006, .036)), (.170, .058, .050), 'vidrio_t', CA, .003)
 [perno(MG @ V((x, y, .018)), NG, CA, .009) for x in (-.13, .13) for y in (-.06, .06)]
-estrella(lambda x, y: gla(0, 412) + V((1, 0, 0)) * x + (MG.to_3x3() @ V((0, 1, 0))) * y * (1 if (MG.to_3x3() @ V((0, 1, 0))).z > 0 else -1) + NG * .004, .285, CA)
+estrella(lambda x, y: gla(0, 412) + V((1, 0, 0)) * x + (MG.to_3x3() @ V((0, 1, 0))) * y * (1 if (MG.to_3x3() @ V((0, 1, 0))).z > 0 else -1) + NG * .014, .285, CA)
 # parrillas del motor, tapa y herramientas de popa
 caja('marco_m', Matrix.Translation(P(1420, 329)), (1.02, .62, .030), 'oliva_t', CA, .008); caja('fondo_m', Matrix.Translation(P(1420, 326)), (.94, .54, .026), 'hondo', CA, 0)
 for i in range(17): caja('lama', Matrix.Translation(P(1420, 325.5) + V((0, -.255 + .032 * i, .010))) @ Matrix.Rotation(.6, 4, 'X'), (.94, .020, .006), 'fundicion', CA, 0)
@@ -128,7 +128,7 @@ def torre(u, v, m=0):
     r = r * RT * (1 + .035 * fr * paso(.6, 1, r)) + m; q = d * r; q.y = max(q.y, -RT * 1.0); return P(930, y) + q + d * .007 * noise.noise(V((d.x * 5, d.y * 5, y * .025)))
 o = rejilla('torreta', torre, 64, 32, 'fundicion', True); pesar(o, TO); CT = BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices], [tuple(p.vertices) for p in o.data.polygons]); pesar(torno('collar', [(RT * 1.0, -.03), (RT * 1.045, -.03), (RT * 1.045, .014), (RT * 1.03, .022), (RT * .98, .022)], 56, 'oliva_t', Matrix.Translation(P(930, 322))), CA)
 def cae_t(a, y, h=0): d = V((sen(a), -cos(a), 0)); r = CT.ray_cast(P(930, y) + d * 2, -d); n = r[1] if r[1].dot(d) > 0 else -r[1]; return r[0] + n * h, n
-for s in (1, -1): estrella(lambda x, y: cae_t(s * math.radians(101) + x / (RT * .95), 226 - y / S, .0045)[0], .235, TO)
+for s in (1, -1): estrella(lambda x, y: cae_t(s * math.radians(101) + x / (RT * .95), 226 - y / S, .014)[0], .235, TO)
 # escudo del cañón
 FR = lambda X, y, h: V((X, P(930, 0).y - RT * 1.0 - h, (850 - y) * S)); caja('placa_e', Matrix.Translation(FR(0, 226, -.02)), (.70, .10, .47), 'fundicion', TO, .035, 2); [perno(FR(x, y, .032), V((0, -1, 0)), TO, .013) for x in (-.31, .31) for y in (160, 226, 292)]
 def mante(u, v):  # tambor que abraza la cuna, más hondo por el centro
