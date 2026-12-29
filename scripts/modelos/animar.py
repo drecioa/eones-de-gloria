@@ -234,7 +234,7 @@ def tensar(M, p):
 TALLA = H['upperarm_l'].z / 1.526
 CUELGA = dict(averroes='D', **{n: 'I' for n in 'dama anahita nuwa hospitalario tubman nightingale carlomagno tudor'.split()})  # manos que llevan un farol, un cuenco o un orbe: siempre hacia abajo y sin pasar del hombro
 AMBAS = {'samurai': -.135, 'wukong': .42, 'tomoe': .42, 'guanyu': .42, 'godofredo': -.14, 'varego': -.26, 'lincoln': -.20, 'brigada': .34, 'jenizaro': .34, 'marine': .30}  # el arma se coge con las dos manos: distancia de la izquierda a la derecha
-DEL_JUEGO = ('capa', 'sierpe', 'vibora')
+DEL_JUEGO = ('capa', 'sierpe')
 def hacer(nombre, dur, ps, extra=None, bucle=False):
     act = bpy.data.actions.new(nombre); act.use_fake_user = True
     rig.animation_data_create(); rig.animation_data.action = act

@@ -51,5 +51,12 @@ carro() {
   for paso in carro hornear galope; do echo "== carro: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
   aligerar carro
 }
-[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro $BARCOS
-for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then carro; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
+# El áspid de Cleopatra y la víbora de Medusa: ya llevan su textura y los triángulos justos.
+sierpe() {
+  export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"; echo "== $1: serpiente"
+  "$TALLER/v/bin/python" serpientes.py > "$obra/serpiente.log" 2>&1 || { tail -n 20 "$obra/serpiente.log"; exit 1; }
+  npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
+    --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
+}
+[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro aspid vibora $BARCOS
+for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then carro; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
