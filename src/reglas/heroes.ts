@@ -188,7 +188,7 @@ const BASICOS: Record<string, string> = {
   atenea: 'Lanzada certera', aquiles: 'Estocada del Pélida', hercules: 'Golpe de clava', medusa: 'Mordisco de víbora', isis: 'Conjuro del Nilo',
   cesar: 'Estocada del Rubicón', gengis: 'Flecha del Kan', leonidas: 'Lanzada espartana', cleopatra: 'Daga de palacio', juana: 'Espada de Fierbois',
   hefesto: 'Golpe de martillo', mirmidon: 'Punta de bronce', adriano: 'Tajo del emperador', legionario: 'Estocada de gladio',
-  anubis: 'Golpe de cetro', ramses: 'Flecha del faraón', arturo: 'Tajo de Camelot', cid: 'Tajo de Colada', momia: 'Manotazo de ultratumba',
+  anubis: 'Golpe de cetro', ramses: 'Flecha del faraón', arturo: 'Tajo de Camelot', cid: 'Tajo de Colada', momia: 'Mordisco de ultratumba',
   arquero: 'Disparo certero', templario: 'Mandoble', jinete: 'Tiro al galope',
   odin: 'Gungnir', thor: 'Martillazo atronador', loki: 'Puñalada trapera', valquiria: 'Lanza alada', ragnar: 'Hachazo vikingo', escudera: 'Hacha barbada',
   amaterasu: 'Rayo de sol', tomoe: 'Barrido de lanza', musashi: 'Katana y wakizashi', samurai: 'Tajo de katana', ninja: 'Lanzamiento de kunai',

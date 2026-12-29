@@ -219,7 +219,12 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   if (alcance) await l.correr(a.raiz.position, alcance); else await l.mirar(a.raiz.position);
   let inicio = mundo.t;
   l.animar('ataque');
-  if (alcance) {
+  if (id === 'momia') {
+    await hasta(inicio, IMPACTO, evs);
+    void morder(l, a, inicio);
+    await aplicar(evs, l, true);
+    if (a.caido) return hasta(inicio, 1.2); // ya no queda a quien dar el segundo bocado
+  } else if (alcance) {
     const [mano, parte] = arma(l);
     void espera(IMPACTO - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
     await hasta(inicio, IMPACTO, evs);
@@ -246,6 +251,27 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   }
   await aplicar(evs, l);
   await espera(inicio + l.duracion('ataque') * 0.82 - mundo.t);
+}
+
+const OTRO_BOCADO = 1.5; // cuándo vuelve a morder la momia: el mismo segundo que en animar.py
+/** Mordisco de la momia: estalla en verde al cerrar la boca, el vapor se le pega mientras aguanta y salpica al arrancar. El segundo bocado solo se ve: el daño ya está hecho. */
+async function morder(l: Luchador, a: Luchador, inicio: number) {
+  const verde = '#7dff4a', boca = () => l.hueso('mandibula').lerp(a.pecho(1.45), 0.35), p = boca();
+  void alAire('DESTELLO', p, verde, 0.5, 2.6, 0.22);
+  void alAire('ONDA', p, verde, 0.3, 1.7, 0.3, 0.7);
+  void fogonazo(p, verde, 24, 0.35);
+  soltar(p, { color: verde, n: 34, fuerza: 5, vida: 0.5, tam: 0.1, peso: 7, freno: 1.5 });
+  await cadaCuadro(() => {
+    soltar(boca(), { color: '#4f9a34', n: 1, fuerza: 0.5, sube: 0.9, vida: 0.9, tam: 0.22, hasta: 0.7, alfa: 0.4, humo: true, radio: 0.3 });
+    soltar(l.pecho(1.3), { color: verde, n: 1, fuerza: 0.4, sube: 0.8, vida: 0.6, tam: 0.12, radio: 0.4 });
+    return mundo.t > inicio + 1.08;
+  });
+  soltar(boca(), { color: verde, n: 26, fuerza: 4, sube: 1.5, vida: 0.6, tam: 0.11, peso: 9, hacia: l.pecho().sub(a.pecho()).normalize() });
+  await espera(inicio + OTRO_BOCADO - mundo.t);
+  if (a.caido || l.caido) return; // un golpe devuelto puede tumbarla a ella
+  a.encajar(false);
+  void alAire('DESTELLO', boca(), '#ff9a4a', 0.3, 1.3, 0.16);
+  soltar(boca(), { color: verde, n: 16, fuerza: 3, vida: 0.5, tam: 0.1, peso: 7 });
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
