@@ -87,7 +87,7 @@ function bolsa() {
   const ahora = Date.now(), espera = Math.ceil(esperaEnergia(progreso, ahora) / 60_000);
   const exp = progreso.jugador < NIVEL_MAX ? ` · ${progreso.experiencia}/${experienciaPara(progreso.jugador)}` : '';
   return `<b class="bolsa jugador" title="Nivel de jugador y experiencia. Es el tope de nivel de tus personajes">Nivel ${progreso.jugador}${exp}</b><b class="bolsa oro">${progreso.oro} de oro</b><b class="bolsa gemas">${progreso.gemas} gemas</b>` +
-    `<b class="bolsa energia" title="${espera ? `Una más en ${espera} min` : 'Llena'}">Energía ${energia(progreso, ahora)}/${ENERGIA_MAX}</b>`;
+    (progreso.pruebas ? '<b class="bolsa energia" title="Modo de pruebas">Energía infinita</b>' : `<b class="bolsa energia" title="${espera ? `Una más en ${espera} min` : 'Llena'}">Energía ${energia(progreso, ahora)}/${ENERGIA_MAX}</b>`);
 }
 const SIN_ENERGIA = `Cada batalla cuesta ${COSTE_BATALLA} de energía. Vuelve sola con el tiempo.`;
 const textoNivel = (h: Heroe) => `Nivel ${progreso.niveles[h.id]}${progreso.niveles[h.id] === NIVEL_MAX ? ' (máximo)' : ''}`;
@@ -125,6 +125,7 @@ function inicio() {
       <h2 id="titulo-ajustes">Ajustes</h2>
       <div class="fila temas" role="group" aria-label="Sala">${TEMAS.map((t) => `<button data-a="tema" data-id="${t.id}" aria-pressed="${t === tema}"><img src="${fondoUrl(t)}" alt="">${t.nombre}</button>`).join('')}</div>
       ${controlesSonido()}
+      <button data-a="pruebas">Modo de pruebas (energía infinita): ${progreso.pruebas ? 'activado' : 'desactivado'}</button>
       <div class="fila">${progreso.ganadas ? '<button data-a="borrar">Borrar el progreso</button>' : ''}<button class="principal" data-a="cerrar">Cerrar</button></div>
       <small><a href="sonidos/CREDITOS.md" target="_blank">Créditos de los sonidos</a></small>
       <small>${seGuarda ? 'Versión piloto. El progreso se guarda en este navegador.' : 'Este navegador no permite guardar el progreso.'}</small>
@@ -141,13 +142,18 @@ function inicio() {
       } catch { /* sin guardado: la sala vale hasta cerrar la pestaña */ }
       ajustes(`[data-id=${tema.id}]`);
     },
+    pruebas: () => {
+      progreso.pruebas = !progreso.pruebas;
+      guardar();
+      ajustes('[data-a=pruebas]');
+    },
     borrar: (boton) => {
       if (!confirmado) {
         confirmado = true;
         boton.textContent = 'Pulsa otra vez para borrarlo todo';
         return;
       }
-      progreso = progresoNuevo();
+      progreso = { ...progresoNuevo(), pruebas: progreso.pruebas };
       guardar();
       inicio();
     },
@@ -304,7 +310,7 @@ function equipo(i: number | null, n = 0, salir: () => void = () => campana()) {
         <aside class="ficha" tabindex="0" aria-label="Ficha del personaje">${ficha()}</aside>
         <button data-a="vaciar" ${cuantos ? '' : 'disabled'}>Vaciar equipo</button>
         ${b ? '<button data-a="elegir">Elegir equipo</button>' : `<button data-a="lider" ${elegidos.indexOf(visto) > 0 ? '' : 'disabled'}>Hacer líder</button>`}
-        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>${b ? `Luchar<small>${COSTE_BATALLA} de energía</small>` : 'Guardar'}</button>
+        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>${b ? `Luchar<small>${progreso.pruebas ? 'Sin gasto' : COSTE_BATALLA} de energía</small>` : 'Guardar'}</button>
       </section>
       <dialog aria-labelledby="titulo-equipos">
         <h2 id="titulo-equipos">Elige un equipo</h2>
@@ -421,7 +427,7 @@ function escuadra(i: number | null, n = 0, salir: () => void = () => campana()) 
           ${textosHabilidades(x)}</aside>
         <button data-a="vaciar" ${cuantos ? '' : 'disabled'}>Vaciar escuadra</button>
         ${b ? '<button data-a="elegir">Elegir escuadra</button>' : ''}
-        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>${b ? `Luchar<small>${COSTE_BATALLA} de energía</small>` : 'Guardar'}</button>
+        <button class="luchar" data-a="luchar" ${lleno && conEnergia ? '' : 'disabled'}>${b ? `Luchar<small>${progreso.pruebas ? 'Sin gasto' : COSTE_BATALLA} de energía</small>` : 'Guardar'}</button>
       </section>
       <dialog aria-labelledby="titulo-escuadras">
         <h2 id="titulo-escuadras">Elige una escuadra</h2>

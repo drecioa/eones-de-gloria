@@ -92,6 +92,8 @@ export interface Progreso {
   /** Energía que había en el instante `energiaEn` (milisegundos). La de ahora la da `energia`. */
   energia: number;
   energiaEn: number;
+  /** Modo de pruebas: las batallas no gastan energía ni la piden. Se activa en los ajustes. */
+  pruebas: boolean;
   /** Día, contado como `dia`, en que se abrió el último sobre gratis. */
   sobreGratis: number;
   /** Piezas sin poner, por grado y tipo: la posición la da `indicePieza`. */
@@ -139,7 +141,7 @@ export const GEMAS_POR_ESTRELLA = 25;
 export const GEMAS_POR_NIVEL = 20;
 /** Nivel de jugador que pide una batalla: hasta seis por debajo del de sus enemigos. */
 export const nivelPedido = (b: BatallaDeCampana) => Math.max(1, b.nivel - 6);
-const sinEconomia = () => ({ jugador: 1, experiencia: 0, gemas: 0, energia: ENERGIA_MAX, energiaEn: 0, sobreGratis: 0 });
+const sinEconomia = () => ({ jugador: 1, experiencia: 0, gemas: 0, energia: ENERGIA_MAX, energiaEn: 0, pruebas: false, sobreGratis: 0 });
 
 /** Energía en el instante `ahora`: sube una cada `MS_POR_ENERGIA` hasta el tope. Lo que pasa del tope (un guardado antiguo no lo tiene) se conserva. */
 export function energia(p: Progreso, ahora: number) {
@@ -149,8 +151,9 @@ export function energia(p: Progreso, ahora: number) {
 /** Milisegundos hasta la próxima unidad de energía, o 0 si está llena. */
 export const esperaEnergia = (p: Progreso, ahora: number) =>
   energia(p, ahora) >= ENERGIA_MAX ? 0 : MS_POR_ENERGIA - (ahora < p.energiaEn ? 0 : (ahora - p.energiaEn) % MS_POR_ENERGIA);
-/** Cobra una batalla. Devuelve false, sin cobrar, si no llega la energía. */
+/** Cobra una batalla, salvo en el modo de pruebas. Devuelve false, sin cobrar, si no llega la energía. */
 function gastarEnergia(p: Progreso, ahora: number): boolean {
+  if (p.pruebas) return true;
   const antes = energia(p, ahora);
   if (antes < COSTE_BATALLA) return false;
   // El tiempo ya contado hacia la siguiente unidad no se pierde, salvo que estuviera llena o el reloj haya ido hacia atrás.
@@ -159,7 +162,7 @@ function gastarEnergia(p: Progreso, ahora: number): boolean {
   p.energiaEn = ahora - sobra;
   return true;
 }
-export const puedeLuchar = (p: Progreso, ahora: number) => energia(p, ahora) >= COSTE_BATALLA;
+export const puedeLuchar = (p: Progreso, ahora: number) => p.pruebas || energia(p, ahora) >= COSTE_BATALLA;
 
 export const progresoNuevo = (): Progreso => ({
   version: 5,
@@ -286,7 +289,7 @@ export function leerProgreso(texto: string | null): Progreso | null {
     // Los guardados anteriores a las escuadras de la colección empiezan con la flota que usaban.
     const escuadras: unknown = p.escuadras ?? [flota];
     if (!Array.isArray(escuadras) || escuadras.length > EQUIPOS_MAX || !escuadras.every(esFlota)) return null;
-    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos, habilidades, nivelesBarco, estrellasBarco, planos, flota, escuadras, estrellasNaval: CAMPANA_NAVAL.map((_, i) => en[i] ?? 0) };
+    return { version: 5, ...todos(niveles), jugador: p.jugador, experiencia: p.experiencia, estrellas, grados, fragmentos, puestas, oro: p.oro, gemas: p.gemas, energia: p.energia, energiaEn: p.energiaEn, pruebas: p.pruebas === true, sobreGratis: p.sobreGratis, piezas: p.piezas, ganadas: p.ganadas, estrellasBatalla: CAMPANA.map((_, i) => eb[i] ?? 0), equipo: p.equipo, equipos, favoritos, habilidades, nivelesBarco, estrellasBarco, planos, flota, escuadras, estrellasNaval: CAMPANA_NAVAL.map((_, i) => en[i] ?? 0) };
   } catch {
     return null;
   }
