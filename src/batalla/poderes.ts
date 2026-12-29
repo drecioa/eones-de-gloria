@@ -380,7 +380,7 @@ async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   await hasta(t, 2.85);
 }
 
-/** Mandato real de Isabel: la luz se junta en el rubí del cetro, que apunta al rival y lo deja señalado. Los tiempos son los de su «ataque» en animar.py. */
+/** Mandato real de Isabel: la luz se junta en el rubí del cetro, que apunta al rival y lo deja señalado. Los tiempos son los de «ataque» e «isabel1» en animar.py. */
 async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   const c = color(l), rubi = () => l.hueso('punta_r'), senala = (l.senala = { a: a.pecho(1.8), k: 0 }), suave = THREE.MathUtils.smoothstep;
   void durante(1.75, () => { senala.k = suave(mundo.t - t, 0.4, 0.64) * (1 - suave(mundo.t - t, 1.3, 1.7)); }).then(() => { l.senala = null; });
@@ -388,8 +388,6 @@ async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   void cadaCuadro(() => { const p = v3().randomDirection().multiplyScalar(0.55); soltar(rubi().add(p), { color: c, n: 2, fuerza: 2.2, vida: 0.24, tam: 0.08, hacia: p.negate().normalize(), radio: 0.02 }); return mundo.t > t + 0.6; });
   await hasta(t, 0.66);
   suena('luz');
-  void alAire('DESTELLO', rubi(), '#fff0c4', 0.4, 1.7, 0.55);
-  void fogonazo(rubi(), c, 26, 0.5);
   await hasta(t, 0.8);
   chispas(a.pecho(), l, 22);
   void alAire('HALO', a.pecho(), c, 0.6, 1.9, 0.5);
@@ -829,8 +827,6 @@ const PODERES: Record<string, Poder> = {
     const t = mundo.t, c = color(l), salto = (q: Luchador) => q.u.barra - q.barra, x = companeros(l).sort((p, q) => salto(q) - salto(p))[0] ?? l; // el elegido es a quien le ha saltado la barra de turno
     l.animar('isabel');
     void atardecer(1.3, 0.5);
-    await hasta(t, 0.7);
-    void alAire('DESTELLO', l.hueso('punta_r'), c, 0.4, 1.8, 0.6);
     await hasta(t, 1.1);
     void fogonazo(x.pecho(), c, 32, 0.6);
     void columna(suelo(x), c, 0.7, 8, 1.1);
@@ -839,10 +835,10 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, (q) => q.bañar(c));
     await hasta(t, 2.2);
   },
-  // Santa Hermandad: señala con el cetro al rival elegido, como en Mandato real, y la cruz sale también a los pies de los demás.
+  // Santa Hermandad: adelanta el cetro en alto hacia el rival elegido, y la cruz sale como en Mandato real y también a los pies de los demás.
   async isabel1(l, a, evs) {
     const t = mundo.t, rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido && x !== a);
-    l.animar('ataque');
+    l.animar('isabel1');
     void hasta(t, 0.8).then(() => { for (const x of rivales) void enSuelo('CRUZ', suelo(x), color(l), 1.1, 2.1, 1.1, 0.06); });
     await cetroDeLuz(l, a, evs, t);
   },
