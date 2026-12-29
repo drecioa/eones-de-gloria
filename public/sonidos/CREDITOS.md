@@ -47,6 +47,7 @@ Grabaciones y músicas de [Freesound](https://freesound.org/). Todas están modi
 | acero | [SwordClash09](https://freesound.org/people/32cheeseman32/sounds/180828/) | 32cheeseman32 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | explosion | [Explosion](https://freesound.org/people/qubodup/sounds/182429/) | qubodup | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | canon | [Cannon5.wav](https://freesound.org/people/Isaac200000/sounds/184651/) | Isaac200000 | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ceramica | [pottery-dish-smash-4x-samples.wav](https://freesound.org/people/ragamuffin/sounds/186363/) | ragamuffin | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | tambor | [timpani 4  .wav](https://freesound.org/people/Shmeepz/sounds/186663/) | Shmeepz | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | trueno | [Thunder (Kraków, Poland, 20.05.2013)](https://freesound.org/people/vonz/sounds/188767/) | vonz | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | corneta | [Trumpet1.wav](https://freesound.org/people/Harbour11/sounds/194625/) | Harbour11 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
@@ -129,6 +130,7 @@ Grabaciones y músicas de [Freesound](https://freesound.org/). Todas están modi
 | rugido | [Single_Roar.wav](https://freesound.org/people/columbia23/sounds/394830/) | columbia23 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | estocada | [Sword stab 2](https://freesound.org/people/ihitokage/sounds/395373/) | ihitokage | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | explosion | [Explosion](https://freesound.org/people/FlashTrauma/sounds/398283/) | FlashTrauma | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| ceramica | [Clay Pottery Drop ’n’ Break](https://freesound.org/people/Kinoton/sounds/399080/) | Kinoton | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | lobo | [wolf 2.wav](https://freesound.org/people/genel/sounds/399186/) | genel | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | mordisco | [Flesh Bite.wav](https://freesound.org/people/jgriffie919/sounds/400174/) | jgriffie919 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | cadenas | [Pulling Chain.wav](https://freesound.org/people/Mrthenoronha/sounds/405417/) | Mrthenoronha | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |

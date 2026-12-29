@@ -4,10 +4,10 @@ from escultura import esculpir, bola, huso, une, resta
 import numpy as np
 material('paño', 'tela', (.030, .052, .018), (.080, .122, .043)); material('cuero_m', 'cuero', (.042, .021, .008), (.120, .064, .027)); material('garra', 'cuero', (.030, .014, .010), (.10, .045, .030))
 material('oro_a', 'metal', (.60, .28, .045), (.98, .57, .135)); material('oro_l', 'metal', (.40, .18, .030), (.72, .39, .085))
-material('serpiente', 'laca', (.030, .028, .005), (.135, .120, .028), tubo=((.34, .29, .075), 1.), rugosidad=.46); material('boca', 'laca', (.24, .022, .018), (.48, .075, .055)); material('colmillo', 'laca', (.62, .50, .28), (.90, .80, .56))
+material('serpiente', 'laca', (.030, .028, .005), (.135, .120, .028), tubo=((.34, .29, .075), 1.), rugosidad=.46)
 material('raiz', 'laca', (.008, .008, .003), (.022, .020, .007)); material('ojo', 'laca', (.85, .56, .015), (1, .78, .05)); material('pupila', 'laca', (.010, .008, .004), (.02, .016, .008)); material('lengua', 'laca', (.30, .010, .012), (.50, .035, .030))
 ACABADO['piel'] = dict(valor=.80, sat=.55, tinte=(.68, .75, .22), labios=(.10, .014, .016), cubre=.95, sombra=(.018, .016, .008)); ACABADO['cejas'] = (.10, .08, .05); ACABADO['ojos'] = (1., .82, .30); ACABADO['iris'] = (1., .84, .16)
-ACABADO['detalle'] = 1.35, ('serpiente', 'boca', 'colmillo', 'ojo', 'pupila', 'lengua')
+ACABADO['detalle'] = 1.35, ('serpiente', 'ojo', 'pupila', 'lengua')
 O_, P_, S_ = 'oro_a', 'paño', 'serpiente'; PX = ZO / 1293; YC = -.035  # metros por píxel de las vistas (los ojos mandan) y eje del torso
 def zv(y): return (1511 - y - 32 * paso(385, 470, y) * paso(900, 640, y)) * PX  # altura de un píxel; el pecho y el talle de este cuerpo quedan algo más bajos
 def interpola(pts, x):  # pts = [(x, y...)], ordenados
@@ -178,33 +178,20 @@ def craneo(P, sube=0.):
     f = une(huso(P, (0, -.030, 0), (0, .012, .001), .0215, .0215, .92), bola(X, (.0145, .026, .000), (.0195, .030, .0165)), .014); f = une(f, bola(P, (0, .058, -.001), (.0205, .036, .0135)), .014)
     return une(f, huso(X, (.0155, .038, .0125), (.0125, .066, .0085), .0060, .0040), .006)
 def cerrada(P): q = abs(P[..., 2] + .0050 - .10 * np.maximum(0, .05 - P[..., 1])) - .0011; return resta(craneo(P), np.maximum(q, np.maximum(.024 - P[..., 1], .0165 - np.linalg.norm(P - np.array((0, .044, -.005)), axis=-1) * .62)), .002)
-ALZA, BAJA_ = .40, -.74
-def arriba(P): return resta(craneo(P, ALZA), une(huso(P, (0, .020, -.022), (0, .110, .018), .017, .021), huso(P, (0, .030, -.050), (0, .110, -.030), .03, .03), .01), .003)
-def abajo(P):
-    c, s = math.cos(BAJA_), math.sin(BAJA_); Q = np.stack([P[..., 0], P[..., 1] * c + P[..., 2] * s, P[..., 2] * c - P[..., 1] * s], -1); X = Q.copy(); X[..., 0] = abs(X[..., 0])
-    return une(resta(une(bola(X, (.010, .030, -.009), (.0165, .034, .010)), bola(Q, (0, .056, -.009), (.0165, .034, .0085)), .01), bola(Q, (0, .050, .004), (.0145, .046, .0105)), .002), huso(P, (0, -.030, 0), (0, .008, -.003), .0205, .0195), .012)
-giro = lambda p, a: V((p[0], p[1] * math.cos(a) - p[2] * math.sin(a), p[1] * math.sin(a) + p[2] * math.cos(a)))
-def molde(abierta):
+def molde():
     """Piezas de una cabeza en su sitio de molde: (malla, material)."""
-    desde = len(piezas); caja = (-.045, -.034, -.075), (.045, .105, .062)
-    if abierta: [esculpir('cabeza', f, *caja, .0030, S_) for f in (arriba, abajo)]
-    else: esculpir('cabeza', cerrada, (-.04, -.034, -.028), (.04, .100, .030), .0044, S_)
-    a, b = (ALZA, BAJA_) if abierta else (0, 0)
+    desde = len(piezas); esculpir('cabeza', cerrada, (-.04, -.034, -.028), (.04, .100, .030), .0044, S_)
     for s in (1, -1):
-        w = {}; esfera('ojo', giro((s * .0205, .0485, .0085), a), .0062, 'ojo', lambda p: w); esfera('pupila', giro((s * .0236, .0510, .0092), a), .0044, 'pupila', lambda p: w, (.62, .42, 1.05))
-    raiz = [giro((0, .070 + .012 * k, -.0055 + .0006 * k * k), 0) for k in range(4)] if not abierta else [giro((0, .030 + .017 * k, .000 + .0022 * k * k), BAJA_ * .75) for k in range(4)]
+        w = {}; esfera('ojo', (s * .0205, .0485, .0085), .0062, 'ojo', lambda p: w); esfera('pupila', (s * .0236, .0510, .0092), .0044, 'pupila', lambda p: w, (.62, .42, 1.05))
+    raiz = [V((0, .070 + .012 * k, -.0055 + .0006 * k * k)) for k in range(4)]
     tubo('lengua', raiz, .0026, 'lengua', False, 5); [tubo('lengua', [raiz[-1], raiz[-1] + V((s * .005, .012, -.002)), raiz[-1] + V((s * .011, .023, -.010))], .002, 'lengua', False, 4, [.0024, .0018, .0005]) for s in (1, -1)]
-    if abierta:
-        esculpir('boca', lambda P: une(bola(np.stack([P[..., 0], P[..., 1] * math.cos(a) + P[..., 2] * math.sin(a), P[..., 2] * math.cos(a) - P[..., 1] * math.sin(a)], -1), (0, .048, -.0045), (.0165, .040, .0062)), une(bola(P, (0, .026, -.004), (.0185, .026, .024)), bola(np.stack([P[..., 0], P[..., 1] * math.cos(b) + P[..., 2] * math.sin(b), P[..., 2] * math.cos(b) - P[..., 1] * math.sin(b)], -1), (0, .044, -.0085), (.0140, .038, .0052)), .008), .008), *caja, .0032, 'boca')
-        for s in (1, -1):
-            for y, L_, r, c in ((.080, .026, .0030, a), (.066, .012, .0020, a), (.076, -.013, .0020, b), (.060, -.008, .0016, b)): z0 = -.007 if L_ > 0 else -.004; tubo('colmillo', [giro((s * (.0115 if y > .07 else .0145), y - .008 * t * t, z0 - L_ * t), c) for t in (0, .35, .7, 1)], r, 'colmillo', False, 6, [r, r * .85, r * .5, .0002])
     r = [(o.data, o.data.materials[0].name) for o in piezas[desde:]]
     for o in piezas[desde:]: bpy.data.objects.remove(o)
     del piezas[desde:]; return r
-MOLDE = {k: molde(k) for k in (False, True)}
-def poner_cabeza(p, d, lomo, escala, hueso, abierta, giro_=0):
+MOLDE = molde()
+def poner_cabeza(p, d, lomo, escala, hueso):
     d = V(d).normalized(); z = V(lomo); z = (z - d * z.dot(d)).normalized(); M = Matrix.Translation(p) @ Matrix((d.cross(z), d, z)).transposed().to_4x4() @ Matrix.Diagonal((escala, escala, escala, 1))
-    for me, mat in MOLDE[abierta]:
+    for me, mat in MOLDE:
         me = me.copy(); dat = [(math.atan2(v.co.x, v.co.z + .004), 3 + v.co.y / PASO_E * 1.6) for v in me.vertices]; me.transform(M); o = bpy.data.objects.new('cabeza', me); sc.collection.objects.link(o); piezas.append(o); escamar(o, dat); pesar(o, lambda p: {hueso: 1})
 # la melena: cada serpiente nace del cuero cabelludo, se arquea hacia fuera, cae como un mechón y levanta la cabeza al final. Todas llevan dos huesos para que se mezan un poco
 MELENA = []  # raíz (rumbo, altura) en grados, con 0 al frente y positivo hacia su izquierda; rumbo de la caída; largo; grosor; inclinación al nacer y al acabar
@@ -237,21 +224,12 @@ def melena():
 arriba_ = lambda p: V((0, -.25, 1)) + (p - CR).normalized() * .8  # el lomo, hacia fuera y hacia arriba, para no enseñar el vientre
 for i, (Q, (*_, r, _, _)) in enumerate(zip(melena(), MELENA), 1):
     Q = [V(q) for q in Q]; b = f'sierpe{i}'; cadena(b, [Q[3], Q[14], Q[-1]], 'head'); w = lambda t, b=b: (lambda x, y: {'head': 1 - x, b + '_1': x * (1 - y), b + '_2': x * y})(paso(.12, .45, t), paso(.45, .75, t)); k = r / .0215
-    L = sierpe('sierpe', Q, [r * .8, r, r, r * .96, r * .88, .0205 * k, .0205 * k], w, 36, 8, arriba_); poner_cabeza(L[-1] + (L[-1] - L[-3]).normalized() * .012, L[-1] - L[-4], arriba_(L[-1]), k, b + '_2', False)
+    L = sierpe('sierpe', Q, [r * .8, r, r, r * .96, r * .88, .0205 * k, .0205 * k], w, 36, 8, arriba_); poner_cabeza(L[-1] + (L[-1] - L[-3]).normalized() * .012, L[-1] - L[-4], arriba_(L[-1]), k, b + '_2')
 # las que bordean la frente y las dos finas que enmarcan la cara, sin cabeza a la vista: puntos y grosor en píxeles
 for pts, r in (([(306, 172, 212), (290, 158, 214), (268, 158, 222), (244, 174, 238), (226, 204, 262), (218, 244, 292), (226, 280, 320)], 14), ([(300, 166, 214), (318, 156, 214), (338, 158, 222), (360, 176, 240), (376, 206, 264), (382, 246, 294), (374, 280, 320)], 14),
     ([(280, 150, 246), (255, 172, 240), (238, 200, 244), (222, 232, 250), (234, 262, 254), (218, 292, 260), (226, 318, 264), (240, 326, 262)], 11), ([(325, 160, 246), (352, 185, 246), (362, 215, 262), (352, 248, 276), (362, 280, 286), (354, 310, 292), (368, 338, 300)], 10)):
     r *= PX; sierpe('sierpe', [en_vista(*p) for p in pts], [r * .85, r, r, r, r * .95, r * .8, r * .12], cabeza, 28, 8, arriba_)
 concha('casquete', 'raiz', lambda g: ZO + (.064 if abs(g) < 42 else mezcla(.064, -.060, paso(42, 74, abs(g)))), .006)
-
-# --- la víbora que lanza en el ataque: estirada bajo el suelo, con un hueso cada poco. El juego la esconde y la mueve (src/batalla/serpientes.ts)
-NV, LV = 14, 1.7; sitio_v = lambda t: V((mezcla(LV / 2, -LV / 2, t), 0, -.7))
-activar(rig); bpy.ops.object.mode_set(mode='EDIT'); inv = rig.matrix_world.inverted()
-for i in range(NV): b = rig.data.edit_bones.new(f'vibora_{i + 1}'); b.head, b.tail = inv @ sitio_v(i / (NV - 1)), inv @ (sitio_v(i / (NV - 1)) - V((.06, 0, 0))); b.parent = rig.data.edit_bones['root'] if 'root' in rig.data.edit_bones else None
-bpy.ops.object.mode_set(mode='OBJECT')
-def peso_v(t): x = min(NV - 1.001, t * (NV - 1)); i = int(x); return {f'vibora_{i + 1}': 1 - x + i, f'vibora_{i + 2}': x - i}
-sierpe('vibora', [tuple(sitio_v(i / 8)) for i in range(9)], [.005, .020, .032, .040, .043, .042, .038, .033, .030, .022], peso_v, 52, 12, lambda p: V((0, 0, 1)))
-poner_cabeza(sitio_v(1), (-1, 0, 0), (0, 0, 1), 1.5, f'vibora_{NV}', True)
 
 quitar(cuerpo, lambda p: zv(1335) < p.z < escote(p.x / PX, p.y) - .028 and por_brazo(p) < -.08 or p.z > ZO + .085)
 terminar(('Eyes', 'Eyebrows', 'Eyelashes')); ver_prueba()

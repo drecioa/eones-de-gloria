@@ -164,3 +164,22 @@ test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acc
     assert.ok(r.acciones > 30 && r.acciones < 100, `${a} contra ${c}: ${r.acciones} acciones`);
   }
 });
+
+test('quien quita o roba efectos positivos los quita, se ve y el enemigo ya no los usa', () => {
+  let probadas = 0;
+  for (const h of Object.values(HEROES)) for (const [i, s] of [h.basica, ...h.especiales].entries()) {
+    const quita = numerosDe(s).find((n) => /^(disipa|robaefecto)/.test(n.que));
+    if (!quita) continue;
+    const b = crearBatalla(eq([h.id], HABILIDAD_MAX), eq(['hercules'], 0), () => 0.3), [u, x] = b.unidades;
+    x.vida = (x.vidaMax *= 50) * 0.4; // Anubis solo los quita por debajo de la mitad
+    x.efectos = { furia: 3, celeridad: 3, represalia: 3 };
+    u.recargas.fill(0);
+    b.activa = u;
+    const ev = actuar(b, i, i && !h.especiales[i - 1].aEnemigo ? u : x), uno = /uno$|robaefecto$/.test(quita.que);
+    assert.equal(Object.keys(x.efectos).filter((k) => ['furia', 'celeridad', 'represalia'].includes(k)).length, uno ? 2 : 0, `${h.id}, ${s.nombre}`);
+    assert.equal(ev.filter((e) => e.tipo === 'pierde' && e.a === x.n).length, uno ? 1 : 3, `${h.id}, ${s.nombre}: se ve`);
+    if (!uno) assert.ok(!ev.some((e) => e.tipo === 'habilidad' && e.nombre === 'Represalia'), `${h.id}, ${s.nombre}: sin Represalia`);
+    probadas++;
+  }
+  assert.ok(probadas > 20);
+});

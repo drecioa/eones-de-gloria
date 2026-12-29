@@ -39,6 +39,9 @@ export class Luchador extends Combatiente {
   private huesos: Record<string, THREE.Object3D> = {};
   private capa: Capa | null;
   readonly serpientes: Serpientes | null;
+  /** Mientras existe, el arma va suelta por el aire: recibe el sitio y el giro que le da la animación, en el mundo, y los cambia. */
+  vuelo: ((sitio: THREE.Vector3, giro: THREE.Quaternion) => void) | null = null;
+  private enMano: [THREE.Vector3, THREE.Quaternion] | null = null;
 
   constructor(u: Unidad, raiz: THREE.Object3D, clips: THREE.AnimationClip[], ficha: Ficha) {
     super(u, raiz, ficha.puesto);
@@ -204,7 +207,16 @@ export class Luchador extends Combatiente {
   // ---- Cada cuadro ----
 
   actualizar(dt: number, activo: boolean) {
+    const arma = this.huesos.arma;
+    if (this.enMano) { arma.position.copy(this.enMano[0]); arma.quaternion.copy(this.enMano[1]); this.enMano = null; } // el mezclador no repite un valor que no cambia
     this.mezclador.update(dt);
+    if (this.vuelo) {
+      this.enMano = [arma.position.clone(), arma.quaternion.clone()];
+      const sitio = arma.getWorldPosition(v3()), giro = arma.getWorldQuaternion(new THREE.Quaternion());
+      this.vuelo(sitio, giro);
+      arma.position.copy(arma.parent!.worldToLocal(sitio));
+      arma.quaternion.copy(arma.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(giro));
+    }
     if (!this.petrificado) { this.capa?.actualizar(dt); this.serpientes?.actualizar(dt); }
     this.llevarBarras(this.ficha.alto ?? 2.2, activo);
     if (this.caido || (this.rastro -= dt) > 0) return;

@@ -33,7 +33,7 @@ const QUIEN_LLEVA: Partial<Record<Arma, string>> = {
   martillo: 'hefesto', hacha: 'cuauhtemoc ragnar escudera druida gilgamesh ricardo varego lincoln drakkar', sierra: 'matasanos', mordisco: 'momia', zarpa: 'jaguar', cuervo: 'morrigan', serpiente: 'medusa',
   arco: 'gengis ramses arquero jinete subotai ishtar dromon', kunai: 'ninja', remache: 'rosie',
   mosquete: 'lezo', pistola: 'drake sherman eisenhower patton macarthur', rafaga: 'baronrojo marine', canon: 'galicia venganza goldenhind shtandart',
-  rayo: 'zeus', fuego: 'huitzilopochtli', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma dama',
+  rayo: 'zeus', fuego: 'huitzilopochtli', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
   papel: 'isabel catalina richelieu averroes', verso: 'wallada derviche', himno: 'enheduanna', canto: 'hildegarda tubman', tambor: 'chamana',
   espolon: 'argo', jabalinas: 'trirreme', garfios: 'naglfar', cohetes: 'juncorojo',
 };

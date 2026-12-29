@@ -64,6 +64,9 @@ def motivo(s, p, c, al, sucio):
         c = s.mez(s.rampa(s.ruido(15, 6, .7), .48, .60, 0., .6), c, C(*(x * 1.9 + .012 for x in p['claro']))); c = s.mez(s.rampa(s.ruido(24, 5, .7), .52, .62, 0., .8), c, C(*p['oscuro']))
     if 'baja' in p: a, b, color = p['baja']; c = s.mez(s.rampa(s.op('ADD', z, s.op('MULTIPLY', s.ruido(9, 4), .12)), b, a), c, C(*color))  # se oscurece hacia el suelo, como las patas de un caballo
     for centro, a, b, color in p.get('manchas', ()): c = s.mez(s.rampa(s.n('VectorMath', 1, operation='DISTANCE', i_0=s.obj, i_1=centro), a, b, 1., 0.), c, C(*color))
+    if 'dibujo' in p:  # imagen en blanco y negro que tiñe el material; su sitio viene en el atributo dibujo. realce es cuánto sobresale lo pintado
+        img = bpy.data.images.load(f"{OBRA}/{p['dibujo']}.png", check_existing=True); img.colorspace_settings.name = 'Non-Color'
+        t = s.n('RGBToBW', 0, i_0=s.n('TexImage', 0, image=img, extension=p.get('borde', 'REPEAT'), i_Vector=s.n('VertexColor', 0, layer_name='dibujo'))); c = s.mez(t, c, C(*p['tinta'])); al = s.op('ADD', al, s.op('MULTIPLY', t, p.get('realce', .8)))
     if 'grano' in p:  # labrado menudo: cuentas con el fondo oscuro
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['grano'])); c = s.mez(s.rampa(d, .28, .50, 0., .85), c, sucio); al = s.op('MULTIPLY', d, -1.4)
     return c, al
@@ -113,11 +116,11 @@ def receta(nombre, s):
         hilo = s.op('MULTIPLY', s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='X'), s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='Z'))
         a, b = (osc, cla) if propio else T['tela' if nombre == 'tela' else 'capa']
         c = s.mez(s.rampa(gr, .3, .7), a, b); c = s.mez(s.op('MULTIPLY', s.rampa(fino, .45, .75), .35), c, C(*(x * .6 for x in osc[:3])) if propio else T['mancha'])
-        if propio: c, _ = motivo(s, propio, c, 0., sucio)
+        if propio: c, dib = motivo(s, propio, c, 0., sucio)
         c = s.mez(s.op('MULTIPLY', hueco, .75), c, sucio if propio else C(.03, .004, .005) if PERSONAJE == 'aquiles' else C(.05, .045, .05))
         if nombre == 'capa':  # polvo del camino en el bajo
             z = s.n('SeparateXYZ', 2, i_0=s.obj); c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', z, s.op('MULTIPLY', man, .25)), .85, .56), .55), c, C(.20, .13, .085))
-        return ao, c, .88, 0., s.op('ADD', hilo, s.op('MULTIPLY', fino, .8)), .0007
+        return ao, c, .88, 0., s.op('ADD', s.op('ADD', hilo, s.op('MULTIPLY', fino, .8)), dib if propio and 'dibujo' in propio else 0.), .0007
     if nombre == 'madera':
         v = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(60, 60, 5)), i_Scale=2.5, i_Detail=6)
         return ao, s.mez(s.rampa(v, .3, .7), *((osc, cla) if propio else (C(.10, .045, .018), C(.30, .165, .075)))), .58, 0., v, .002
