@@ -52,7 +52,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   // Grecia y Roma.
   'Lanza de Palas': { suena: ['shofar'] }, Égida: { suena: ['escudo', 'arpa'] }, Cólera: { suena: ['grito'] }, 'Duodécimo trabajo': { suena: ['lobo', 'cadenas'] }, 'Mirada pétrea': { suena: ['serpiente'], arma: 'piedra' },
   'Muro de escudos': { suena: ['escudo', 'tropa'] }, 'Carga de lanzas': { suena: ['tropa'] }, 'Forja divina': { suena: ['martillo', 'fuego'] }, 'Martillo y yunque': { suena: ['esfuerzo'], arma: 'martillo' },
-  'Águila de Zeus': { suena: ['aguila'], arma: 'aguila' }, 'Cólera del Olimpo': { suena: ['trueno'], arma: 'rayo' }, Espolón: { suena: ['madera', 'agua'] },
+  'Águila de Zeus': { suena: ['aguila'], arma: 'aguila' }, 'Cólera del Olimpo': { suena: ['trueno'], arma: 'rayo' }, Espolón: { suena: ['desenvainar', 'remos'], arma: 'espolon' },
   'Alea iacta est': { suena: ['dados'] }, 'Divide et impera': { suena: ['trompetas'] }, 'Muro de Adriano': { suena: ['piedra'] }, Testudo: { suena: ['escudo', 'marcha'] }, 'Optimus Princeps': { suena: ['trompetas', 'tropa'] },
   // Egipto, Mesopotamia y Persia.
   'Alas protectoras': { suena: ['alas', 'sistro'] }, 'Nudo de Isis': { suena: ['sistro', 'duduk'] }, Áspid: { suena: ['serpiente'], arma: 'serpiente' }, 'Peso del corazón': { suena: ['corazon', 'sistro'], arma: 'oscuro' },
