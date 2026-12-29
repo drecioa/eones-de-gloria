@@ -1,5 +1,6 @@
 // Progresión de los héroes: nivel, estrellas y equipamiento. Lo que cuestan sale de ganar batallas y de los sobres de la tienda (tienda.ts).
-import { HABILIDAD_MAX, HEROES, NIVEL_MAX, POR_NIVEL_PASIVA, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
+import { HABILIDAD_MAX, tipoMejora, type Habilidad } from './habilidades.ts';
+import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
 import type { BatallaDeCampana, Progreso } from './campana.ts';
 import type { Miembro } from './combate.ts';
 import { BARCOS } from './barcos.ts';
@@ -41,9 +42,7 @@ export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
   // Las piezas de los grados ya completados siguen contando: un grado no es más que un juego entero de piezas.
   const suma = (k: 'ataque' | 'vida' | 'defensa' | 'velocidad') =>
     PIEZAS.reduce((s, p, i) => s + p[k] * ((m.grado ?? 1) - 1 + (m.puestas?.includes(i) ? 1 : 0)), 0);
-  // Las pasivas van detrás de la básica y de las especiales.
-  const pasivas = (m.habilidades ?? []).slice(1 + h.especiales.length, 1 + h.especiales.length + h.talentos.length).reduce((s, n) => s + n, 0);
-  const estrellas = (1 + POR_ESTRELLA * ((m.estrellas ?? 1) - 1)) * (1 + POR_NIVEL_PASIVA * pasivas);
+  const estrellas = 1 + POR_ESTRELLA * ((m.estrellas ?? 1) - 1);
   const vida = Math.round(h.vida * factorNivel(m.nivel) * estrellas * (1 + suma('vida')));
   return {
     vida,
@@ -54,10 +53,11 @@ export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
   };
 }
 
-/** Poder: una sola cifra para comparar héroes. Suma las estadísticas, con el ataque, la defensa y la velocidad pesados para que cuenten como la vida. */
+/** Poder: una sola cifra para comparar héroes. Suma las estadísticas, con el ataque, la defensa y la velocidad pesados para que cuenten como la vida, y cada nivel de habilidad añade un 0,5 %. */
 export function poder(h: Heroe, m: Omit<Miembro, 'id'>) {
   const e = estadisticas(h, m);
-  return Math.round(e.vida + e.proteccion + 3 * e.ataque + 10 * (e.defensa + e.velocidad));
+  const niveles = (m.habilidades ?? []).slice(0, habilidadesDe(h).length).reduce((s, n) => s + n, 0);
+  return Math.round((e.vida + e.proteccion + 3 * e.ataque + 10 * (e.defensa + e.velocidad)) * (1 + 0.005 * niveles));
 }
 
 /** Criterios para ordenar la colección: el valor de un héroe en cada uno. */
@@ -87,10 +87,10 @@ export const miembro = (p: Progreso, id: string): Miembro =>
 export const miembroBarco = (p: Progreso, id: string): Miembro =>
   ({ ...miembro(p, BARCOS[id].capitan), id, nivel: p.nivelesBarco[id] ?? 1, estrellas: p.estrellasBarco[id] ?? 1, habilidades: p.habilidades[id] ?? [] });
 
-/** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada nueve niveles, y sus habilidades, todo lo que les deja su nivel. */
+/** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada nueve niveles, y sus habilidades, todo lo que les deja su nivel menos el último, que es ventaja del jugador. */
 export function mejorasEnemigo(nivel: number) {
   const n = 1 + Math.floor((nivel - 1) / 9);
-  return { estrellas: Math.min(ESTRELLAS_MAX, n), grado: Math.min(GRADO_MAX, n), puestas: [], habilidades: Array<number>(6).fill(porNivel(nivel)) };
+  return { estrellas: Math.min(ESTRELLAS_MAX, n), grado: Math.min(GRADO_MAX, n), puestas: [], habilidades: Array<number>(6).fill(Math.min(HABILIDAD_MAX - 1, porNivel(nivel))) };
 }
 
 /** Oro que cuesta pasar del nivel dado al siguiente. Una victoria paga un nivel a cinco héroes del nivel de la batalla. */
@@ -109,11 +109,13 @@ export function recompensa(b: BatallaDeCampana, i: number, total: number) {
   return { oro: 50 * b.nivel, gemas: GEMAS_POR_VICTORIA, experiencia: 10 * b.nivel, fragmentos: [...new Set(b.enemigos)].filter((id) => !BARCOS[id]), planos: Object.keys(BARCOS).filter((id) => b.enemigos.includes(id) || b.enemigos.includes(BARCOS[id].capitan)), grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * Math.ceil(b.nivel / 3) };
 }
 
-/** Oro que cuesta subir una habilidad del nivel dado al siguiente. */
-export const costeHabilidad = (nivel: number) => 50 * (nivel + 1);
+/** La básica, las especiales y las pasivas, en el orden de `Progreso.habilidades`. */
+export const habilidadesDe = (h: Heroe): Habilidad[] => [h.basica, ...h.especiales, ...h.talentos];
+/** Oro que cuesta subir una habilidad del nivel dado al siguiente. El último nivel es más caro: 1000 si es especial y 2000 si es heroico. */
+export const costeHabilidad = (h: Habilidad, nivel: number) => ({ normal: 50 * (nivel + 1), especial: 1000, heroica: 2000 })[tipoMejora(h, nivel + 1)];
 /** Una habilidad sube un nivel cada cuatro niveles de quien la tiene. */
 const CADA = 4;
-const porNivel = (nivel: number) => Math.min(HABILIDAD_MAX, Math.floor(nivel / CADA));
+export const porNivel = (nivel: number) => Math.min(HABILIDAD_MAX, Math.floor(nivel / CADA));
 /** Nivel del personaje o del barco que pide el nivel `n` de una habilidad. */
 export const nivelParaHabilidad = (n: number) => n * CADA;
 /** La habilidad de un barco que depende de su capitán: la última especial, que en un buque insignia es la definitiva. Su puesto en `Miembro.habilidades`. */
@@ -124,13 +126,10 @@ export function topeHabilidad(p: Progreso, id: string, i: number) {
   if (!barco) return porNivel(p.niveles[id]);
   return i === delCapitan(id) ? Math.min(porNivel(p.niveles[barco.capitan]), p.estrellas[barco.capitan] ?? 1) : porNivel(p.nivelesBarco[id] ?? 1);
 }
-/** Cuántas habilidades tiene: la básica, las especiales y las pasivas. */
-export const cuantasHabilidades = (id: string) => { const h = HEROES[id] ?? BARCOS[id]; return 1 + h.especiales.length + h.talentos.length; };
-
 export function subirHabilidad(p: Progreso, id: string, i: number): boolean {
-  const niveles = Array.from({ length: cuantasHabilidades(id) }, (_, k) => p.habilidades[id]?.[k] ?? 0), nivel = niveles[i];
-  if (!(nivel < topeHabilidad(p, id, i)) || p.oro < costeHabilidad(nivel)) return false;
-  p.oro -= costeHabilidad(nivel);
+  const todas = habilidadesDe(HEROES[id] ?? BARCOS[id]), niveles = todas.map((_, k) => p.habilidades[id]?.[k] ?? 0), nivel = niveles[i];
+  if (!(nivel < topeHabilidad(p, id, i)) || p.oro < costeHabilidad(todas[i], nivel)) return false;
+  p.oro -= costeHabilidad(todas[i], nivel);
   niveles[i]++;
   p.habilidades[id] = niveles;
   return true;

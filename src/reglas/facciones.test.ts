@@ -6,7 +6,9 @@ import { CAMPANA } from './campana.ts';
 import { HEROES } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
 
-const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
+// Con las habilidades al nivel 6, el que dice lo que hacen cuando están completas.
+const SEIS = Array<number>(6).fill(6);
+const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel, habilidades: SEIS }));
 // Con 0,5 no sale ningún crítico ni ninguna probabilidad, y el daño no varía. Con 0 salen todos.
 const SIN_SUERTE = () => 0.5, CON_SUERTE = () => 0;
 const bat = (a: string, b: string, rnd = SIN_SUERTE, nivel = 1) => {
@@ -627,7 +629,7 @@ test('Guerra de Secesión: los efectos negativos duran menos y nadie se queda at
   assert.equal(gra.efectos.aturdimiento, undefined);
   usa(b, lin, 1, med);
   assert.deepEqual([lin, gra, aqu].map((u) => u.efectos.furia), [2, 2, 2]);
-  assert.deepEqual([lin.barra, gra.barra, aqu.barra], [15, 15, 0]);
+  assert.deepEqual([lin.barra, gra.barra, aqu.barra], [15, 10, -5], 'Medusa les había quitado un 5 %');
 
   // Grant: remata al que está a media vida y castiga al que lleva un efecto negativo.
   const base = golpe('grant', 'hercules');
@@ -653,7 +655,9 @@ test('Guerra de Secesión: los efectos negativos duran menos y nadie se queda at
   delete g2.efectos.sigilo;
   g2.vida = 1;
   assert.ok(usa(b, h2, 0, g2).some((e) => e.tipo === 'resiste'));
-  assert.equal(g2.vida, 1);
+  // Y le devuelve el 12 % de su vida.
+  assert.equal(g2.vida, 1 + Math.round(g2.vidaMax * 0.12));
+  g2.vida = 1;
   usa(b, h2, 0, g2);
   assert.equal(g2.vida, 0);
 

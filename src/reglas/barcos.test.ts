@@ -3,11 +3,14 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, objetivos, ordenDeTurnos, reforzar, refuerzos, vivos, type Batalla, type Miembro, type Unidad } from './combate.ts';
 import { BARCOS, EN_LINEA, EN_RESERVA } from './barcos.ts';
+import { textoDe } from './habilidades.ts';
 import { HEROES, afinidad } from './heroes.ts';
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, enemigosDe, esFlota, flotaDe, ganar, leerProgreso, nivelPedido, progresoNuevo, simular } from './campana.ts';
 import { ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, costeNivel, delCapitan, estadisticas, miembroBarco, subirHabilidad, topeHabilidad, recompensa, subirEstrellaBarco, subirNivelBarco } from './progresion.ts';
 
-const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel }));
+// Con las habilidades al nivel 6, el que dice lo que hacen cuando están completas.
+const SEIS = Array<number>(6).fill(6);
+const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel, habilidades: SEIS }));
 const SIN_SUERTE = () => 0.5;
 // Generador con semilla (mulberry32), como el de combate.test.ts.
 const azar = (semilla: number) => () => {
@@ -29,7 +32,7 @@ test('los datos de los barcos están completos', () => {
   for (const x of lista) {
     assert.ok(HEROES[x.capitan], `${x.id}: capitán desconocido`);
     assert.equal(HEROES[x.id], undefined, `${x.id}: el id ya es de un héroe`);
-    assert.ok(x.descripcion && x.nombreBasico && x.talentos[0].texto);
+    assert.ok(x.descripcion && x.basica.nombre && textoDe(x.talentos[0]));
     assert.equal(x.especiales.filter((e) => e.definitiva).length, x.insignia ? 1 : 0);
   }
   // Un capitán, un barco.
@@ -58,7 +61,7 @@ test('el barco tiene nivel y estrellas propios, y lleva el equipamiento de su ca
   assert.deepEqual([p.estrellasBarco.venganza, p.planos.venganza], [2, 0]);
   p.estrellasBarco.venganza = ESTRELLAS_MAX; p.planos.venganza = 999;
   assert.ok(!subirEstrellaBarco(p, 'venganza'));
-  const [, venganza] = crearBatalla([{ id: 'galicia', nivel: 1 }, miembroBarco(p, 'venganza'), ...eq('clewbay argo')], eq(B), SIN_SUERTE).unidades;
+  const [, venganza] = crearBatalla([...eq('galicia'), miembroBarco(p, 'venganza'), ...eq('clewbay argo')], eq(B), SIN_SUERTE).unidades;
   // Con Lezo al mando, un 15 % más de vida.
   assert.equal(venganza.vidaMax, Math.round(estadisticas(BARCOS.venganza, miembroBarco(p, 'venganza')).vida * 1.15));
   // Todos los capitanes salen de enemigos en alguna batalla: todos los planos se pueden ganar.
@@ -159,11 +162,10 @@ test('cada barco hace al entrar lo que dice su texto', () => {
   assert.deepEqual(entra('dromon').enemigos.map((u) => u.efectos.veneno), [2, 2, 2]);
   r = entra('shtandart');
   assert.deepEqual([...r.aliados, r.nuevo].map((u) => u.barra), [90, 90, 100]);
-  const b = flotas();
+  const b = flotas('galicia venganza clewbay argo barcasolar drakkar');
   for (const u of vivos(b, 0)) u.vida = Math.round(u.vidaMax / 2);
   const antes = b.unidades[2].vida;
   hundir(b.unidades[1]);
-  b.unidades[4].heroe = BARCOS.barcasolar;
   turnoDe(b, b.unidades[0]);
   reforzar(b, b.unidades[4]);
   assert.equal(b.unidades[2].vida, antes + Math.round(b.unidades[2].vidaMax * 0.35));

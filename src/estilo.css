@@ -259,7 +259,7 @@ dialog .fila { justify-content: center; }
 .chapas img { width: 1.3em; height: 1.3em; }
 .izquierda { display: flex; flex-direction: column; gap: 0.8em; min-height: 0; }
 .habilidades { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6em; overflow-y: auto; flex: 1; min-height: 3em; }
-.elegida { padding: 0.6em 0.9em; border: 0.12em solid #4fc3e860; border-radius: 0.4em; background: #0d2440a0; max-height: 45%; overflow-y: auto; }
+.elegida { padding: 0.6em 0.9em; border: 0.12em solid #4fc3e860; border-radius: 0.4em; background: #0d2440a0; max-height: 62%; overflow-y: auto; }
 .elegida small { color: var(--cian); }
 .historia { margin-top: auto; padding-top: 0.6em; border-top: 0.08em solid #4fc3e840; }
 .historia h2 { font-size: 1.05em; }
@@ -280,6 +280,18 @@ dialog .fila { justify-content: center; }
 .habilidades .niv { position: absolute; right: -0.3em; bottom: -0.2em; min-width: 1.5em; padding: 0 0.2em; border-radius: 0.8em; background: var(--oro); color: #1a1408; font-size: 0.8em; text-align: center; }
 .elegida .mejora { color: var(--oro); margin: 0.4em 0; }
 .elegida button { width: 100%; }
+/* Lo que da cada nivel: primero lo que falta, con lo siguiente en dorado, y detrás lo conseguido. El último, con su propio marco. */
+.mejoras { list-style: none; counter-reset: nivel; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35em; line-height: 1.3; }
+.mejoras li { counter-increment: nivel; position: relative; padding: 0.1em 0 0.1em 2em; color: #b9c6dc; }
+.mejoras li::before { content: counter(nivel); position: absolute; left: 0; top: 0.1em; width: 1.5em; border-radius: 0.8em; background: #1c3a5c; color: var(--claro); font-weight: 700; text-align: center; }
+.mejoras .hecha { order: 1; color: var(--claro); }
+.mejoras .hecha::before { content: '✓'; background: var(--cian); color: #0a1020; }
+.mejoras .proxima { color: var(--oro); }
+.mejoras .especial, .mejoras .heroica { margin-top: 0.2em; padding: 0.4em 0.5em 0.4em 2.4em; border: 0.1em solid #4fc3e8; border-radius: 0.4em; }
+.mejoras .especial::before, .mejoras .heroica::before { left: 0.4em; top: 0.4em; }
+.mejoras .heroica { border-color: #b47aff; background: #6a2ab830; }
+.mejoras li b { display: block; color: #7fd8f5; }
+.mejoras .heroica b { color: #d3b0ff; }
 .retrato { position: relative; margin: 0; background: none; }
 .retrato::before { content: ''; position: absolute; inset: 15% 10% 0; border-radius: 50% 50% 0 0; background: inherit; filter: blur(2em); opacity: 0.8; }
 .retrato.Mitología::before { background: #2c4a94; }

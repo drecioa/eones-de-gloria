@@ -8,7 +8,7 @@ import {
   actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos,
   type Batalla, type Efecto, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
-import { textoBasico } from '../reglas/heroes.ts';
+import { recargaReal, textoDe } from '../reglas/habilidades.ts';
 import { EN_LINEA } from '../reglas/barcos.ts';
 import { aroUrl, medallonUrl } from '../arte/medallon.ts';
 import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
@@ -462,7 +462,7 @@ function pintarReserva(toca: boolean) {
   if (caja.dataset.reserva !== clave) {
     caja.dataset.reserva = clave;
     caja.innerHTML = espera.map((u) => {
-      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${u.heroe.talentos[0].texto} Gasta el turno del buque insignia y pide un hueco en la línea.`;
+      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${textoDe(u.heroe.talentos[0], u.habilidades[1 + u.heroe.especiales.length])} Gasta el turno del buque insignia y pide un hueco en la línea.`;
       return `<button data-a="refuerzo" data-n="${u.n}" data-ayuda="${texto}" aria-label="${texto}"><img src="${medallonUrl(u.heroe)}" alt=""></button>`;
     }).join('');
   }
@@ -485,15 +485,15 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
     (boton as HTMLElement).dataset.ayuda = texto;
     boton.setAttribute('aria-label', texto);
   };
-  poner(botones.children[0], iconoBasico(h.id), `${h.nombreBasico} (básico): ${textoBasico(h)}`);
-  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.nombreBasico; });
+  poner(botones.children[0], iconoBasico(h.id), `${h.basica.nombre} (básico): ${textoDe(h.basica, u.habilidades[0])}`);
+  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.basica.nombre; });
   h.especiales.forEach((e, i) => {
     const boton = botones.children[i + 1], r = u.recargas[i];
-    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${e.texto}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(e.recarga)}.`));
+    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`));
     boton.querySelector('.cuenta')!.textContent = r > 0 ? String(r) : '';
     boton.classList.toggle('apagada', mini && r > 0);
   });
-  h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${t.texto}`));
+  h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${textoDe(t, u.habilidades[1 + h.especiales.length + i])}`));
 }
 
 /** Panel del enemigo elegido: nombre, barra de vida, habilidades, imagen y nivel. */

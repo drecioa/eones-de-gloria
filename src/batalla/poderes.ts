@@ -1059,7 +1059,7 @@ const sanar = alza();
 export function anunciar(evs: Evento[], u: Unidad, habilidad: number) {
   const especial = u.heroe.especiales[habilidad - 1];
   if (especial || u.heroe.cura) {
-    const nombre = especial?.nombre ?? u.heroe.nombreBasico;
+    const nombre = especial?.nombre ?? u.heroe.basica.nombre;
     sonar(evs.shift()!, unidades());
     campo.anunciar(nombre, u.bando);
     campo.decir(`${u.heroe.nombre} usa ${nombre}.`);
