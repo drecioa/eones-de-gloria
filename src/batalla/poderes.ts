@@ -1,7 +1,7 @@
 // Lo que se ve en cada acción. Las reglas la resuelven de golpe y devuelven sucesos; aquí se reparten sobre la animación.
 import * as THREE from 'three';
 import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/combate.ts';
-import { sonar, sonarAvion } from '../sonido.ts';
+import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
 import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
@@ -50,7 +50,7 @@ const BRILLO: Partial<Record<Efecto, string>> = {
 };
 type Golpe = Extract<Evento, { tipo: 'golpe' }>;
 const oidos = new WeakSet<Evento>();
-/** El sonido de un golpe tarda 0,15 s en llegar al impacto: se pide antes. Con muchos a la vez bastan dos. */
+/** El arma se oye salir 0,15 s antes de dar. Con muchos golpes a la vez bastan dos. */
 export const adelantar = (evs: Evento[]) => { for (const e of evs.filter((x) => x.tipo === 'golpe').slice(0, 2)) { oidos.add(e); sonar(e, unidades()); } };
 /** Espera al segundo `t` de una animación que empezó en `inicio`. */
 export async function hasta(inicio: number, t: number, evs: Evento[] = []) {
@@ -62,6 +62,7 @@ export async function hasta(inicio: number, t: number, evs: Evento[] = []) {
 /** `mordisco`: sin destello ni chispas en el pecho, tampoco los de sus efectos, porque la herida está en el tobillo. */
 function golpear(e: Golpe, mordisco = false) {
   const a = en(e.a), quien = en(e.de), p = a.pecho(), c = color(quien);
+  sonarImpacto(e, unidades());
   if (e.esquiva) {
     a.flotar('Esquiva', '#d9c8ff', 'nota');
     campo.decir(`${a.u.heroe.nombre} esquiva a ${quien.u.heroe.nombre}.`);
@@ -1154,7 +1155,7 @@ Object.assign(PODERES, {
     const DURA = 1.8, DISPARA = 0.2, LLEGA = 0.44;
     let balas = 0;
     triplano.visible = true;
-    sonarAvion(DURA / mundo.velocidad);
+    suena('avion', { ritmo: mundo.velocidad });
     void espera(DURA * LLEGA - 0.15 * mundo.velocidad).then(() => adelantar(evs));
     void espera(DURA * DISPARA).then(() => fogonazo(morro(), '#ffa04a', 30, 0.2)); // un solo fogonazo por ráfaga, por la fotosensibilidad
     const efectos = espera(DURA * LLEGA).then(() => aplicar(evs, l));

@@ -1,6 +1,7 @@
 // Un personaje en el campo: modelo, animaciones, carrera, barras y estados que se ven en el cuerpo.
 import * as THREE from 'three';
 import type { Unidad } from '../reglas/combate.ts';
+import { suena } from '../sonido.ts';
 import { Capa } from './capa.ts';
 import { Combatiente } from './combatiente.ts';
 import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
@@ -93,12 +94,12 @@ export class Luchador extends Combatiente {
     this.animar('carrera');
     this.acciones.carrera.timeScale = prisa; // las zancadas van al paso, para que los pies no patinen
     const media = this.acciones.carrera.getClip().duration / 2 / prisa; // lo que tarda en volver a pisar
-    let pisada = 0;
+    let pisada = media; // el primer paso, nada más arrancar
     await cadaCuadro((dt) => {
       const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = (this.ficha.paso ?? VELOCIDAD) * prisa * dt;
       this.girar(Math.atan2(hacia.x, hacia.z), dt);
       this.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, paso));
-      if ((pisada += dt) > media) { pisada = 0; polvo(this.raiz.position, 2, 0.6); }
+      if ((pisada += dt) > media) { pisada = 0; polvo(this.raiz.position, 2, 0.6); suena('pasos'); }
       return falta <= paso;
     });
   }
@@ -114,6 +115,7 @@ export class Luchador extends Combatiente {
       await durante(vuelo, (k) => { this.raiz.position.lerpVectors(de, this.casa, k).y = Math.min(0.5, lejos * 0.1) * 4 * k * (1 - k); });
       salto.timeScale = 1;
       polvo(this.casa, 6, 1.6);
+      suena('pasos');
     } else {
       if (lejos > 0.05) await this.correr(this.casa, 0, 1.5); // ya ha hecho lo suyo: la vuelta es tiempo muerto
       this.descansar();
@@ -154,7 +156,7 @@ export class Luchador extends Combatiente {
   }
   /** Cae y se deshace en luz. */
   async caer() {
-    void espera(1.1).then(() => polvo(this.raiz.position, 12, 2));
+    void espera(1.1).then(() => { polvo(this.raiz.position, 12, 2); suena('caida'); });
     await this.desplomarse();
     await espera(0.4);
     for (const { o, propio } of this.mallas) { propio.alphaHash = propio.needsUpdate = true; o.castShadow = false; }

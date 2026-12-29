@@ -31,7 +31,7 @@ Juego de navegador de batallas por turnos entre héroes de la historia y de los 
 - Hefesto, el Mirmidón, Adriano y el Legionario recuperan o aumentan la protección. Las curaciones nunca la reponen.
 - Mantén pulsado un botón de habilidad o un héroe para leer qué hace la habilidad o qué efectos de estado tiene. Con ratón basta pasar por encima.
 - El juego empieza en el lobby: una sala con un mueble por acceso, la mesa del mapa para la Campaña y el armero para la Colección. En Ajustes se elige la sala (taberna española del siglo XVI, acuartelamiento romano o campamento mongol); solo cambia el fondo, y la elección se guarda aparte del progreso.
-- El juego tiene música y efectos de sonido, con un control de volumen para cada cosa en los Ajustes del lobby y en la pausa.
+- El juego tiene música y ambiente propios de cada campo y efectos de sonido grabados, con un control de volumen para cada cosa en los Ajustes del lobby y en la pausa.
 - Mientras se prueban las mecánicas, todos los personajes están disponibles desde el principio, en nivel 1.
 - El progreso se guarda en el navegador.
 
@@ -47,7 +47,7 @@ Hace falta Node 22.18 o posterior.
 | `npm run simular` | Imprime la tabla de equilibrio con miles de batallas automáticas |
 | `npm run build` | Comprueba los tipos y genera el juego en `dist/` |
 
-Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla en 3D con three.js, `src/main.ts` contiene los menús en HTML, `src/arte/lobby.ts` las salas del lobby (una sala nueva es una entrada en `TEMAS` y su pintura en `public/lobby/`), `src/arte/` los medallones en SVG, que se sustituyen por los retratos pintados de `public/retratos/` según llegan, y `src/sonido.ts` la música y los efectos, con la música sintetizada con Web Audio y las armas y voces grabadas, de Freesound con licencia CC0 o Atribución (créditos en `public/sonidos/CREDITOS.md`). Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra. En ese mismo archivo, `ARMA_DE` dice con qué arma suena el ataque básico de cada personaje, `VOZ_AGUDA` y `VOZ_DE` cómo es su voz, y `HABILIDADES` el sonido propio de cada habilidad por su nombre: para dárselo a una nueva basta una línea ahí.
+Las reglas están en `src/reglas/` y no dependen del motor. `src/batalla/` dibuja la batalla en 3D con three.js, `src/main.ts` contiene los menús en HTML, `src/arte/lobby.ts` las salas del lobby (una sala nueva es una entrada en `TEMAS` y su pintura en `public/lobby/`), `src/arte/` los medallones en SVG, que se sustituyen por los retratos pintados de `public/retratos/` según llegan, y `src/sonido.ts` la música y los efectos, que son grabaciones de Freesound con licencia CC0 o Atribución (créditos en `public/sonidos/CREDITOS.md`). Los efectos salen de los eventos del combate, así que una habilidad nueva suena sin trabajo extra. `src/partitura.ts` dice qué suena: el arma de cada personaje (`QUIEN_LLEVA`), su voz (`MUJERES` y `VOZ_DE`), lo propio de cada habilidad por su nombre (`HABILIDADES`), los efectos y la música de cada campo. Las grabaciones se eligen en `scripts/sonidos.py`, que las descarga, las recorta, las iguala de volumen y escribe los créditos.
 
 La batalla en 3D se descarga al jugar la primera. En `src/batalla/`:
 

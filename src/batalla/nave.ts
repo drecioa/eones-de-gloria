@@ -1,6 +1,7 @@
 // Un barco en el mar: flota, rema, dispara, embiste, arde y se hunde.
 import * as THREE from 'three';
 import type { Unidad } from '../reglas/combate.ts';
+import { suena } from '../sonido.ts';
 import { Combatiente } from './combatiente.ts';
 import { alAire, burbuja, fogonazo, soltar, subir, v3 } from './efectos.ts';
 import { altura, manchar } from './mar.ts';
@@ -323,6 +324,7 @@ export const soplar = () => { uniformes.t.value = calma ? mundo.t * 0.4 : mundo.
 
 /** Boca de fuego y humo de un cañón. */
 export function cañonazo(boca: V, afuera: V, k = 1) {
+  if (k === 1) suena('canon', { hueco: 0.12, vol: 0.8 });
   void alAire('DESTELLO', boca, '#ff9a3a', 0.25 * k, 1.2 * k, 0.18);
   soltar(boca, { color: '#ff7a1a', n: 12, fuerza: 4.6, hacia: afuera, vida: 0.24, tam: 0.24 * k, hasta: 0.05, freno: 4 });
   soltar(boca, { color: '#c8bcb0', n: 8, fuerza: 2.4, hacia: afuera, sube: 0.2, vida: 2, tam: 0.2 * k, hasta: 0.95 * k, alfa: 0.4, humo: true, freno: 2.2, radio: 0.08 });
@@ -330,6 +332,7 @@ export function cañonazo(boca: V, afuera: V, k = 1) {
 /** Columna de agua que levanta una bala al caer. */
 export function surtidor(p: V, k = 1) {
   const q = v3(p.x, 0.05, p.z);
+  suena('chapoteo', { hueco: 0.35, vol: Math.min(1, k * 0.7), ritmo: 1.2 - k * 0.2 });
   soltar(q, { color: '#e2edf0', n: Math.round(14 * k), fuerza: 0.7, sube: 4.4 * k ** 0.5, vida: 0.95, tam: 0.16, hasta: 0.5, alfa: 0.6, peso: 8, freno: 0.4, humo: true, radio: 0.12 });
   manchar(p.x, p.z, 1.3 * k, 1.3 * k, 0, 1);
 }
