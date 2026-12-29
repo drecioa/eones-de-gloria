@@ -1228,7 +1228,10 @@ export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetiv
   l.habilidad = habilidad;
   await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
   avisarTurnos();
-  for (const c of contras) await contragolpear(c);
+  for (const c of contras) {
+    if (c.some((e) => e.tipo === 'golpe' && e.a === u.n)) await l.acabar(); // la represalia no le corta el ataque
+    await contragolpear(c);
+  }
   await l.volver();
   sincronizar();
 }

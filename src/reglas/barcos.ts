@@ -55,7 +55,7 @@ export const BARCOS: Record<string, Barco> = Object.fromEntries([
     ['Reina de Caria', 'Líder: los barcos de la Antigüedad ganan {suyos.velocidad:6>12} de velocidad.[4 Los de Grecia y Persia empiezan además la batalla con Presagio {suyos/Grecia&Persia.presagio:2} turnos.][7@golpea* Además ganan un {el.barra?marca:10} % de barra de turno cada vez que golpean a un enemigo con Marca.]'],
     'La nave de Artemisia en Salamina. Acorralada, embistió a un aliado para que los griegos la tomaran por suya, y escapó.'),
   barco('venganza', 'Venganza de la Reina Ana', 'barbanegra', 'Atacante', 900, 300, 30, 118, 'Andanada',
-    ['Fuego a discreción', 3, 'Tres andanadas del {obj.triple:43>56>68} % a un enemigo[2 y Quemadura {obj.quemadura:1>2@5} turnos].', true],
+    ['Fuego a discreción', 3, 'Un ataque de tres andanadas del {obj.triple:43>56>68} % a un enemigo[2 y Quemadura {obj.quemadura:1>2@5} turnos].', true],
     '@entrar Gana Furia {yo.furia:1>2@4} turnos[1 y recupera el {yo.prot:5>15} % de su protección].[7 Además pone Marca {en.marca:1} turno a todos los enemigos.]',
     'Fragata de cuarenta cañones que Barbanegra capturó a los franceses. Con ella bloqueó el puerto de Charleston.'),
   barco('goldenhind', 'Golden Hind', 'drake', 'Atacante', 850, 280, 28, 126, 'Culebrina',

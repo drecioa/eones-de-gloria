@@ -5,6 +5,7 @@ import { FRENESI_MAX, actuar, crearBatalla, empezarTurno, type Batalla, type Eve
 import { CAMPANA } from './campana.ts';
 import { HEROES } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
+import { reglasDe } from './habilidades.ts';
 
 // Aquí se prueban las pasivas y las especiales: con básicas que solo golpean, lo que se mide es suyo. Las básicas se prueban en habilidades.test.ts.
 for (const h of Object.values(HEROES)) if (!h.cura) h.basica.plantilla = '{obj.dano:100} % de daño a un enemigo.';
@@ -931,4 +932,23 @@ test('las parejas y los equipos se refuerzan', () => {
   b = bat('hammurabi enkidu', 'medusa cid', CON_SUERTE);
   usa(b, b.unidades[3], 1, b.unidades[1]);
   assert.ok(b.unidades[1].efectos.miedo && b.unidades[3].efectos.miedo);
+});
+
+test('una represalia por ataque, no por golpe', () => {
+  const represalias = (a: string, habilidad: number, plantilla?: string, prepara?: (b: Batalla) => void) => {
+    const b = bat(a, 'hercules cesar'), [u, x] = [b.unidades[0], b.unidades.find((y) => y.heroe.id === 'hercules')!];
+    if (plantilla) u.reglas = [reglasDe({ id: '', nombre: '', plantilla }, 6), ...u.reglas.slice(1)];
+    x.efectos.represalia = 2;
+    prepara?.(b);
+    const ev = usa(b, u, habilidad, x);
+    return { golpes: golpes(ev, u).length, veces: golpes(ev, x).length, ultima: ev.findLastIndex((e) => e.tipo === 'golpe' && e.de === x.n) > ev.findLastIndex((e) => e.tipo === 'golpe' && e.de === u.n) };
+  };
+  // Un ataque de varios golpes: una, y cuando acaba.
+  assert.deepEqual(represalias('dartagnan', 1), { golpes: 3, veces: 1, ultima: true });
+  assert.deepEqual(represalias('dartagnan', 0, '{obj.dano:50} % y {obj.puro:30} %.'), { golpes: 2, veces: 1, ultima: true });
+  // Ataca dos veces: dos.
+  assert.deepEqual(represalias('dartagnan', 0, '{obj.dano:50} % y otra vez {obj.otra:30} %.'), { golpes: 2, veces: 2, ultima: true });
+  assert.deepEqual(represalias('musashi', 0), { golpes: 2, veces: 2, ultima: true });
+  // Si esquiva el primer golpe pero no el segundo, también lo devuelve.
+  assert.equal(represalias('dartagnan', 1, undefined, (b) => { b.unidades[1].efectos.presagio = 1; }).veces, 1);
 });
