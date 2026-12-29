@@ -264,7 +264,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else {
     await espera(inicio + (l.ficha.impacto ?? IMPACTO) - mundo.t);
     adelantar(evs);
-    const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
+    const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : id === 'dama' ? l.hueso('hand_l') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
     if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
     else if (POLVORA[id]) await disparar(l, 'r', a.pecho(), POLVORA[id]);
     else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6);
@@ -630,6 +630,31 @@ const PODERES: Record<string, Poder> = {
     void espera(0.7).then(() => fundirYunque(0.4));
     await repartir(l, evs, forjar);
     await hasta(t, 2.9);
+  },
+  // Ofrenda: alza el cuenco, lo suelta y lo guía con la mano tendida hasta el más herido, donde se vuelca; luego vuelve a sus manos.
+  async dama(l, _a, evs) {
+    const t = mundo.t, e = evs.find((x) => x.tipo === 'cura'), x = e ? de(e.a) : l, SALE = 0.92, LLEGA = 1.45, VUELVE = 2.0, COGE = 2.6;
+    const suave = (de_: number, a: number) => THREE.MathUtils.smoothstep(mundo.t - t, de_, a), licor = () => l.hueso('arma').add(v3(0, 0.12, 0));
+    if (x !== l) void l.mirar(suelo(x));
+    l.animar('dama');
+    await hasta(t, SALE);
+    l.vuelo = (sitio, giro) => {
+      const frente = v3(Math.sin(x.giro), 0, Math.cos(x.giro)), k = suave(SALE, LLEGA) - suave(VUELVE, COGE), vuelca = suave(LLEGA - 0.1, LLEGA + 0.15) - suave(VUELVE - 0.15, VUELVE + 0.1);
+      sitio.lerp(x.pecho(1.25).addScaledVector(frente, 0.55), k).y += 0.3 * Math.sin(k * Math.PI) * (x === l ? 0 : 1);
+      giro.premultiply(new THREE.Quaternion().setFromAxisAngle(v3(-frente.z, 0, frente.x), 1.15 * vuelca)); // hacia el pecho de quien la recibe
+      l.arma(1 + k); // desde la cámara, a su tamaño no se distinguiría
+    };
+    void cadaCuadro(() => { soltar(licor(), { color: '#ffd98a', n: 1, fuerza: 0.3, vida: 0.6, tam: 0.08, radio: 0.1 }); return mundo.t > t + LLEGA; });
+    await hasta(t, LLEGA);
+    void cadaCuadro(() => { soltar(licor().lerp(x.pecho(1.3), 0.4), { color: '#ffb52e', n: 5, fuerza: 0.4, vida: 0.6, tam: 0.12, peso: 6, radio: 0.07 }); return mundo.t > t + VUELVE - 0.1; });
+    await hasta(t, LLEGA + 0.2);
+    avisarTurnos();
+    const efectos = repartir(l, evs, () => {});
+    await hasta(t, COGE);
+    l.vuelo = null;
+    l.arma(1);
+    await efectos;
+    await hasta(t, 3.1);
   },
   // Muro de escudos: dos espartanos llegan a sus lados, los tres se plantan de un pisotón y golpean las lanzas contra los escudos para que vayan a por él.
   async leonidas(l, _a, evs) {
@@ -1137,7 +1162,7 @@ Object.assign(PODERES, {
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,
   trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), rosie: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
-  dama: conjuro(), huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
+  huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
   agustina: canones, drake: canones, guillermo: canones, sherman: canones, eisenhower: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
