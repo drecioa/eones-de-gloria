@@ -239,24 +239,24 @@ def mechon(nombre, l, r, peso, color, veta=.12):
     for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
 def fuera_de(p, sep):
     c, n = arbol.find_nearest(p)[:2]; return c + n * sep if (p - c).dot(n) < sep and (p - c).length < .12 else p
-def barba_ondas(color, corto=.055, punta=.115, medio=.055, guia=.046, r_guia=.0078, veta=.12):
-    """Barba y bigote de mechones con cuerpo, ondulados. punta es lo que alarga el centro y guia, lo que se abre el bigote."""
+def barba_ondas(color, corto=.055, punta=.115, medio=.055, guia=.046, r_guia=.0078, veta=.12, fino=1):
+    """Barba y bigote de mechones con cuerpo, ondulados. punta es lo que alarga el centro, guia lo que se abre el bigote y fino, por debajo de 1, da mechones más finos y juntos."""
     caras = [(p.center.copy(), p.normal.copy()) for p in base.polygons if p.center.y < CR.y + .005 and p.normal.y < .30 and abs(p.center.x) < .085 and -.140 < p.center.z - ZO < -.030]
-    random.shuffle(caras); raices = []
+    random.shuffle(caras); raices = []; K, KB = round(10 * fino), round(9 * fino)
     for c, n in caras:
         x, z = abs(c.x), c.z - ZO
-        if z > (-.066 if x < .044 else -.030 - .4 * (.085 - x)) or x < .028 and -.098 < z < -.066: continue
-        if all((c - a).length > .0135 for a, _ in raices): raices.append((c, n))
+        if z > (-.066 if x < .044 else -.030 - .4 * (.085 - x)) or x < .028 and -.098 < z < -.066 or fino < 1 and x > .028 and z < -.112 and n.z > -.3: continue  # corta, dejaría mechones sueltos en el cuello
+        if all((c - a).length > .0135 * fino for a, _ in raices): raices.append((c, n))
     for c, n in raices:
         x = abs(c.x); L = corto + punta * math.exp(-(x / .045) ** 2) * paso(-.085, -.125, c.z - ZO) + medio * paso(-.05, -.11, c.z - ZO); fase = random.uniform(0, 6.28); l = []; s = math.copysign(1, c.x)
-        for k in range(11):
-            t = k / 10; p = c - n * .004 + n * .026 * math.sin(math.pi * min(1, t * .75)) + V((c.x * -.55 * t * t, -.012 * t, -L * t)) + V((1, .3, 0)) * .0095 * math.sin(fase + 9 * t) * paso(0, .4, t); l.append(fuera_de(p, .004) if t > .15 else p)
-        mechon('barba', l, .0098 + .0040 * math.exp(-(x / .04) ** 2), cabeza, color, veta)
+        for k in range(K + 1):
+            t = k / K; p = c - n * .004 + n * .026 * fino * math.sin(math.pi * min(1, t * .75)) + V((c.x * -.55 * t * t, -.012 * t, -L * t)) + V((1, .3, 0)) * .0095 * fino * math.sin(fase + 9 * t) * paso(0, .4, t); l.append(fuera_de(p, .004 * fino) if t > .15 else p)
+        mechon('barba', l, (.0098 + .0040 * math.exp(-(x / .04) ** 2)) * fino, cabeza, color, veta)
     for s in (1, -1):  # bigote: tres mechones por lado, del surco de la nariz a la barba
-        for i in range(4):
+        for i in range(round(4 / fino)):
             l = []
-            for k in range(10):
-                t = k / 9; x = s * (.004 + guia * t ** .85); z = ZO - .058 - .006 * i - .050 * t ** 1.8; h_ = arbol.ray_cast(V((x, -.6, z)), V((0, 1, 0)))[0]; l.append(V((x, (h_.y if h_ else CR.y - CY) - .007 - .007 * math.sin(math.pi * t), z)))
+            for k in range(KB + 1):
+                t = k / KB; x = s * (.004 + guia * t ** .85); z = ZO - .058 - .006 * fino * i - .050 * t ** 1.8; h_ = arbol.ray_cast(V((x, -.6, z)), V((0, 1, 0)))[0]; l.append(V((x, (h_.y if h_ else CR.y - CY) - .007 - .007 * math.sin(math.pi * t), z)))
             mechon('bigote', l, r_guia, cabeza, color, veta)
 def tinte_pelo(color): n = 'pelo_x'; material(n, 'pelo', tuple(c * .55 for c in color), color); return n
 def bigotes(color, largo_=.045, n=45, cae=-.75):
@@ -659,6 +659,24 @@ def usej_placas(oro, esmalte, ancho=.262, baja=.062, barras=0):
         if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta((i / 44, .08), (i / 44, .40), 2), .0048, oro, hombros, .0062)
         if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta(((i + .5) / 44, .44), ((i + .5) / 44, .88), 3), .0055, oro, hombros, .0062)
     return usej_, hombros
+def interpola(pts, x):  # pts = [(x, y...)], ordenados
+    for a, b in zip(pts, pts[1:]):
+        if x <= b[0]: t = max(0, (x - a[0]) / (b[0] - a[0])); return [mezcla(p, q, t) for p, q in zip(a[1:], b[1:])]
+    return list(pts[-1][1:])
+def cresta(lomo, F0, F1, alto_l, ancho_l, largo_c, CARM, B_, O_, n=2300):
+    """Cresta de crin de proa a nuca sobre su soporte. lomo(f, h) da el punto del casco a f grados de la coronilla, levantado h, y hacia dónde sale."""
+    SEC = [(1, 0), (.62, .35), (.62, .7), (1, 1), (-1, 1), (-.62, .7), (-.62, .35), (-1, 0)]
+    def soporte(u, v): f = mezcla(F0, F1, v); x, h = SEC[round(u * 7)]; p, _ = lomo(f - 6 * h * (1 - v), alto_l(f) * h - .004 * (h == 0)); return p + V((x * ancho_l(f), 0, 0))
+    o = rejilla('soporte', soporte, 7, 30, B_); pesar(o, cabeza)
+    for u in (3 / 7, 4 / 7): pesar(tubo('soporte_r', [soporte(u, i / 30) for i in range(31)], .0036, O_, False, 5), cabeza)
+    o = rejilla('proa', lambda u, v: (lambda p: V((p.x * (2 * u - 1), p.y, p.z)))(soporte(round(v * 3) / 7, 0)), 1, 3, O_); grosor(o, .003); pesar(o, cabeza)
+    def crin_(f, t, x):  # cada cerda sale hacia fuera y se vence hacia la nuca
+        p, r = lomo(f, alto_l(f) - .004); tg = V((0, r.z, -r.y)); L = largo_c(f); return p + r * L * t * (1 - .22 * t) + tg * L * (.16 * t + .42 * t * t) - V((0, 0, .035)) * t * t * paso(70, F1, f) + V((x * ancho_l(f) * (1 + .45 * math.sin(math.pi * min(1, t * .62))), 0, 0))
+    o = rejilla('crin_alma', lambda u, v: crin_(mezcla(F0, F1, v), .90 * (1 - abs(2 * u - 1)) ** .8, math.copysign(.80, u - .5) * (1 - (1 - abs(2 * u - 1)) ** 6) * paso(-.02, .07, v)), 10, 40, 'crin'); ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
+    for i, k in enumerate(ca.data): k.color = (*(c * (.40 + .30 * (i // 11 % 2)) for c in CARM), 1)
+    pesar(o, cabeza); puntas = []
+    for i in range(n): f = random.uniform(F0, F1 if i > 160 else F0 + 3); x = random.uniform(-1, 1); t = random.uniform(.15, .74); a, b = crin_(f, t, x), crin_(f, min(1, t + .2), x); puntas.append((a, b - a + V((x * .012, 0, 0)), largo_c(f) * mezcla(.55, .36, t)))
+    pesar(mechones('cresta', puntas, tuple(c * 1.25 for c in CARM), .0030, .006, .38), cabeza)
 def nemes_real(oro, esmalte, gema, cobra=1., vuelo=1.15):
     """Tocado de faraón: franjas que salen en abanico de las sienes por la coronilla y bajan rectas hasta los hombros, con la diadema y la cobra erguida. vuelo: cuanto menor, antes se ensancha. Devuelve su superficie, los pesos y la fila de la frente."""
     ZF, ZP_ = ZO + .058, ZH + .058; YC = CR.y + .004; RX, RY = CX + .017, CY + .024; ZT_ = CR.z + CZ + .018
