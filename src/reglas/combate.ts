@@ -309,24 +309,22 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   }
   a.efectos = {};
   ev.push({ tipo: 'derrota', a: a.n });
-  if (a.heroe.id === 'inmortal' && a.unaVez) {
-    a.unaVez = false;
-    revivir(b, ev, a, a, a.pasivas.inmortal.vuelve / 100);
-    avisar(b, ev, 'vuelve', a, a);
-    return;
+  // Ha caído aunque vuelva: las pasivas lo cuentan mientras sigue en el suelo, y sus sucesos van detrás del de revivir para que en pantalla se levante enseguida.
+  const alCaer: Evento[] = [];
+  avisar(b, alCaer, 'alCaer', a);
+  avisar(b, alCaer, 'caeAliado', a.bando, a);
+  avisar(b, alCaer, 'caeEnemigo', rival(a), a);
+  for (const bando of [0, 1] as const) avisar(b, alCaer, 'caeAlguien', bando, a);
+  const salvador = a.heroe.id === 'inmortal' && a.unaVez ? a : vivos(b, a.bando).find((u) => u.heroe.id === 'isis' && u.unaVez);
+  if (salvador) {
+    salvador.unaVez = false;
+    revivir(b, ev, a, salvador, salvador.pasivas[salvador.heroe.id].vuelve / 100);
+    avisar(b, ev, 'vuelve', salvador, a);
   }
-  const isis = vivos(b, a.bando).find((u) => u.heroe.id === 'isis' && u.unaVez);
-  if (isis) {
-    isis.unaVez = false;
-    revivir(b, ev, a, isis, isis.pasivas.isis.vuelve / 100);
-    avisar(b, ev, 'vuelve', isis, a);
-    return;
-  }
-  avisar(b, ev, 'alCaer', a);
-  avisar(b, ev, 'caeAliado', a.bando, a);
-  avisar(b, ev, 'caeEnemigo', rival(a), a);
-  for (const bando of [0, 1] as const) avisar(b, ev, 'caeAlguien', bando, a);
+  ev.push(...alCaer);
 }
+/** ¿Ha caído en esta acción? Cuenta aunque haya vuelto a la vida. */
+const haCaido = (ev: Evento[], x: Unidad) => ev.some((e) => e.tipo === 'derrota' && e.a === x.n);
 
 const positivos = (u: Unidad) => POSITIVOS.filter((k) => u.efectos[k]).length;
 /** El esplendor de Al-Ándalus: conserva al menos el 70 % de la vida. */
@@ -423,7 +421,7 @@ function cumple(b: Batalla, condicion: string, yo: Unidad, otro: Unidad, dueno: 
     case 'conheroe': return vivos(b, yo.bando).some((x) => x.heroe.id === dato);
     case 'conlider': return b.unidades.some((x) => x.bando === yo.bando && x.lider && x !== yo && x.vida > 0);
     case 'provocajefe': return !!dueno.efectos.provocacion;
-    case 'derrota': return j!.objetivo!.vida <= 0;
+    case 'derrota': return haCaido(j!.ev, j!.objetivo!);
     case 'sinrevivir': return !j!.revive;
     case 'prob': return b.rnd() * 100 < j!.sueltos.prob;
     case 'objes': return encaja(j!.objetivo!, dato);
@@ -754,8 +752,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       }
     }
   }
-  // Un Inmortal que vuelve no cuenta como derrotado.
-  if (enemigos.some((e) => e.vida <= 0)) avisar(b, ev, 'derriba', u);
+  if (enemigos.some((e) => haCaido(ev, e))) avisar(b, ev, 'derriba', u);
   const ley = pasivaDe(b, rival(u), 'hammurabi');
   if (ley) {
     enemigos.forEach((e, i) => {

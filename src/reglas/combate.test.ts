@@ -98,6 +98,36 @@ test('un aturdido pierde el turno y el veneno quita el 5 % de la vida', () => {
   assert.equal(b.activa, medusa);
 });
 
+test('quien cae y revive cuenta como derrotado, y Juana, que no llega a caer, no', () => {
+  const golpeMortal = (a: string, enemigos: string, habilidad: number) => {
+    const b = crearBatalla(eq(a, 24).map((m) => ({ ...m, habilidades: Array<number>(6).fill(7) })), eq(enemigos, 24), () => 0.5);
+    const [yo, victima] = [b.unidades[0], b.unidades.find((u) => u.bando === 1)!];
+    Object.assign(victima, { vida: 1, proteccion: 0 });
+    for (const u of b.unidades) { u.barra = 0; delete u.efectos.provocacion; }
+    yo.recargas = yo.recargas.map(() => 0);
+    b.activa = yo;
+    const antes = { velocidad: yo.velocidad }, ev = actuar(b, habilidad, victima);
+    assert.ok(victima.vida > 0, `${victima.heroe.id} sigue en pie`);
+    return { b, yo, victima, antes, ev };
+  };
+  for (const [enemigos, cuenta] of [['hercules isis', true], ['inmortal aquiles', true], ['juana aquiles', false]] as const) {
+    // «Si lo derrota»: Ragnar vuelve a actuar.
+    assert.equal(golpeMortal('ragnar', enemigos, 1).yo.barra >= 100, cuenta, `Ragnar contra ${enemigos}`);
+    // «Cuando cae un enemigo»: Gengis gana velocidad.
+    const g = golpeMortal('gengis', enemigos, 0);
+    assert.equal(g.yo.velocidad > g.antes.velocidad, cuenta, `Gengis contra ${enemigos}`);
+    // «Cuando derrota a un enemigo en su turno»: el Barón Rojo gana Furia.
+    assert.equal(!!golpeMortal('baronrojo', enemigos, 0).yo.efectos.furia, cuenta, `Barón Rojo contra ${enemigos}`);
+    // En pantalla, quien revive se levanta nada más caer.
+    const cae = g.ev.findIndex((e) => e.tipo === 'derrota');
+    assert.equal(cae >= 0 && g.ev[cae + 1].tipo === 'revive', cuenta);
+  }
+  // También para los suyos: el Cid reparte su Victoria póstuma aunque Isis lo devuelva, y él, que estaba en el suelo, no la recibe.
+  const { b, victima } = golpeMortal('hercules', 'cid isis', 0);
+  assert.ok(b.unidades[2].barra > 0);
+  assert.equal(victima.efectos.furia, undefined);
+});
+
 test('Isis devuelve a un aliado una sola vez y Juana resiste un golpe mortal', () => {
   const b = crearBatalla(eq('isis hercules'), eq('aquiles juana'), azar(5));
   const [isis, hercules, aquiles, juana] = b.unidades;
