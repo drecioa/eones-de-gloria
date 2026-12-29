@@ -716,7 +716,7 @@ test('España: los once personajes hacen lo que dice su texto', () => {
   actuar(b, 1, b.unidades[3]);
   assert.equal(aq.efectos.veneno, 2);
 
-  // El Almogávar abre Brecha con el básico; el Tercio y Blas de Lezo reciben menos daño provocando o malheridos.
+  // El Almogávar abre Brecha con el básico; el Piquero de Tercio y Blas de Lezo reciben menos daño provocando o malheridos.
   b = crearBatalla(eq('almogavar agustina'), eq('hercules'), azar(55));
   b.activa = b.unidades[0];
   actuar(b, 0, b.unidades[2]);
