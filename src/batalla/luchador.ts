@@ -31,6 +31,8 @@ export class Luchador extends Combatiente {
   petrificado = false;
   /** Número de la habilidad que está usando, como en las reglas. */
   habilidad = 0;
+  /** La baja que lo está deshaciendo o ya lo ha deshecho. Al revivir se olvida, y la que estuviera a medias se corta. */
+  private baja: object | null = null;
   private mezclador: THREE.AnimationMixer;
   private acciones: Record<string, THREE.AnimationAction>;
   private actual: THREE.AnimationAction;
@@ -159,16 +161,19 @@ export class Luchador extends Combatiente {
   }
   /** Cae y se deshace en luz. */
   async caer() {
-    void espera(1.1).then(() => { polvo(this.raiz.position, 12, 2); suena('caida'); });
+    const baja = (this.baja = {});
+    void espera(1.1).then(() => { if (baja === this.baja) { polvo(this.raiz.position, 12, 2); suena('caida'); } });
     await this.desplomarse();
     await espera(0.4);
+    if (baja !== this.baja) return;
     for (const { o, propio } of this.mallas) { propio.alphaHash = propio.needsUpdate = true; o.castShadow = false; }
     let motas = 0;
     await durante(1.3, (k) => {
+      if (baja !== this.baja) return;
       for (const { propio } of this.mallas) propio.opacity = 1 - k;
       if (k > motas) { motas += 0.08; subir(this.raiz.position, '#ffd98a', 5, 0.7); }
     });
-    this.raiz.visible = this.barras.visible = false;
+    if (baja === this.baja) this.raiz.visible = this.barras.visible = false;
   }
   /** Se desvanece, o reaparece, con sus barras. */
   async desvanecer(si: boolean, dura = 0.3) {
@@ -189,6 +194,11 @@ export class Luchador extends Combatiente {
   levantarse() {
     this.caido = false;
     this.descansar();
+    if (!this.baja) return; // solo se había desplomado
+    this.baja = null;
+    this.raiz.position.copy(this.casa); // pudo caer lejos de su sitio
+    this.raiz.rotation.y = this.giro;
+    void this.desvanecer(false, 0.5);
   }
 
   /** Abre la capa en dos alas: 0 es colgando y 1, extendida. */
