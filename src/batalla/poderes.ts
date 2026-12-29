@@ -1139,6 +1139,13 @@ const canones = ordena(async (l, evs, t) => {
   await repartir(l, evs, async (x) => { if (caen.has(x)) { await caen.get(x); explotar(l, x, '#ffb35a'); } });
 });
 const luces: Adorno = (_l, a, c) => { void columna(suelo(a), c, 0.5, 8, 0.9); };
+/** El agua se abre a los dos lados del rival, como ante la proa de un trirreme. */
+const proa: Adorno = (l, a, c) => {
+  for (const lado of [1, -1]) for (const [tono, n] of [[c, 40], ['#e8fbff', 30]] as const) {
+    const g = l.raiz.rotation.y + lado * 1.1;
+    soltar(suelo(a).clone().add(v3(0, 0.25, 0)), { color: tono, n, fuerza: 5, sube: 5, vida: 1.1, tam: 0.2, peso: 10, hacia: v3(Math.sin(g), 0.5, Math.cos(g)) });
+  }
+};
 const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza: 4.5, sube: 1.5, vida: 0.7, tam: 0.13 });
 Object.assign(PODERES, {
   templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
@@ -1149,7 +1156,7 @@ Object.assign(PODERES, {
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
   amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
-  mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
+  mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true, proa), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,

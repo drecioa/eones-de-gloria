@@ -659,6 +659,39 @@ def usej_placas(oro, esmalte, ancho=.262, baja=.062, barras=0):
         if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta((i / 44, .08), (i / 44, .40), 2), .0048, oro, hombros, .0062)
         if min(i, 44 - i) > 1: relieve('usej_t', usej_, recta(((i + .5) / 44, .44), ((i + .5) / 44, .88), 3), .0055, oro, hombros, .0062)
     return usej_, hombros
+# --- hojas y ramas de laurel en relieve sobre una prenda. eje(p) es el punto de dentro del que sale la superficie
+def cerca(sups, p, eje): q, n = min((t.find_nearest(p)[:2] for t in sups), key=lambda k: (p - k[0]).length); return q, n if n.dot(q - eje(q)) > 0 else -n
+def hoja(c, d, L, W, sups, peso, eje, alto=.0045, nombre='hoja', mat='oro'):
+    _, n = cerca(sups, c, eje); d = (d - n * d.dot(n)).normalized(); lat = n.cross(d)
+    def f(u, v): w = 2 * u - 1; q, m = cerca(sups, c + d * L * v + lat * w * W * max(.02, math.sin(math.pi * min(1, v * .92 + .06))) ** .8, eje); return q + m * (.001 + alto * (1 - .75 * abs(w)) * (1 - .5 * v))
+    pesar(rejilla(nombre, f, 4, 5, mat), peso)
+def rama(pts, n, L, W, sups, peso, eje, abre=38, r=.0028, t0=.12, alto=.0045, mat='oro'):
+    """Tallo que pasa por pts, con n pares de hojas y una en la punta."""
+    P = [V([tramo([p[k] for p in pts], i / 16) for k in range(3)]) for i in range(17)]; P = suave(P, 3); Q = [cerca(sups, p, eje) for p in P]
+    pesar(tubo('tallo', [q + m * .002 for q, m in Q], r, mat, False, 5), peso)
+    for i in range(n):
+        t = mezcla(t0, .88, i / max(1, n - 1)); k = min(15, int(t * 16)); d = (P[k + 1] - P[k]).normalized(); m = Q[k][1]; e = 1 - .25 * t
+        for s in (1, -1): hoja(P[k].lerp(P[k + 1], t * 16 - k), Matrix.Rotation(math.radians(abre * s), 3, m) @ d, L * e, W * e, sups, peso, eje, alto, mat=mat)
+    hoja(P[-1], P[-1] - P[-2], L * .85, W * .85, sups, peso, eje, alto, mat=mat)
+def manto_hombros(FILAS, sups):
+    """Tela que rodea los hombros. FILAS = [(canto del cuello, canto de fuera)], de un extremo al otro; se aparta de lo que haya debajo."""
+    NU, NV, hx = 40, 120, H['upperarm_l'].x; CE = V((0, .010, ZH - .16))
+    def curva(k, t): x = t * (len(FILAS) - 1); i = min(len(FILAS) - 2, int(x)); f = x - i; p = [V(FILAS[max(0, min(len(FILAS) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
+    DIR = [[curva(0, j / NV).lerp(curva(1, j / NV), i / NU) - CE for j in range(NV + 1)] for i in range(NU + 1)]
+    def choca(d):  # lo que sobresale el cuerpo vestido en esa dirección, sin seguir el brazo más allá del hombro
+        n = d.normalized(); L = min(d.length + .10, (hx + .105) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *sups) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
+    SU = [[choca(d) for d in f] for f in DIR]; blando = lambda R: [[sum(R[max(0, min(NU, i + a))][max(0, min(NV, j + b))] for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2))) / 7 for j in range(NV + 1)] for i in range(NU + 1)]; RR = SU
+    for _ in range(14): RR = [[max(a, b) for a, b in zip(*f)] for f in zip(SU, blando(RR))]
+    for _ in range(3): RR = blando(RR)
+    return lisa([[CE + DIR[i][j].normalized() * RR[i][j] for j in range(NV + 1)] for i in range(NU + 1)], lambda p: p - CE, False)
+def peso_hombros(p):
+    """La tela sigue al hombro solo a medias, para que no se estire al levantar el brazo."""
+    w = {}
+    for k, x in pesos_cuerpo(p).items(): k = 'clavicle_' + k[-1] if k.startswith(('lowerarm', 'hand')) else k; w[k] = w.get(k, 0) + x
+    r = {'spine_03': .30 + w.pop('neck_01', 0) * .7}
+    for k, x in w.items(): r[k] = r.get(k, 0) + .7 * x * (.55 if k.startswith('upperarm') else 1); 
+    for l in 'lr': r['clavicle_' + l] = r.get('clavicle_' + l, 0) + .7 * .45 * w.get('upperarm_' + l, 0)
+    return r
 def interpola(pts, x):  # pts = [(x, y...)], ordenados
     for a, b in zip(pts, pts[1:]):
         if x <= b[0]: t = max(0, (x - a[0]) / (b[0] - a[0])); return [mezcla(p, q, t) for p, q in zip(a[1:], b[1:])]
