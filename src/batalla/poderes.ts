@@ -12,6 +12,7 @@ import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { VUELO, sueltas } from './serpientes.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
+import { travesia } from './trirreme.ts';
 
 /** Segundo de la animación de ataque en el que el arma llega o sale el disparo. */
 const IMPACTO = 0.7;
@@ -1231,7 +1232,7 @@ Object.assign(PODERES, {
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
   amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
-  mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
+  mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,
@@ -1242,6 +1243,27 @@ Object.assign(PODERES, {
   agustina: canones, drake: canones, guillermo: canones, sherman: canones, eisenhower: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   patton: tiros(2, brasas), macarthur: tiros(1), jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
+  // Espolón: desenvaina, apunta al rival y su trirreme entra por detrás de los suyos, sobre su propia ola, y lo embiste.
+  async artemisia(l, a, evs) {
+    const t = mundo.t, c = color(l), p = suelo(a).clone(), GOLPE = 1.95, trirreme = travesia(p, l.u.bando ? -1 : 1);
+    void l.mirar(p);
+    l.animar('artemisia');
+    void espera(0.1).then(() => l.blandir('r', c, 0.7));
+    const golpe = hasta(t, GOLPE, evs).then(() => {
+      suena('chapoteo');
+      void alAire('DESTELLO', a.pecho(0.6), c, 0.5, 2.6, 0.22);
+      // La ola revienta contra el rival: gotas gruesas que vuelan con el barco y vuelven a caer, y una cortina de agua pulverizada.
+      const b = v3(p.x, 0.3, p.z);
+      soltar(b, { color: '#ffffff', n: 170, fuerza: 4.4, sube: 6, vida: 1.2, tam: 0.15, hasta: 0.05, peso: 11, freno: 0.3, humo: true, radio: 0.5, hacia: trirreme.rumbo });
+      soltar(b, { color: '#e4f3f6', n: 45, fuerza: 2.8, sube: 4.4, vida: 1, tam: 0.35, hasta: 0.95, alfa: 0.6, peso: 7, freno: 0.6, humo: true, radio: 0.6 });
+      void durante(0.7, (k) => { suelo(a).copy(p).addScaledVector(trirreme.rumbo, 0.5 * Math.sin(k * Math.PI)); });
+      return aplicar(evs, l);
+    });
+    await hasta(t, 0.75);
+    await trirreme.embestir(GOLPE - 0.75);
+    await golpe;
+    await hasta(t, 2.9);
+  },
   // Picado: se cala las gafas, se desvanece y su triplano baja del cielo ametrallando hasta el más débil; al perderse el avión, reaparece subiéndoselas.
   async baronrojo(l, a, evs) {
     const golpe = evs.find((e) => e.tipo === 'golpe' && e.de === l.u.n) as Golpe | undefined, x = golpe ? de(golpe.a) : a;
