@@ -432,7 +432,7 @@ export const lanza = new THREE.Group();
   scene.add(lanza);
 }
 /** `fondo` moteado de manchas oscuras: hierro forjado o madera quemada. */
-const cascarilla = (fondo: string, mota: string) => dibujo(256, (g, r) => {
+export const cascarilla = (fondo: string, mota: string) => dibujo(256, (g, r) => {
   g.fillStyle = fondo; g.fillRect(-r, -r, 2 * r, 2 * r);
   g.filter = 'blur(3px)'; g.fillStyle = mota;
   for (let i = 0; i < 260; i++) { g.globalAlpha = 0.3 + 0.5 * Math.random(); g.beginPath(); g.ellipse((Math.random() * 2 - 1) * r, (Math.random() * 2 - 1) * r, 4 + 14 * Math.random(), 2 + 7 * Math.random(), 3 * Math.random(), 0, 7); g.fill(); }

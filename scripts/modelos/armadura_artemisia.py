@@ -3,7 +3,7 @@ from ropero import *
 material('bronce_t', 'metal', (.075, .034, .012), (.27, .128, .044)); material('oro_t', 'metal', (.44, .21, .040), (.86, .49, .135)); material('acero_t', 'metal', (.30, .30, .31), (.62, .62, .63))
 material('azul_t', 'tela', (.008, .010, .085), (.026, .034, .27)); material('azul_g', 'tela', (.012, .015, .11), (.026, .034, .25), limpio=True); material('hilo_t', 'tela', (.36, .175, .045), (.68, .38, .12), limpio=True)
 material('bota_t', 'cuero', (.022, .009, .005), (.092, .040, .021)); material('puno_t', 'cuero', (.050, .016, .009), (.17, .058, .030)); material('vaina_t', 'cuero', (.026, .009, .007), (.090, .032, .022)); material('pelo_t', 'pelo', (.030, .013, .007), (.085, .038, .019))
-ACABADO['piel'] = dict(valor=.70, sat=.96, tinte=(1., .82, .64), labios=(.36, .115, .080)); ACABADO['cejas'] = (.12, .07, .05); ACABADO['ojos'] = (.95, .70, .50); ACABADO['detalle'] = 2.3, ('azul_g', 'hilo_t'); random.seed(5)
+ACABADO['piel'] = dict(valor=.70, sat=.74, tinte=(1., .77, .56), labios=(.36, .115, .080)); ACABADO['cejas'] = (.12, .07, .05); ACABADO['ojos'] = (.95, .70, .50); ACABADO['detalle'] = 2.3, ('azul_g', 'hilo_t'); random.seed(5)
 B_, O_, A_ = 'bronce_t', 'oro_t', 'azul_t'; PX = ZO / 1346; YC = -.030; hx = H['upperarm_l'].x
 def zv(y): return (1490 - y) * PX  # altura de un píxel de las vistas: los ojos en y=144 y el suelo en 1490
 g_ = lambda x, m, a: math.exp(-((x - m) / a) ** 2)

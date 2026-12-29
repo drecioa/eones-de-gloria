@@ -31,12 +31,17 @@ export class Luchador extends Combatiente {
   petrificado = false;
   /** Número de la habilidad que está usando, como en las reglas. */
   habilidad = 0;
+  /** La baja que lo está deshaciendo o ya lo ha deshecho. Al revivir se olvida, y la que estuviera a medias se corta. */
+  private baja: object | null = null;
   private mezclador: THREE.AnimationMixer;
   private acciones: Record<string, THREE.AnimationAction>;
   private actual: THREE.AnimationAction;
   private huesos: Record<string, THREE.Object3D> = {};
   private capa: Capa | null;
   readonly serpientes: Serpientes | null;
+  /** Mientras existe, el arma va suelta por el aire: recibe el sitio y el giro que le da la animación, en el mundo, y los cambia. */
+  vuelo: ((sitio: THREE.Vector3, giro: THREE.Quaternion) => void) | null = null;
+  private enMano: [THREE.Vector3, THREE.Quaternion] | null = null;
 
   constructor(u: Unidad, raiz: THREE.Object3D, clips: THREE.AnimationClip[], ficha: Ficha) {
     super(u, raiz, ficha.puesto);
@@ -156,16 +161,19 @@ export class Luchador extends Combatiente {
   }
   /** Cae y se deshace en luz. */
   async caer() {
-    void espera(1.1).then(() => { polvo(this.raiz.position, 12, 2); suena('caida'); });
+    const baja = (this.baja = {});
+    void espera(1.1).then(() => { if (baja === this.baja) { polvo(this.raiz.position, 12, 2); suena('caida'); } });
     await this.desplomarse();
     await espera(0.4);
+    if (baja !== this.baja) return;
     for (const { o, propio } of this.mallas) { propio.alphaHash = propio.needsUpdate = true; o.castShadow = false; }
     let motas = 0;
     await durante(1.3, (k) => {
+      if (baja !== this.baja) return;
       for (const { propio } of this.mallas) propio.opacity = 1 - k;
       if (k > motas) { motas += 0.08; subir(this.raiz.position, '#ffd98a', 5, 0.7); }
     });
-    this.raiz.visible = this.barras.visible = false;
+    if (baja === this.baja) this.raiz.visible = this.barras.visible = false;
   }
   /** Se desvanece, o reaparece, con sus barras. */
   async desvanecer(si: boolean, dura = 0.3) {
@@ -186,6 +194,11 @@ export class Luchador extends Combatiente {
   levantarse() {
     this.caido = false;
     this.descansar();
+    if (!this.baja) return; // solo se había desplomado
+    this.baja = null;
+    this.raiz.position.copy(this.casa); // pudo caer lejos de su sitio
+    this.raiz.rotation.y = this.giro;
+    void this.desvanecer(false, 0.5);
   }
 
   /** Abre la capa en dos alas: 0 es colgando y 1, extendida. */
@@ -194,7 +207,16 @@ export class Luchador extends Combatiente {
   // ---- Cada cuadro ----
 
   actualizar(dt: number, activo: boolean) {
+    const arma = this.huesos.arma;
+    if (this.enMano) { arma.position.copy(this.enMano[0]); arma.quaternion.copy(this.enMano[1]); this.enMano = null; } // el mezclador no repite un valor que no cambia
     this.mezclador.update(dt);
+    if (this.vuelo) {
+      this.enMano = [arma.position.clone(), arma.quaternion.clone()];
+      const sitio = arma.getWorldPosition(v3()), giro = arma.getWorldQuaternion(new THREE.Quaternion());
+      this.vuelo(sitio, giro);
+      arma.position.copy(arma.parent!.worldToLocal(sitio));
+      arma.quaternion.copy(arma.parent!.getWorldQuaternion(new THREE.Quaternion()).invert().multiply(giro));
+    }
     if (!this.petrificado) { this.capa?.actualizar(dt); this.serpientes?.actualizar(dt); }
     this.llevarBarras(this.ficha.alto ?? 2.2, activo);
     if (this.caido || (this.rastro -= dt) > 0) return;

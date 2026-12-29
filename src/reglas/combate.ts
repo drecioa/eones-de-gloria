@@ -11,7 +11,7 @@ export type Efecto = 'provocacion' | 'egida' | 'furia' | 'sigilo' | 'celeridad' 
 export const FRENESI_MAX = 5, SANGRADO_MAX = 5;
 export const NEGATIVOS: Efecto[] = ['aturdimiento', 'veneno', 'brecha', 'marca', 'lentitud', 'debilidad', 'silencio', 'herida', 'maldicion', 'miedo', 'quemadura', 'condena', 'sangrado'],
   POSITIVOS: Efecto[] = ['provocacion', 'egida', 'furia', 'sigilo', 'celeridad', 'regeneracion', 'acierto', 'represalia', 'presagio', 'bendicion'];
-const quitar = (u: Unidad, efectos: Efecto[]) => { for (const k of efectos) delete u.efectos[k]; };
+const quitar = (ev: Evento[], u: Unidad, efectos: Efecto[]) => { for (const k of efectos) if (u.efectos[k]) { delete u.efectos[k]; ev.push({ tipo: 'pierde', a: u.n, efecto: k }); } };
 
 export interface Unidad {
   /** Posición en `batalla.unidades`. */
@@ -62,6 +62,7 @@ export type Evento =
   | { tipo: 'sacrificio'; a: number; cantidad: number; vida: number }
   | { tipo: 'proteccion'; a: number; cantidad: number; proteccion: number; proteccionMax: number }
   | { tipo: 'efecto'; a: number; efecto: Efecto }
+  | { tipo: 'pierde'; a: number; efecto: Efecto }
   | { tipo: 'aturdido'; u: number }
   | { tipo: 'resiste'; a: number }
   | { tipo: 'derrota'; a: number }
@@ -334,7 +335,7 @@ const conMasAtaque = (us: Unidad[]) => us.reduce((m, x) => (x.ataque > m.ataque 
 
 /** Lo que comparten los números de una misma acción: quién la hace, contra quién y a quién se ha elegido ya. */
 /** Los que reciben un mismo ataque, y si alguno lo devuelve. Un ataque de varios golpes se devuelve una sola vez, cuando acaba. */
-type Atacados = Map<Unidad, { compania: boolean; nombre?: string; fuerza: number }>;
+type Atacados = Set<Unidad>;
 interface Jugada {
   atacados: Atacados;
   b: Batalla;
@@ -487,7 +488,7 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
     case 'doble': case 'triple': for (let i = n.que === 'doble' ? 2 : 3; i; i--) pegar(v); return;
     case 'detona': {
       const veces = (x.efectos.sangrado ?? 0) + (x.efectos.veneno ? 1 : 0) + (x.efectos.quemadura ? 1 : 0);
-      quitar(x, ['sangrado', 'veneno', 'quemadura']);
+      quitar(ev, x, ['sangrado', 'veneno', 'quemadura']);
       if (veces) pegar(v * veces);
       return;
     }
@@ -524,17 +525,17 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
     case 'roba': robarBarra(u, x, v); return;
     case 'actua': x.barra = Math.max(x.barra, 100); return;
     case 'frenesi': frenesi(ev, x, v); return;
-    case 'limpia': quitar(x, NEGATIVOS); return;
-    case 'disipa': quitar(x, POSITIVOS); return;
-    case 'disipauno': { const k = POSITIVOS.find((e) => x.efectos[e]); if (k) delete x.efectos[k]; return; }
+    case 'limpia': quitar(ev, x, NEGATIVOS); return;
+    case 'disipa': quitar(ev, x, POSITIVOS); return;
+    case 'disipauno': quitar(ev, x, POSITIVOS.filter((e) => x.efectos[e]).slice(0, 1)); return;
     case 'robaefectos': case 'robaefecto':
-      if (u.vida > 0) for (const k of POSITIVOS.filter((e) => x.efectos[e]).slice(0, n.que === 'robaefecto' ? 1 : undefined)) { poner(b, ev, u, k, x.efectos[k]!); delete x.efectos[k]; }
+      if (u.vida > 0) for (const k of POSITIVOS.filter((e) => x.efectos[e]).slice(0, n.que === 'robaefecto' ? 1 : undefined)) { poner(b, ev, u, k, x.efectos[k]!); quitar(ev, x, [k]); }
       return;
     case 'copia': for (const k of POSITIVOS) if (j.antes[j.objetivo!.n]?.[k]) poner(b, ev, x, k, j.antes[j.objetivo!.n][k]!); return;
     case 'contagia': case 'traspasa': {
       // Contagia lo que lleva el enemigo elegido; traspasa se libra de lo suyo.
       const de = n.que === 'contagia' ? j.objetivo! : u, lleva = { ...de.efectos };
-      if (n.que === 'traspasa') quitar(u, NEGATIVOS);
+      if (n.que === 'traspasa') quitar(ev, u, NEGATIVOS);
       for (const k of NEGATIVOS) if (lleva[k] && k !== 'aturdimiento') poner(b, ev, x, k, lleva[k]!);
       return;
     }
@@ -558,7 +559,7 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
 
 /** Ejecuta los números de una habilidad en el orden de su texto. Los seguidos que van a los mismos se hacen de uno en uno: primero todo lo de un aliado, luego lo del siguiente. */
 function ejecutar(b: Batalla, ev: Evento[], u: Unidad, numeros: Numero[], nivel: number, objetivo?: Unidad, sueltos: Record<string, number> = {}, el?: Unidad, antes?: Jugada['antes']) {
-  const j: Jugada = { atacados: new Map(), b, ev, u, objetivo, el, sueltos, aliados: vivos(b, u.bando), enemigos: vivos(b, rival(u)), elegidos: {}, critico: false, hecho: 0, antes: antes ?? (numeros.some((n) => n.si.length || n.otros.length || n.que === 'copia') ? Object.fromEntries(b.unidades.map((x) => [x.n, { ...x.efectos }])) : {}) };
+  const j: Jugada = { atacados: new Set(), b, ev, u, objetivo, el, sueltos, aliados: vivos(b, u.bando), enemigos: vivos(b, rival(u)), elegidos: {}, critico: false, hecho: 0, antes: antes ?? (numeros.some((n) => n.si.length || n.otros.length || n.que === 'copia') ? Object.fromEntries(b.unidades.map((x) => [x.n, { ...x.efectos }])) : {}) };
   for (let i = 0; i < numeros.length;) {
     const { quien } = numeros[i];
     let fin = i;
@@ -620,29 +621,23 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
     const devuelve = conLider(b, a, 'gilgamesh')?.devuelve;
     if (devuelve) herir(b, ev, de, { tipo: 'golpe', de: a.n, a: de.n, cantidad: Math.max(1, Math.round(cantidad * devuelve / 100)), critico: false, vida: 0, proteccion: 0, reflejo: true });
   }
-  if (atacados && !atacados.has(a) && de.bando !== a.bando) {
-    const prob = a.pasivas.leonidas?.prob ?? (a.efectos.provocacion ? a.pasivas.samurai?.prob : undefined), represalia = !!a.efectos.represalia;
-    atacados.set(a, {
-      compania: a.heroe.id === 'terracota' && b.rnd() * 100 < a.pasivas.terracota.prob,
-      nombre: represalia ? 'Represalia' : prob && b.rnd() * 100 < prob ? a.heroe.talentos[0].nombre : undefined,
-      fuerza: represalia ? 0.5 : 1,
-    });
-  }
+  if (de.bando !== a.bando) atacados?.add(a);
   return cantidad;
 }
 
-/** Acaba el ataque de `de`: cada atacado que siga en pie lo devuelve, si le toca. */
+/** Acaba el ataque de `de`: cada atacado que siga en pie y sin aturdir lo devuelve, si le toca con los efectos que el ataque le haya dejado. */
 function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
-  for (const [a, { compania, nombre, fuerza }] of atacados) {
+  for (const a of atacados) {
+    const prob = a.pasivas.leonidas?.prob ?? (a.efectos.provocacion ? a.pasivas.samurai?.prob : undefined), represalia = !!a.efectos.represalia;
     // Vuelve contra quien atacó, salvo que un compañero suyo provoque.
     const contra = (x: Unidad) => { const validos = objetivos(b, x); return validos.includes(de) ? de : validos[0]; };
-    if (compania && a.vida > 0 && de.vida > 0) {
+    if (a.heroe.id === 'terracota' && a.vida > 0 && de.vida > 0 && b.rnd() * 100 < a.pasivas.terracota.prob) {
       const suyos = asistentes(b, a).filter((x) => es(x, 'China'));
       if (suyos.length) { const quien = alAzar(b, suyos); asistir(b, ev, quien, contra(quien), a); }
     }
-    if (nombre && a.vida > 0 && de.vida > 0) {
-      ev.push({ tipo: 'habilidad', u: a.n, nombre });
-      golpear(b, ev, a, contra(a), basico(a) * fuerza);
+    if (a.vida > 0 && de.vida > 0 && !a.efectos.aturdimiento && (represalia || (prob && b.rnd() * 100 < prob))) {
+      ev.push({ tipo: 'habilidad', u: a.n, nombre: represalia ? 'Represalia' : a.heroe.talentos[0].nombre });
+      golpear(b, ev, a, contra(a), basico(a) * (represalia ? 0.5 : 1));
     }
   }
   atacados.clear();
@@ -650,7 +645,7 @@ function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
 
 /** Un ataque suelto de un golpe, como el segundo de Musashi. */
 function atacar(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number) {
-  const atacados: Atacados = new Map();
+  const atacados: Atacados = new Set();
   golpear(b, ev, de, a, mult, atacados);
   responder(b, ev, de, atacados);
 }

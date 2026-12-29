@@ -45,7 +45,7 @@ export interface DatosBatalla {
 const icono = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="${d}" fill="currentColor"/></svg>`;
 const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   provocacion: 'los enemigos solo pueden atacarle',
-  aturdimiento: 'pierde su próximo turno',
+  aturdimiento: 'pierde su próximo turno y no puede contraatacar',
   veneno: 'pierde el 5 % de su vida y protección máximas al empezar su turno',
   brecha: 'su defensa baja a la mitad',
   egida: 'su defensa sube un 50 %',
