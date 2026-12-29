@@ -18,6 +18,7 @@ import { ambientar, montarCampo } from './campos.ts';
 import { prepararCarro } from './carro.ts';
 import { espartanos, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
+import { prepararTrirreme } from './trirreme.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
 import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
@@ -64,7 +65,7 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   silencio: 'solo puede usar su ataque básico',
   herida: 'no recupera vida ni protección',
   maldicion: 'no recibe efectos positivos',
-  miedo: 'cada golpe que recibe le quita un 10% de barra de turno',
+  miedo: 'cada golpe que recibe le quita un 10% de medidor de turno',
   quemadura: 'pierde el 3% de su vida y protección máximas al empezar su turno, y su defensa baja un 25%',
   condena: 'cuando se acaba, pierde el 20% de su vida y protección máximas',
   sangrado: 'pierde el 1,5% de su vida y protección máximas por cada uno al empezar su turno; no caduca, pero se puede quitar',
@@ -113,6 +114,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
+  if (ids.has('artemisia')) ids.add('trirreme');
   // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría toda la colección.
   for (const [id, m] of modelos) {
     if (ids.has(id)) continue;
@@ -136,7 +138,7 @@ async function formar(avance: HTMLElement) {
     contar();
   }));
   if (faltan.includes('espartano')) await espartanos.preparar(modelos.get('espartano')!);
-  if (faltan.includes('tercio') && !datos.naval) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
+  if (faltan.includes('tercio')) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
@@ -149,6 +151,7 @@ async function formar(avance: HTMLElement) {
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
+  if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
   await (compilados ??= calentar());
 }
@@ -488,7 +491,7 @@ function pintarReserva(toca: boolean) {
   if (caja.dataset.reserva !== clave) {
     caja.dataset.reserva = clave;
     caja.innerHTML = espera.map((u) => {
-      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con la barra de turno llena. Al entrar: ${textoDe(u.heroe.talentos[0], u.habilidades[1 + u.heroe.especiales.length])} Gasta el turno del buque insignia y pide un hueco en la línea.`;
+      const texto = `Llamar a ${u.heroe.nombre} de refuerzo. Entra con el medidor de turno lleno. Al entrar: ${textoDe(u.heroe.talentos[0], u.habilidades[1 + u.heroe.especiales.length])} Gasta el turno del buque insignia y pide un hueco en la línea.`;
       return `<button data-a="refuerzo" data-n="${u.n}" data-ayuda="${texto}" aria-label="${texto}"><img src="${medallonUrl(u.heroe)}" alt=""></button>`;
     }).join('');
   }

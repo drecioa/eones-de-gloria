@@ -9,7 +9,7 @@ import { calma, durante, espera, mundo } from './tiempo.ts';
 
 type V = THREE.Vector3;
 /** Lo que anota el astillero en cada modelo, en metros y con la proa a +X: remos y cañones [x, y, z, banda, largo], y puntos sueltos. */
-interface Datos { remos: number[][]; canones: number[][]; faroles: number[][]; palos: number[][]; proa: [number, number, number] }
+export interface Datos { remos: number[][]; canones: number[][]; faroles: number[][]; palos: number[][]; proa: [number, number, number] }
 
 /** Grados que se abren hacia la cámara en reposo: así se ven la proa y el dibujo de las velas. */
 const ABIERTO = 0.5;
@@ -22,7 +22,8 @@ const uniformes = { t: { value: 0 } };
 // ---- Piezas que se repiten ----
 
 const guion = new THREE.CylinderGeometry(0.009, 0.012, 1, 5).rotateX(Math.PI / 2).translate(0, 0, 0.36), pala = new THREE.BoxGeometry(0.05, 0.012, 0.2).translate(0, 0, 0.9);
-const REMO = unir([guion.toNonIndexed(), pala.toNonIndexed()]), PALO = new THREE.MeshStandardMaterial({ color: '#8a6239', roughness: 0.75 });
+export const REMO = unir([guion.toNonIndexed(), pala.toNonIndexed()]);
+export const PALO = new THREE.MeshStandardMaterial({ color: '#8a6239', roughness: 0.75 });
 const CAÑON = unir([
   new THREE.CylinderGeometry(0.02, 0.028, 0.17, 9).rotateX(Math.PI / 2).translate(0, 0, 0.045), new THREE.CylinderGeometry(0.027, 0.027, 0.022, 9).rotateX(Math.PI / 2).translate(0, 0, 0.125),
 ].map((g) => g.toNonIndexed())), HIERRO = new THREE.MeshStandardMaterial({ color: '#3a3a40', metalness: 0.8, roughness: 0.42 });
@@ -33,7 +34,7 @@ function unir(gs: THREE.BufferGeometry[]) {
 }
 
 /** Las velas se hinchan, giran con sus vergas y las banderas ondean en la tarjeta gráfica. `viento` trae el palo y cuánto se mueve cada punto. */
-function alViento(m: THREE.Material, braza: number) {
+export function alViento(m: THREE.Material, braza: number) {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniformes, { braza: { value: braza } });
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 viento; uniform float t, braza;\nmat3 gira(float a) { return mat3(cos(a), 0., -sin(a), 0., 1., 0., sin(a), 0., cos(a)); }')

@@ -11,7 +11,7 @@ for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.obje
 PUNTA = dict(aquiles=(1.40, 0), juana=(.90, 1.40), thor=(.36, 0), anubis=(.86, 0), samurai=(.82, 0), cleopatra=(.30, .535), jaguar=(.72, 0), merlin=(.72, 0), medusa=(0, 0), gengis=(0, 0), zeus=(.80, 0), cesar=(.66, 0), arturo=(.98, 0), valquiria=(1.27, 0), barbanegra=(.74, 0), wukong=(1.0, 0),
     atenea=(.90, 0), hercules=(.62, 0), isis=(.68, 0), leonidas=(1.02, 0), hefesto=(.25, .34), adriano=(.74, 0), legionario=(.66, 0), ramses=(0, 0), momia=(0, 0), cid=(.92, 0), templario=(1.0, 0), jinete=(0, 0), odin=(1.34, 0), loki=(.42, 0), ragnar=(.62, 0), escudera=(.46, 0), amaterasu=(.17, 0), tomoe=(1.36, 0), musashi=(.84, .58),
     ninja=(.26, 0), viriato=(.66, 0), isabel=(.40, 0), capitan=(.98, 0), quijote=(1.49, 0), lezo=(0, 0), tercio=(2.17, 0), cuauhtemoc=(.66, 0), moctezuma=(.48, 0), quetzalcoatl=(.64, 0), inmortal=(1.21, 0), guanyu=(1.48, 0), mulan=(.74, 0), terracota=(1.22, 0), gilgamesh=(.58, 0), boudica=(1.27, 0), druida=(.24, 0), morrigan=(0, 0), bonny=(.70, 0),
-    mirmidon=(1.32, 0), arquero=(0, 0), trajano=(.66, 0), dama=(0, 0), pelayo=(.86, 0), almogavar=(.98, 0), agustina=(.80, 0), batu=(.84, 0), subotai=(0, 0), khutulun=(0, 0), chamana=(.30, 0), huitzilopochtli=(.84, 0), tezcatlipoca=(.45, 0), ciro=(1.21, 0), jerjes=(.50, 0), artemisia=(.74, 0), rostam=(.62, 0), anahita=(0, 0),
+    mirmidon=(1.32, 0), arquero=(0, 0), trajano=(.66, 0), dama=(0, 0), pelayo=(.86, 0), almogavar=(.98, 0), agustina=(.80, 0), batu=(.84, 0), subotai=(0, 0), khutulun=(0, 0), chamana=(.30, 0), huitzilopochtli=(.84, 0), tezcatlipoca=(.45, 0), ciro=(1.21, 0), jerjes=(.50, 0), artemisia=(.64, 0), rostam=(.62, 0), anahita=(0, 0),
     suntzu=(.82, 0), nuwa=(0, 0), enkidu=(.75, 0), hammurabi=(.45, 0), enheduanna=(.17, 0), ishtar=(0, 0), marduk=(.68, 0), vercingetorix=(.90, 0), cuchulainn=(1.34, 0), chingshih=(.80, 0), drake=(0, 0), grace=(.82, 0), matasanos=(.47, 0), balduino=(.88, 0), godofredo=(1.12, 0), molay=(.92, 0), ricardo=(.52, 0), hospitalario=(.50, 0),
     guillermo=(.82, 0), bismarck=(.88, 0), federico=(-.88, 0), baronrojo=(0, 0), hildegarda=(.50, 0), teutonico=(1.30, 0), constantino=(1.20, 0), belisario=(.84, 0), justiniano=(.40, 0), teodora=(.45, 0), varego=(.74, 0), ana=(.30, 0), ivan=(.55, 0), nevski=(.90, 0), pedro=(.86, 0), catalina=(.34, 0), rasputin=(0, 0), ilia=(.70, 0),
     lincoln=(.52, 0), grant=(.84, 0), sherman=(0, 0), tubman=(.17, 0), brigada=(1.18, 0), eisenhower=(0, 0), patton=(0, 0), macarthur=(0, 0), marine=(.94, 0), rosie=(0, 0), napoleon=(.80, 0), luis=(-.90, 0), carlomagno=(.94, 0), richelieu=(0, 0), dartagnan=(1.0, 0), tudor=(.36, 0), enrique=(.94, 0), nelson=(.82, 0),
@@ -24,10 +24,11 @@ NUEVOS = {f'punta_{l}': (f'hand_{l}', (e := empuñadura(l))[0] + e[1] * z, e[1])
 for l, boca in dict(lezo=[('r', .46)], bonny=[('l', .24)], drake=[('r', .40)], baronrojo=[('r', .22)], sherman=[('r', .30)], eisenhower=[('r', .20)], patton=[('r', .30)], macarthur=[('r', .20)], rosie=[('r', .34)]).get(PERSONAJE, []):  # en las de fuego, la punta es la boca del cañón, que sigue los dedos
     c, eje = empuñadura(l); f = lambda n: rig.matrix_world @ rig.data.bones[f'{n}_{l}'].head_local; d = f('middle_01') - f('hand')
     NUEVOS[f'punta_{l}'] = (f'hand_{l}', c + eje * .045 + (d - eje * d.dot(eje)).normalized() * boca, eje)
-if PERSONAJE in ('thor', 'zeus', 'wukong', 'atenea', 'hefesto', 'cleopatra'):
+if PERSONAJE in ('thor', 'zeus', 'wukong', 'atenea', 'hefesto', 'cleopatra', 'artemisia'):
     NUEVOS['arma'] = ('hand_r', *empuñadura('r')); bpy.data.objects['Armadura'].vertex_groups['hand_r'].name = 'arma'
 if PERSONAJE == 'tercio':  # la pica corre dentro del puño, y su punta va con ella
     NUEVOS = {'arma': ('hand_r', *empuñadura('r')), 'punta_r': ('arma', *NUEVOS['punta_r'][1:]), 'punta_l': NUEVOS['punta_l']}; bpy.data.objects['Armadura'].vertex_groups['hand_r'].name = 'arma'
+if 'vaina' in sc: NUEVOS['vaina'] = ('pelvis', V([*sc['vaina']][:3]), V([*sc['vaina']][3:]))  # cuelga de la cadera y se ladea al correr y al desenvainar
 if 'cuenco' in sc:  # la Dama lo lleva entre las dos manos: sigue al pecho, siempre derecho, y las manos van a él
     CUENCO = V([*sc['cuenco']]); NUEVOS['arma'] = ('spine_03', CUENCO, V((0, 0, 1))); bpy.data.objects['Armadura'].vertex_groups['hand_r'].name = 'arma'
 if 'arco' in sc:  # las palas se doblan, la cuerda sigue a la mano y una flecha sale del carcaj
@@ -114,7 +115,7 @@ def curva(ts, xs, t):
 APOYADA = {'cleopatra': ('manoI', 'asta', 1.09), 'isis': ('manoD', 'lanza', 1.04), 'anubis': ('manoD', 'lanza', 1.34), 'atenea': ('manoD', 'lanza', 1.17), 'leonidas': ('manoD', 'lanza', 1.035), 'tercio': ('manoD', 'lanza', 1.33), 'arquero': ('manoI', 'asta', .74), 'ramses': ('manoI', 'asta', .74)}  # mano, vara que lleva y cuánto baja esta desde el puño
 # Topes de una articulación humana, en grados: muñeca hacia el índice, hacia el meñique y hacia la palma o el dorso, y giro del antebrazo
 RADIAL, CUBITAL, FLEXION, PRONACION = 20, 35, 60, 80
-HUMANOS = {'juana', 'cleopatra', 'isis', 'anubis', 'zeus', 'atenea', 'arquero', 'ramses', 'hefesto', 'momia', 'medusa', 'leonidas', 'dama', 'tercio'}  # shortcut: solo quien ya tiene las posturas ajustadas a los topes; añadir a los demás al rehacer cada modelo
+HUMANOS = {'juana', 'cleopatra', 'isis', 'anubis', 'zeus', 'atenea', 'arquero', 'ramses', 'hefesto', 'momia', 'medusa', 'leonidas', 'dama', 'artemisia', 'tercio'}  # shortcut: solo quien ya tiene las posturas ajustadas a los topes; añadir a los demás al rehacer cada modelo
 def muneca(l, A, R):
     """Giro del antebrazo y de la mano más parecidos a A y R que puede hacer una persona. Los dos se miden desde el reposo."""
     e = (H['hand_' + l] - H['lowerarm_' + l]).normalized(); idx = H['index_01_' + l] - H['pinky_01_' + l]; pal = e.cross(idx).normalized(); lado = pal.cross(e)
@@ -131,6 +132,12 @@ def inter(ps, t):
         r[k] = None if xs[0] is None else V([curva(ts, [x[j] for x in xs], tk) for j in range(3)]) if isinstance(xs[0], V) else curva(ts, xs, tk)
     return r
 
+def envaina(M, p):
+    """La espada dentro de la vaina, que cuelga de la cadera. funda: 1 en la vaina, 0 en la mano; pomo: 1 con la mano en la espada envainada; vuelca: 0 con la palma sobre el pomo, 1 en la empuñadura para tirar; saca: metros fuera."""
+    P = M['pelvis'] @ REST['pelvis'].inverted(); c, eje = REST['vaina'].translation, V([*sc['vaina']][3:]); X = [*sc['envaina']]
+    P = P @ Matrix.Translation(c) @ (rot('X', p['ladea']) @ rot('Y', p['abre'])).to_4x4() @ Matrix.Translation(-c); M['vaina'] = P @ REST['vaina']
+    S = P @ Matrix.Translation(-eje * p['saca']) @ Matrix([X[i:i + 4] for i in (0, 4, 8, 12)]); p['_espada'] = S @ REST['arma']; a = math.pi / 2 * p['vuelca']; hoja = S.to_3x3() @ ARMA0['r']
+    k = p['pomo']; p['manoD'] = p['manoD'].lerp(S @ (H['hand_r'] + PUNO['r']) - hoja * .112 * (1 - p['vuelca']), k); p['lanza'] = p['lanza'].normalized().lerp(P.to_3x3() @ V((1, 0, 0)) * math.cos(a) + hoja * math.sin(a), k)
 def resolver(p):
     """Devuelve la matriz de mundo de cada hueso para la pose p."""
     M = {}
@@ -148,8 +155,9 @@ def resolver(p):
             M[n] = Matrix.Translation(u) @ (marco(v - u, polo) @ marco(u0, polo0).transposed() @ REST[n].to_3x3()).to_4x4()
         return f
     for n in ORDEN:
+        if n == 'vaina': continue  # ya la puso envaina()
         fk(n)
-        if n == 'pelvis': M[n].translation = M[n].translation + p['pel']; gira(n, Rp)
+        if n == 'pelvis': M[n].translation = M[n].translation + p['pel']; gira(n, Rp); 'vaina' in B and envaina(M, p)
         elif n.startswith('spine'):
             gira(n, qp.slerp(qc, int(n[-1]) / 3).to_matrix())
             if n == 'spine_03' and 'cuenco' in p: acunar(M, p)
@@ -201,7 +209,7 @@ def resolver(p):
             l = n[-1]; j = int(n.split('_')[1]); f = n.split('_')[0]
             hd = (H['middle_01_' + l] - H['hand_' + l]).normalized(); ej = (H['index_01_' + l] - H['pinky_01_' + l]).normalized(); pal = hd.cross(ej); pal = -pal if pal.z > 0 else pal
             if f == 'thumb': g = (12, 28, 30)[j - 1]; ej = hd
-            else: g = {'r': (62, 78, 45), 'l': (50, 70, 40)}[l][j - 1] * (p['garra'] if (PERSONAJE, l) == ('cleopatra', 'r') or PERSONAJE == 'dama' or not (p['lanza'] if l == 'r' else p.get('asta')) and not (l == 'l' and p['escudo']) else 1)
+            else: g = {'r': (62, 78, 45), 'l': (50, 70, 40)}[l][j - 1] * (p['garraD'] if PERSONAJE == 'artemisia' and l == 'r' else p['garra'] if (PERSONAJE, l) == ('cleopatra', 'r') or PERSONAJE == 'dama' or not (p['lanza'] if l == 'r' else p.get('asta')) and not (l == 'l' and p['escudo']) else 1)
             if l == 'r' and 'indice' in p: g = g + ((4 if f == 'index' else (62, 78, 45)[j - 1]) - g) * p['indice']  # estira el índice y recoge los demás para señalar
             u = (T[n] - H[n]).normalized(); obj = pal if f != 'thumb' else (H['pinky_01_' + l] - H['index_01_' + l]).normalized() * .3 + pal
             eje = u.cross(obj).normalized()
@@ -225,6 +233,10 @@ def resolver(p):
             d = p['lanza'].normalized(); g = M['hand_r'].to_3x3() @ REST['hand_r'].to_3x3().transposed(); M[n] = Matrix.Translation(M['hand_r'].translation + g @ PUNO['r'] + d * p['resbala']) @ ((g @ ARMA0['r']).rotation_difference(d).to_matrix() @ g @ REST[n].to_3x3()).to_4x4()
         elif n == 'arma' and p['vuelta']:  # gira el arma dentro del puño, sin mover la mano
             gira(n, M['hand_r'].to_3x3() @ REST['hand_r'].to_3x3().transposed() @ Matrix.Rotation(math.radians(p['vuelta']), 3, DR['r']))
+        elif n == 'arma' and 'vaina' in B:
+            h = M['hand_r'] @ REST['hand_r'].inverted(); c = h @ (H['hand_r'] + PUNO['r']); hoja = h.to_3x3() @ ARMA0['r']  # apunta: la muñeca no llega a alinear hoja y brazo, así que la empuñadura se cruza en la palma
+            M[n] = Matrix.Translation(c) @ Q().slerp(hoja.rotation_difference(p['lanza']), p['apunta']).to_matrix().to_4x4() @ Matrix.Translation(-c) @ M[n]
+            k = p['funda']; E = p['_espada']; M[n] = Matrix.Translation(M[n].translation.lerp(E.translation, k)) @ M[n].to_quaternion().slerp(E.to_quaternion(), k).to_matrix().to_4x4()
         elif n.startswith('cola'):
             k = int(n[-1]); gira(n, Rp @ rot('Z', 9 * k * math.sin(p['fase'] - .8 * k)) @ rot('X', 4 * k * math.sin(p['fase'] - .8 * k + 1)))
     if 'cuerda' in B: tensar(M, p)
@@ -274,7 +286,7 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
         muestras.append((i, p))
     previo = {}
     for i, p in muestras:
-        if i % 2 and i != n: continue
+        if i % 2 and i != n and PERSONAJE != 'artemisia': continue  # su mano se da la vuelta deprisa y la espada quieta en la vaina se saldría entre dos claves
         M = resolver(p)
         for b in ORDEN:
             if b.startswith(DEL_JUEGO): continue  # las mueve el juego: capa.ts y serpientes.ts
@@ -285,7 +297,7 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
             previo[b] = q.copy(); pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = q; pb.keyframe_insert('rotation_quaternion', frame=i)
             k = {'flecha': p.get('sale'), **({'arma': p['carga']} if PERSONAJE == 'cleopatra' else {})} if PERSONAJE != 'ramses' else {'flecha': p['sale'] * (1 - p['carga']), 'arma': p['carga'], **dict.fromkeys(('arco', 'arco_a', 'arco_b', 'cuerda', 'carcaj'), 1 - p['carga'])}
             if b in k: pb.scale = V((1, 1, 1)) * max(.001, k[b]); pb.keyframe_insert('scale', frame=i)
-            if b in ('pelvis', 'cuerda', 'flecha') or b == 'arma' and ('cuenco' in p or 'resbala' in p): pb.location = l; pb.keyframe_insert('location', frame=i)
+            if b in ('pelvis', 'cuerda', 'flecha') or b == 'arma' and ('cuenco' in p or 'vaina' in B or 'resbala' in p): pb.location = l; pb.keyframe_insert('location', frame=i)
     return act
 
 def respira(p, u):
@@ -357,7 +369,7 @@ CETRO = con(CONJURO, base=dict(manoD=V((-.40, -.30, 1.14)), lanza=V((.06, -.16, 
 MANOS = con(ESTILOS['medusa'], base=dict(manoD=V((-.32, -.34, 1.14)), manoI=V((.32, -.36, 1.16)), hpit=2))
 ESTILOS.update({n: e for e, ns in (
     (con(PICA, **ESCUDO), 'mirmidon teutonico'), (PICA, 'almogavar constantino tariq cuchulainn'), (LLEVA(PICA), 'ciro'), (ESTILOS['arturo'], 'pelayo vercingetorix nevski almanzor'),
-    (REY, 'trajano balduino carlomagno enrique napoleon batu'), (SABLE, 'agustina artemisia guillermo bismarck grant belisario pedro nelson barbarroja mehmed wellington'), (HACHA, 'molay chingshih hospitalario'), (LLEVA(HACHA), 'matasanos'),
+    (REY, 'trajano balduino carlomagno enrique napoleon batu'), (SABLE, 'agustina guillermo bismarck grant belisario pedro nelson barbarroja mehmed wellington'), (HACHA, 'molay chingshih hospitalario'), (LLEVA(HACHA), 'matasanos'),
     (MAZO, 'rostam ilia enkidu ricardo marduk'), (PUNZA, 'dartagnan grace'), (LLEVA(PUNZA), 'suntzu'), (BASTON, 'federico luis'), (MANDOBLE, 'godofredo varego lincoln'), (FUSIL, 'brigada jenizaro'), (ESTILOS['gengis'], 'subotai'),
     (con(ESTILOS['gengis'], base=dict(ala=0, pliega=24), alza=dict(ala=26, pliega=4), golpe=dict(ala=-6, pliega=40)), 'ishtar'), (ESTILOS['merlin'], 'huitzilopochtli'), (CETRO, 'soliman tezcatlipoca jerjes hammurabi teodora ivan catalina tudor abderraman tubman'),
     (LLEVA(CETRO), 'justiniano enheduanna ana wallada'), (LLEVA(ESTILOS['merlin']), 'hildegarda'), (MANOS, 'anahita nuwa rasputin nightingale derviche'), (LLEVA(MANOS), 'richelieu averroes')) for n in ns.split()})
@@ -411,6 +423,12 @@ ESTILOS['hefesto'] = con(TAJO, base=dict(pel=V((0, .01, -.03)), pyaw=-10, yaw=6,
 ESTILOS['medusa'] = dict(base=dict(lanza=None, escudo=None, asta=None, garra=.22, pel=V((-.035, .02, -.012)), pyaw=-16, prol=7, yaw=12, rol=-4, hyaw=6, hpit=6, hrol=5, manoD=V((-.275, -.03, 1.10)), codoD=V((-1, .55, .1)), manoI=V((.335, -.05, .84)), codoI=V((.5, .85, -.1)), pieI=V((.075, -.20, 0)), pieIy=14, talI=10, pieD=V((-.105, .08, 0)), pieDy=-30),
     alza=dict(pel=V((0, .09, -.06)), pyaw=8, yaw=12, pit=-5, hyaw=0, hpit=4, garra=.75, manoI=V((.47, -.30, 1.30)), codoI=V((.9, .4, -.3)), manoD=V((-.44, -.24, 1.12)), codoD=V((-.7, .7, -.2)), pieI=V((.12, -.20, .04)), talI=-10),
     golpe=dict(pel=V((0, -.26, -.13)), pyaw=-26, ppit=5, yaw=-14, pit=9, hyaw=0, hpit=-2, garra=.10, manoI=V((.08, -.92, 1.42)), codoI=V((.8, .1, -.6)), manoD=V((-.52, .10, 1.00)), codoD=V((-.5, .9, .2)), pieI=V((.13, -.52, 0)), pieIy=4, talD=26), hunde=dict(pel=V((0, -.28, -.14)), manoI=V((.07, -.95, 1.40))))
+# la palma sobre el pomo de la espada envainada, el codo atrás y pegado, y el otro brazo caído; desenvaina, arma el golpe por encima del hombro y taja en diagonal
+FUERA = dict(funda=0, pomo=0, vuelca=1, saca=.5, ladea=4, abre=4, garraD=1)
+ESTILOS['artemisia'] = dict(base=dict(pel=V((0, .01, -.012)), pyaw=-10, yaw=4, hyaw=6, hpit=0, escudo=None, asta=None, garra=.25, garraD=.5, funda=1, pomo=1, vuelca=0, apunta=0, saca=0, ladea=0, abre=0, manoD=V((-.24, -.16, 1.05)), codoD=V((-.35, 1, -.1)), lanza=V((.10, -.70, .70)), manoI=V((.335, -.03, .84)), codoI=V((.45, .9, -.1)), pieI=V((.135, -.09, 0)), pieD=V((-.145, .07, 0)), pieDy=-30),
+    alza=dict(**FUERA, manoD=V((-.36, .04, 1.78)), codoD=V((-.95, .3, .1)), lanza=V((.02, .70, .70)), manoI=V((.26, -.56, 1.30)), codoI=V((.8, .4, -.5))),
+    golpe=dict(**FUERA, manoD=V((-.04, -1.06, .98)), codoD=V((-.6, .2, -.8)), lanza=V((.30, -.94, -.10)), manoI=V((.50, .10, 1.06)), codoI=V((.4, .9, -.1))),
+    hunde=dict(manoD=V((.14, -.90, .82)), lanza=V((.62, -.72, -.36))), carrera=dict(brazoD=None, ladea=20, abre=6))
 # serena, con el cuenco de las ofrendas entre las dos manos. SUELTA son las manos vacías: palmas enfrentadas y dedos hacia delante
 ESTILOS['dama'] = dict(base=dict(pel=V((0, .02, -.015)), pyaw=-8, yaw=4, hyaw=5, hpit=2, cuenco=V((0, 0, 0)), aseD=1, aseI=1, abreD=0, abreI=0, garra=.30, indice=0, manoD=V((-.10, -.27, 1.12)), codoD=V((-.35, .6, -.7)), lanza=V((.10, -.10, 1)), dedosD=V((1, -.25, -.12)), escudo=None,
         manoI=V((.10, -.27, 1.12)), codoI=V((.35, .6, -.7)), asta=V((-.10, -.10, 1)), dedosI=V((-1, -.25, -.12)), pieI=V((.105, -.11, 0)), pieD=V((-.12, .08, 0)), pieDy=-26),
@@ -517,7 +535,15 @@ hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], corre, True)
 # salto hacia atrás para volver al sitio: se agacha, empuja, recoge las piernas y cae flexionando. Los pies están en el aire entre IMPULSO y CAIDA de luchador.ts
 mueve = lambda k, dy, dz: BASE[k] + (V((0, dy * .4, dz * (.4 if dz > 0 else 1.5))) if PERSONAJE == 'cleopatra' else V((0, dy, dz))); pI, pD = BASE['pieI'], BASE['pieD']
 apoya = dict(manoI=V((.42, -.52, .95)), codoI=V((.9, .3, -.2)), asta=V((.05, -.45, .89))) if PERSONAJE == 'cleopatra' else {}  # agachada, el cetro se inclina hacia delante para que la muñeca no se doble
-hacer('salto', 1.1, [(0, BAJA), (.14, pose(pel=V((0, -.04, -.27)), pit=24, hpit=-8, manoD=mueve('manoD', .14, -.12), **(apoya or dict(manoI=mueve('manoI', .02, -.16))))),
+if PERSONAJE == 'artemisia':  # suelta el pomo, le da la vuelta a la mano y tira hacia arriba; al volver, envaina según cae del salto
+    guardia = pose(**{**FUERA, 'pel': V((0, -.02, -.05)), 'manoD': V((-.37, -.32, 1.06)), 'codoD': V((-.8, .6, -.2)), 'lanza': V((.12, -.74, .62)), 'manoI': V((.40, -.14, .98)), 'codoI': V((.6, .8, -.1))}); tira = dict(vuelca=1, ladea=4, abre=4, garraD=1)
+    saca = [(.07, pose(garraD=.2, vuelca=.5, ladea=2, pyaw=-12, hpit=3)), (.16, pose(**tira, pyaw=-15, yaw=0, pel=V((0, .02, -.05)), hpit=2)), (.31, pose(**tira, saca=.5, pyaw=-22, yaw=-8, pit=-3, pel=V((0, .05, -.06)), codoD=V((-1, .2, .3)), manoI=V((.34, -.30, 1.10)), codoI=V((.7, .7, -.3))))]
+    mete = lambda t, **k: [(t, pose(**{**tira, 'saca': .5, 'codoD': V((-1, .2, .3)), **k})), (t + .22, pose(**tira, hpit=8, **k)), (t + .32, pose(garraD=.2, vuelca=.5, ladea=2, hpit=4, **k)), (t + .42, BAJA)]
+    g = lambda **k: {**guardia, **k}
+    hacer('salto', 1.4, [(0, guardia), (.14, g(pel=V((0, -.04, -.27)), pit=24, hpit=-8, manoD=V((-.40, -.18, .94)), manoI=V((.44, .02, .84)))), (.21, g(pel=V((0, .13, .02)), pit=-12, hpit=6, talI=50, talD=36, manoD=V((-.42, -.36, 1.18)), manoI=V((.46, -.24, 1.14)))),
+        (.44, g(pel=V((0, .06, .03)), pit=18, hpit=-6, pieI=pI + V((0, -.12, .38)), talI=26, pieD=pD + V((0, -.10, .30)), talD=48, manoD=V((-.44, -.36, 1.22)), manoI=V((.50, -.20, 1.20)))), (.64, g(pel=V((0, -.05, .01)), pit=8, hpit=2, pieI=pI + V((0, .04, .10)), talI=24, pieD=pD + V((0, .10, .03)), talD=30, manoD=V((-.43, -.34, 1.18)), manoI=V((.52, -.14, 1.12)))),
+        (.72, g(pel=V((0, .02, -.14)), pit=16, talI=8, talD=10, manoI=V((.48, -.16, .98)))), (.82, g(pel=V((0, .06, -.28)), pit=24, hpit=-12, manoI=V((.46, -.18, .86)))), *mete(.98)])
+else: hacer('salto', 1.1, [(0, BAJA), (.14, pose(pel=V((0, -.04, -.27)), pit=24, hpit=-8, manoD=mueve('manoD', .14, -.12), **(apoya or dict(manoI=mueve('manoI', .02, -.16))))),
     (.21, pose(pel=V((0, .13, .02)), pit=-12, hpit=6, talI=50, talD=36, manoD=mueve('manoD', -.10, .14), **(apoya or dict(manoI=mueve('manoI', -.04, .14))))),
     (.44, pose(pel=V((0, .06, .03)), pit=18, hpit=-6, pieI=pI + V((0, -.12, .38)), talI=26, pieD=pD + V((0, -.10, .30)), talD=48, manoD=mueve('manoD', -.16, .20), **(apoya or dict(manoI=mueve('manoI', -.06, .16))))),
     (.64, pose(pel=V((0, -.05, .01)), pit=8, hpit=2, pieI=pI + V((0, .04, .10)), talI=24, pieD=pD + V((0, .10, .03)), talD=30, manoD=mueve('manoD', -.08, .16), **(apoya or dict(manoI=mueve('manoI', -.02, .12))))),
@@ -548,6 +574,9 @@ elif PERSONAJE == 'momia':  # Mordisco: echa atrás la cabeza, se lanza al cuell
         (1.18, tira), (1.28, tira), (1.44, muerde(boca=1.35, yaw=8)), (1.50, muerde(yaw=8, pel=V((0, -.40, -.22)))), (1.62, muerde(yaw=8, boca=.5, hyaw=10, pel=V((0, -.40, -.24)))), (1.72, muerde(yaw=8, hyaw=-8, pel=V((0, -.40, -.24)))), (1.84, muerde(yaw=8, boca=.4, pel=V((0, -.38, -.22)))), (2.3, BAJA)])
 elif PERSONAJE == 'cleopatra':  # la esconde antes de que basico() la mande de vuelta, a los 1,31 s
     hacer('ataque', 1.6, [(0, BAJA), (.24, {**busca, 'carga': 0}), (.28, busca), (.40, saca), (.48, alza), (.54, alza), (.70, golpe), (.90, hunde), (1.06, vuelve), (1.20, guarda), (1.26, {**guarda, 'carga': 0}), (1.6, BAJA)])
+elif PERSONAJE == 'artemisia':
+    corta = [(.58, dict(golpe, pel=V((0, -.22, -.14)), yaw=6, pit=6, manoD=V((-.26, -.62, 1.66)), lanza=V((.04, -.16, 1)), pieI=V((.133, -.50, .03)), talD=18))]
+    hacer('ataque', 1.6, [(0, BAJA), *saca, (.44, alza), (.50, alza), *corta, (.70, golpe), (.92, hunde), (1.25, g(pel=V((0, -.12, -.08)), pieI=V((.145, -.38, .05)), talI=-8, talD=12)), (1.6, guardia)])
 elif PERSONAJE == 'dama':  # Alza el cuenco y lo estrella contra el suelo; baja el brazo izquierdo y señala con el derecho mientras cae la luz, y junta las manos para recibir el nuevo. Los tiempos son los de estrellar() en poderes.ts, que apunta el brazo al rival
     recto = dict(pyaw=0, yaw=0, hyaw=0, pieI=V((.11, -.20, 0)))
     senala = lambda y, z: pose(**{**recto, **SUELTA(.27, -.02, .80, pel=V((0, .01, -.02)), pit=-2, hpit=-2, abreD=16, abreI=4), 'indice': 1,
@@ -581,6 +610,7 @@ SUELO = {**ROD, **PLANO, **dict(pel=V((0, 0, -.83)), pyaw=0, yaw=0, ppit=84, pit
                                 manoD=V((-.46, -.62, .055)), manoI=V((.44, -.56, .055)), codoD=V((-1, .2, .3)), codoI=V((1, .2, .3)))}
 if PERSONAJE in HUMANOS: ROD.update(lanza=V((.35, -.94, .25)))  # al caer de rodillas levanta la punta para no clavarla en el suelo
 if PERSONAJE == 'cleopatra': ROD.update(manoI=V((.42, -.30, .80)), asta=V((.10, .10, 1))); SUELO.update(asta=V((-.75, -.65, .08)))
+if PERSONAJE == 'artemisia': ROD.update(ladea=44, abre=14); SUELO.update(pomo=0, ladea=2, abre=60)  # la vaina no se clava en el suelo
 if 'ala' in BASE: ROD.update(ala=-12); SUELO.update(ala=-24, pliega=4)
 hacer('derrota', 1.6, [(0, BAJA), (.16, herido), (.30, herido), (.68, pose(**ROD)), (.80, pose(**ROD)), (1.18, pose(**SUELO)), (1.6, pose(**SUELO))])
 CON_ESCUDO, CON_ARCO = dict(manoI=V((.58, -.22, 1.30)), codoI=V((.7, .7, -.5)), escudo=V((.75, -.6, .25))), dict(manoD=V((-.42, -.05, 1.02)), codoD=BASE['codoD'], manoI=V((.36, -.14, 1.98)), codoI=V((1, .1, -.3)), asta=V((.12, -.1, 1)))
@@ -600,7 +630,9 @@ FESTEJO = dict(jaguar=dict(manoI=V((.58, -.22, 1.34)), codoI=V((.7, .7, -.5)), e
 if CUELGA.get(PERSONAJE) or PERSONAJE in 'richelieu matasanos suntzu ciro justiniano enheduanna ana wallada hildegarda averroes'.split(): FESTEJO[PERSONAJE] = {}
 if PERSONAJE == 'dama': FESTEJO['dama'] = dict(cuenco=V((0, -.12, .17)))  # alza la ofrenda sin taparse la cara
 arriba = arr(**FESTEJO.get(PERSONAJE, CON_ESCUDO if BASE['escudo'] else CON_ARCO if BASE.get('asta') and not BASE['lanza'] else {})); abajo = dict(arriba); abajo.update(pel=V((0, .02, -.05)), pit=-3, hpit=-6, **{k: arriba[k] - V((0, .02, .20)) for k in ('manoD', 'manoI') if (PERSONAJE, k) not in (('medusa', 'manoD'), ('cleopatra', 'manoD'))})  # Medusa no se quita la mano de la cadera, y Cleopatra celebra con el cetro
-hacer('victoria', 2.4, [(0, BAJA), *sube, (.50, arriba), (.72, abajo), (1.02, arriba), (1.34, abajo), (1.66, arriba), (1.92, arriba), *[(2.16, p_) for _, p_ in sube], (2.4, BAJA)])
+if PERSONAJE == 'artemisia':
+    arriba, abajo = ({**p_, **FUERA} for p_ in (arriba, abajo)); hacer('victoria', 2.8, [(0, BAJA), *saca, (.60, arriba), (.82, abajo), (1.12, arriba), (1.44, abajo), (1.76, arriba), (2.0, arriba), *mete(2.32)])
+else: hacer('victoria', 2.4, [(0, BAJA), *sube, (.50, arriba), (.72, abajo), (1.02, arriba), (1.34, abajo), (1.66, arriba), (1.92, arriba), *[(2.16, p_) for _, p_ in sube], (2.4, BAJA)])
 
 # --- habilidades especiales: el nombre de la animación es el id de la habilidad en src/reglas/heroes.ts. El momento del impacto está en main.ts
 FONDO = dict(pel=V((0, -.40, -.21)), pyaw=8, ppit=10, yaw=22, pit=14, hyaw=2, hpit=6, pieI=V((.13, -.68, 0)), pieIy=4, talD=34)  # zancada larga
@@ -694,6 +726,10 @@ HABILIDADES = {
         *[(t, pose(pel=V((0, -.26, -.12)), pyaw=8, ppit=6, yaw=24, pit=12, hyaw=0, hpit=2, vuelta=180, manoD=V((-.12, -.84, z)), codoD=V((-.8, .2, -.6)), lanza=V((.05, -.30, .95)), manoI=V((.50, -.10, 1.08)), codoI=V((.3, .9, -.1)), escudo=V((.88, -.45, .1)), pieI=V((.14, -.52, 0)), talD=28)) for t, z in ((.84, 1.40), (1.02, 1.28))],
         (1.32, pose(pel=V((0, -.12, -.06)), pyaw=-6, yaw=8, pit=2, hyaw=0, hpit=-4, manoD=V((-.30, -.52, 1.50)), codoD=V((-.8, .4, -.5)), lanza=V((0, -.10, 1)), pieI=V((.125, -.34, .03)), talD=10)),
         (1.75, pose(pel=V((0, -.10, -.05)), pyaw=-8, yaw=8, hyaw=0, hpit=-4, manoD=V((-.32, -.48, 1.46)), codoD=V((-.8, .4, -.5)), lanza=V((0, -.06, 1)), pieI=V((.125, -.32, 0)), talD=8)), (2.4, BAJA)]),
+    # desenvaina, se encoge con la espada baja y embiste a fondo como el espolón de su trirreme, con el otro brazo echado atrás
+    'artemisia': ('artemisia', 3., lambda: [(0, BAJA), *saca, (.48, g(pel=V((0, .05, -.05)), pyaw=-20, yaw=-10, pit=-4, hpit=-3, manoD=V((-.34, -.22, 1.80)), codoD=V((-.95, .2, .1)), lanza=V((.05, -.10, 1)), manoI=V((.40, -.10, 1.02)))),
+        *[(t, g(pel=V((0, y, z)), pyaw=-26, yaw=-14, pit=pit, hyaw=2, hpit=-2, apunta=1, manoD=V((-.20, y - .74, 1.42)), codoD=V((-1, .3, -.2)), lanza=V((.03, -1, .02)), manoI=V((.42, .06, 1.00)), codoI=V((.6, .8, -.1)), pieI=V((.14, -.42, 0)), talD=14)) for t, y, z, pit in ((.76, -.14, -.09, 5), (.90, -.12, -.08, 3), (1.80, -.13, -.08, 4), (1.95, -.17, -.10, 7), (2.20, -.12, -.08, 3))],
+        *mete(2.45)]),
     # planta la lanza, da un paso y alza el escudo delante de los suyos
     'atenea': ('atenea', 2.4, lambda: [(0, BAJA), (.38, pose(pel=V((0, .04, -.12)), pyaw=-22, yaw=-10, pit=10, hpit=8, manoI=V((.30, -.26, 1.00)), codoI=V((.7, .7, -.2)), escudo=V((.70, -.70, .1)))),
         *[(t, pose(pel=V((0, -.12, -.06)), pyaw=-6, yaw=4, pit=-4, hyaw=0, hpit=-6, manoI=V((.04, -.52, z)), codoI=V((1, -.1, -.1)), escudo=V((.06, -1, .16)), pieI=V((.13, -.40, 0)), talD=14)) for t, z in ((.80, 1.46), (1.20, 1.50), (1.70, 1.47))], (2.4, BAJA)]),
@@ -797,7 +833,7 @@ def gafas():
     return [(0, BAJA), (.35, g), (.65, g), (1.0, BAJA)]
 def descarga(): return [(0, BAJA), (.40, pose(**APUNTA)), (.93, pose(**APUNTA)), (1.0, pose(**{**APUNTA, 'pit': -3, 'manoD': V((-.10, -.17, 1.44)), 'lanza': V((.02, -1, .08))})), (1.35, pose(**APUNTA)), (1.9, BAJA)]
 GESTOS = {gafas: (1.0, 'baronrojo'), ordena: (2.3, 'agustina batu suntzu chingshih drake guillermo sherman eisenhower tudor enrique mehmed barbarroja'), triple: (2.2, 'dartagnan'), sema: (2.6, 'derviche'), tamborea: (2.3, 'chamana'), descarga: (1.9, 'jenizaro'),
-          salto: (2.2, 'templario ragnar cuauhtemoc gilgamesh rostam godofredo varego ilia carlomagno'), combo: (2.1, 'cid loki musashi viriato mulan bonny molay ricardo bismarck federico belisario pedro almanzor'), estocada: (1.9, 'tomoe1 capitan quijote boudica mirmidon almogavar artemisia cuchulainn constantino grant napoleon nelson'), giro: (2., 'tomoe guanyu'), grito: (2.1, 'hercules legionario momia escudera inmortal terracota pelayo khutulun enkidu vercingetorix grace teutonico ivan nevski brigada marine wellington tariq'),
+          salto: (2.2, 'templario ragnar cuauhtemoc gilgamesh rostam godofredo varego ilia carlomagno'), combo: (2.1, 'cid loki musashi viriato mulan bonny molay ricardo bismarck federico belisario pedro almanzor'), estocada: (1.9, 'tomoe1 capitan quijote boudica mirmidon almogavar cuchulainn constantino grant napoleon nelson'), giro: (2., 'tomoe guanyu'), grito: (2.1, 'hercules legionario momia escudera inmortal terracota pelayo khutulun enkidu vercingetorix grace teutonico ivan nevski brigada marine wellington tariq'),
           invoca: (2.3, 'adriano odin1 ragnar1 amaterasu1 isabel capitan1 lezo quetzalcoatl1 trajano ciro anahita hammurabi marduk balduino justiniano catalina lincoln rosie luis nightingale soliman abderraman'), conjuro: (2.4, 'odin amaterasu isabel1 moctezuma quetzalcoatl druida morrigan huitzilopochtli tezcatlipoca jerjes anahita1 nuwa enheduanna matasanos hospitalario hildegarda teodora ana rasputin tubman richelieu wallada averroes'), disparo: (1.9, 'jinete ninja ishtar patton macarthur'), HABILIDADES['gengis'][2]: (2.2, 'subotai')}
 for ps, (dur, ids) in GESTOS.items():
     for n in ids.split():

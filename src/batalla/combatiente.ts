@@ -35,7 +35,7 @@ export abstract class Combatiente {
   /** Lo que marcarán las barras cuando terminen de moverse. */
   meta: { vida: number; proteccion: number };
   caido = false;
-  /** La barra de turno la última vez que se miró, para avisar de lo que gana o pierde. */
+  /** El medidor de turno la última vez que se miró, para avisar de lo que gana o pierde. */
   barra = 0;
   protected mallas: { o: THREE.Mesh; propio: THREE.MeshStandardMaterial; piedra?: THREE.MeshStandardMaterial }[] = [];
   private lienzo = document.createElement('canvas');

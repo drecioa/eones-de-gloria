@@ -32,7 +32,7 @@ export interface Unidad {
   ataque: number;
   defensa: number;
   velocidad: number;
-  /** Barra de turno, de 0 a 100. */
+  /** Medidor de turno, de 0 a 100. */
   barra: number;
   /** Turnos propios que faltan para volver a usar la especial. */
   recargas: number[];
@@ -768,7 +768,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   return ev;
 }
 
-/** El buque insignia activo gasta su turno en llamar a un barco de `refuerzos`. Entra con la barra de turno llena y hace su efecto de entrada. */
+/** El buque insignia activo gasta su turno en llamar a un barco de `refuerzos`. Entra con el medidor de turno lleno y hace su efecto de entrada. */
 export function reforzar(b: Batalla, a: Unidad): Evento[] {
   const u = b.activa;
   if (!u || !refuerzos(b).includes(a)) throw new Error('Refuerzo no válido');

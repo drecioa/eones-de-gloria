@@ -307,7 +307,7 @@ test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
   assert.deepEqual([arturo.efectos, merlin.efectos, bou2.efectos], [{ furia: 2, acierto: 2 }, { furia: 1, frenesi: 2 }, { frenesi: 2 }]);
 });
 
-test('Piratas: roban vida, protección, barra de turno y efectos', () => {
+test('Piratas: roban vida, protección, medidor de turno y efectos', () => {
   // Ching Shih: 10 % de ataque y un 25 % del daño de vuelta a los Piratas; Barbanegra suma su 20 %.
   let b = bat('chingshih barbanegra aquiles', 'hercules leonidas', SIN_SUERTE, 13);
   const [chingshih, barbanegra, aquiles, hercules, leonidas] = b.unidades;

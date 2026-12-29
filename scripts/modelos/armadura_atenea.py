@@ -19,21 +19,9 @@ def radio_en(T_, a, z): x = a / (2 * math.pi) * NA % NA; i = int(x); t = (z - Z0
 TT = tabla([arbT], .165); en_torso = lambda a, z, s=0: cen(a, radio_en(TT, a, z) + s, z, YC)
 frontal = lambda a: math.exp(-(math.sin(a / 2) / .26) ** 2) + math.exp(-(math.cos(a / 2) / .26) ** 2)  # 1 en el centro del pecho y de la espalda
 
-# --- hojas y ramas de laurel en relieve
-def cerca(sups, p, eje): q, n = min((t.find_nearest(p)[:2] for t in sups), key=lambda k: (p - k[0]).length); return q, n if n.dot(q - eje(q)) > 0 else -n
 en_eje = lambda p: V((0, YC, p.z))
-def hoja(c, d, L, W, sups, peso, eje=en_eje, alto=.0045, nombre='hoja', mat=O_):
-    _, n = cerca(sups, c, eje); d = (d - n * d.dot(n)).normalized(); lat = n.cross(d)
-    def f(u, v): w = 2 * u - 1; q, m = cerca(sups, c + d * L * v + lat * w * W * max(.02, math.sin(math.pi * min(1, v * .92 + .06))) ** .8, eje); return q + m * (.001 + alto * (1 - .75 * abs(w)) * (1 - .5 * v))
-    pesar(rejilla(nombre, f, 4, 5, mat), peso)
-def rama(pts, n, L, W, sups, peso, eje=en_eje, abre=38, r=.0028, t0=.12, alto=.0045):
-    """Tallo que pasa por pts, con n pares de hojas y una en la punta."""
-    P = [V([tramo([p[k] for p in pts], i / 16) for k in range(3)]) for i in range(17)]; P = suave(P, 3); Q = [cerca(sups, p, eje) for p in P]
-    pesar(tubo('tallo', [q + m * .002 for q, m in Q], r, O_, False, 5), peso)
-    for i in range(n):
-        t = mezcla(t0, .88, i / max(1, n - 1)); k = min(15, int(t * 16)); d = (P[k + 1] - P[k]).normalized(); m = Q[k][1]; e = 1 - .25 * t
-        for s in (1, -1): hoja(P[k].lerp(P[k + 1], t * 16 - k), Matrix.Rotation(math.radians(abre * s), 3, m) @ d, L * e, W * e, sups, peso, eje, alto)
-    hoja(P[-1], P[-1] - P[-2], L * .85, W * .85, sups, peso, eje, alto)
+_rama = rama
+def rama(pts, n, L, W, sups, peso, eje=en_eje, *a, **k): _rama(pts, n, L, W, sups, peso, eje, *a, mat=O_, **k)
 
 # --- búho de frente, como dibujo de alturas: (x, y) entre -1 y 1
 def buho(x, y):
