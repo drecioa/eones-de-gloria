@@ -22,7 +22,7 @@ export const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   wellington: { alcance: 1.55, alto: 2.35 }, nightingale: {}, soliman: { alto: 2.5 }, mehmed: { alcance: 1.55, alto: 2.4 }, jenizaro: { alcance: 1.5, alto: 2.35 }, barbarroja: { alcance: 1.55, alto: 2.35 }, derviche: { alto: 2.25 }, abderraman: {},
   almanzor: { alcance: 1.55, alto: 2.3 }, tariq: { alcance: 1.75, alto: 2.35 }, wallada: {}, averroes: {},
 };
-/** Sitios de cada bando, de delante atrás. Los ocupan primero los que pelean cuerpo a cuerpo. */
+/** Sitios de cada bando: el centro de la primera fila, que es del líder, sus dos lados y la segunda fila. Los ocupan primero los que pelean cuerpo a cuerpo. */
 export const PUESTOS: [number, number][][] = [
   [[-2.4, 0.1], [-1.5, 2.1], [-3.2, -1.6], [-3.8, 1.9], [-4.7, 0.5]],
   [[2.2, -0.4], [1.9, -3.1], [3.9, 1.1], [3.7, -2.1], [5.8, -1.5]],

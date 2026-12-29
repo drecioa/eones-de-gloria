@@ -132,8 +132,8 @@ async function formar(avance: HTMLElement) {
     listos++;
     contar();
   }));
-  // En tierra se colocan delante los que pelean cuerpo a cuerpo.
-  const lejano = (u: Unidad) => Number(!FICHAS[u.heroe.id]?.alcance);
+  // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
+  const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
   const usados = new Set<string>();
   campo.luchadores = batalla.unidades.map((u) => {
