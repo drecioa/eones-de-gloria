@@ -399,12 +399,11 @@ ESTILOS['hefesto'] = con(TAJO, base=dict(pel=V((0, .01, -.03)), pyaw=-10, yaw=6,
 ESTILOS['medusa'] = dict(base=dict(lanza=None, escudo=None, asta=None, garra=.22, pel=V((-.035, .02, -.012)), pyaw=-16, prol=7, yaw=12, rol=-4, hyaw=6, hpit=6, hrol=5, manoD=V((-.275, -.03, 1.10)), codoD=V((-1, .55, .1)), manoI=V((.335, -.05, .84)), codoI=V((.5, .85, -.1)), pieI=V((.075, -.20, 0)), pieIy=14, talI=10, pieD=V((-.105, .08, 0)), pieDy=-30),
     alza=dict(pel=V((0, .09, -.06)), pyaw=8, yaw=12, pit=-5, hyaw=0, hpit=4, garra=.75, manoI=V((.47, -.30, 1.30)), codoI=V((.9, .4, -.3)), manoD=V((-.44, -.24, 1.12)), codoD=V((-.7, .7, -.2)), pieI=V((.12, -.20, .04)), talI=-10),
     golpe=dict(pel=V((0, -.26, -.13)), pyaw=-26, ppit=5, yaw=-14, pit=9, hyaw=0, hpit=-2, garra=.10, manoI=V((.08, -.92, 1.42)), codoI=V((.8, .1, -.6)), manoD=V((-.52, .10, 1.00)), codoD=V((-.5, .9, .2)), pieI=V((.13, -.52, 0)), pieIy=4, talD=26), hunde=dict(pel=V((0, -.28, -.14)), manoI=V((.07, -.95, 1.40))))
-# serena, con el cuenco de las ofrendas entre las dos manos; al atacar lo recoge en el brazo derecho y tiende la izquierda abierta, como en su vista de invocación
-TIENDE = dict(aseI=0, abreI=34, garra=.08, codoI=V((.7, .3, -.7)), asta=V((-1, -.12, .16)), dedosI=V((.10, -.58, .80)))
+# serena, con el cuenco de las ofrendas entre las dos manos. SUELTA son las manos vacías: palmas enfrentadas y dedos hacia delante
 ESTILOS['dama'] = dict(base=dict(pel=V((0, .02, -.015)), pyaw=-8, yaw=4, hyaw=5, hpit=2, cuenco=V((0, 0, 0)), aseD=1, aseI=1, abreD=0, abreI=0, garra=.30, manoD=V((-.10, -.27, 1.12)), codoD=V((-.35, .6, -.7)), lanza=V((.10, -.10, 1)), dedosD=V((1, -.25, -.12)), escudo=None,
-        manoI=V((.30, -.40, 1.20)), codoI=V((.35, .6, -.7)), asta=V((.1, -.3, 1)), dedosI=V((0, -1, .2)), pieI=V((.105, -.11, 0)), pieD=V((-.12, .08, 0)), pieDy=-26),
-    alza=dict(pel=V((0, .06, -.04)), pyaw=-2, yaw=10, pit=-5, hpit=-2, cuenco=V((-.07, .02, .01)), aseI=0, abreI=20, garra=.25, manoI=V((.30, -.30, 1.44)), codoI=V((.8, .5, -.4)), asta=V((-.3, -.2, 1)), dedosI=V((-.1, -.7, .7))),
-    golpe=dict(TIENDE, pel=V((0, -.14, -.07)), pyaw=-18, yaw=-14, pit=6, hyaw=0, hpit=0, cuenco=V((-.07, .02, .0)), manoI=V((.14, -.80, 1.46)), pieI=V((.12, -.36, 0)), talD=12), hunde=dict(manoI=V((.14, -.83, 1.44))))
+        manoI=V((.10, -.27, 1.12)), codoI=V((.35, .6, -.7)), asta=V((-.10, -.10, 1)), dedosI=V((-1, -.25, -.12)), pieI=V((.105, -.11, 0)), pieD=V((-.12, .08, 0)), pieDy=-26),
+    alza=dict(pel=V((0, .06, -.02)), pit=-9, hpit=-6, cuenco=V((0, -.05, .34))), golpe=dict(pel=V((0, -.10, -.10)), pit=20, cuenco=V((0, -.16, -.06))), hunde={})
+SUELTA = lambda x, y, z, **k: dict(aseD=0, aseI=0, garra=.12, manoD=V((-x, y, z)), lanza=V((-.25, -.45, .85)), dedosD=V((-.10, -.85, -.45)), codoD=V((-.7, .5, -.6)), manoI=V((x, y, z)), asta=V((.25, -.45, .85)), dedosI=V((.10, -.85, -.45)), codoI=V((.7, .5, -.6)), **k)
 # golpea el tambor que lleva en el brazo izquierdo
 ESTILOS['chamana'] = dict(base=dict(manoD=V((-.26, -.42, 1.16)), codoD=V((-.9, .4, -.3)), lanza=V((.55, -.50, .66)), manoI=V((.26, -.34, 1.10)), codoI=V((.8, .5, -.5)), escudo=V((-.30, -.80, .52))),
     alza=dict(pit=-5, hpit=-6, yaw=-6, manoD=V((-.44, -.30, 1.52)), lanza=V((.10, -.30, .95)), manoI=V((.26, -.38, 1.22))), golpe=dict(pel=V((0, -.02, -.07)), pit=8, hpit=6, yaw=14, manoD=V((-.16, -.56, 1.24)), lanza=V((.80, -.05, .10)), manoI=V((.24, -.38, 1.20))), hunde=dict(manoD=V((-.20, -.58, 1.28))))
@@ -536,6 +535,12 @@ elif PERSONAJE == 'momia':  # Mordisco: echa atrás la cabeza, se lanza al cuell
         (1.18, tira), (1.28, tira), (1.44, muerde(boca=1.35, yaw=8)), (1.50, muerde(yaw=8, pel=V((0, -.40, -.22)))), (1.62, muerde(yaw=8, boca=.5, hyaw=10, pel=V((0, -.40, -.24)))), (1.72, muerde(yaw=8, hyaw=-8, pel=V((0, -.40, -.24)))), (1.84, muerde(yaw=8, boca=.4, pel=V((0, -.38, -.22)))), (2.3, BAJA)])
 elif PERSONAJE == 'cleopatra':  # la esconde antes de que basico() la mande de vuelta, a los 1,31 s
     hacer('ataque', 1.6, [(0, BAJA), (.24, {**busca, 'carga': 0}), (.28, busca), (.40, saca), (.48, alza), (.54, alza), (.70, golpe), (.90, hunde), (1.06, vuelve), (1.20, guarda), (1.26, {**guarda, 'carga': 0}), (1.6, BAJA)])
+elif PERSONAJE == 'dama':  # Alza el cuenco y lo estrella contra el suelo; abre las manos mientras cae la luz y las junta para recibir el nuevo. Los tiempos son los de estrellar() en poderes.ts
+    recto = dict(pyaw=0, yaw=0, hyaw=0, pieI=V((.11, -.20, 0)))
+    abre = lambda z: pose(**recto, **SUELTA(.34, -.44, z, pel=V((0, .01, -.02)), pit=-5, hpit=-7, abreD=16, abreI=16))
+    hacer('ataque', 2.7, [(0, BAJA), (.16, pose(pel=V((0, .02, -.07)), pit=9, hpit=8, pyaw=0, yaw=0, hyaw=0, cuenco=V((0, 0, -.02)))), (.44, pose(**recto, pel=V((0, .06, -.01)), pit=-10, hpit=-4, cuenco=V((0, -.03, .36)), abreD=12, abreI=12)), (.52, pose(**recto, pel=V((0, .07, -.01)), pit=-11, hpit=-4, cuenco=V((0, -.02, .38)), abreD=12, abreI=12)),
+        (.64, pose(**recto, pel=V((0, -.08, -.10)), pit=20, hpit=10, cuenco=V((0, -.18, .02)), abreD=8, abreI=8)), (.74, pose(**recto, **SUELTA(.17, -.56, .92, pel=V((0, -.11, -.14)), pit=27, hpit=8, abreD=8, abreI=8))), (.88, pose(**recto, **SUELTA(.20, -.54, .92, pel=V((0, -.10, -.13)), pit=24, hpit=2, abreD=8, abreI=8))),
+        (1.16, abre(1.20)), (1.62, abre(1.23)), (2.05, pose(pel=V((0, .01, -.03)), pit=4, hpit=12, hyaw=0)), (2.7, BAJA)])
 else: hacer('ataque', 1.6, [(0, BAJA), *sube, (.42, alza), (.52, alza), *corta, (.70, golpe), (.92, hunde), (1.25, vuelve), (1.6, BAJA)])
 if PERSONAJE == 'aquiles':
     herido = pose(pel=V((-.02, .15, -.08)), pyaw=-26, ppit=-6, yaw=-14, pit=-13, rol=6, hyaw=-18, hpit=-12, manoD=V((-.56, .08, 1.24)), lanza=V((-.22, .10, 1)), manoI=V((.42, -.20, 1.32)), escudo=V((.5, -.85, .2)), talI=-10, pieI=V((.15, -.17, 0)))
@@ -621,10 +626,9 @@ HABILIDADES = {
     'isis': ('isis', 2.6, lambda: [(0, BAJA), (.42, pose(pel=V((0, .02, -.08)), pyaw=-4, pit=8, hpit=12, hyaw=0, manoD=V((-.30, -.42, 1.12)), lanza=V((.10, -.06, 1)), manoI=V((.10, -.38, 1.26)), codoI=V((.8, .4, -.5)))),
         *[(t, pose(pel=V((0, -.04, -.01)), pyaw=0, yaw=0, pit=-7, hpit=-10, hyaw=0, manoD=V((-.70, -.22, z)), codoD=V((-.4, .6, -.7)), lanza=V((-.14, -.04, 1)), manoI=V((.74, -.20, z + .06)), codoI=V((.4, .6, -.7)), garra=.15)) for t, z in ((.95, 1.44), (1.40, 1.48), (1.80, 1.46))],
         (2.2, pose(pel=V((0, .01, -.03)), manoD=V((-.54, -.28, 1.20)), manoI=V((.50, -.32, 1.24)), codoI=V((.5, .7, -.5)))), (2.6, BAJA)]),
-    # ofrece el cuenco en alto, lo suelta y lo guía con la izquierda tendida mientras vuela hasta el herido; luego lo recoge. El vuelo lo pone poderes.ts con estos mismos tiempos
-    'dama': ('dama', 3.4, lambda: [(0, BAJA), (.36, pose(pel=V((0, .02, -.07)), pit=8, hpit=14, hyaw=0, cuenco=V((0, .01, -.03)))), *[(t, pose(pel=V((0, .02, 0)), pyaw=0, yaw=0, pit=-6, hyaw=0, hpit=-10, cuenco=V((0, -.09, z)), abreI=10, abreD=10)) for t, z in ((.80, .24), (.92, .26))],
-        *[(t, pose(**{**TIENDE, 'pel': V((0, -.10, -.03)), 'pyaw': -14, 'yaw': -8, 'pit': 1, 'hyaw': 0, 'hpit': -5, 'cuenco': V((0, -.09, .26)), 'aseD': 0, 'manoI': V((.24, -.76 - d, 1.52 + d)), 'pieI': V((.12, -.30, 0)), 'talD': 8})) for t, d in ((1.28, 0), (1.80, .02), (2.30, 0))],
-        (2.75, pose(pel=V((0, .01, -.01)), pyaw=-4, yaw=0, pit=-3, hyaw=0, hpit=-2, cuenco=V((0, -.05, .12)), abreI=8, garra=.2)), (3.4, BAJA)]),
+    # sin dejar de mirar al frente, alza el cuenco al cielo con las dos manos y lo sostiene mientras cae la luz
+    'dama': ('dama', 2.7, lambda: [(0, BAJA), (.34, pose(pel=V((0, .02, -.08)), pyaw=0, yaw=0, pit=9, hpit=14, hyaw=0, cuenco=V((0, .01, -.03)))), *[(t, pose(pel=V((0, .02, .01)), pyaw=0, yaw=0, pit=-8, hyaw=0, hpit=-14, pieI=V((.11, -.18, 0)), cuenco=V((0, -.05, z)), codoD=V((-.9, .1, -.5)), codoI=V((.9, .1, -.5)), abreI=22, abreD=22)) for t, z in ((.86, .56), (1.30, .59), (1.80, .58))],
+        (2.25, pose(pel=V((0, .02, -.03)), pyaw=-4, yaw=0, hyaw=0, hpit=4, cuenco=V((0, -.03, .12)), abreI=6, abreD=6)), (2.7, BAJA)]),
     # se lleva la mano al corazón y alza el anj ante los suyos
     'isis1': ('isis', 2.3, lambda: [(0, BAJA), (.36, pose(pel=V((0, .03, -.06)), pit=6, hpit=10, hyaw=0, manoD=V((-.36, -.34, 1.10)), manoI=V((.10, -.24, 1.32)), codoI=V((.9, .2, -.4)))),
         *[(t, pose(pel=V((0, -.08, 0)), pyaw=-12, yaw=6, pit=-5, hpit=-12, hyaw=0, pieI=V((.12, -.26, 0)), talD=10, manoD=V((-.26, -.42, z)), codoD=V((-.8, .2, -.5)), lanza=V((.02, -.12, 1)), manoI=V((.10, -.24, 1.36)), codoI=V((.9, .2, -.4)))) for t, z in ((.80, 1.66), (1.50, 1.70))],

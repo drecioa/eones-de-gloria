@@ -4,6 +4,7 @@ import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/comb
 import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
+import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { acero, alAire, aspid, atardecer, bala, barra, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
@@ -19,7 +20,7 @@ export const COLOR: Record<string, string> = {
   atenea: '#ffe08a', hercules: '#ffb060', isis: '#5fe0d0', leonidas: '#ff6a4a', hefesto: '#ff8a2a', adriano: '#d9a0ff', legionario: '#ff5a4a', ramses: '#ffd24a', momia: '#b8d070', cid: '#ffcf6a', templario: '#ffffff', jinete: '#ffc27a', odin: '#8fb8ff', loki: '#5dff7a',
   ragnar: '#ff7a4a', escudera: '#7fb0ff', amaterasu: '#ffd76a', tomoe: '#ff8aa0', musashi: '#bfe0ff', ninja: '#b48cff', viriato: '#ffb86a', isabel: '#ffd98a', capitan: '#ff6a5a', quijote: '#ffe6b0', lezo: '#ffa04a', tercio: '#ff7a5a',
   cuauhtemoc: '#ffb24a', moctezuma: '#4affc0', quetzalcoatl: '#4aff9a', inmortal: '#e0a8ff', guanyu: '#5dff8a', mulan: '#ff8a7a', terracota: '#e0a070', gilgamesh: '#ffc85a', boudica: '#ff9a4a', druida: '#9aff6a', morrigan: '#c06aff', bonny: '#ff7a5a',
-  mirmidon: '#ffb87a', arquero: '#ffdf8a', trajano: '#c88aff', dama: '#ff9a7a', pelayo: '#6fb8ff', almogavar: '#ffb05a', agustina: '#ff7a4a', batu: '#7ab8ff', subotai: '#ffd08a', khutulun: '#7ae0ff', chamana: '#8ae0ff', huitzilopochtli: '#4ac8ff',
+  mirmidon: '#ffb87a', arquero: '#ffdf8a', trajano: '#c88aff', dama: '#ffd98a', pelayo: '#6fb8ff', almogavar: '#ffb05a', agustina: '#ff7a4a', batu: '#7ab8ff', subotai: '#ffd08a', khutulun: '#7ae0ff', chamana: '#8ae0ff', huitzilopochtli: '#4ac8ff',
   tezcatlipoca: '#b8b0d8', ciro: '#ffd86a', jerjes: '#e0a0ff', artemisia: '#5ad0d8', rostam: '#ffa04a', anahita: '#6ad8ff', suntzu: '#ff9a5a', nuwa: '#7affc8', enkidu: '#c8d06a', hammurabi: '#6a9aff', enheduanna: '#c0a8ff', ishtar: '#ff6a9a',
   marduk: '#7ac0ff', vercingetorix: '#8ad86a', cuchulainn: '#ff5a5a', chingshih: '#ff5a6a', drake: '#ff9a3a', grace: '#5ae0a0', matasanos: '#a0ff8a', balduino: '#fff0b0', godofredo: '#ffe08a', molay: '#ff7a3a', ricardo: '#ff6a5a', hospitalario: '#ff9a9a',
   guillermo: '#ffb05a', bismarck: '#c0d0e0', federico: '#7aa0ff', baronrojo: '#ff4a3a', hildegarda: '#9aff8a', teutonico: '#e8f0ff', constantino: '#ffe07a', belisario: '#ffb86a', justiniano: '#d08aff', teodora: '#e06aff', varego: '#ff6a4a', ana: '#ff9ad0',
@@ -233,7 +234,7 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1) {
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   const { alcance } = l.ficha, id = l.u.heroe.id;
-  if (alcance) await l.correr(a.raiz.position, alcance); else await l.mirar(a.raiz.position);
+  if (alcance) await l.correr(a.raiz.position, alcance); else if (id !== 'dama') await l.mirar(a.raiz.position);
   let inicio = mundo.t;
   l.animar('ataque');
   if (id === 'momia') {
@@ -255,6 +256,8 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
       void l.blandir(id === 'musashi' ? 'l' : mano, color(l), 0.5, parte);
       await hasta(inicio, IMPACTO, evs);
     }
+  } else if (id === 'dama') {
+    return estrellar(l, a, evs, inicio);
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
@@ -264,7 +267,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else {
     await espera(inicio + (l.ficha.impacto ?? IMPACTO) - mundo.t);
     adelantar(evs);
-    const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : id === 'dama' ? l.hueso('hand_l') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
+    const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
     if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
     else if (POLVORA[id]) await disparar(l, 'r', a.pecho(), POLVORA[id]);
     else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6);
@@ -292,6 +295,53 @@ async function morder(l: Luchador, a: Luchador, inicio: number) {
   a.encajar(false);
   void alAire('DESTELLO', boca(), '#ff9a4a', 0.3, 1.3, 0.16);
   soltar(boca(), { color: verde, n: 16, fuerza: 3, vida: 0.5, tam: 0.1, peso: 7 });
+}
+
+/** La luz baja del cielo hasta los pies de `x` y se queda un momento sobre él. La promesa acaba cuando llega al suelo. */
+async function caeLuz(x: Luchador, c: string, ancho: number, dura: number) {
+  const p = suelo(x).clone(), cielo = v3(p.x, 9, p.z);
+  let k = 0;
+  void haz(() => cielo, () => v3(p.x, 9 * (1 - k * k), p.z), c, 0.4 * ancho, 0, 0.4);
+  await durante(0.18, (q) => { k = q; });
+  void columna(p, c, ancho, 9, dura);
+  void columna(p, '#fffdf2', 0.4 * ancho, 9, 0.8 * dura);
+  void enSuelo('HALO', p, c, 1.6 * ancho, 3.2 * ancho, dura, 0, 0.8);
+  void fogonazo(x.pecho(1.8), c, 40 * ancho, 0.8 * dura);
+  const fin = mundo.t + 0.7 * dura;
+  void cadaCuadro(() => { soltar(v3(p.x, 1.5 + 2.5 * Math.random(), p.z), { color: '#fff0c4', n: 1, fuerza: 0.2, sube: -1.6, vida: 1, tam: 0.07, freno: 0.3, radio: 0.7 * ancho }); return mundo.t > fin; });
+}
+
+/** Plegaria de la Dama de Elche: estrella el cuenco contra el suelo, la luz cae sobre el rival y otro cuenco le nace en las manos. Los tiempos son los de su «ataque» en animar.py. */
+async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
+  const SUELTA = 0.66, ROMPE = 0.8, frente = v3(Math.sin(l.raiz.rotation.y), 0, Math.cos(l.raiz.rotation.y)), TAM = 1.5; // desde la cámara, a su tamaño no se distinguiría
+  await hasta(t, SUELTA);
+  const mano = l.hueso('arma'), cae = mano.clone().addScaledVector(frente, 0.35).setY(0);
+  l.vuelo = (sitio, giro) => {
+    const k = Math.min(1, (mundo.t - t - SUELTA) / (ROMPE - SUELTA));
+    sitio.lerpVectors(mano, cae, k);
+    giro.premultiply(new THREE.Quaternion().setFromAxisAngle(v3(frente.z, 0, -frente.x), 0.7 * k));
+    l.arma(1 + (TAM - 1) * k);
+  };
+  await hasta(t, ROMPE);
+  l.vuelo = null;
+  l.arma(0.001);
+  romperCuenco(cae, frente, TAM);
+  suena('ceramica');
+  polvo(cae, 7, 1.4);
+  soltar(cae.setY(0.1), { color: '#ffd98a', n: 16, fuerza: 2.2, sube: 1, vida: 0.45, tam: 0.07, peso: 7 });
+  await hasta(t, 1.0);
+  const luz = caeLuz(a, color(l), 0.75, 0.9);
+  await hasta(t, 1.18, evs);
+  await luz;
+  void enSuelo('ONDA', suelo(a), color(l), 0.4, 3, 0.45);
+  const efectos = aplicar(evs, l);
+  await hasta(t, 1.75);
+  void desvanecerCuenco(0.4);
+  await hasta(t, 2.05);
+  soltar(l.hueso('arma').add(v3(0, 0.07, 0)), { color: '#ffe9b8', n: 14, fuerza: 0.6, vida: 0.5, tam: 0.08, radio: 0.12 });
+  await durante(0.25, (k) => l.arma(Math.max(0.001, k)));
+  await efectos;
+  await hasta(t, 2.4);
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
@@ -631,30 +681,19 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, forjar);
     await hasta(t, 2.9);
   },
-  // Ofrenda: alza el cuenco, lo suelta y lo guía con la mano tendida hasta el más herido, donde se vuelca; luego vuelve a sus manos.
+  // Ofrenda: sin dejar de mirar al frente, alza el cuenco al cielo y una luz cae sobre el aliado más herido.
   async dama(l, _a, evs) {
-    const t = mundo.t, e = evs.find((x) => x.tipo === 'cura'), x = e ? de(e.a) : l, SALE = 0.92, LLEGA = 1.45, VUELVE = 2.0, COGE = 2.6;
-    const suave = (de_: number, a: number) => THREE.MathUtils.smoothstep(mundo.t - t, de_, a), licor = () => l.hueso('arma').add(v3(0, 0.12, 0));
-    if (x !== l) void l.mirar(suelo(x));
+    const t = mundo.t, e = evs.find((x) => x.tipo === 'cura'), x = e ? de(e.a) : l, ofrenda = () => l.hueso('arma').add(v3(0, 0.14, 0));
     l.animar('dama');
-    await hasta(t, SALE);
-    l.vuelo = (sitio, giro) => {
-      const frente = v3(Math.sin(x.giro), 0, Math.cos(x.giro)), k = suave(SALE, LLEGA) - suave(VUELVE, COGE), vuelca = suave(LLEGA - 0.1, LLEGA + 0.15) - suave(VUELVE - 0.15, VUELVE + 0.1);
-      sitio.lerp(x.pecho(1.25).addScaledVector(frente, 0.55), k).y += 0.3 * Math.sin(k * Math.PI) * (x === l ? 0 : 1);
-      giro.premultiply(new THREE.Quaternion().setFromAxisAngle(v3(-frente.z, 0, frente.x), 1.15 * vuelca)); // hacia el pecho de quien la recibe
-      l.arma(1 + k); // desde la cámara, a su tamaño no se distinguiría
-    };
-    void cadaCuadro(() => { soltar(licor(), { color: '#ffd98a', n: 1, fuerza: 0.3, vida: 0.6, tam: 0.08, radio: 0.1 }); return mundo.t > t + LLEGA; });
-    await hasta(t, LLEGA);
-    void cadaCuadro(() => { soltar(licor().lerp(x.pecho(1.3), 0.4), { color: '#ffb52e', n: 5, fuerza: 0.4, vida: 0.6, tam: 0.12, peso: 6, radio: 0.07 }); return mundo.t > t + VUELVE - 0.1; });
-    await hasta(t, LLEGA + 0.2);
+    await hasta(t, 0.82);
+    void alAire('DESTELLO', ofrenda(), color(l), 0.3, 1.3, 0.4);
+    void cadaCuadro(() => { soltar(ofrenda(), { color: '#ffe9b8', n: 1, fuerza: 0.3, sube: 0.9, vida: 0.7, tam: 0.07, radio: 0.12 }); return mundo.t > t + 1.8; });
+    await hasta(t, 1);
+    await caeLuz(x, color(l), 0.95, 1.4);
+    await hasta(t, 1.32);
     avisarTurnos();
-    const efectos = repartir(l, evs, () => {});
-    await hasta(t, COGE);
-    l.vuelo = null;
-    l.arma(1);
-    await efectos;
-    await hasta(t, 3.1);
+    await repartir(l, evs, () => {});
+    await hasta(t, 2.3);
   },
   // Muro de escudos: dos espartanos llegan a sus lados, los tres se plantan de un pisotón y golpean las lanzas contra los escudos para que vayan a por él.
   async leonidas(l, _a, evs) {
