@@ -343,24 +343,24 @@ async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   await hasta(t, 0.88);
   const senala = (l.senala = { a: a.pecho(1.3), k: 0 }), suave = THREE.MathUtils.smoothstep;
   void cadaCuadro(() => {
-    senala.k = suave(mundo.t - t, 0.88, 1.12) * (1 - suave(mundo.t - t, 1.66, 1.98));
-    if (mundo.t - t < 1.98) return false;
+    senala.k = suave(mundo.t - t, 0.88, 1.5) * (1 - suave(mundo.t - t, 2.06, 2.42));
+    if (mundo.t - t < 2.42) return false;
     l.senala = null;
     return true;
   });
-  await hasta(t, 1.0);
+  await hasta(t, 1.4);
   const luz = caeLuz(a, color(l), 0.75, 0.9);
-  await hasta(t, 1.18, evs);
+  await hasta(t, 1.58, evs);
   await luz;
   void enSuelo('ONDA', suelo(a), color(l), 0.4, 3, 0.45);
   const efectos = aplicar(evs, l);
-  await hasta(t, 1.75);
+  await hasta(t, 2.15);
   void desvanecerCuenco(0.4);
-  await hasta(t, 2.05);
+  await hasta(t, 2.5);
   soltar(l.hueso('arma').add(v3(0, 0.07, 0)), { color: '#ffe9b8', n: 14, fuerza: 0.6, vida: 0.5, tam: 0.08, radio: 0.12 });
   await durante(0.25, (k) => l.arma(Math.max(0.001, k)));
   await efectos;
-  await hasta(t, 2.4);
+  await hasta(t, 2.85);
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
