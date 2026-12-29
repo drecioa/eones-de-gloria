@@ -57,8 +57,6 @@ for l in 'lr':
 
 # --- melena y barba: mechones con cuerpo, ondulados y acabados en punta
 concha('casquete', 'canas', lambda g: ZO + (.064 if abs(g) < 48 else mezcla(.064, -.085, paso(48, 78, abs(g)))), .007)
-def fuera_de(p, sep):
-    c, n = arbol.find_nearest(p)[:2]; return c + n * sep if (p - c).dot(n) < sep and (p - c).length < .12 else p
 CANA = (.80, .77, .71)  # color por vértice: las canas no gastan textura, que hace falta para la greca
 for capa_, n, r in ((0, 26, .0165), (1, 24, .0150), (2, 18, .0125)):
     for i in range(n):
@@ -70,23 +68,7 @@ for capa_, n, r in ((0, 26, .0165), (1, 24, .0150), (2, 18, .0125)):
             p = V(((CX + ab) * rad * math.sin(g), CR.y - (CY + ab) * rad * math.cos(g), CR.z + (CZ + ab) * math.cos(f) if cae == 0 else mezcla(CR.z, fin_, cae)))
             p += V((math.cos(g), math.sin(g), 0)) * on + V((math.sin(g), -math.cos(g), 0)) * on * .5 * math.cos(fase); l.append(fuera_de(p, .010 + .004 * capa_))
         mechon('melena', l, r, cuello_, CANA)
-caras = [(p.center.copy(), p.normal.copy()) for p in base.polygons if p.center.y < CR.y + .005 and p.normal.y < .30 and abs(p.center.x) < .085 and -.140 < p.center.z - ZO < -.030]
-random.shuffle(caras); raices = []
-for c, n in caras:
-    x, z = abs(c.x), c.z - ZO
-    if z > (-.066 if x < .044 else -.030 - .4 * (.085 - x)) or x < .028 and -.098 < z < -.066: continue
-    if all((c - a).length > .0135 for a, _ in raices): raices.append((c, n))
-for c, n in raices:
-    x = abs(c.x); L = .055 + .115 * math.exp(-(x / .045) ** 2) * paso(-.085, -.125, c.z - ZO) + .055 * paso(-.05, -.11, c.z - ZO); fase = random.uniform(0, 6.28); l = []; s = math.copysign(1, c.x)
-    for k in range(11):
-        t = k / 10; p = c - n * .004 + n * .026 * math.sin(math.pi * min(1, t * .75)) + V((c.x * -.55 * t * t, -.012 * t, -L * t)) + V((1, .3, 0)) * .0095 * math.sin(fase + 9 * t) * paso(0, .4, t); l.append(fuera_de(p, .004) if t > .15 else p)
-    mechon('barba', l, .0098 + .0040 * math.exp(-(x / .04) ** 2), cabeza, CANA)
-for s in (1, -1):  # bigote: tres mechones por lado, del surco de la nariz a la barba
-    for i in range(4):
-        l = []
-        for k in range(10):
-            t = k / 9; x = s * (.004 + .046 * t ** .85); z = ZO - .058 - .006 * i - .050 * t ** 1.8; h_ = arbol.ray_cast(V((x, -.6, z)), V((0, 1, 0)))[0]; l.append(V((x, (h_.y if h_ else CR.y - CY) - .007 - .007 * math.sin(math.pi * t), z)))
-        mechon('bigote', l, .0078, cabeza, CANA)
+barba_ondas(CANA)
 
 # --- laurel de oro: dos ramas abiertas por delante, por encima del pelo
 for s in (1, -1):

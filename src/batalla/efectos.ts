@@ -431,6 +431,24 @@ export const lanza = new THREE.Group();
   lanza.visible = false;
   scene.add(lanza);
 }
+/** `fondo` moteado de manchas oscuras: hierro forjado o madera quemada. */
+const cascarilla = (fondo: string, mota: string) => dibujo(256, (g, r) => {
+  g.fillStyle = fondo; g.fillRect(-r, -r, 2 * r, 2 * r);
+  g.filter = 'blur(3px)'; g.fillStyle = mota;
+  for (let i = 0; i < 260; i++) { g.globalAlpha = 0.3 + 0.5 * Math.random(); g.beginPath(); g.ellipse((Math.random() * 2 - 1) * r, (Math.random() * 2 - 1) * r, 4 + 14 * Math.random(), 2 + 7 * Math.random(), 3 * Math.random(), 0, 7); g.fill(); }
+});
+/** El yunque de Hefesto. El cuerno mira hacia +z y el origen está en el suelo. `tocon` y `barra` se esconden cuando cae solo. */
+export const yunque = new THREE.Group();
+export const tocon = new THREE.Mesh(new THREE.CylinderGeometry(0.21, 0.25, 0.44, 12).translate(0, 0.22, 0), new THREE.MeshStandardMaterial({ map: cascarilla('#6b4830', '#24140b'), roughness: 0.95 }));
+export const barra = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.34).translate(0, 0.84, 0), new THREE.MeshStandardMaterial({ color: '#40180a', emissive: '#ff5a14', emissiveIntensity: 2.6 }));
+export const acero = new THREE.MeshStandardMaterial({ map: cascarilla('#4d4843', '#1e1a18'), metalness: 0.8, roughness: 0.5, emissive: '#ffffff', emissiveMap: cascarilla('#ff4a0a', '#0c0100'), emissiveIntensity: 0, flatShading: true });
+{
+  // Perfil de costado: la base se estrecha en el talle y se abre en la mesa.
+  const bloque = new THREE.LatheGeometry([[0, 0.44], [0.24, 0.44], [0.24, 0.5], [0.13, 0.55], [0.11, 0.62], [0.17, 0.69], [0.17, 0.82], [0, 0.82]].map(([x, y]) => new THREE.Vector2(x, y)), 4, Math.PI / 4).scale(0.9, 1, 1.35);
+  yunque.add(tocon, barra, new THREE.Mesh(bloque, acero), new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 10).rotateX(Math.PI / 2).translate(0, 0.765, 0.27), acero));
+  yunque.visible = false;
+  scene.add(yunque);
+}
 /** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
 export const triplano = new THREE.Group();
 {
@@ -494,10 +512,10 @@ export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = lanza.visible = triplano.visible = aspid.visible = aguila.visible = balanza.visible = true;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aspid.visible = aguila.visible = balanza.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = lanza.visible = triplano.visible = aspid.visible = aguila.visible = balanza.visible = false;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aspid.visible = aguila.visible = balanza.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }
