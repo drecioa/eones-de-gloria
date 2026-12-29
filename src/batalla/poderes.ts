@@ -7,7 +7,7 @@ import { balanza, corazon, inclinar } from './balanza.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, atardecer, bala, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
+import { acero, alAire, atardecer, bala, barra, columna, coronas, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, oroCorona, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
 import { VUELO, sueltas } from './serpientes.ts';
@@ -245,7 +245,7 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1) {
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   const { alcance } = l.ficha, id = l.u.heroe.id;
-  if (alcance) await l.correr(a.raiz.position, alcance); else if (id !== 'dama') await l.mirar(a.raiz.position);
+  if (alcance) await l.correr(a.raiz.position, alcance); else if (id !== 'dama' && id !== 'isabel') await l.mirar(a.raiz.position);
   let inicio = mundo.t;
   l.animar('ataque');
   if (id === 'momia') {
@@ -269,6 +269,8 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     }
   } else if (id === 'dama') {
     return estrellar(l, a, evs, inicio);
+  } else if (id === 'isabel') {
+    return cetroDeLuz(l, a, evs, inicio);
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
@@ -353,6 +355,25 @@ async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   await durante(0.25, (k) => l.arma(Math.max(0.001, k)));
   await efectos;
   await hasta(t, 2.4);
+}
+
+/** Mandato real de Isabel: la luz se junta en el rubí del cetro, cruza el campo en un haz y deja al rival señalado. Los tiempos son los de su «ataque» en animar.py. */
+async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number) {
+  const c = color(l), rubi = () => l.hueso('punta_r');
+  await hasta(t, 0.2);
+  void cadaCuadro(() => { const p = v3().randomDirection().multiplyScalar(0.55); soltar(rubi().add(p), { color: c, n: 2, fuerza: 2.2, vida: 0.24, tam: 0.08, hacia: p.negate().normalize(), radio: 0.02 }); return mundo.t > t + 0.6; });
+  await hasta(t, 0.66, evs);
+  const k = { x: 0 };
+  void durante(0.12, (q) => { k.x = q; });
+  void haz(rubi, () => rubi().lerp(a.pecho(), k.x), c, 0.34, 0, 0.62);
+  void alAire('DESTELLO', rubi(), '#fff0c4', 0.4, 1.7, 0.55);
+  void fogonazo(rubi(), c, 26, 0.5);
+  await hasta(t, 0.8);
+  chispas(a.pecho(), l, 22);
+  void alAire('HALO', a.pecho(), c, 0.6, 1.9, 0.5);
+  void enSuelo('CRUZ', suelo(a), c, 1.1, 2.1, 1.1, 0.06);
+  await aplicar(evs, l);
+  await hasta(t, 1.6);
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
@@ -722,6 +743,56 @@ const PODERES: Record<string, Poder> = {
     avisarTurnos();
     await repartir(l, evs, () => {});
     await hasta(t, 2.3);
+  },
+  // Tanto monta: alza el cetro sin dejar de mirar al frente; las coronas de Castilla y Aragón bajan sobre el aliado, se hacen una y lo ciñen de luz.
+  async isabel(l, _a, evs) {
+    const t = mundo.t, c = color(l), salto = (q: Luchador) => q.u.barra - q.barra, x = companeros(l).sort((p, q) => salto(q) - salto(p))[0] ?? l; // el elegido es a quien le ha saltado la barra de turno
+    const UNE = 1.45, BAJA = 1.95, sobre = suelo(x).clone().add(v3(0, x.ficha.alto ?? 2.2, 0));
+    l.animar('isabel');
+    void atardecer(1.3, 0.5);
+    await hasta(t, 0.7);
+    void alAire('DESTELLO', l.hueso('punta_r'), c, 0.4, 1.8, 0.6);
+    void durante(BAJA - 0.7, () => {
+      const k = Math.min(1, (mundo.t - t - 0.7) / (UNE - 0.7)), q = Math.max(0, (mundo.t - t - UNE) / (BAJA - UNE)), s = k * k * (3 - 2 * k);
+      oroCorona.opacity = Math.min(1, k * 3, (1 - q) * 3);
+      coronas.forEach((o, i) => {
+        const lado = (i ? 1 : -1) * 1.7 * (1 - s), g = 1.9 * (1 - s);
+        o.visible = i === 0 || k < 1; // unidas, basta con una
+        o.position.copy(sobre).add(v3(lado * Math.cos(g), 0.3 + 1.1 * (1 - s) - 0.4 * q * q, lado * Math.sin(g)));
+        o.rotation.y = g * 2 + q;
+        o.scale.setScalar(1.15 + 0.25 * Math.sin(Math.PI * q));
+        if (k < 1) soltar(o.position, { color: '#ffe9b8', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.07, radio: 0.3 });
+      });
+    }).then(() => { for (const o of coronas) o.visible = false; });
+    await hasta(t, UNE);
+    const junto = sobre.clone().add(v3(0, 0.45, 0));
+    void alAire('DESTELLO', junto, '#fff0c4', 0.6, 2.6, 0.5);
+    void fogonazo(junto, c, 32, 0.6);
+    void columna(suelo(x), c, 0.7, 8, 1.1);
+    void enSuelo('ONDA', suelo(x), c, 0.5, 3.6, 0.7);
+    avisarTurnos();
+    await repartir(l, evs, (q) => q.bañar(c));
+    await hasta(t, 2.2);
+  },
+  // Santa Hermandad: barre a los rivales con el cetro y a los pies de cada uno queda la cruz de la hermandad; al más fuerte le cae además la luz que lo hace callar.
+  async isabel1(l, _a, evs) {
+    const t = mundo.t, c = color(l), rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido), calla = evs.find((e) => e.tipo === 'efecto' && e.efecto === 'silencio') as { a: number } | undefined;
+    l.animar('isabel1');
+    void atardecer(1.5, 0.6);
+    await hasta(t, 0.56);
+    void l.blandir('r', c, 0.6, 0.45);
+    await hasta(t, 0.8);
+    void alAire('DESTELLO', l.hueso('punta_r'), c, 0.4, 1.8, 0.5);
+    for (const x of rivales.sort((p, q) => suelo(p).z - suelo(q).z)) {
+      void enSuelo('CRUZ', suelo(x), '#ff3a1c', 2.8, 1.7, 1.7);
+      subir(suelo(x), '#ffb35a', 16, 0.7, 0.8, 0.08);
+      await espera(0.09);
+    }
+    await hasta(t, 1.3);
+    if (calla) void caeLuz(de(calla.a), c, 0.6, 0.9);
+    avisarTurnos();
+    await repartir(l, evs, () => {});
+    await hasta(t, 2.2);
   },
   // Muro de escudos: dos espartanos llegan a sus lados, los tres se plantan de un pisotón y golpean las lanzas contra los escudos para que vayan a por él.
   async leonidas(l, _a, evs) {
@@ -1219,10 +1290,10 @@ Object.assign(PODERES, {
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
   tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
   hercules: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
-  isis1: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
+  isis1: alza(), adriano: alza(), odin1: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
-  amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), isabel1: conjuro(), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
+  amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), artemisia: melé(ESTOCADA, true), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
