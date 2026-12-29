@@ -1,6 +1,7 @@
 // Partículas, estelas, ondas, rayos y proyectiles. Sin imágenes que descargar: las texturas se dibujan en un lienzo.
 import * as THREE from 'three';
 import { aguila } from './aguila.ts';
+import { balanza } from './balanza.ts';
 import { camera, luzEfectos, oscurecer, renderer, scene } from './escenario.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
@@ -356,9 +357,9 @@ export function relampago(b: V, color = '#7fb6ff', ancho = 0.5) {
 
 // ---- Proyectiles ----
 
-const metal = new THREE.MeshStandardMaterial({ color: '#b9bec8', metalness: 1, roughness: 0.3 }), madera = new THREE.MeshStandardMaterial({ color: '#7a5532' }), pluma = new THREE.MeshStandardMaterial({ color: '#d8d2c2', side: THREE.DoubleSide });
+const metal = new THREE.MeshStandardMaterial({ color: '#c08a48', metalness: 1, roughness: 0.35 }), madera = new THREE.MeshStandardMaterial({ color: '#5a3a24', roughness: 0.8 }), pluma = new THREE.MeshStandardMaterial({ color: '#d8d2c2', roughness: 0.9, side: THREE.DoubleSide });
 function hacerFlecha() {
-  const f = new THREE.Group(), punta = new THREE.Mesh(new THREE.ConeGeometry(0.03, 0.1, 6).rotateX(Math.PI / 2).translate(0, 0, 0.45), metal);
+  const f = new THREE.Group(), punta = new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.03, 0.01, 0.075).translate(0, 0, 0.45), metal);
   f.add(punta, new THREE.Mesh(new THREE.CylinderGeometry(0.013, 0.013, 0.8, 6).rotateX(Math.PI / 2), madera));
   for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, -0.32).rotateZ(z), pluma));
   return f;
@@ -417,6 +418,7 @@ export const martillo = new THREE.Group();
   martillo.visible = false;
   scene.add(martillo);
 }
+scene.add(balanza);
 /** La lanza de Atenea suelta, para arrojarla. Mira hacia +z y el puño está en el origen. */
 export const lanza = new THREE.Group();
 {
@@ -510,10 +512,10 @@ export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aspid.visible = aguila.visible = true;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aspid.visible = aguila.visible = balanza.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aspid.visible = aguila.visible = false;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aspid.visible = aguila.visible = balanza.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }

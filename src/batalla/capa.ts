@@ -81,7 +81,7 @@ export class Capa {
     this.pecho.updateWorldMatrix(true, false);
     for (const [x, y] of this.tramos) { x.updateWorldMatrix(true, false); y.updateWorldMatrix(true, false); }
     for (const { hueso, eje, dir } of this.espaldas) dir.copy(eje).applyQuaternion(hueso.getWorldQuaternion(q));
-    if (this.quieta) {
+    if (this.quieta || a.setFromMatrixPosition(this.antes).distanceTo(b.setFromMatrixPosition(this.pecho.matrixWorld)) > 2) { // también si reaparece en otro sitio
       for (const { p, antes, enPecho } of this.red.flat()) antes.copy(p.copy(enPecho).applyMatrix4(this.pecho.matrixWorld));
       this.quieta = false;
     } else {

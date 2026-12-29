@@ -15,6 +15,10 @@ export interface Ficha {
   puesto: [number, number];
   /** Distancia al rival desde la que ataca cuerpo a cuerpo; depende de lo que mida el arma. Sin ella, ataca desde su sitio. */
   alcance?: number;
+  /** Metros por segundo al ir hacia el rival, si no son los de todos: la RAPIDEZ que tenga en animar.py. */
+  paso?: number;
+  /** Segundo de «ataque» en que suelta el disparo, si no es el de todos. */
+  impacto?: number;
   /** Altura de las barras, para los que llevan sombrero u orejas. */
   alto?: number;
 }
@@ -78,12 +82,13 @@ export class Luchador extends Combatiente {
     if (this.raiz.position.distanceTo(meta) <= distancia + 0.05) return;
     this.animar('carrera');
     this.acciones.carrera.timeScale = prisa; // las zancadas van al paso, para que los pies no patinen
+    const media = this.acciones.carrera.getClip().duration / 2 / prisa; // lo que tarda en volver a pisar
     let pisada = 0;
     await cadaCuadro((dt) => {
-      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = VELOCIDAD * prisa * dt;
+      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = (this.ficha.paso ?? VELOCIDAD) * prisa * dt;
       this.girar(Math.atan2(hacia.x, hacia.z), dt);
       this.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, paso));
-      if ((pisada += dt) > 0.28) { pisada = 0; polvo(this.raiz.position, 2, 0.6); }
+      if ((pisada += dt) > media) { pisada = 0; polvo(this.raiz.position, 2, 0.6); }
       return falta <= paso;
     });
   }

@@ -1,6 +1,6 @@
 # Viste a Hefesto según las vistas de Diego: mandil de cuero con tirantes cruzados y faja anudada, pantalón y botas, brazales cosidos, gorro de fragua, melena y barba entrecanas, martillo y tenazas.
 from ropero import *
-material('cuero_h', 'cuero', (.026, .010, .005), (.112, .041, .018), vetas=(.36, .125, .040)); material('cuero_o', 'cuero', (.020, .009, .005), (.074, .030, .015), vetas=(.24, .085, .030)); material('cuero_bo', 'cuero', (.040, .018, .009), (.130, .062, .030), vetas=(.32, .135, .055)); material('costura', 'tela', (.34, .13, .025), (.60, .27, .065), limpio=True)
+material('cuero_h', 'cuero', (.026, .010, .005), (.112, .041, .018), cuarteado=(.36, .125, .040)); material('cuero_o', 'cuero', (.020, .009, .005), (.074, .030, .015), cuarteado=(.24, .085, .030)); material('cuero_bo', 'cuero', (.040, .018, .009), (.130, .062, .030), cuarteado=(.32, .135, .055)); material('costura', 'tela', (.34, .13, .025), (.60, .27, .065), limpio=True)
 material('pano', 'tela', (.018, .016, .015), (.060, .054, .050)); material('oro_h', 'metal', (.50, .25, .050), (.88, .55, .16)); material('forja', 'metal', (.075, .070, .068), (.30, .285, .275)); material('tenaza', 'metal', (.055, .040, .032), (.20, .155, .125))
 ACABADO['piel'] = dict(valor=.72, sat=1.18, tinte=(1., .80, .62)); ACABADO['cejas'] = (.55, .45, .36); ACABADO['ojos'] = (.75, .62, .50)
 C_, O_, K_ = 'cuero_h', 'oro_h', 'costura'; PX = ZO / 1372; YC = -.045; random.seed(5)  # metros por píxel de las vistas
@@ -32,7 +32,7 @@ def falda(u, v, s=0):
     a = math.radians(mezcla(-122, 122, u)); y = mezcla(632, 1085, v); r0 = en_torso(a, zv(640)); r0 = math.hypot(r0.x, r0.y - YC) + .016
     r1 = 1 / math.hypot(math.sin(a) / .264, math.cos(a) / .205); k = [h_[3] for q in (zv(y), zv(y) + .03, zv(y) - .03) if (h_ := PA.ray_cast(V((0, YC, q)) + cen(a, .6, 0), -cen(a, 1, 0)))[0]]; r = max(mezcla(r0, r1, v ** .6), .6 - min(k) + .016 if k and min(k) < .55 else 0)
     n = math.hypot((a + .70) * .9, v + .06); pl = .021 * math.sin(math.atan2(a + .80, v + .06) * 11 + 1.5 * v) * paso(.02, .30, n) * (1 - .55 * v) + .008 * v * math.sin(5 * a + 1)  # los pliegues salen del nudo
-    return cen(a, r + pl + s, zv(y) + .006 * math.sin(4 * a) * v, YC)
+    return cen(a, r + pl + s + .034 * paso(.9, 1.6, abs(a)) * paso(0, .10, v), zv(y) + .006 * math.sin(4 * a) * v, YC)  # más holgada por detrás, donde empuja la pierna retrasada
 for n, f, nu, nv, w in (('peto', peto, 44, 30, rigido), ('mandil', falda, 84, 30, tronco)):
     o = rejilla(n, f, nu, nv, C_); grosor(o, .005); pesar(o, w)
 def canto(f, r, mat, w, m=.0, s=.003, arriba=True):

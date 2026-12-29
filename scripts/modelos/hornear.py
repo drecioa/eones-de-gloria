@@ -5,7 +5,7 @@ import numpy as np
 bpy.ops.wm.open_mainfile(filepath=OBRA + '/armado.blend')
 sc = bpy.context.scene; TAM = 2048; ACABADO = json.loads(sc.get('acabado', '{}'))
 for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.objects.remove(o)
-rig, cuerpo = bpy.data.objects['Esqueleto'], bpy.data.objects['Cuerpo']
+rig, cuerpo = bpy.data.objects['Esqueleto'], bpy.data.objects.get('Cuerpo')  # el carro de Ramsés no lleva cuerpo
 from nodos import *
 piezas = [bpy.data.objects[n] for n in sc['piezas']]
 crin = [o for o in piezas if o.name.startswith('crin')]; arm = [o for o in piezas if o not in crin]
@@ -51,6 +51,8 @@ def motivo(s, p, c, al, sucio):
         l = s.op('FRACT', s.op('MULTIPLY', s.op('ARCTAN2', x, y), 9.)); r = s.op('ADD', s.rampa(l, .10, .04), s.rampa(l, .90, .96)); c = s.mez(s.op('MULTIPLY', r, .85), c, sucio); al = s.op('ADD', al, s.op('MULTIPLY', r, -.8))
     if 'vetas' in p:  # lapislázuli: nubes claras y motas oscuras
         c = s.mez(s.rampa(s.ruido(15, 6, .7), .48, .60, 0., .6), c, C(*(x * 1.9 + .012 for x in p['claro']))); c = s.mez(s.rampa(s.ruido(24, 5, .7), .52, .62, 0., .8), c, C(*p['oscuro']))
+    if 'baja' in p: a, b, color = p['baja']; c = s.mez(s.rampa(s.op('ADD', z, s.op('MULTIPLY', s.ruido(9, 4), .12)), b, a), c, C(*color))  # se oscurece hacia el suelo, como las patas de un caballo
+    for centro, a, b, color in p.get('manchas', ()): c = s.mez(s.rampa(s.n('VectorMath', 1, operation='DISTANCE', i_0=s.obj, i_1=centro), a, b, 1., 0.), c, C(*color))
     if 'grano' in p:  # labrado menudo: cuentas con el fondo oscuro
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['grano'])); c = s.mez(s.rampa(d, .28, .50, 0., .85), c, sucio); al = s.op('MULTIPLY', d, -1.4)
     return c, al
@@ -92,9 +94,9 @@ def receta(nombre, s):
         poro = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=330.)
         c = s.mez(s.rampa(man, .3, .7), *((osc, cla) if propio else (C(.045, .018, .009), C(.17, .072, .032))))
         c = s.mez(s.op('MULTIPLY', canto, .7), c, C(*(x * 1.9 for x in cla[:3])) if propio else C(.36, .19, .10)); c = s.mez(s.op('MULTIPLY', hueco, .8), c, C(.012, .007, .005))
-        if propio and 'vetas' in propio:  # cuero cuarteado: las grietas dejan ver el tono vivo
+        if propio and 'cuarteado' in propio:  # cuero cuarteado: las grietas dejan ver el tono vivo
             d = s.n('TexVoronoi', 0, i_Vector=s.n('VectorMath', 0, operation='ADD', i_0=s.obj, i_1=s.n('VectorMath', 0, operation='MULTIPLY', i_0=s.n('TexNoise', 'Color', i_Vector=s.obj, i_Scale=22.), i_1=(.05, .05, .05))), i_Scale=40., feature='DISTANCE_TO_EDGE')
-            c = s.mez(s.op('MULTIPLY', s.rampa(d, 0., .11, .55, 0.), s.rampa(man, .38, .62, .10, 1.)), c, C(*propio['vetas']))
+            c = s.mez(s.op('MULTIPLY', s.rampa(d, 0., .11, .55, 0.), s.rampa(man, .38, .62, .10, 1.)), c, C(*propio['cuarteado']))
         return ao, c, s.op('ADD', s.rampa(man, .3, .7, .50, .72), s.op('MULTIPLY', canto, .1)), 0., s.op('ADD', s.op('MULTIPLY', poro, .5), man), .0022
     if nombre in ('tela', 'capa', 'bandera'):
         hilo = s.op('MULTIPLY', s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='X'), s.n('TexWave', 0, i_Vector=s.obj, i_Scale=190., i_Distortion=1.2, bands_direction='Z'))
@@ -120,6 +122,7 @@ def piel(s, img, labios):
     c = s.n('Gamma', 0, i_0=t, i_1=1.12);
     c = s.n('HueSaturation', 0, i_Hue=.497, i_Saturation=PIEL.get('sat', 1.12), i_Value=PIEL['valor'], i_Fac=1., i_Color=c)
     if 'tinte' in PIEL: c = s.n('VectorMath', 0, operation='MULTIPLY', i_0=c, i_1=PIEL['tinte'])
+    if 'surcos' in PIEL: c = s.mez(s.op('MULTIPLY', s.rampa(s.ao(.035), .70, .97, 1, 0), PIEL['surcos']), c, C(.006, .004, .004))  # piel oscura: sin esto los músculos no se leen
     if labios and 'labios' in PIEL: c = s.mez(.75, c, C(*PIEL['labios']))
     x, y, z = [s.n('SeparateXYZ', k, i_0=s.obj) for k in range(3)]
     pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
@@ -133,13 +136,13 @@ def piel(s, img, labios):
     c = s.mez(mugre, c, C(.16, .085, .05)); c = s.mez(s.op('MULTIPLY', hueco, .55), c, C(.085, .03, .018))
     g = s.n('RGBToBW', 0, i_0=t); poro = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=520.)
     al = s.op('ADD', s.op('MULTIPLY', g, 1.6), s.op('ADD', s.op('MULTIPLY', poro, .16), s.op('MULTIPLY', den, .5)))
-    return ao, c, .42 if labios else s.op('ADD', s.rampa(s.ruido(30), .3, .7, .46, .60), s.op('MULTIPLY', den, .2)), 0., al, .0016
+    return ao, c, .42 if labios else s.op('ADD', s.rampa(s.ruido(30), .3, .7, *PIEL.get('rug', (.46, .60))), s.op('MULTIPLY', den, .2)), 0., al, .0016
 
 # lado final de cada textura (color, resto): se ve a distancia de batalla y hay diez personajes en memoria
 REDUCIDO = {'armadura': (1024, 512), 'cuerpo': (512, 256)}
 import time; t = time.time()
 hornear(arm, 'armadura', TAM, receta, REDUCIDO['armadura']); print('armadura', time.time() - t)
-hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
+if cuerpo: hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
 # materiales sencillos para lo pequeño
 def simple(o, rug, alfa, tinte=None, lado=256):
     if not o: return

@@ -23,7 +23,8 @@ FICHAS = {
         macro=dict(gender=1.0, age=0.6, muscle=1.0, weight=0.75, proportions=0.85, height=0.72), piel='middleage_caucasian_male/middleage_caucasian_male', pelo='long01',
         rasgos={'chin/chin-width-incr': .5, 'head/head-rectangular': .4, 'eyebrows/eyebrows-trans-down': .4, 'neck/measure-neck-circ-incr': .6, **MUSCULO}),
     'anubis': dict(
-        macro=dict(gender=1.0, age=0.55, muscle=1.0, weight=0.45, proportions=1.0, height=0.75), piel='young_african_male/young_african_male', pelo=None, rasgos=MUSCULO),
+        macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.42, proportions=1.0, height=0.74), piel='young_african_male/young_african_male', pelo=None,
+        rasgos={**MUSCULO, 'neck/measure-neck-circ-incr': .5, 'torso/torso-vshape-incr': .6, 'torso/torso-muscle-pectoral-incr': .5, 'torso/torso-muscle-dorsi-incr': .4, 'stomach/stomach-tone-incr': .7}),
     'samurai': dict(
         macro=dict(gender=1.0, age=0.6, muscle=0.8, weight=0.55, proportions=0.8, height=0.55), piel='middleage_asian_male/middleage_asian_male', pelo=None, raza='asian', rasgos={}),
     'cleopatra': dict(
@@ -70,7 +71,7 @@ FICHAS.update(
     hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
     leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
     adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
-    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), ramses=gente('young_african_male', None, .60, .9, .42, .70, .95, nariz=.6, pomulos=.5, fuerte=1), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
+    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
     cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),
     odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
     escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
@@ -113,6 +114,12 @@ FICHAS.update(
     # otomanos y al-Ándalus
     soliman=gente(MC, None, .68, .7, .46, .70, nariz=.8, pomulos=.5), mehmed=gente(YC, None, .56, .85, .56, .62, nariz=.8, cejas=.4), jenizaro=gente(YC, None, .56, .95, .58, .68, cejas=.4, cuadrada=.3), barbarroja=gente(MC, None, .70, .9, .86, .60, .7, cejas=.6, cuello=.6, tripa=.4), derviche=gente(MC, None, .58, .6, .36, .62, .85, pomulos=.3),
     abderraman=gente(MC, None, .62, .75, .58, .58, nariz=.4), almanzor=gente(MC, None, .62, .95, .58, .66, nariz=.6, cejas=.6, cuadrada=.2), tariq=gente('middleage_african_male', None, .58, .95, .52, .68, .9, nariz=.6, fuerte=1), wallada=gente(FC, None, .54, .5, .42, .58, 1, .55, labios=.5, ojos=.4, ovalada=.3), averroes=gente(OC, None, .84, .5, .46, .58, .8, nariz=.6))
+# Ramsés: faraón joven y muy musculado, de nariz recta y mandíbula marcada. El nemes va en su armadura.
+FICHAS['ramses'] = gente(YC, None, .56, 1, .44, .66, 1, fuerte=1, nariz=.35, cejas=.7, pomulos=.45, menton=.3, labios=.25, cuadrada=.25)
+FICHAS['ramses']['cejas'] = 'eyebrow012'; FICHAS['ramses']['rasgos'].update({'head/head-oval': .2, 'chin/chin-bones-incr': .5, 'head/head-fat-decr': .4, 'stomach/stomach-tone-incr': .7})
+# Arquero: joven moreno, de hombros anchos, cintura estrecha y músculo seco. La melena va en su armadura.
+FICHAS['arquero'] = gente(YC, None, .53, 1, .42, .62, 1, fuerte=1, nariz=.45, cejas=.5, pomulos=.4, menton=.2, labios=.35)
+FICHAS['arquero']['cejas'] = 'eyebrow012'; FICHAS['arquero']['rasgos'].update({'head/head-oval': .35, 'chin/chin-bones-incr': .4, 'head/head-fat-decr': .4, 'stomach/stomach-tone-incr': .6})
 # Zeus: viejo de cara y hercúleo de cuerpo. La melena y la barba van en su armadura.
 FICHAS['zeus'] = gente(OC, None, .66, 1, .62, .80, 1, fuerte=1, nariz=.5, cejas=.5, menton=.5, cuadrada=.4, cuello=.5, pomulos=.3)
 FICHAS['zeus']['rasgos'].update({'torso/measure-hips-circ-decr': .5, 'stomach/stomach-tone-incr': .6})
@@ -126,8 +133,8 @@ FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cu
 FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-age-incr': .6, 'head/head-scale-horiz-decr': .3, 'head/head-fat-decr': .4, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .5, 'forehead/forehead-nubian-incr': .4, 'stomach/stomach-tone-incr': .5, 'torso/torso-scale-horiz-incr': .5, 'torso/torso-muscle-dorsi-incr': .7, 'torso/torso-muscle-pectoral-incr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', 1), ('upperarm-muscle-incr', 1), ('lowerarm-muscle-incr', 1), ('upperarm-fat-incr', .3))},
     **{f'{x}': w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-bag-incr', .5), (f'cheek/{l}-cheek-volume-decr', .5), (f'cheek/{l}-cheek-inner-decr', .4))}})
-ESCULPIDOS = {'zeus': 1, 'hefesto': 1.5}  # cuánto se marcan los músculos en los que enseñan el torso desnudo: MakeHuman lo deja liso
-def esculpir(b, rig, fuerza):
+ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
     n = len(b.data.vertices); h = lambda x: np.array(rig.matrix_world @ rig.data.bones[x].head_local)
@@ -156,12 +163,12 @@ def esculpir(b, rig, fuerza):
     e = codo - hom; L = np.linalg.norm(e); e /= L; Q = P.copy(); Q[:, 0] = X; r = Q - hom; t = r @ e / L; M = N.copy(); M[:, 0] *= np.sign(P[:, 0]); fuera = np.array([.72, 0, .69]); fuera -= e * (fuera @ e); fuera /= np.linalg.norm(fuera)
     sup = np.clip(W['upperarm_l'] + W['upperarm_r'], 0, 1); d += .015 * g(t, .30, .17) * paso(-.35, .5, M @ fuera) * sup; d -= .007 * g(t, .50, .055) * paso(-.2, .5, M @ fuera) * sup
     d += .012 * g(t, .62, .17) * paso(.1, .8, -M[:, 1]) * sup; d += .010 * g(t, .55, .20) * paso(.1, .8, M[:, 1]) * sup
-    D = N * d[:, None]
+    D = N * d[:, None] * ESCULPIDOS[PERSONAJE]
     # contorno: el trapecio baja en cuesta del cuello al hombro y el costado cae en uve hasta la cintura
     xs = np.linspace(.085, hom[0] * 1.05, 10); arriba = (W['body'] > 0) & (W['head'] < .05) & (Z > hom[2] - .02) & (Z < cu + .03) & (abs(N[:, 2]) > .2); alto = np.array([Z[arriba & (abs(X - x) < .014)].max() for x in xs])
     sube = np.maximum(0, alto[0] + (alto[-1] - alto[0]) * (xs - xs[0]) / (xs[-1] - xs[0]) - .006 - alto); D[:, 2] += np.interp(X, xs, sube, 0, 0) * paso(hom[2] - .03, hom[2] + .03, Z) * paso(-.1, .6, N[:, 2])
     lado = paso(.3, .9, abs(N[:, 0])) * tronco; D[:, 0] += np.sign(P[:, 0]) * lado * (.022 * g(Z, pz - .10, .075) - .010 * g(Z, zo + .02, .055))
-    k = b.shape_key_add(name='musculos', from_mix=False); c = np.empty(n * 3); k.data.foreach_get('co', c); k.data.foreach_set('co', c + D.ravel() * fuerza); k.value = 1
+    k = b.shape_key_add(name='musculos', from_mix=False); c = np.empty(n * 3); k.data.foreach_get('co', c); k.data.foreach_set('co', c + D.ravel()); k.value = 1
     # axila: el costado sigue a la columna, no al brazo, y el paso de uno a otro es gradual
     v = np.array([x.vertices[:] for x in b.data.edges]); gr = np.maximum(np.bincount(v.ravel(), minlength=n), 1); zona = paso(.42, .30, t) * (Z > pz - .15) * (Z < hom[2] + .10) * (X < codo[0]) * (Z < cu + .02)
     for l, s in (('l', 1), ('r', -1)):
@@ -187,7 +194,7 @@ H.set_character_skin(D + f"skins/{F['piel']}.mhmat", b, skin_type='MAKESKIN')
 for tipo, f in [('Eyes', 'eyes/high-poly/high-poly'), ('Eyebrows', 'eyebrows/{0}/{0}'.format(F.get('cejas', 'eyebrow010'))), ('Eyelashes', 'eyelashes/eyelashes01/eyelashes01'), *([('Hair', f"hair/{F['pelo']}/{F['pelo']}")] if F['pelo'] else [])]:
     o = H.add_mhclo_asset(D + f + '.mhclo', b, asset_type=tipo, subdiv_levels=0)
     o.name = tipo
-if PERSONAJE in ESCULPIDOS: esculpir(b, rig, ESCULPIDOS[PERSONAJE])
+if PERSONAJE in ESCULPIDOS: esculpir(b, rig)
 for o in bpy.data.objects: print(o.name, o.type, len(o.data.vertices) if o.type == 'MESH' else '', [x.type for x in o.modifiers], [x.name for x in o.data.materials] if o.type == 'MESH' else '')
 bpy.ops.file.pack_all()
 bpy.ops.wm.save_as_mainfile(filepath=OBRA + '/cuerpo.blend')
