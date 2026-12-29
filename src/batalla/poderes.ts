@@ -322,7 +322,7 @@ async function caeLuz(x: Luchador, c: string, ancho: number, dura: number) {
   void cadaCuadro(() => { soltar(v3(p.x, 1.5 + 2.5 * Math.random(), p.z), { color: '#fff0c4', n: 1, fuerza: 0.2, sube: -1.6, vida: 1, tam: 0.07, freno: 0.3, radio: 0.7 * ancho }); return mundo.t > fin; });
 }
 
-/** Plegaria de la Dama de Elche: estrella el cuenco contra el suelo, la luz cae sobre el rival y otro cuenco le nace en las manos. Los tiempos son los de su «ataque» en animar.py. */
+/** Plegaria de la Dama de Elche: estrella el cuenco contra el suelo, señala al rival mientras le cae la luz y otro cuenco le nace en las manos. Los tiempos son los de su «ataque» en animar.py. */
 async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   const SUELTA = 0.66, ROMPE = 0.8, frente = v3(Math.sin(l.raiz.rotation.y), 0, Math.cos(l.raiz.rotation.y)), TAM = 1.5; // desde la cámara, a su tamaño no se distinguiría
   await hasta(t, SUELTA);
@@ -340,6 +340,14 @@ async function estrellar(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   suena('ceramica');
   polvo(cae, 7, 1.4);
   soltar(cae.setY(0.1), { color: '#ffd98a', n: 16, fuerza: 2.2, sube: 1, vida: 0.45, tam: 0.07, peso: 7 });
+  await hasta(t, 0.88);
+  const senala = (l.senala = { a: a.pecho(1.3), k: 0 }), suave = THREE.MathUtils.smoothstep;
+  void cadaCuadro(() => {
+    senala.k = suave(mundo.t - t, 0.88, 1.12) * (1 - suave(mundo.t - t, 1.66, 1.98));
+    if (mundo.t - t < 1.98) return false;
+    l.senala = null;
+    return true;
+  });
   await hasta(t, 1.0);
   const luz = caeLuz(a, color(l), 0.75, 0.9);
   await hasta(t, 1.18, evs);
