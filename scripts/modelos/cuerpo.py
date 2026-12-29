@@ -71,7 +71,7 @@ FICHAS.update(
     hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
     leonidas=gente(MC, 'long01', .62, 1, .60, .64, .9, fuerte=1, cejas=.5, nariz=.4),
     hefesto=gente(MC, 'short04', .72, 1, .90, .52, .6, fuerte=1, cejas=.6, cuadrada=.4, cuello=.6), adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
-    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), ramses=gente('young_african_male', None, .60, .9, .42, .70, .95, nariz=.6, pomulos=.5, fuerte=1), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
+    legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3), momia=gente('old_african_male', None, .8, .75, .30, .66, .8, pomulos=1),
     cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),
     odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
     escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
@@ -114,6 +114,9 @@ FICHAS.update(
     # otomanos y al-Ándalus
     soliman=gente(MC, None, .68, .7, .46, .70, nariz=.8, pomulos=.5), mehmed=gente(YC, None, .56, .85, .56, .62, nariz=.8, cejas=.4), jenizaro=gente(YC, None, .56, .95, .58, .68, cejas=.4, cuadrada=.3), barbarroja=gente(MC, None, .70, .9, .86, .60, .7, cejas=.6, cuello=.6, tripa=.4), derviche=gente(MC, None, .58, .6, .36, .62, .85, pomulos=.3),
     abderraman=gente(MC, None, .62, .75, .58, .58, nariz=.4), almanzor=gente(MC, None, .62, .95, .58, .66, nariz=.6, cejas=.6, cuadrada=.2), tariq=gente('middleage_african_male', None, .58, .95, .52, .68, .9, nariz=.6, fuerte=1), wallada=gente(FC, None, .54, .5, .42, .58, 1, .55, labios=.5, ojos=.4, ovalada=.3), averroes=gente(OC, None, .84, .5, .46, .58, .8, nariz=.6))
+# Ramsés: faraón joven y muy musculado, de nariz recta y mandíbula marcada. El nemes va en su armadura.
+FICHAS['ramses'] = gente(YC, None, .56, 1, .44, .66, 1, fuerte=1, nariz=.35, cejas=.7, pomulos=.45, menton=.3, labios=.25, cuadrada=.25)
+FICHAS['ramses']['cejas'] = 'eyebrow012'; FICHAS['ramses']['rasgos'].update({'head/head-oval': .2, 'chin/chin-bones-incr': .5, 'head/head-fat-decr': .4, 'stomach/stomach-tone-incr': .7})
 # Arquero: joven moreno, de hombros anchos, cintura estrecha y músculo seco. La melena va en su armadura.
 FICHAS['arquero'] = gente(YC, None, .53, 1, .42, .62, 1, fuerte=1, nariz=.45, cejas=.5, pomulos=.4, menton=.2, labios=.35)
 FICHAS['arquero']['cejas'] = 'eyebrow012'; FICHAS['arquero']['rasgos'].update({'head/head-oval': .35, 'chin/chin-bones-incr': .4, 'head/head-fat-decr': .4, 'stomach/stomach-tone-incr': .6})
@@ -125,7 +128,7 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
-ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np

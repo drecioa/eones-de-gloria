@@ -4,6 +4,7 @@ import type { Evento, Unidad } from '../reglas/combate.ts';
 import { sonar, sonarAvion } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
+import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { alAire, aspid, atardecer, bala, columna, doblarAspid, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, triplano, v3 } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
@@ -288,6 +289,30 @@ function lluvia(evs: Evento[]) {
   }
 }
 const PODERES: Record<string, Poder> = {
+  // Carga de Qadesh: llama al carro con el arco y se desvanece, entra montado por detrás de los suyos, atraviesa al rival y se pierde fuera de la pantalla.
+  async ramses(l, a, evs) {
+    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, calle = l.u.bando ? -4.8 : -4, meta = a.casa; // la calle pasa por el fondo, detrás de su equipo
+    const via = recorrido([[1.1, -14 * s, calle], [2, -5.2 * s, calle], [2.9, meta.x, meta.z - 0.5], [4, 15 * s, meta.z]]);
+    l.animar('ramses');
+    l.barras.visible = false; // taparía el arco en alto
+    const golpes = hasta(t0, 2.9, evs).then(() => aplicar(evs, l));
+    void espera(2.55).then(() => l.blandir('r', color(l), 0.5));
+    await hasta(t0, 0.75);
+    subir(casa, '#ffd98a', 26, 0.5);
+    await l.desvanecer(true);
+    void l.desvanecer(false, 0.05);
+    await cadaCuadro(() => {
+      const t = mundo.t - t0, r = via.rumbo(t);
+      l.raiz.position.copy(llevarCarro(via.en(t), r));
+      l.raiz.rotation.y = Math.atan2(r.x, r.z);
+      return t > 4;
+    });
+    retirarCarro();
+    l.raiz.position.copy(casa);
+    l.raiz.rotation.y = l.giro;
+    if (!l.caido) { subir(casa, '#ffd98a', 26, 0.5); await l.desvanecer(false); }
+    await golpes;
+  },
   // Cólera: salta y cae con todo el peso sobre la lanza.
   async aquiles(l, a, evs) {
     await l.correr(suelo(a), 1.95);
@@ -1053,7 +1078,7 @@ Object.assign(PODERES, {
     await repartir(l, evs, (x) => { void columna(suelo(x), c, 0.7, 9, 1.4); void enSuelo('RUNAS', suelo(x), c, 0.5, 2.2, 1.2, 0.1); });
     await hasta(t, 1.95);
   },
-  jinete: disparo(1, 20), ninja: disparo(3, 24), ramses: PODERES.gengis,
+  jinete: disparo(1, 20), ninja: disparo(3, 24),
 } satisfies Record<string, Poder>);
 let proximo = 0;
 /** Lo que desprenden siempre algunos: humo y brasas de las mechas de Barbanegra, chispas del rayo de Zeus. */

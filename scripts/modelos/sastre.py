@@ -37,13 +37,6 @@ kd = KDTree(len(base.vertices))
 for v in base.vertices: kd.insert(v.co, v.index)
 kd.balance()
 
-def pesar(o, f):
-    """f(punto) -> {hueso: peso}. Normaliza y sustituye los pesos que hubiera."""
-    o.vertex_groups.clear()
-    for v in o.data.vertices:
-        w = {k: x for k, x in f(v.co).items() if x > .001}; s = sum(w.values())
-        for k, x in w.items():
-            (o.vertex_groups.get(k) or o.vertex_groups.new(name=k)).add([v.index], x / s, 'REPLACE')
 def pesos_cuerpo(co):
     v = base.vertices[kd.find(co)[1]]
     return {base_grupos[g.group]: g.weight for g in v.groups}
@@ -211,12 +204,6 @@ def escarpe(l, mat='acero', launas=.05):
     pesar(rejilla('escarpe_' + l, forma, 16, 24, mat), lambda p, l=l, b=H['ball_' + l]: {'ball_' + l: 1 - paso(b.y - .02, b.y + .03, p.y), 'foot_' + l: paso(b.y - .02, b.y + .03, p.y)})
 
 # --- piezas para vestir personajes nuevos; las medidas salen de sus huesos
-ACABADO = {'mats': {}, 'piel': {}}
-def material(nombre, tipo, oscuro, claro, **op):
-    """Material propio de un personaje. tipo: metal, tela, cuero, pelo, laca o piedra; hornear.py le da el detalle."""
-    ACABADO['mats'][nombre] = dict(tipo=tipo, oscuro=oscuro, claro=claro, **op)
-    m = MATS['acero' if tipo == 'metal' else 'tela'].copy(); m.name = nombre; MATS[nombre] = m
-    m.node_tree.nodes['Principled BSDF'].inputs['Base Color'].default_value = (*claro, 1)
 ZH, ZC, ZR, ZN = H['upperarm_l'].z, H['thigh_l'].z, H['calf_l'].z, H['neck_01'].z  # hombro, cadera, rodilla y cuello
 ZT = mezcla(ZC, H['spine_02'].z, .75)  # talle
 arbT = BVHTree.FromPolygons([v.co.copy() for v in base.vertices], [tuple(p.vertices) for p in base.polygons if abs(p.center.x) < H['upperarm_l'].x + .02 and p.center.z > ZC - .04])
