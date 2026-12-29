@@ -95,7 +95,7 @@ da = (H['hand_l'] - H['lowerarm_l']).normalized(); esc0 = V((.8, 0, .6)); esc0 =
 BASE = dict(pel=V((0, .02, -.035)), pyaw=-14, ppit=2, prol=0, yaw=10, pit=0, rol=0, hyaw=8, hpit=2,
             manoD=V((-.44, -.10, 1.20)), codoD=V((-.6, .8, -.3)), lanza=V((.03, -.10, 1)),
             manoI=V((.40, -.27, 1.14)), codoI=V((.8, .6, -.4)), escudo=V((.62, -.78, .08)),
-            pieI=V((.150, -.17, 0)), pieIy=10, talI=0, pieD=V((-.165, .15, 0)), pieDy=-42, talD=0, garra=1, alto=0, giro=0, tumba=0, vuelta=0, boca=.6)  # boca: 1 abierta como en el modelo, 0 cerrada; solo la usa quien tiene hueso «mandibula»
+            pieI=V((.150, -.17, 0)), pieIy=10, talI=0, pieD=V((-.165, .15, 0)), pieDy=-42, talD=0, garra=1, alto=0, giro=0, tumba=0, vuelta=0, hrol=0, boca=.6)  # boca: 1 abierta como en el modelo, 0 cerrada; solo la usa quien tiene hueso «mandibula»
 def pose(**k): p = dict(BASE); p.update(k); return p
 # Segundos que cada parte se adelanta (o se retrasa): la cadera arrastra al tronco, el tronco a los brazos y el arma llega la última.
 ADELANTO = dict(pel=.05, pyaw=.05, ppit=.05, prol=.04, yaw=.03, pit=.03, rol=.03, pieI=.05, pieIy=.05, talI=.05, pieD=.05, pieDy=.05, talD=.05, alto=.0, lanza=-.02, asta=-.02, garra=-.02, hpit=-.03, hyaw=.0)
@@ -147,7 +147,7 @@ def resolver(p):
         if n == 'pelvis': M[n].translation = M[n].translation + p['pel']; gira(n, Rp)
         elif n.startswith('spine'): gira(n, qp.slerp(qc, int(n[-1]) / 3).to_matrix())
         elif n in ('neck_01', 'head'):
-            R = rot('Z', p['hyaw']) @ rot('X', p['hpit']); gira(n, qc.slerp(R.to_quaternion(), .5 if n == 'neck_01' else 1).to_matrix())
+            R = rot('Z', p['hyaw']) @ rot('X', p['hpit']) @ rot('Y', p['hrol']); gira(n, qc.slerp(R.to_quaternion(), .5 if n == 'neck_01' else 1).to_matrix())
         elif n == 'mandibula': gira(n, M['head'].to_3x3() @ REST['head'].to_3x3().transposed() @ rot('X', 27 * (p['boca'] - 1)))
         elif n.startswith('clavicle'):  # el hombro acompaña a la mano cuando sube o se adelanta
             l = n[-1]; m = p['manoD' if l == 'r' else 'manoI']; s = -1 if l == 'r' else 1
@@ -420,6 +420,7 @@ hacer('reposo', 4., [(0, BAJA), (4., BAJA)], respira, True)
 CICLO, APOYO, RAPIDEZ = .56, .34, 5.2  # segundos de dos zancadas, parte con el pie en el suelo y metros por segundo: el mismo VELOCIDAD de luchador.ts, para que no patine
 if PERSONAJE in HUMANOS: CICLO, APOYO = 18 / 30, .22  # piernas más cortas: apoyo más breve y más vuelo entre paso y paso
 if PERSONAJE == 'anubis': CICLO, APOYO, RAPIDEZ = 1.2, .28, 3.7  # marcha de zancadas largas y lentas; su velocidad es el `paso` de fichas.ts
+if PERSONAJE == 'momia': CICLO, APOYO, RAPIDEZ = .9, .34, 3.  # renquea; su velocidad es el `paso` de fichas.ts
 def zancada(l, f, pel):
     """Pie de una carrera humana: apoya casi bajo la cadera, recoge el talón por detrás y adelanta la rodilla sin pasar de la horizontal."""
     L = RAPIDEZ * CICLO * APOYO; cy, cz = H['thigh_' + l].y + pel.y, H['thigh_' + l].z + pel.z; m, n = (H['calf_' + l] - H['thigh_' + l]).length, (H['foot_' + l] - H['calf_' + l]).length
@@ -461,6 +462,13 @@ def corre(p, u):
     if PERSONAJE == 'anubis':  # marcha implacable: el tronco erguido y la mirada fija no se inmutan, el cetro va en alto y solo trabajan las piernas
         p.update(pel=V((.012 * s, -.02, -.085 - .016 * math.cos(2 * (a - 2 * math.pi * APOYO / 2)))), pyaw=9 * c, prol=1.5 * s, ppit=3, yaw=-11 * c, pit=2, hyaw=0, hpit=4, brazoD=None, manoD=V((-.44, -.36 + .035 * c, 1.32)), codoD=BASE['codoD'], lanza=V((.02, -.10 + .03 * s, 1)), brazoI=(-2 - 15 * c, 34 - 6 * c, .22))
         for l, f0, x in (('I', 0, .06), ('D', .5, -.06)): y, z, p['tal' + l] = zancada('l' if l == 'I' else 'r', (u + f0) % 1, p['pel']); p['pie' + l] = V((x, y, z))
+    if PERSONAJE == 'momia':  # muerta que corre: se vuelca sobre la pierna sana y arrastra la otra, rígida y con el empeine por el suelo; el tronco va a bandazos, la cabeza cuelga y los brazos buscan la presa
+        sana = math.cos(a - math.pi * APOYO); tarde = math.cos(a - math.pi * APOYO - .8)  # 1 con todo el peso en la sana y -1 en la mala; cabeza y brazos van con retraso
+        p.update(pel=V((.05 * sana, -.02, -.12 + .035 * sana)), pyaw=10 * c, ppit=12, prol=-5 * sana, yaw=-6 * c, pit=20 + 4 * s, rol=12 * sana, hyaw=9 * tarde, hpit=6 - 5 * tarde, hrol=-16 + 9 * tarde, boca=1.05 + .2 * tarde, garra=.3,
+                 brazoD=None, manoD=V((-.36 + .05 * tarde, -.50 - .07 * s, 1.06 + .06 * tarde)), codoD=V((-.9, .5, -.2)), brazoI=None, manoI=V((.20 + .06 * tarde, -.80 - .05 * s, 1.36 + .07 * tarde)), codoI=V((.9, .2, -.5)))
+        y, z, p['talI'] = zancada('l', u, p['pel']); p['pieI'] = V((.08, y, z))
+        f = (u + .5) % 1; L = RAPIDEZ * CICLO * APOYO; k = max(0, (f - APOYO) / (1 - APOYO)); e = k * k * (3 - 2 * k); g = f / APOYO
+        p.update(pieD=V((-.09 - .13 * math.sin(math.pi * k), -L * .46 + L * (g if g < 1 else 1 - e), .03 * math.sin(math.pi * k))), pieDy=-24, talD=50 * max(0, g - .3) / .7 if g < 1 else 50 + 12 * math.sin(math.pi * k) - 50 * k ** 3)
     if PERSONAJE in AMBAS: p.update(brazoD=None, brazoI=None)
     if 'ala' in p: p.update(ala=-8 + 7 * math.cos(2 * a), pliega=50)
 hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], corre, True)
