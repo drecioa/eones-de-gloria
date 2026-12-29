@@ -150,7 +150,7 @@ FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'
     **{f'{x}': w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-bag-incr', .5), (f'cheek/{l}-cheek-volume-decr', .5), (f'cheek/{l}-cheek-inner-decr', .4))}})
 # Isabel la Católica: reina madura de porte firme, mandíbula ancha, cejas pobladas y ceño serio; talle estrecho de corpiño. El pelo va en su armadura.
 FICHAS['isabel'] = gente(FC, None, .60, .50, .46, .60, 1, .55, nariz=.25, labios=.15, cejas=.45)
-FICHAS['isabel']['cejas'] = 'eyebrow012'; FICHAS['isabel']['rasgos'].update({'head/head-oval': .5, 'head/head-square': .25, 'head/head-scale-horiz-decr': .45, 'head/head-scale-vert-decr': .4, 'head/head-fat-decr': .2, 'chin/chin-width-incr': .1, 'chin/chin-prominent-incr': .2, 'nose/nose-scale-horiz-decr': .4, 'eyebrows/eyebrows-angle-down': .45, 'neck/measure-neck-circ-decr': .4, 'torso/measure-waist-circ-decr': .8,
+FICHAS['isabel']['cejas'] = 'eyebrow012'; FICHAS['isabel']['rasgos'].update({'head/head-oval': .5, 'head/head-square': .25, 'head/head-scale-horiz-decr': .45, 'head/head-scale-vert-decr': .4, 'head/head-fat-decr': .2, 'chin/chin-width-incr': .1, 'chin/chin-prominent-incr': .2, 'nose/nose-scale-horiz-decr': .4, 'eyebrows/eyebrows-angle-down': .2, 'neck/measure-neck-circ-decr': .4, 'torso/measure-waist-circ-decr': .8,
     **{f'eyes/{l}-eye-scale-incr': .45 for l in 'lr'}})
 ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):

@@ -363,9 +363,9 @@ async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   await hasta(t, 0.2);
   void cadaCuadro(() => { const p = v3().randomDirection().multiplyScalar(0.55); soltar(rubi().add(p), { color: c, n: 2, fuerza: 2.2, vida: 0.24, tam: 0.08, hacia: p.negate().normalize(), radio: 0.02 }); return mundo.t > t + 0.6; });
   await hasta(t, 0.66, evs);
-  const k = { x: 0 };
-  void durante(0.12, (q) => { k.x = q; });
-  void haz(rubi, () => rubi().lerp(a.pecho(), k.x), c, 0.34, 0, 0.62);
+  let k = 0;
+  void durante(0.12, (q) => { k = q; });
+  void haz(rubi, () => rubi().lerp(a.pecho(), k), c, 0.34, 0, 0.62);
   void alAire('DESTELLO', rubi(), '#fff0c4', 0.4, 1.7, 0.55);
   void fogonazo(rubi(), c, 26, 0.5);
   await hasta(t, 0.8);

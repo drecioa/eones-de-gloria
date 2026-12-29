@@ -53,10 +53,10 @@ for x in (0, 64, 128, 192, 256): [lobulo(d, e, x, 100 if x % 128 else 74, g, 42,
 fin_d()
 
 # --- materiales, con los colores de las vistas
-VINO, ORO, HILO = ((.070, .0012, .0055), (.185, .0035, .0130)), ((.38, .185, .040), (.86, .50, .125)), (.78, .42, .075)
-material('terciopelo', 'tela', *VINO); material('forro', 'tela', (.030, .0010, .0035), (.075, .0025, .0080)); material('velo_t', 'tela', (.50, .44, .39), (.76, .70, .64)); material('lienzo', 'tela', (.62, .57, .51), (.86, .82, .76)); material('oro_c', 'metal', *ORO)
+VINO, ORO, HILO = ((.070, .0012, .0055), (.235, .0040, .0140)), ((.38, .185, .040), (.86, .50, .125)), (.70, .335, .042)
+material('terciopelo', 'tela', *VINO); material('velo_t', 'tela', (.50, .44, .39), (.76, .70, .64)); material('lienzo', 'tela', (.62, .57, .51), (.86, .82, .76)); material('oro_c', 'metal', *ORO)
 for n in ('acanto', 'rama', 'cenefa'): material(n + '_t', 'tela', *VINO, dibujo=n, tinta=HILO, realce=2.2)
-material('vena_t', 'tela', (.56, .50, .44), (.80, .74, .67), dibujo='vena', tinta=(.74, .37, .060), realce=1.6); material('galon_o', 'laca', (.30, .13, .018), (.34, .15, .022), dibujo='galon', tinta=(.80, .44, .085), realce=2., rugosidad=.50); material('aro_o', 'metal', (.20, .085, .016), (.44, .21, .045), dibujo='aro', tinta=(.95, .58, .17), realce=2.5)
+material('vena_t', 'tela', (.56, .50, .44), (.80, .74, .67), dibujo='vena', tinta=(.52, .22, .025), realce=1.6); material('galon_o', 'laca', (.30, .13, .018), (.34, .15, .022), dibujo='galon', tinta=(.72, .36, .055), realce=2., rugosidad=.50); material('aro_o', 'metal', (.20, .085, .016), (.44, .21, .045), dibujo='aro', tinta=(.95, .58, .17), realce=2.5)
 material('rubi', 'laca', (.16, .001, .006), (.42, .004, .016), rugosidad=.12); material('perla', 'laca', (.62, .52, .44), (.86, .77, .69), rugosidad=.22); material('zapato', 'cuero', (.05, .006, .010), (.13, .014, .022))
 ACABADO['detalle'] = (1.7, ['acanto_t', 'rama_t', 'cenefa_t', 'galon_o', 'vena_t', 'aro_o'])
 ACABADO['piel'] = dict(valor=.98, sat=1.12, tinte=(1., .87, .75), labios=(.50, .16, .12), cubre=.5); ACABADO['cejas'] = (.16, .09, .055); ACABADO['ojos'] = (.75, .55, .42)
@@ -228,7 +228,7 @@ for s in (1, -1):  # trenza de tres cabos, de la sien a la nuca por detrás de l
 concha('toca', 'lienzo', lambda g: ZO + interpola([(0, .070), (25, .067), (45, .056), (65, .046), (90, .035), (130, -.02), (180, -.03)], abs(g))[0], .019, .02)
 VEL = [(y, *[k * PX for k in q]) for y, *q in ((50, 30, 48, 50), (74, 56, 70, 70), (110, 70, 78, 80), (130, 74, 84, 92), (165, 77, 94, 114), (235, 82, 112, 142), (290, 90, 126, 156), (335, 100, 146, 172), (400, 106, 158, 192), (500, 108, 154, 206))]; VU, VV = 60, 18; stm = arbol_de(EM)
 def velo_(i, j):
-    u = [0, .035, .07, *[.07 + .86 * k / (VU - 4) for k in range(1, VU - 4)], .93, .965, 1][i]; v = (j / (VV - 2)) * .92 if j < VV - 1 else (.96, 1)[j - VV + 1]; q = abs(2 * u - 1); y = mezcla(50, mezcla(496, 334, paso(.22, .97, q)), v)
+    u = [0, .05, .10, *[.10 + .80 * k / (VU - 4) for k in range(1, VU - 4)], .90, .95, 1][i]; v = (j / (VV - 2)) * .87 if j < VV - 1 else (.935, 1)[j - VV + 1]; q = abs(2 * u - 1); y = mezcla(50, mezcla(496, 334, paso(.22, .97, q)), v)
     ex, W_, B_ = interpola(VEL, y); a0 = math.radians(interpola([(62, 100), (110, 96), (165, 84), (250, 66), (335, 52)], y)[0]); D = B_ / 1.25; yc = mezcla(CR.y + .010, .012, paso(230, 380, y)); a = mezcla(-a0, a0 - 2 * math.pi, u); n = V((math.sin(a), -math.cos(a), 0)); f = .010 * paso(120, 330, y) * paso(1, .80, q) * math.sin(2 * math.pi * 8.5 * u)
     return V((W_ * math.sin(a), yc - D * math.cos(a), alt(y))) + n * f
 VE = [[velo_(i, j) for j in range(VV + 1)] for i in range(VU + 1)]
@@ -243,8 +243,8 @@ for i in range(8, VU - 7):  # caídas redondas por la espalda
 LV, HV = [largos(f_) for f_ in VE], largos([f_[VV] for f_ in VE])
 def celda_v(i, j):
     q = min(i, VU - 1 - i)
-    if q < 3: return 'vena_t', lambda a, b: (min(a, VU - a) / 3, 1 - LV[a][b] / .085)
-    if j >= VV - 2: return 'vena_t', lambda a, b: (1 - (b - VV + 2) / 2, HV[a] / .085)
+    if q < 3: return 'vena_t', lambda a, b: (min(a, VU - a) / 3, 1 - LV[a][b] / .13)
+    if j >= VV - 2: return 'vena_t', lambda a, b: (1 - (b - VV + 2) / 2, HV[a] / .13)
     return 'velo_t', None
 pano('velo', VE, celda_v, lambda p: {'head': (k := paso(ZH + .005, ZO - .07, p.z)), **{h: x * (1 - k) for h, x in peso_e(p).items()}})  # en los hombros se mueve con la esclavina
 
@@ -269,13 +269,13 @@ tallo(q, 'vara', [(0, -A0), (.007, -A0 + .002), (.009, -A0 + .010), (.006, -A0 +
 CG = A1 + .084; RG = .044; mano = en('hand_r')
 def granada(u, v): g = 2 * math.pi * u; f = math.pi * mezcla(.06, .95, v); r = RG * math.sin(f) * (1 - .10 * (1 - abs(math.sin(5 * g))) ** 3); return q @ V((r * math.cos(g), r * math.sin(g), CG - RG * .98 * math.cos(f)))
 pesar(rejilla('granada', granada, 80, 16, 'oro_c', True), mano)
-nu = q.to_3x3() @ V((0, 1, 0)); fr_ = V((0, -1, 0)); s_ = 1 if nu.dot(fr_) > 0 else -1  # el rubí, por delante y por detrás, se ve desde los dos bandos
+nu = q.to_3x3() @ V((0, 1, 0))  # el rubí, por delante y por detrás, se ve desde los dos bandos
 for s in (1, -1): rubi(q @ V((0, s * RG * .93, CG)), nu * s, .0145, mano, 1.55)
 tallo(q, 'cuello_c', [(.020, CG + RG * .84), (.021, CG + RG * .92), (.011, CG + RG * .98), (.010, CG + RG * 1.12), (.015, CG + RG * 1.16), (.014, CG + RG * 1.26), (0, CG + RG * 1.28)], 'oro_c', 'r', 16)
 Zc = CG + RG * 1.28 + .024
 for dx, dz in ((1, 0), (-1, 0), (0, 1), (0, -1)):
     u_ = V((dx, 0, dz)); lt = V((dz, 0, -dx)); f = lambda u, v, u_=u_, lt=lt: q @ (V((0, 0, Zc)) + u_ * (.0265 * v) + lt * ((u * 2 - 1) * interpola([(0, .0048), (.45, .0046), (.68, .0105), (.80, .0110), (1, .0030)], v)[0]))
-    o = rejilla('cruz', f, 2, 10, 'oro_c'); grosor(o, .009); o.data.transform(Matrix.Translation(-(q.to_3x3() @ V((0, 1, 0))) * 0)); pesar(o, mano)
+    o = rejilla('cruz', f, 2, 10, 'oro_c'); grosor(o, .009); pesar(o, mano)
 
 for l in 'lr': escarpe(l, 'zapato', 0)
 quitar(cuerpo, lambda p: p.z < ZB + .02 and por_brazo(p) < .5 or p.z < ZE - .035 and por_brazo(p) < 1.72 or 0 < por_brazo(p) < 1.72 and p.z < ZH + .03 or p.z > ZO + .092)
