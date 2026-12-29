@@ -495,19 +495,15 @@ const PODERES: Record<string, Poder> = {
     for (let i = 0; i <= 12; i++) { const g = (i / 12) * Math.PI * 2, r = ROSCA - (0.12 * i) / 12; rastro.push(en(lejos + Math.sin(g) * r, ROSCA - Math.cos(g) * r, SUELO)); }
     /** Los últimos puntos del camino, el cuello: metros hacia el rival y de alto. Pasa por encima de su propio aro. */
     const TIENDE = [[0.13, 0.09], [0.28, 0.15], [0.42, 0.16], [0.55, 0.13], [0.7, 0.13], [0.85, 0.15]], ALZA = [[0.13, 0.05], [0.22, 0.19], [0.19, 0.38], [0.14, 0.56], [0.2, 0.72], [0.44, 0.76]], MUERDE = [[0.17, 0.14], [0.38, 0.27], [0.58, 0.29], [0.75, 0.24], [0.92, 0.17], [1.09, 0.13]];
-    const camara = Math.sign(lado.z) * 1.05; // radianes que se vuelve hacia la cámara al erguirse, para lucir la capucha
-    const camino = (de: number[][], a_: number[][], k: number, vuelta = 0) => new THREE.CatmullRomCurve3([...rastro, ...de.map(([f, y], i) => {
-      const d = f + (a_[i][0] - f) * k;
-      return en(lejos + d * Math.cos(vuelta), 0.12 * (1 - i / 5) + d * Math.sin(vuelta), y + (a_[i][1] - y) * k);
-    })], false, 'centripetal');
-    const mover = (de: number[][], a_: number[][], k: number, resto = {}, atras = 0, vuelta = 0) => { const c = camino(de, a_, k, vuelta); c.arcLengthDivisions = 400; aspid.reptar(c, c.getLength() - atras, resto); };
+    const camino = (de: number[][], a_: number[][], k: number) => new THREE.CatmullRomCurve3([...rastro, ...de.map(([f, y], i) => en(lejos + f + (a_[i][0] - f) * k, 0.12 * (1 - i / 5), y + (a_[i][1] - y) * k))], false, 'centripetal');
+    const mover = (de: number[][], a_: number[][], k: number, resto = {}, atras = 0) => { const c = camino(de, a_, k); c.arcLengthDivisions = 400; aspid.reptar(c, c.getLength() - atras, resto); };
     const llega = camino(TIENDE, TIENDE, 0), total = llega.getLength();
     await durante(total / 7, (k) => {
       aspid.reptar(llega, total * k);
       if (Math.random() < 0.25) soltar(llega.getPointAt(k), { color: '#b8a888', n: 1, fuerza: 0.3, vida: 0.5, tam: 0.1, hasta: 0.3, alfa: 0.25, humo: true });
     });
-    await durante(0.28, (k) => mover(TIENDE, ALZA, k * (2 - k), { capucha: k }, 0, camara * k));
-    await durante(0.4, (k) => mover(ALZA, ALZA, 0, { capucha: 1 }, 0, camara * (1 - Math.max(0, k * 2 - 1) ** 2)));
+    await durante(0.28, (k) => mover(TIENDE, ALZA, k * (2 - k), { capucha: k }));
+    await durante(0.3, () => mover(ALZA, ALZA, 0, { capucha: 1 }));
     adelantar(evs);
     await durante(0.14, (k) => mover(ALZA, MUERDE, k * k, { capucha: 1 - 0.7 * k, boca: Math.min(1, k * 2) }));
     const efectos = aplicar(evs, l, true);
