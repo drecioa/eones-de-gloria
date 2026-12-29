@@ -449,6 +449,28 @@ export const acero = new THREE.MeshStandardMaterial({ map: cascarilla('#4d4843',
   yunque.visible = false;
   scene.add(yunque);
 }
+/** Los cuatro escudos de umbo que cierran el muro de Leónidas, dos a cada lado y en arco, para que se vean también de perfil. Miran hacia +z y el origen está en el suelo. */
+export const muro = new THREE.Group();
+{
+  const metal = (a: string, b: string, roughness: number) => new THREE.MeshStandardMaterial({ map: cascarilla(a, b), metalness: 0.75, roughness });
+  const torno = (p: number[][]) => new THREE.LatheGeometry(p.map(([x, y]) => new THREE.Vector2(x, y)), 40).rotateX(Math.PI / 2);
+  const plato = metal('#b27a40', '#8a5a2c', 0.42), oro = metal('#c8923e', '#8a5c22', 0.38), madera = new THREE.MeshStandardMaterial({ map: cascarilla('#6b4830', '#3a2314'), roughness: 0.95 });
+  const piezas: [THREE.BufferGeometry, THREE.Material][] = [
+    [torno([[0.4, 0.02], [0.33, 0.06], [0.22, 0.1], [0.1, 0.12]]), plato],
+    [torno([[0.385, 0], [0.45, 0], [0.455, 0.02], [0.44, 0.045], [0.4, 0.045], [0.385, 0.02]]), oro],
+    [torno([[0.15, 0.1], [0.148, 0.13], [0.125, 0.135], [0.115, 0.13], [0.105, 0.165], [0.07, 0.195], [0.001, 0.205]]), oro],
+    [new THREE.CircleGeometry(0.4, 32).rotateY(Math.PI), madera],
+  ];
+  for (const a of [-0.65, 0.65, -1.45, 1.45]) {
+    const e = new THREE.Group();
+    for (const [g, m] of piezas) { const o = new THREE.Mesh(g, m); o.castShadow = true; e.add(o); }
+    e.position.set(1.08 * Math.sin(a), 0, 0.72 * Math.cos(a));
+    e.rotation.y = a * 0.75;
+    muro.add(e);
+  }
+  muro.visible = false;
+  scene.add(muro);
+}
 /** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
 export const triplano = new THREE.Group();
 {
