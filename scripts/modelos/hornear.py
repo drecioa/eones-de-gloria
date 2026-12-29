@@ -5,7 +5,7 @@ import numpy as np
 bpy.ops.wm.open_mainfile(filepath=OBRA + '/armado.blend')
 sc = bpy.context.scene; TAM = 2048; ACABADO = json.loads(sc.get('acabado', '{}'))
 for o in [o for o in bpy.data.objects if o.name.startswith('_v')]: bpy.data.objects.remove(o)
-rig, cuerpo = bpy.data.objects['Esqueleto'], bpy.data.objects['Cuerpo']
+rig, cuerpo = bpy.data.objects['Esqueleto'], bpy.data.objects.get('Cuerpo')  # el carro de Ramsés no lleva cuerpo
 from nodos import *
 piezas = [bpy.data.objects[n] for n in sc['piezas']]
 crin = [o for o in piezas if o.name.startswith('crin')]; arm = [o for o in piezas if o not in crin]
@@ -51,6 +51,8 @@ def motivo(s, p, c, al, sucio):
         l = s.op('FRACT', s.op('MULTIPLY', s.op('ARCTAN2', x, y), 9.)); r = s.op('ADD', s.rampa(l, .10, .04), s.rampa(l, .90, .96)); c = s.mez(s.op('MULTIPLY', r, .85), c, sucio); al = s.op('ADD', al, s.op('MULTIPLY', r, -.8))
     if 'vetas' in p:  # lapislázuli: nubes claras y motas oscuras
         c = s.mez(s.rampa(s.ruido(15, 6, .7), .48, .60, 0., .6), c, C(*(x * 1.9 + .012 for x in p['claro']))); c = s.mez(s.rampa(s.ruido(24, 5, .7), .52, .62, 0., .8), c, C(*p['oscuro']))
+    if 'baja' in p: a, b, color = p['baja']; c = s.mez(s.rampa(s.op('ADD', z, s.op('MULTIPLY', s.ruido(9, 4), .12)), b, a), c, C(*color))  # se oscurece hacia el suelo, como las patas de un caballo
+    for centro, a, b, color in p.get('manchas', ()): c = s.mez(s.rampa(s.n('VectorMath', 1, operation='DISTANCE', i_0=s.obj, i_1=centro), a, b, 1., 0.), c, C(*color))
     if 'grano' in p:  # labrado menudo: cuentas con el fondo oscuro
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['grano'])); c = s.mez(s.rampa(d, .28, .50, 0., .85), c, sucio); al = s.op('MULTIPLY', d, -1.4)
     return c, al
@@ -137,7 +139,7 @@ def piel(s, img, labios):
 REDUCIDO = {'armadura': (1024, 512), 'cuerpo': (512, 256)}
 import time; t = time.time()
 hornear(arm, 'armadura', TAM, receta, REDUCIDO['armadura']); print('armadura', time.time() - t)
-hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
+if cuerpo: hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
 # materiales sencillos para lo pequeño
 def simple(o, rug, alfa, tinte=None, lado=256):
     if not o: return

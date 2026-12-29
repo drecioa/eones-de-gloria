@@ -1,6 +1,6 @@
 # Viste a Anubis: dios de carne negra con cabeza de chacal, nemes, collar ancho, faldellín cruzado, manto y cetro de la luna. Todo es geometría propia.
 from ropero import *
-import numpy as np
+from escultura import *
 O_ = 'oro_c'; material('oro_c', 'metal', (.55, .25, .045), (.90, .54, .14)); material('esmalte', 'laca', (.028, .010, .115), (.080, .030, .28)); material('gema', 'laca', (.030, .012, .20), (.090, .040, .50)); material('vara', 'laca', (.020, .011, .13), (.050, .028, .32))
 material('lino', 'tela', (.40, .30, .22), (.66, .51, .40)); material('pano', 'tela', (.026, .007, .090), (.072, .019, .21)); material('morado', 'tela', (.042, .006, .078), (.105, .016, .185)); material('galon', 'tela', (.46, .22, .045), (.80, .47, .13))
 material('pelaje', 'pelo', (.034, .021, .020), (.105, .070, .066), rugosidad=.62); material('trufa', 'laca', (.004, .003, .004), (.012, .010, .011)); material('ojo', 'laca', (.9, .50, .04), (1, .72, .10)); material('kohl', 'laca', (.003, .003, .004), (.008, .007, .009))
@@ -10,13 +10,6 @@ ACABADO['piel'] = dict(valor=.29, sat=.62, tinte=(1.28, .86, .80), rug=(.58, .74
 AY = H['neck_01'].y - .020  # la cabeza va sobre el cuello del cuerpo, no detrás
 ES = 1.13; ZB = (ZN - ZO) / ES  # tamaño de la cabeza y altura de la base del cuello en sus ejes
 OJO = np.array((.0425, -.0975, .0265))
-def bola(P, c, r):
-    r = np.array(r); q = P - np.array(c); k = np.linalg.norm(q / r, axis=-1); return k * (k - 1) / np.maximum(1e-6, np.linalg.norm(q / r ** 2, axis=-1))
-def huso(P, a, b, ra, rb, sz=1.):
-    """Tramo redondo de a a b con un radio en cada punta. sz lo aplana."""
-    a, b = np.array(a), np.array(b); d = b - a; t = np.clip(((P - a) @ d) / (d @ d), 0, 1); q = P - a - t[..., None] * d; q = q * np.array((1, 1, 1 / sz)); return np.linalg.norm(q, axis=-1) - (ra + (rb - ra) * t)
-def une(a, b, k): h = np.clip(.5 + .5 * (b - a) / k, 0, 1); return b * (1 - h) + a * h - k * h * (1 - h)
-def resta(a, b, k): return -une(-a, b, k)
 OA, OB = np.array((.070, .012, .046)), np.array((.071, .018, .305)); GIRO = .65; CAE = .015  # base y punta de la oreja, cuánto mira hacia fuera y cuánto cae el hocico
 ancho_oreja = lambda t: .050 * np.sin(math.pi * (.16 + .84 * t ** .8)) ** .9 + .003
 def chacal(P):
@@ -47,25 +40,6 @@ def chacal(P):
     w2 = np.maximum(w - .0065, .003); hondo = np.clip((t - .10) / .22, 0, 1) * np.clip((.92 - t) / .12, 0, 1); hondo = hondo * hondo * (3 - 2 * hondo)
     oreja = resta(oreja, (np.sqrt((u / w2) ** 2 + ((v + g * (.55 + 1.5 * (1 - hondo))) / (g * 1.05)) ** 2) - 1) * g * .9, .004)
     return une(d, oreja, .014)
-def esculpir(nombre, f, lo, hi, h, mat):
-    """Malla de la superficie donde f vale 0: un vértice por celda que la cruza, y después se posa en ella."""
-    lo = np.array(lo); n = np.ceil((np.array(hi) - lo) / h).astype(int) + 1; G = np.stack(np.meshgrid(*[np.arange(k) for k in n], indexing='ij'), -1) * h + lo
-    D = np.concatenate([f(g) for g in np.array_split(G, 12)]); S = D < 0
-    esq = [(i, j, k) for i in (0, 1) for j in (0, 1) for k in (0, 1)]; c = sum(S[i:n[0] - 1 + i, j:n[1] - 1 + j, k:n[2] - 1 + k].astype(int) for i, j, k in esq); cel = (c > 0) & (c < 8)
-    idx = -np.ones(cel.shape, int); idx[cel] = np.arange(cel.sum()); P = lo + (np.argwhere(cel) + .5) * h
-    for _ in range(5):
-        g = np.stack([(f(P + s) - f(P - s)) / 2e-3 for s in np.eye(3) * 1e-3], -1); P = P - np.clip(f(P)[:, None] * g / np.maximum(.2, (g * g).sum(-1, keepdims=True)), -h / 2, h / 2)
-    caras = []
-    for e in range(3):
-        a, b = [k for k in range(3) if k != e]; s0 = [slice(1, -1)] * 3; s0[e] = slice(0, -1); s1 = list(s0); s1[e] = slice(1, None); A, B = S[tuple(s0)], S[tuple(s1)]
-        q = np.argwhere(A != B); dentro = A[tuple(q.T)]; q = q + 1; q[:, e] -= 1; v = []
-        for da, db in ((1, 1), (0, 1), (0, 0), (1, 0)): r = q.copy(); r[:, a] -= da; r[:, b] -= db; v.append(idx[tuple(r.T)])
-        v = np.stack(v, 1); alrev = dentro ^ (e == 1); v[~alrev] = v[~alrev][:, ::-1]; caras.append(v)
-    bm = bmesh.new(); vs = [bm.verts.new(p) for p in P.tolist()]
-    for q in np.concatenate(caras).tolist():
-        if min(q) >= 0 and len(set(q)) == 4: bm.faces.new([vs[i] for i in q])
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); bmesh.ops.smooth_vert(bm, verts=bm.verts[:], factor=.35, use_axis_x=True, use_axis_y=True, use_axis_z=True); o = objeto(nombre, bm, mat)
-    m = o.modifiers.new('d', 'DECIMATE'); m.ratio = .35; activar(o); bpy.ops.object.modifier_apply(modifier='d'); return o
 en_cuello = lambda p: {'head': (k := paso(ZN + .01, ZO - .05, p.z)), 'neck_01': (1 - k) * (j := paso(ZH, ZN + .02, p.z)), 'spine_03': (1 - k) * (1 - j)}
 cab = esculpir('chacal', chacal, (-.13, -.29, ZB - .06), (.13, .16, .36), .0024, 'pelaje'); cab.data.transform(Matrix.Translation((0, AY, ZO)) @ Matrix.Scale(ES, 4))
 for v in cab.data.vertices:  # el cuello se funde con el del cuerpo

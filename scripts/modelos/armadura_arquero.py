@@ -7,16 +7,6 @@ ACABADO['piel'] = dict(valor=.56, sat=1.05, tinte=(.98, .78, .57), rug=(.50, .66
 espalda = lambda p: {'spine_03': 1}
 
 # --- banda de lino: del hombro izquierdo a la cadera derecha, por delante y por detrás. Cada fila da el canto de arriba y el de abajo
-def tira(filas, sups, sep, nu, nv, vueltas=10):
-    """Paño que ciñe el cuerpo entre dos cantos, dados con unos pocos puntos."""
-    def linea(k, t): x = t * (len(filas) - 1); i = min(len(filas) - 2, int(x)); f = x - i; p = [V(filas[max(0, min(len(filas) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
-    P = [[linea(0, j / nv).lerp(linea(1, j / nv), i / nu) for j in range(nv + 1)] for i in range(nu + 1)]
-    def fuera(p, pega=False):  # lo que más sobresalga ahí, piel u otra prenda
-        q, n = arbol.find_nearest(p)[:2]; d = sep + max([0, *[(k[0] - q).dot(n) for t in sups if (k := t.ray_cast(q + n * .07, -n, .07))[0]]]); return q + n * (d if pega else max(d, (p - q).dot(n)))
-    P = [[fuera(p, True) for p in f] for f in P]
-    for _ in range(vueltas): P = [[fuera((P[i][max(0, j - 1)] + P[i][min(nv, j + 1)] + P[i][j]) / 3) for j in range(nv + 1)] for i in range(nu + 1)]
-    for _ in range(3): P = [[(P[i][max(0, j - 1)] + P[i][j] * 2 + P[i][min(nv, j + 1)]) / 4 for j in range(nv + 1)] for i in range(nu + 1)]
-    return lisa(P, lambda p: p - V((0, -.02, min(p.z, ZH - .10))), False)
 AT = lambda x, z: (x, .16, z); DE = lambda x, z: (x, -.18, z); hz_ = ZH + .055
 banda_ = tira([(AT(-.165, 1.165), AT(.015, 1.125)), (AT(-.080, 1.255), AT(.068, 1.235)), (AT(.014, 1.350), AT(.122, 1.335)), (AT(.078, 1.455), AT(.170, 1.440)), ((.112, .06, hz_), (.192, .06, hz_ - .01)), ((.118, -.05, hz_ + .01), (.200, -.05, hz_ - .01)),
                (DE(.100, 1.480), DE(.186, 1.470)), (DE(.046, 1.400), DE(.158, 1.385)), (DE(-.050, 1.275), DE(.105, 1.255)), (DE(-.163, 1.165), DE(.026, 1.125))], [], .006, 30, 72)
@@ -82,14 +72,8 @@ for v, an in ((.995, .017), (.955, .008), (.875, .008), (.845, .014), (.075, .01
 for i in range(8):  # triángulos de oro
     relieve('carcaj_t', lambda u, v, mas=0, i=i: tubo_((i + .5 + (u - .5)) / 8, mezcla(.883, .948, v), .008 + mas), [(.5, j / 6) for j in range(7)], lambda t: .040 * (1 - t) + .001, O_, espalda, .004)
 for c in (.12, .38, .62, .88): relieve('costura', tubo_, recta((c, .09), (c, .83), 14), .0028, 'hilo', espalda, .0058)
-def flecha(M, w):
-    """Flecha de las vistas: culatín de hueso, emplumado de hoja y astil oscuro. El origen es el culatín y va hacia -z."""
-    pesar(torno('culatin', [(0, 0), (.0062, 0), (.0066, -.012), (.0050, -.016)], 8, 'vane', M), w); pesar(torno('astil', [(.0052, -.014), (.0052, -.66), (0, -.66)], 7, 'astil', M), w)
-    for z in (-.020, -.158): pesar(torno('atado', [(.0052, z + .008), (.0078, z + .006), (.0078, z - .006), (.0052, z - .008)], 8, 'bronce_f', M), w)
-    for a in (0, math.pi):
-        r = V((math.cos(a), math.sin(a), 0)); t = V((-r.y, r.x, 0)); o = rejilla('pluma', lambda u, v: M @ (r * (.004 + u * .026 * math.sin(math.pi * (.06 + .90 * v)) ** .75) + V((0, 0, -.028 - .120 * v)) + t * .0012 * math.sin(v * 40)), 2, 10, 'vane'); grosor(o, .0018); pesar(o, w)
-for i, (x, y) in enumerate(((.030, .004), (.016, .026), (-.012, .029), (-.031, .008), (-.024, -.020), (.004, -.030), (.028, -.017))): a, b = V((x * .3, y * .3, 0)), V((x * 1.9, y * 1.9, LQ + .165 + .018 * math.sin(i * 2.4))); M = Q_ @ mira(b, b - a) @ Matrix.Rotation(.5 * math.sin(i * 2), 4, 'Z'); flecha(M, espalda)
-M = Q_ @ Matrix.Translation((0, 0, LQ + .185)); flecha(M, lambda p: {'flecha': 1})  # esta es la que saca, pone en la cuerda y dispara: va en su propio hueso
+for i, (x, y) in enumerate(((.030, .004), (.016, .026), (-.012, .029), (-.031, .008), (-.024, -.020), (.004, -.030), (.028, -.017))): a, b = V((x * .3, y * .3, 0)), V((x * 1.9, y * 1.9, LQ + .165 + .018 * math.sin(i * 2.4))); M = Q_ @ mira(b, b - a) @ Matrix.Rotation(.5 * math.sin(i * 2), 4, 'Z'); flecha_egipcia(M, espalda)
+M = Q_ @ Matrix.Translation((0, 0, LQ + .185)); flecha_egipcia(M, lambda p: {'flecha': 1})  # esta es la que saca, pone en la cuerda y dispara: va en su propio hueso
 pesar(torno('punta', [(.0052, -.655), (.0085, -.660), (.0085, -.675), (.005, -.680)], 8, 'bronce_f', M), lambda p: {'flecha': 1}); o = rejilla('punta_h', lambda u, v: M @ V((.021 * (1 - v) ** .6 * min(1, .3 + v * 5) * math.cos(2 * math.pi * u), .0055 * (1 - v) ** .5 * math.sin(2 * math.pi * u), -.672 - .095 * v)), 8, 9, 'bronce_f', True); pesar(o, lambda p: {'flecha': 1}); sc['flecha'] = [*M.translation, *d]
 sobre = superficie('banda', 'usej', 'usej_r', 'usej_r.001', 'usej_r.002')
 cor = tira([((-.150, .13, 1.500), (-.200, .13, 1.470)), ((-.150, .05, hz_ + .01), (-.196, .05, hz_)), ((-.152, -.05, hz_ + .01), (-.198, -.05, hz_)), (DE(-.128, 1.500), DE(-.165, 1.462)), (DE(-.040, 1.392), DE(-.073, 1.360)), (DE(.062, 1.278), DE(.029, 1.246)), (DE(.163, 1.168), DE(.133, 1.142))], sobre, .007, 6, 66, 24)
@@ -98,18 +82,7 @@ for u in (.10, .90): relieve('costura', cor, recta((u, .02), (u, .98), 60), .002
 relieve('hebilla', cor, [(-.12, .56), (1.12, .56), (1.12, .63), (-.12, .63)], .009, O_, rigido, .013, True); relieve('hebilla_c', cor, recta((.5, .555), (.5, .60), 4), .006, O_, rigido, .012)
 
 # --- arco: puño de cuero, casquillos y palas lacadas con una cinta de oro en espiral. Las palas y la cuerda llevan huesos propios para poder tensarlo
-q = agarre('l'); ej = (q.to_3x3() @ V((0, 0, 1))).normalized(); fr = (H['middle_01_l'] - H['hand_l']).normalized(); fr = (fr - ej * fr.dot(ej)).normalized(); lat = ej.cross(fr); C0 = q.translation; ALTO = .70
-def tabla(t, *ps): i = next((k for k in range(len(ps) - 2) if t <= ps[k + 1][0]), len(ps) - 2); (a, x), (b, y) = ps[i:i + 2]; k = max(0, min(1, (t - a) / (b - a))); return mezcla(x, y, k * k * (3 - 2 * k) * .35 + k * .65)
-atras = lambda t: tabla(t, (0, 0), (.30, .004), (.55, .020), (.70, .044), (.82, .070), (.94, .109), (1, .143)); gordo = lambda t: tabla(t, (0, .0205), (.20, .0195), (.55, .0195), (.72, .0165), (.90, .0110), (1, .0075)); eje_ = lambda t, s: C0 + ej * s * ALTO * t - fr * atras(t)
-def pala(t, a, s, mas=0): g = (eje_(min(1, t + .01), s) - eje_(max(0, t - .01), s)).normalized(); n = (fr - g * fr.dot(g)).normalized(); return eje_(t, s) + (n * math.cos(a) + lat * math.sin(a)) * (gordo(t) + mas)
-mano = lambda p: {'hand_l': 1}; pesar(rejilla('puno', lambda u, v: (lambda t: pala(abs(t), 2 * math.pi * u, 1 if t > 0 else -1, .0015 + .0014 * abs(math.sin(9 * math.pi * v + 2 * math.pi * u))))(mezcla(-.142, .142, v)), 16, 34, 'puno', True), mano)
-for s, h in ((1, 'arco_a'), (-1, 'arco_b')):
-    w = lambda p, h=h: {h: 1}; pesar(rejilla('pala', lambda u, v: pala(mezcla(.16, .965, v), 2 * math.pi * u, s), 12, 40, 'esmalte', True), w)
-    pesar(rejilla('espiral', lambda u, v: (lambda t: pala(t, 2 * math.pi * 2.6 * ((t - .50) / .47) ** .85 * s + (u - .5) * 2.9 * min(1, v * 7 + .02) + 1.2, s, .0026 * min(1, 6 * u, 6 - 6 * u) + .0002))(mezcla(.50, .975, v)), 8, 90, O_), w)
-    pesar(rejilla('casquillo', lambda u, v: (lambda i: pala((.135, .135, .142, .165, .170, .182, .187, .208, .214, .214)[i], 2 * math.pi * u, s, (0, .005, .0085, .0085, .005, .005, .0085, .0085, .005, 0)[i]))(round(v * 9)), 20, 9, O_, True), mano)
-    esfera('cabo', eje_(.985, s), .0135, O_, w, (1, 1, 1.35)); m_, e_ = C0 - fr * .143, eje_(.975, s) - fr * .008; g = (m_ - e_).normalized(); x = g.orthogonal().normalized(); y = g.cross(x)  # media cuerda: solo tiene vértices en las puntas, así siempre queda recta
-    pesar(rejilla('cuerda', lambda u, v: (e_ if v < .5 else m_) + (x * math.cos(2 * math.pi * u) + y * math.sin(2 * math.pi * u)) * .0032, 6, 1, O_, True), lambda p, h=h: {'cuerda' if (p - m_).length < .02 else h: 1})
-sc['arco'] = [*C0, *ej, *fr, ALTO, .143]
+arco_egipcio(O_, 'esmalte', 'puno')
 
 quitar(cuerpo, lambda p: ZF_ + .09 < p.z < 1.09 and por_brazo(p) < .02 or p.z > ZO + .085)
 terminar(('Eyes', 'Eyebrows', 'Eyelashes')); ver_prueba()
