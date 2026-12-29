@@ -103,30 +103,15 @@ for capa_, n, r in ((0, 22, .0100), (1, 20, .0088), (2, 17, .0078)):
 # --- capa: larga por la espalda y, encima, el embozo que sale del broche y rodea los hombros
 capa([arbol, *CO], lambda a: talle(a, ZC) + .045, ZH - 1.53, *((1.60, .015, C_, 5) if REY else (1.36, .015, C_, 3)), .30)
 if REY:
-    CP = superficie('coraza', 'capa'); hx, hy = H['upperarm_l'].x, H['upperarm_l'].y; X = lambda x: (x - 512) * PE
+    CP = superficie('coraza', 'capa'); hx = H['upperarm_l'].x; X = lambda x: (x - 512) * PE
     BR = ante(CO[0], X(414), ze(394), .020)
     FILAS = [  # canto del cuello y canto de fuera, del broche hacia su izquierda y de vuelta por la espalda
         ((X(424), BR.y, ze(380)), (X(420), BR.y, ze(410))), ((X(462), -.125, ze(378)), (X(480), -.16, ze(448))), ((X(520), -.125, ze(376)), (X(575), -.165, ze(500))), ((X(580), -.085, ze(352)), (hx + .030, -.13, ze(498))), ((.098, -.020, ZH + .040), (hx + .112, -.015, ze(498))),
         ((.080, .045, ZH + .045), (hx + .035, .13, ze(540))), ((0, .070, ZH + .050), (0, .175, ze(640))), ((-.080, .045, ZH + .045), (-hx - .035, .13, ze(520))), ((-.098, -.020, ZH + .040), (-hx - .095, -.010, ze(452))), ((X(425), -.060, ze(362)), (-hx - .020, -.105, ze(448))), ((X(408), BR.y, ze(384)), (X(398), BR.y, ze(408)))]
-    NU, NV = 40, 120; CE = V((0, .010, ZH - .16))
-    def curva(k, t): x = t * (len(FILAS) - 1); i = min(len(FILAS) - 2, int(x)); f = x - i; p = [V(FILAS[max(0, min(len(FILAS) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
-    DIR = [[curva(0, j / NV).lerp(curva(1, j / NV), i / NU) - CE for j in range(NV + 1)] for i in range(NU + 1)]
-    def choca(d):  # lo que sobresale el cuerpo vestido en esa dirección, sin seguir el brazo más allá del hombro
-        n = d.normalized(); L = min(d.length + .10, (hx + .105) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *CP) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
-    SU = [[choca(d) for d in f] for f in DIR]; blando = lambda R: [[sum(R[max(0, min(NU, i + a))][max(0, min(NV, j + b))] for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2))) / 7 for j in range(NV + 1)] for i in range(NU + 1)]; RR = SU
-    for _ in range(14): RR = [[max(a, b) for a, b in zip(*f)] for f in zip(SU, blando(RR))]
-    for _ in range(3): RR = blando(RR)
-    S = lisa([[CE + DIR[i][j].normalized() * RR[i][j] for j in range(NV + 1)] for i in range(NU + 1)], lambda p: p - CE, False)
+    S = manto_hombros(FILAS, CP)
     def embozo(u, v):  # pliegues redondos de distinto grueso que corren de un hombro a otro y se juntan en el broche
         b = min(1, 8 * v, 8 * (1 - v)); x = 5.2 * u + .35 * math.sin(2 * math.pi * v + 1) + .12 * math.sin(9 * v); f = .5 + .5 * math.sin(2 * math.pi * x); g = .5 + .5 * math.sin(2 * math.pi * x * .37 + 5 * v); return S(u, v, .003 + b * (.014 * f ** 1.3 + .008 * g))
-    def pw(p):  # la tela sigue al hombro solo a medias, para que no se estire al levantar el brazo
-        w = {}
-        for k, x in piel(p).items(): k = 'clavicle_' + k[-1] if k.startswith(('lowerarm', 'hand')) else k; w[k] = w.get(k, 0) + x
-        r = {'spine_03': .30 + w.pop('neck_01', 0) * .7}
-        for k, x in w.items(): r[k] = r.get(k, 0) + .7 * x * (.55 if k.startswith('upperarm') else 1); 
-        for l in 'lr': r['clavicle_' + l] = r.get('clavicle_' + l, 0) + .7 * .45 * w.get('upperarm_' + l, 0)
-        return r
-    o = rejilla('embozo', embozo, 48, 120, C_); grosor(o, .004); pesar(o, pw)
+    o = rejilla('embozo', embozo, 48, 120, C_); grosor(o, .004); pesar(o, peso_hombros)
     BR = max((ante(t, X(410), ze(390), .014) for t in superficie('embozo', 'coraza')), key=lambda p: -p.y); q = mira(BR + V((0, -.012, 0)), (-.20, -1, .22)); w = lambda p: {'spine_03': .7, 'clavicle_r': .3}
     pesar(torno('broche', [(0, .010), (.026, .010), (.029, .014), (.034, .016), (.0395, .012), (.041, .004), (.039, -.006), (0, -.006)], 32, O_, q), w)
     for s in (1, -1):  # corona de laurel
