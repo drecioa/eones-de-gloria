@@ -39,9 +39,6 @@ FICHAS = {
         macro=dict(gender=1.0, age=0.52, muscle=1.0, weight=0.50, proportions=0.9, height=0.56), piel='young_asian_male/young_asian_male', pelo=None, raza='asian', rasgos=MUSCULO),
     'merlin': dict(
         macro=dict(gender=1.0, age=0.9, muscle=0.5, weight=0.45, proportions=0.7, height=0.66), piel='old_caucasian_male/old_caucasian_male', pelo='long01', rasgos={'nose/nose-greek-incr': .4}),
-    'medusa': dict(
-        macro=dict(gender=0.0, age=0.55, muscle=0.7, weight=0.42, proportions=1.0, height=0.66, cupsize=0.6), piel='young_caucasian_female/young_caucasian_female', pelo=None,
-        rasgos={'cheek/l-cheek-bones-incr': .6, 'cheek/r-cheek-bones-incr': .6, 'eyebrows/eyebrows-trans-down': .5}),
     'gengis': dict(
         macro=dict(gender=1.0, age=0.62, muscle=0.8, weight=0.72, proportions=0.7, height=0.56), piel='middleage_asian_male/middleage_asian_male', pelo=None, raza='asian', rasgos={'head/head-rectangular': .3}),
     'cesar': dict(
@@ -130,6 +127,12 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
+# Medusa: femme fatale. Alta y esbelta, de cintura estrecha y cadera marcada; cara ovalada, pómulos altos, labios llenos, ojos rasgados y cejas que caen hacia el ceño. La cabeza va rapada bajo las serpientes.
+FICHAS['medusa'] = gente(FC, None, .52, .80, .44, .70, 1, .80, pomulos=.9, labios=.25)
+FICHAS['medusa']['cejas'] = 'eyebrow003'; FICHAS['medusa']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .5, 'head/head-scale-vert-decr': .5, 'head/head-fat-decr': .5, 'chin/chin-triangle': .2, 'chin/chin-width-decr': .2, 'chin/chin-bones-incr': .2,
+    'nose/nose-scale-horiz-decr': .5, 'nose/nose-point-up': .25, 'nose/nose-width1-decr': .4, 'mouth/mouth-scale-horiz-incr': .6, 'mouth/mouth-cupidsbow-incr': .6, 'mouth/mouth-angles-up': .15, 'mouth/mouth-lowerlip-height-incr': .2,
+    'eyebrows/eyebrows-trans-down': .3, 'eyebrows/eyebrows-angle-down': .5, 'neck/measure-neck-circ-decr': .6, 'neck/neck-scale-vert-incr': .7, 'torso/measure-shoulder-dist-decr': .8, 'torso/torso-scale-vert-decr': .8, 'torso/measure-napetowaist-dist-decr': .6, 'torso/measure-waist-circ-decr': .8, 'hip/hip-scale-horiz-incr': .4, 'breast/breast-trans-up': 1, 'torso/torso-scale-horiz-decr': .4, 'stomach/stomach-tone-incr': .4,
+    **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .2), ('upperarm-muscle-incr', .15), ('lowerarm-muscle-incr', .2))}, **{x: w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .45), (f'cheek/{l}-cheek-trans-up', .3), (f'eyes/{l}-eye-corner2-up', 1.), (f'eyes/{l}-eye-corner1-down', .3), (f'eyes/{l}-eye-scale-incr', .9), (f'eyes/{l}-eye-trans-out', .6), (f'eyes/{l}-eye-height2-decr', .2))}})
 # Leónidas: guerrero maduro, de brazos y hombros poderosos, nariz recta y mandíbula ancha. La melena y la barba van en su armadura.
 FICHAS['leonidas'] = gente(MC, None, .58, 1, .56, .66, 1, fuerte=1, cuello=.7, cuadrada=.45, menton=.5, pomulos=.4, cejas=.9, nariz=.5)
 FICHAS['leonidas']['cejas'] = 'eyebrow012'; FICHAS['leonidas']['rasgos'].update({'eyebrows/eyebrows-angle-down': .45, 'head/head-fat-decr': .5, 'chin/chin-bones-incr': .5, 'stomach/stomach-tone-incr': .6, 'torso/torso-vshape-incr': .5, 'torso/torso-muscle-dorsi-incr': .5, 'torso/torso-muscle-pectoral-incr': .5,

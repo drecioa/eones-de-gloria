@@ -4,6 +4,7 @@ import type { Unidad } from '../reglas/combate.ts';
 import { Capa } from './capa.ts';
 import { Combatiente } from './combatiente.ts';
 import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
+import { Serpientes } from './serpientes.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
 const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
@@ -34,6 +35,7 @@ export class Luchador extends Combatiente {
   private actual: THREE.AnimationAction;
   private huesos: Record<string, THREE.Object3D> = {};
   private capa: Capa | null;
+  readonly serpientes: Serpientes | null;
 
   constructor(u: Unidad, raiz: THREE.Object3D, clips: THREE.AnimationClip[], ficha: Ficha) {
     super(u, raiz, ficha.puesto);
@@ -41,6 +43,7 @@ export class Luchador extends Combatiente {
     this.giro = raiz.rotation.y = u.bando ? -Math.PI / 2 : Math.PI / 2;
     raiz.traverse((o) => { this.huesos[o.name] ??= o; });
     this.capa = Capa.de(raiz);
+    this.serpientes = Serpientes.de(raiz);
     this.mezclador = new THREE.AnimationMixer(raiz);
     this.acciones = Object.fromEntries(clips.map((c) => [c.name, this.mezclador.clipAction(c)]));
     for (const [n, a] of Object.entries(this.acciones)) if (!['reposo', 'carrera', 'aturdido', 'victoria'].includes(n)) a.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
@@ -190,7 +193,7 @@ export class Luchador extends Combatiente {
 
   actualizar(dt: number, activo: boolean) {
     this.mezclador.update(dt);
-    if (!this.petrificado) this.capa?.actualizar(dt);
+    if (!this.petrificado) { this.capa?.actualizar(dt); this.serpientes?.actualizar(dt); }
     this.llevarBarras(this.ficha.alto ?? 2.2, activo);
     if (this.caido || (this.rastro -= dt) > 0) return;
     this.rastro = 0.13;
