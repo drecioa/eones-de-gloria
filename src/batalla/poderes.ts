@@ -136,6 +136,13 @@ export async function aplicar(evs: Evento[], quien?: Combatiente, mordisco = fal
         await espera(0.12);
         break;
       }
+      case 'pierde': {
+        const l = en(e.a);
+        delete l.efectos[e.efecto];
+        l.flotar(`− ${EFECTOS[e.efecto]}`, '#b9b3a6', 'nota');
+        await espera(0.12);
+        break;
+      }
       case 'aturdido': en(e.u).flotar('Pierde el turno', '#ffe27a', 'nota'); await espera(0.7); break;
       case 'resiste': {
         const l = en(e.a);
