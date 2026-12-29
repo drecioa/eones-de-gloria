@@ -171,7 +171,7 @@ test('quien quita o roba efectos positivos los quita, se ve y el enemigo ya no l
     const quita = numerosDe(s).find((n) => /^(disipa|robaefecto)/.test(n.que));
     if (!quita) continue;
     const b = crearBatalla(eq([h.id], HABILIDAD_MAX), eq(['hercules'], 0), () => 0.3), [u, x] = b.unidades;
-    x.vida = x.vidaMax *= 50;
+    x.vida = (x.vidaMax *= 50) * 0.4; // Anubis solo los quita por debajo de la mitad
     x.efectos = { furia: 3, celeridad: 3, represalia: 3 };
     u.recargas.fill(0);
     b.activa = u;

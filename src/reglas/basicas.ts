@@ -13,7 +13,7 @@ export const BASICAS: Record<string, string> = {
   // Egipto: la condena espera, y los suyos se regeneran.
   isis: '§ y el aliado más herido gana Regeneración {her.regeneracion:1>2@4} turnos.[7 Además le quita{her.limpia} los efectos negativos.]',
   cleopatra: '§ y Veneno {obj.veneno:1>2@3} turnos.[7 Si ya lo tenía, además no puede curarse: Herida {obj.herida?veneno:2} turnos.]',
-  anubis: '§. Si le queda menos de la mitad de la vida, lo deja con Condena {obj.condena?mitad:2} turnos.[7 El juicio no perdona: tenga la vida que tenga, le quita{obj.disipa} los efectos positivos.]',
+  anubis: '§. Si le queda menos de la mitad de la vida, lo deja con Condena {obj.condena?mitad:2} turnos.[7 El juicio no perdona: si le queda menos de la mitad de la vida, le quita{obj.disipa?mitad} también los efectos positivos.]',
   ramses: 'Un ataque de dos flechas del {obj.doble:44>52} % a un enemigo.[7 Si alguna es crítica, gana Furia {yo.furia?critico:2} turnos.]',
   momia: '§ y Maldición {obj.maldicion:1>2@4} turnos.[7 Además la momia recupera en vida el {yo.drena:50} % del daño que hace.]',
   arquero: '{obj.puro:58>70>85} % de daño a un enemigo, sin contar con su defensa.',
