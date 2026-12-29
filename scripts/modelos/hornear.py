@@ -54,9 +54,9 @@ def motivo(s, p, c, al, sucio):
     if 'escamas' in p:
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['escamas'])); c = s.mez(s.rampa(d, .30, .62, 0., .8), c, sucio); al = s.op('MULTIPLY', d, -1.6)
     if 'tubo' in p:  # serpientes: rombos imbricados por el lomo y placas claras en el vientre; su sitio viene en el atributo escama
-        panza, k = p['tubo']; e = s.n('VertexColor', 0, layer_name='escama'); g = s.op('DIVIDE', s.op('ARCTAN2', s.op('SUBTRACT', s.n('SeparateXYZ', 1, i_0=e), 1.), s.op('SUBTRACT', s.n('SeparateXYZ', 0, i_0=e), 1.)), 2 * math.pi); b = s.op('MULTIPLY', s.n('SeparateXYZ', 2, i_0=e), k); a = s.op('MULTIPLY', g, 10.)
+        panza, k = p['tubo']; e = s.n('VertexColor', 0, layer_name='escama'); g = s.op('DIVIDE', s.op('ARCTAN2', s.op('SUBTRACT', s.n('SeparateXYZ', 1, i_0=e), 1.), s.op('SUBTRACT', s.n('SeparateXYZ', 0, i_0=e), 1.)), 2 * math.pi); b = s.op('MULTIPLY', s.n('SeparateXYZ', 2, i_0=e), k); a = s.op('MULTIPLY', g, 6.)
         P, Q = s.op('ADD', a, b), s.op('SUBTRACT', b, a); lado = lambda v: s.op('ABSOLUTE', s.op('SUBTRACT', s.op('FRACT', v), .5)); d = s.op('MULTIPLY', s.op('MAXIMUM', lado(P), lado(Q)), 2.); vientre = s.rampa(s.op('ABSOLUTE', g), .30, .37)
-        c = s.mez(s.n('TexWhiteNoise', 0, i_Vector=s.n('CombineXYZ', 0, i_0=s.op('FLOOR', P), i_1=s.op('FLOOR', Q))), c, C(*(x * .62 for x in p['oscuro']))); c = s.mez(s.op('MULTIPLY', s.rampa(d, .50, .80), .75), c, C(*panza)); c = s.mez(s.op('MULTIPLY', s.rampa(d, .88, .98), .7), c, sucio)
+        c = s.mez(s.op('MULTIPLY', s.n('TexWhiteNoise', 0, i_Vector=s.n('CombineXYZ', 0, i_0=s.op('FLOOR', P), i_1=s.op('FLOOR', Q))), .5), C(*p['claro']), C(*p['oscuro'])); c = s.mez(s.rampa(s.op('ABSOLUTE', g), .10, .30, 0., .55), c, C(*panza)); c = s.mez(s.rampa(d, .30, .75, 0., .5), c, C(*panza)); c = s.mez(s.rampa(d, .74, .92, 0., .95), c, sucio)
         placa = s.op('MULTIPLY', lado(s.op('MULTIPLY', b, 1.4)), 2.); c = s.mez(vientre, c, s.mez(s.rampa(placa, .78, .95), C(*panza), C(*(x * .35 for x in panza)))); al = s.op('MULTIPLY', s.mez(vientre, d, placa), -1.2)
     if 'filas' in p:
         l = s.op('FRACT', s.op('MULTIPLY', s.op('ARCTAN2', x, y), 9.)); r = s.op('ADD', s.rampa(l, .10, .04), s.rampa(l, .90, .96)); c = s.mez(s.op('MULTIPLY', r, .85), c, sucio); al = s.op('ADD', al, s.op('MULTIPLY', r, -.8))
@@ -136,6 +136,9 @@ def piel(s, img, labios):
     if 'surcos' in PIEL: c = s.mez(s.op('MULTIPLY', s.rampa(s.ao(.035), .70, .97, 1, 0), PIEL['surcos']), c, C(.006, .004, .004))  # piel oscura: sin esto los músculos no se leen
     if labios and 'labios' in PIEL: c = s.mez(PIEL.get('cubre', .75), c, C(*PIEL['labios']))
     x, y, z = [s.n('SeparateXYZ', k, i_0=s.obj) for k in range(3)]
+    if 'sombra' in PIEL and not labios:  # ojos ahumados: una mancha alrededor de cada ojo, más larga hacia la sien
+        P = [v.co for v in bpy.data.objects['Eyes'].data.vertices]; ex, ez = (sum(f(p) for p in P) / len(P) for f in (lambda p: abs(p.x), lambda p: p.z)); q = lambda v, c, r: s.op('POWER', s.op('ABSOLUTE', s.op('DIVIDE', s.op('SUBTRACT', v, c), r)), 2.)
+        c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', q(s.op('ABSOLUTE', x), ex + .006, .027), q(z, ez + .005, .015)), .35, 1.1, .85, 0.), s.rampa(y, min(p.y for p in P) + .035, min(p.y for p in P) + .02)), c, C(*PIEL['sombra']))
     pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
     if not labios and PERSONAJE == 'aquiles':  # barba corta: mandíbula, mentón y bigote
         ZO = 1.7747; jaw = s.op('MULTIPLY', s.rampa(z, ZO - .052, ZO - .066), s.rampa(z, ZO - .150, ZO - .118)); jaw = s.op('MULTIPLY', jaw, s.rampa(y, -.03, -.055))

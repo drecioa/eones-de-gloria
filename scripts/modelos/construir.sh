@@ -28,8 +28,9 @@ botar() {
 }
 # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
 aligerar() {
+  local parte=0.2 error=0.002; if [ "$1" = medusa ]; then parte=0.3 error=0.0008; fi  # sus serpientes son finas y con menos detalle salen angulosas
   npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/$1/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
-    --simplify true --simplify-ratio 0.2 --simplify-error 0.002 \
+    --simplify true --simplify-ratio "$parte" --simplify-error "$error" \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
 construir() {
