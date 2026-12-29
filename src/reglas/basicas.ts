@@ -135,7 +135,7 @@ export const BASICAS: Record<string, string> = {
   // Guerras Mundiales.
   eisenhower: '§. Con un {prob:25>50} % de probabilidad, otro aliado de Estados Unidos lo asiste{yo/Estados Unidos.asisteazar?prob}.[4 Además deja al enemigo con Marca {obj.marca:1} turno.][7 Además los demás ganan un {otros/Estados Unidos.barra:6} % de barra de turno.]',
   patton: '§ y gana Celeridad {yo.celeridad:1>2@4} turnos.[7 Si ya la tenía, golpea otra vez con un {obj.otra?yoceleridad:45} %.]',
-  macarthur: '§. Si es más rápido que él, lo deja con Lentitud {obj.lentitud?rapido:1} turno.[7 Además vuelve a cubierto: gana Presagio {yo.presagio:1} turno.]',
+  macarthur: '§. Si es más rápido que él, lo deja con Lentitud {obj.lentitud?rapido:1} turno.[7 Además tiene un {prob:50} % de probabilidad de volver a cubierto y ganar Presagio {yo.presagio?prob:1} turno.]',
   marine: 'Tres disparos del {obj.triple:28>33} % a un enemigo.[4 Si está provocando, recupera el {yo.prot?yoprovoca:6>8} % de su protección.][7 Además Debilidad {obj.debilidad:1} turno.]',
   rosie: '§ y Brecha {obj.brecha:1} turno. El aliado más herido recupera el {her.prot:7>14} % de su protección.[7 Además gana Furia {her.furia:1} turno.]',
   // Francia: la elegancia del filo.
@@ -155,7 +155,7 @@ export const BASICAS: Record<string, string> = {
   mehmed: '§, y un {obj.puro?asedio:18>35} % más, sin contar con la defensa, si provoca o lleva Égida.[7 Además Brecha {obj.brecha:1} turno.]',
   jenizaro: '§ y Debilidad {obj.debilidad:1} turno.[4 Si está provocando, gana Acierto {yo.acierto?yoprovoca:2} turnos.][7 Además recupera el {yo.prot:12} % de su protección.]',
   barbarroja: '§ y Quemadura {obj.quemadura:1>2@4} turnos.[7 Además le roba un {obj.roba:15} % de barra de turno.]',
-  derviche: '§. Los demás aliados giran con él: el más herido recupera el {her.cura:5>8} % de su vida y otro gana un {azar.barra:5>10} % de barra de turno.[7 Además él gana Presagio {yo.presagio:1} turno.]',
+  derviche: '§. Los demás aliados giran con él: el más herido recupera el {her.cura:5>8} % de su vida y otro gana un {azar.barra:5>10} % de barra de turno.[7 Además él gana Celeridad {yo.celeridad:1} turno.]',
   // Al-Ándalus: conservar la vida es la mejor defensa.
   abderraman: '§ y otro aliado al azar gana Regeneración {azar.regeneracion:1>2@4} turnos.[7 Si a Abderramán le queda al menos el 70 % de la vida, todos recuperan el {al.prot?yosano:6} % de su protección.]',
   almanzor: '§ y Herida {obj.herida:1} turno.[4 Si lo derrota, recupera el {yo.cura?derrota:15>20} % de su vida.][7 Además gana Celeridad {yo.celeridad:1} turno.]',

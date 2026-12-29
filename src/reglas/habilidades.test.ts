@@ -85,10 +85,10 @@ test('todas las habilidades se pueden usar a cualquier nivel, y la batalla siemp
   }
 });
 
-/** Lo que hace, sin mirar cuánto, a qué nivel ni con qué palabras. */
-const firma = (h: Habilidad) => [...new Set(numerosDe(h).filter((n) => n.quien).map((n) => `${n.quien}.${n.que}${n.modo ?? ''}${n.si.map((c) => c.replace(/=.*/, '=')).join('&')}${n.cada?.replace(/\/.*/, '') ?? ''}`))].sort().join(' ');
-test('no hay dos básicas ni dos especiales que hagan lo mismo', () => {
-  for (const cuales of [TODOS.map((x) => [x.basica]), TODOS.map((x) => x.especiales)]) {
+/** Lo que hace y cuándo, sin mirar cuánto, a qué nivel ni con qué palabras. */
+const firma = (h: Habilidad) => [...new Set(numerosDe(h).map((n) => `${n.quien && n.cuando}${n.quien}.${n.que}${n.modo ?? ''}${n.si.map((c) => c.replace(/=.*/, '=')).join('&')}${n.cada?.replace(/\/.*/, '') ?? ''}`))].sort().join(' ');
+test('no hay dos básicas, dos especiales ni dos pasivas que hagan lo mismo', () => {
+  for (const cuales of [TODOS.map((x) => [x.basica]), TODOS.map((x) => x.especiales), TODOS.map((x) => x.talentos)]) {
     const vistas = new Map<string, string>();
     for (const h of cuales.flat()) {
       assert.equal(vistas.get(firma(h)), undefined, `${h.nombre} hace lo mismo que ${vistas.get(firma(h))}`);

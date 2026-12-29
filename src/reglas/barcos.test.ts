@@ -159,7 +159,7 @@ test('cada barco hace al entrar lo que dice su texto', () => {
   let r = entra('drakkar');
   assert.ok(r.ev.some((e) => e.tipo === 'golpe' && e.de === r.nuevo.n));
   assert.deepEqual(entra('naglfar').enemigos.map((u) => u.efectos.aturdimiento), [1, undefined, undefined]);
-  assert.deepEqual(entra('dromon').enemigos.map((u) => u.efectos.veneno), [2, 2, 2]);
+  assert.deepEqual(entra('dromon').enemigos.map((u) => u.efectos.quemadura), [2, 2, 2]);
   r = entra('shtandart');
   assert.deepEqual([...r.aliados, r.nuevo].map((u) => u.barra), [90, 90, 100]);
   const b = flotas('galicia venganza clewbay argo barcasolar drakkar');

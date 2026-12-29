@@ -289,11 +289,12 @@ function proteger(b: Batalla, ev: Evento[], a: Unidad, parte: number, aumenta = 
 
 function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: 'golpe' | 'veneno' }>) {
   ev.push(e);
-  const absorbe = Math.min(a.proteccion, e.cantidad);
+  const absorbe = Math.min(a.proteccion, e.cantidad), sano = a.vida >= a.vidaMax / 2;
   a.proteccion = e.proteccion = a.proteccion - absorbe;
   a.vida = e.vida = Math.max(0, a.vida - (e.cantidad - absorbe));
   if (a.vida > 0) {
     if (a.unaVez && a.vida < a.vidaMax / 2 && b.avisos.mitad?.some((x) => x.u === a)) { a.unaVez = false; avisar(b, ev, 'mitad', a); }
+    if (sano && a.vida < a.vidaMax / 2) avisar(b, ev, 'cruzaMitad', a);
     return;
   }
   // Juana se salva a sí misma, y Tubman, a otro aliado.
@@ -740,7 +741,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   if (ley) {
     enemigos.forEach((e, i) => {
       if (!es(e, 'Mesopotamia')) return;
-      for (const k of ['veneno', 'brecha', 'marca'] as const) if ((e.efectos[k] ?? 0) > (antes[i][k] ?? 0) && b.rnd() * 100 < ley.prob) poner(b, ev, u, k, e.efectos[k]!);
+      for (const k of NEGATIVOS) if (k !== 'aturdimiento' && (e.efectos[k] ?? 0) > (antes[i][k] ?? 0) && b.rnd() * 100 < ley.prob) poner(b, ev, u, k, e.efectos[k]! - (k === 'sangrado' ? antes[i][k] ?? 0 : 0));
     });
   }
   terminarTurno(b, ev, u);

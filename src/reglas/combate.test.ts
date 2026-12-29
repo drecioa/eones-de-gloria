@@ -43,7 +43,8 @@ test('el líder solo mejora a los aliados de su bando', () => {
   const [atenea, aquiles, leonidas, cesar, gengis, hercules] = b.unidades;
   assert.equal(atenea.velocidad, 135);
   assert.equal(aquiles.velocidad, 130);
-  assert.equal(leonidas.velocidad, 100);
+  // Leónidas no es de Mitología, pero Atenea también manda a los de Grecia.
+  assert.equal(leonidas.velocidad, 110);
   assert.equal(Math.round(gengis.ataque), Math.round(310 * 1.16));
   assert.equal(Math.round(cesar.ataque), Math.round(220 * 1.16));
   assert.equal(hercules.ataque, 200);

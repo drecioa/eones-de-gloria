@@ -303,7 +303,7 @@ test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
   const [arturo, merlin, bou2] = b.unidades;
   assert.deepEqual([arturo.barra, merlin.barra], [50, 0]);
   usa(b, merlin, 1, merlin);
-  assert.deepEqual([arturo.efectos, merlin.efectos, bou2.efectos], [{ acierto: 2 }, { frenesi: 2 }, { frenesi: 2 }]);
+  assert.deepEqual([arturo.efectos, merlin.efectos, bou2.efectos], [{ furia: 2, acierto: 2 }, { furia: 1, frenesi: 2 }, { frenesi: 2 }]);
 });
 
 test('Piratas: roban vida, protección, barra de turno y efectos', () => {
@@ -908,4 +908,27 @@ test('Al-Ándalus: se curan mucho y pegan más mientras conservan la vida', () =
   al4.vida = 100; a4.vida = 50;
   usa(b, ave, 1, b.unidades[3]);
   assert.deepEqual([a4.vida, al4.vida], [cura(a4, 0.22, 50), cura(al4, 0.06 * 1.15)]);
+});
+
+test('las parejas y los equipos se refuerzan', () => {
+  // Quien nombra a otro personaje para su sinergia nombra a uno que existe y que puede ir en su equipo.
+  for (const h of Object.values(HEROES)) for (const t of h.talentos) for (const [, id] of t.plantilla.matchAll(/conheroe=(\w+)/g)) assert.ok(HEROES[id] && id !== h.id, `${h.nombre}: ${id}`);
+
+  // Drake pega un 12 % más con su reina al lado, y nada si ha caído.
+  const conTudor = golpe('drake tudor', 'hercules'), sinTudor = golpe('drake tudor', 'hercules', 0, (us) => { us[1].vida = 0; });
+  assert.ok(Math.abs(conTudor / sinTudor - 1.12) < 0.02, `${conTudor / sinTudor}`);
+
+  // Atenea: Égida al de Grecia que baja de la mitad de su vida, una vez por cada caída y nunca a los demás.
+  let b = bat('atenea aquiles isis', 'gengis');
+  const [, aq, isis, gengis] = b.unidades;
+  for (const u of [aq, isis]) { u.proteccion = 0; u.vida = Math.ceil(u.vidaMax / 2); usa(b, gengis, 0, u); }
+  assert.deepEqual([aq.efectos.egida, isis.efectos.egida], [1, undefined]);
+  delete aq.efectos.egida;
+  usa(b, gengis, 0, aq);
+  assert.equal(aq.efectos.egida, undefined);
+
+  // La ley de Hammurabi devuelve cualquier efecto negativo menos el Aturdimiento.
+  b = bat('hammurabi enkidu', 'medusa cid', CON_SUERTE);
+  usa(b, b.unidades[3], 1, b.unidades[1]);
+  assert.ok(b.unidades[1].efectos.miedo && b.unidades[3].efectos.miedo);
 });
