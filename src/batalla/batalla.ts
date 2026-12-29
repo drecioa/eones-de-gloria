@@ -16,7 +16,7 @@ import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararCarro } from './carro.ts';
-import { prepararEspartanos } from './espartanos.ts';
+import { espartanos, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
@@ -135,6 +135,8 @@ async function formar(avance: HTMLElement) {
     listos++;
     contar();
   }));
+  if (faltan.includes('espartano')) await espartanos.preparar(modelos.get('espartano')!);
+  if (faltan.includes('tercio') && !datos.naval) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
@@ -147,7 +149,6 @@ async function formar(avance: HTMLElement) {
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
-  if (faltan.includes('espartano')) await prepararEspartanos(modelos.get('espartano')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
   await (compilados ??= calentar());
 }

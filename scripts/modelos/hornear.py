@@ -143,8 +143,8 @@ def piel(s, img, labios):
         P = [v.co for v in bpy.data.objects['Eyes'].data.vertices]; ex, ez = (sum(f(p) for p in P) / len(P) for f in (lambda p: abs(p.x), lambda p: p.z)); q = lambda v, c, r: s.op('POWER', s.op('ABSOLUTE', s.op('DIVIDE', s.op('SUBTRACT', v, c), r)), 2.)
         c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', q(s.op('ABSOLUTE', x), ex + .006, .027), q(z, ez + .005, .015)), .35, 1.1, .85, 0.), s.rampa(y, min(p.y for p in P) + .035, min(p.y for p in P) + .02)), c, C(*PIEL['sombra']))
     pelo = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(520, 520, 150)), i_Scale=1., i_Detail=2)
-    if not labios and PERSONAJE == 'aquiles':  # barba corta: mandíbula, mentón y bigote
-        ZO = 1.7747; jaw = s.op('MULTIPLY', s.rampa(z, ZO - .052, ZO - .066), s.rampa(z, ZO - .150, ZO - .118)); jaw = s.op('MULTIPLY', jaw, s.rampa(y, -.03, -.055))
+    if not labios and (PERSONAJE == 'aquiles' or 'barba' in PIEL):  # barba corta: mandíbula, mentón y bigote
+        ZO = PIEL.get('barba', 1.7747); jaw = s.op('MULTIPLY', s.rampa(z, ZO - .052, ZO - .066), s.rampa(z, ZO - .150, ZO - .118)); jaw = s.op('MULTIPLY', jaw, s.rampa(y, -.03, -.055))
         lat = s.op('MULTIPLY', s.op('MULTIPLY', s.rampa(s.op('ABSOLUTE', x), .046, .060), s.rampa(z, ZO - .018, ZO - .05)), s.op('MULTIPLY', s.rampa(z, ZO - .150, ZO - .118), s.rampa(y, -.02, -.045)))
         zona = s.op('MAXIMUM', jaw, lat); den = s.op('MULTIPLY', zona, s.rampa(pelo, .36, .58, .45, 1.))
         c = s.mez(s.op('MULTIPLY', den, .86), c, C(.055, .028, .015))

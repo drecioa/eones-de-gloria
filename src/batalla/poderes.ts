@@ -5,7 +5,7 @@ import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
-import { escudosEspartanos, llegarEspartanos, retirarEspartanos } from './espartanos.ts';
+import { espartanos, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { acero, alAire, atardecer, bala, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
@@ -735,22 +735,39 @@ const PODERES: Record<string, Poder> = {
   async leonidas(l, _a, evs) {
     const t = mundo.t, c = color(l), rey = () => l.hueso('hand_l').lerp(l.hueso('hand_r'), 0.4);
     l.animar('leonidas');
-    void llegarEspartanos(l.raiz);
+    void espartanos.llegar(l.raiz);
     await hasta(t, 0.5, evs);
-    for (const p of [rey(), ...escudosEspartanos()]) { polvo(p.clone().setY(0), 10, 2); chispas(p, l, 8); }
+    for (const p of [rey(), ...espartanos.huesos('hand_l')]) { polvo(p.clone().setY(0), 10, 2); chispas(p, l, 8); }
     void enSuelo('ONDA', suelo(l), c, 0.5, 6, 0.7);
     if (!evs.length) for (const x of companeros(l)) x.bañar(c);
     avisarTurnos();
     const efectos = hasta(t, 1.26).then(() => repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); }));
     for (const s of [1.26, 1.58]) {
       await hasta(t, s);
-      for (const p of [rey(), ...escudosEspartanos()]) chispas(p, l, 18);
+      for (const p of [rey(), ...espartanos.huesos('hand_l')]) chispas(p, l, 18);
       void alAire('ONDA', l.pecho(1.2), c, 0.4, 3.8, 0.6, 0.5);
       void fogonazo(l.pecho(), c, 18, 0.3);
     }
     await efectos;
     await hasta(t, 2.15);
-    await retirarEspartanos('#ffd98a');
+    await espartanos.retirar('#ffd98a');
+  },
+  // Cuadro de picas: dos piqueros llegan a sus lados, los tres calan las picas de un pisotón y pinchan a la vez para que vayan a por él.
+  async tercio(l, _a, evs) {
+    const t = mundo.t, c = color(l), puntas = () => [l.hueso('punta_r'), ...piqueros.huesos('punta_r')];
+    l.animar('tercio');
+    void piqueros.llegar(l.raiz);
+    await hasta(t, 0.6, evs);
+    for (const p of [suelo(l), ...piqueros.huesos('foot_l')]) polvo(p.setY(0), 10, 2);
+    void enSuelo('ONDA', suelo(l), c, 0.5, 6, 0.7);
+    if (!evs.length) for (const x of companeros(l)) x.bañar(c);
+    avisarTurnos();
+    await hasta(t, 1.44);
+    for (const p of puntas()) { chispas(p, l, 16); void alAire('DESTELLO', p, '#fff1d0', 0.2, 1.1, 0.3); }
+    void alAire('ONDA', l.pecho(1.2), c, 0.4, 3.8, 0.6, 0.5);
+    await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
+    await hasta(t, 2.15);
+    await piqueros.retirar('#ffd98a');
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {
@@ -1226,7 +1243,7 @@ Object.assign(PODERES, {
   templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
   tomoe1: melé(ESTOCADA, false), capitan: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
-  hercules: grito, legionario: grito, momia: grito, escudera: grito, tercio: grito, inmortal: grito, terracota: grito,
+  hercules: grito, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
   isis1: alza(), adriano: alza(), odin1: alza(), isabel: alza(), capitan1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),
