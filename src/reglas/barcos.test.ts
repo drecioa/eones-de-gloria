@@ -106,7 +106,7 @@ test('al buque insignia no se le puede atacar, y la reserva no juega', () => {
   b.unidades[9].recargas = [0];
   turnoDe(b, b.unidades[9]);
   actuar(b, 1, b.unidades[1]);
-  assert.deepEqual(b.unidades.slice(0, 6).map((u) => !!u.efectos.veneno), [false, true, true, true, false, false]);
+  assert.deepEqual(b.unidades.slice(0, 6).map((u) => !!u.efectos.quemadura), [false, true, true, true, false, false]);
   assert.ok(!ordenDeTurnos(b).includes(reserva) && ordenDeTurnos(b).includes(insignia));
   for (let i = 0; i < 40 && b.ganador === null; i++) {
     empezarTurno(b);

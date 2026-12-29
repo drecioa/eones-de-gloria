@@ -50,6 +50,21 @@ const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   marca: 'recibe un 25 % más de daño',
   sigilo: 'no se le puede elegir como objetivo mientras quede un compañero a la vista',
   frenesi: 'hace un 6 % más de daño por cada uno; no caduca ni se puede quitar',
+  celeridad: 'su velocidad sube un 25 %',
+  regeneracion: 'recupera el 6 % de su vida al empezar su turno',
+  acierto: 'su probabilidad de crítico sube un 25 %',
+  represalia: 'devuelve cada golpe con la mitad de la fuerza de su ataque básico',
+  presagio: 'esquiva el próximo golpe',
+  bendicion: 'no recibe efectos negativos',
+  lentitud: 'su velocidad baja un 25 %',
+  debilidad: 'hace un 25 % menos de daño',
+  silencio: 'solo puede usar su ataque básico',
+  herida: 'no recupera vida ni protección',
+  maldicion: 'no recibe efectos positivos',
+  miedo: 'cada golpe que recibe le quita un 10 % de barra de turno',
+  quemadura: 'pierde el 3 % de su vida y protección máximas al empezar su turno, y su defensa baja un 25 %',
+  condena: 'cuando se acaba, pierde el 20 % de su vida y protección máximas',
+  sangrado: 'pierde el 1,5 % de su vida y protección máximas por cada uno al empezar su turno; no caduca, pero se puede quitar',
 };
 const turnos = (n: number) => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 // Milisegundos que hay que mantener pulsado para que aparezca la explicación.
@@ -221,7 +236,7 @@ function pedirDecision(u: Unidad) {
 /** 0 es el básico y 1 la primera especial, como en `actuar`. */
 function elegir(habilidad: number) {
   const u = batalla.activa;
-  if (!decision || !u || !objetivo || (habilidad && u.recargas[habilidad - 1] !== 0)) return;
+  if (!decision || !u || !objetivo || (habilidad && (u.efectos.silencio || u.recargas[habilidad - 1] !== 0))) return;
   decision({ habilidad, objetivo });
 }
 
@@ -302,7 +317,7 @@ function mantener(texto: () => string, deBoton: boolean) {
 
 function ayudaDe(u: Unidad) {
   const efectos = (Object.keys(EFECTOS) as Efecto[]).filter((e) => u.efectos[e])
-    .map((e) => `${EFECTOS[e]} (${e === 'frenesi' ? `× ${u.efectos[e]}` : turnos(u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
+    .map((e) => `${EFECTOS[e]} (${e === 'frenesi' || e === 'sangrado' ? `× ${u.efectos[e]}` : turnos(u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
   return `${u.heroe.nombre}, nivel ${u.nivel}\n${efectos.join('\n') || 'Sin efectos de estado.'}`;
 }
 
@@ -448,7 +463,7 @@ function pintarHud() {
   panelMio.querySelector('b')!.textContent = m.heroe.nombre;
   ponerHabilidades(m, pasivas, botones);
   // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
-  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && m.recargas[i - 1] > 0))));
+  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (m.efectos.silencio || m.recargas[i - 1] > 0)))));
   pintarReserva(toca);
   pintarObjetivo();
 }

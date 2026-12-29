@@ -4,11 +4,13 @@ import { recargaReal, reglasDe, type Numero, type Reglas } from './habilidades.t
 import { HEROES, afinidad, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
 
-// Furia: hace un 30 % más de daño. Marca: recibe un 25 % más. Sigilo: no se le puede elegir mientras quede un compañero a la vista.
-// Frenesí: su número no son turnos sino veces acumuladas, cada una un 6 % más de daño. No caduca ni se puede quitar o robar.
-export type Efecto = 'provocacion' | 'aturdimiento' | 'veneno' | 'brecha' | 'egida' | 'furia' | 'marca' | 'sigilo' | 'frenesi';
-export const FRENESI_MAX = 5;
-export const NEGATIVOS: Efecto[] = ['aturdimiento', 'veneno', 'brecha', 'marca'], POSITIVOS: Efecto[] = ['provocacion', 'egida', 'furia', 'sigilo'];
+// Lo que hace cada uno lo cuenta DESCRIPCION_EFECTO, en batalla.ts. Furia: hace un 30 % más de daño. Marca: recibe un 25 % más. Sigilo: no se le puede elegir mientras quede un compañero a la vista.
+// Frenesí: su número no son turnos sino veces acumuladas, cada una un 6 % más de daño. No caduca ni se puede quitar o robar. El Sangrado también se acumula y no caduca, pero sí se quita.
+export type Efecto = 'provocacion' | 'egida' | 'furia' | 'sigilo' | 'celeridad' | 'regeneracion' | 'acierto' | 'represalia' | 'presagio' | 'bendicion' | 'frenesi'
+  | 'aturdimiento' | 'veneno' | 'brecha' | 'marca' | 'lentitud' | 'debilidad' | 'silencio' | 'herida' | 'maldicion' | 'miedo' | 'quemadura' | 'condena' | 'sangrado';
+export const FRENESI_MAX = 5, SANGRADO_MAX = 5;
+export const NEGATIVOS: Efecto[] = ['aturdimiento', 'veneno', 'brecha', 'marca', 'lentitud', 'debilidad', 'silencio', 'herida', 'maldicion', 'miedo', 'quemadura', 'condena', 'sangrado'],
+  POSITIVOS: Efecto[] = ['provocacion', 'egida', 'furia', 'sigilo', 'celeridad', 'regeneracion', 'acierto', 'represalia', 'presagio', 'bendicion'];
 const quitar = (u: Unidad, efectos: Efecto[]) => { for (const k of efectos) delete u.efectos[k]; };
 
 export interface Unidad {
@@ -53,9 +55,9 @@ export type Evento =
   | { tipo: 'turno'; u: number }
   | { tipo: 'habilidad'; u: number; nombre: string }
   // `vida` y `proteccion` son las del afectado después del evento, para que la pantalla no tenga que recalcularlas.
-  /** `reflejo`: daño sin ataque, el devuelto por los de Gilgamesh o la metralla de los de Eisenhower. `de` lo hace y nadie se mueve. */
-  | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number; reflejo?: true }
-  | { tipo: 'veneno'; a: number; cantidad: number; vida: number; proteccion: number }
+  /** `esquiva`: un Presagio lo ha evitado. `reflejo`: daño sin ataque, el devuelto por los de Gilgamesh o la metralla de los de Eisenhower. `de` lo hace y nadie se mueve. */
+  | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number; reflejo?: true; esquiva?: true }
+  | { tipo: 'veneno'; causa: 'veneno' | 'quemadura' | 'sangrado' | 'condena'; a: number; cantidad: number; vida: number; proteccion: number }
   | { tipo: 'cura'; a: number; cantidad: number; vida: number }
   | { tipo: 'sacrificio'; a: number; cantidad: number; vida: number }
   | { tipo: 'proteccion'; a: number; cantidad: number; proteccion: number; proteccionMax: number }
@@ -142,7 +144,9 @@ export const vivos = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.ba
 /** Las que tienen turno: las de `vivos` y los buques insignia. */
 const conTurno = (b: Batalla) => b.unidades.filter((u) => u.vida > 0 && u.puesto !== 'reserva');
 const reserva = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.puesto === 'reserva');
-const masRapido = (us: Unidad[]) => us.reduce((m, u) => (u.velocidad > m.velocidad ? u : m));
+/** La velocidad que cuenta para los turnos. */
+export const rapidez = (u: Unidad) => u.velocidad * (u.efectos.celeridad ? 1.25 : 1) * (u.efectos.lentitud ? 0.75 : 1);
+const masRapido = (us: Unidad[]) => us.reduce((m, u) => (rapidez(u) > rapidez(m) ? u : m));
 const es = (u: Unidad, etiqueta: Etiqueta) => u.heroe.etiquetas.includes(etiqueta);
 /** Los números de la habilidad de líder que recibe, si la de su bando es la de ese héroe. Vale aunque el líder haya caído. */
 const conLider = (b: Batalla, u: Unidad, id: string) => {
@@ -156,7 +160,7 @@ const menosVida = (us: Unidad[]) => us.reduce((m, u) => (u.vida < m.vida ? u : m
 
 /** Curaciones y veneno se miden sobre vida más protección, para que pesen lo mismo en cualquier nivel. */
 const aguante = (u: Unidad) => u.vidaMax + u.proteccionMax;
-const defensaReal = (u: Unidad) => (u.defensa + (u.pasivas.vercingetorix?.defensa ?? 0) * (u.efectos.frenesi ?? 0)) * (u.efectos.egida ? 1.5 : 1) * (u.efectos.brecha ? 0.5 : 1);
+const defensaReal = (u: Unidad) => (u.defensa + (u.pasivas.vercingetorix?.defensa ?? 0) * (u.efectos.frenesi ?? 0)) * (u.efectos.egida ? 1.5 : 1) * (u.efectos.brecha ? 0.5 : 1) * (u.efectos.quemadura ? 0.75 : 1);
 
 /** Enemigos a los que la unidad puede atacar: si alguno provoca, solo esos; si no, los que no están en Sigilo. */
 export function objetivos(b: Batalla, u: Unidad): Unidad[] {
@@ -170,12 +174,12 @@ export function objetivos(b: Batalla, u: Unidad): Unidad[] {
 /** Orden previsto de los próximos turnos, para mostrarlo en pantalla. */
 export function ordenDeTurnos(b: Batalla): Unidad[] {
   return conTurno(b).filter((u) => u !== b.activa)
-    .sort((x, y) => (100 - x.barra) / x.velocidad - (100 - y.barra) / y.velocidad);
+    .sort((x, y) => (100 - x.barra) / rapidez(x) - (100 - y.barra) / rapidez(y));
 }
 
 /** Regla del enemigo y del botón Auto: la última especial disponible, o el básico, al rival con menos vida. Con `refuerzo`, lo que toca es `reforzar` con él: un buque insignia cubre antes que nada el hueco de su línea. */
 export function decidir(b: Batalla, u: Unidad): { habilidad: number; objetivo: Unidad; refuerzo?: Unidad } {
-  return { habilidad: u.recargas.lastIndexOf(0) + 1, objetivo: menosVida(objetivos(b, u)), refuerzo: refuerzos(b)[0] };
+  return { habilidad: u.efectos.silencio ? 0 : u.recargas.lastIndexOf(0) + 1, objetivo: menosVida(objetivos(b, u)), refuerzo: refuerzos(b)[0] };
 }
 
 /** Barcos de la reserva que el buque insignia activo puede llamar ahora: hace falta un hueco en su línea. */
@@ -193,8 +197,11 @@ function poner(b: Batalla, ev: Evento[], a: Unidad, efecto: Efecto, turnos: numb
   if (resiste && b.rnd() * 100 < resiste) { ev.push({ tipo: 'resiste', a: a.n }); return; }
   const firme = NEGATIVOS.includes(efecto) && conLider(b, a, 'lincoln')?.firme;
   if (firme && b.rnd() * 100 < firme && --turnos <= 0) { ev.push({ tipo: 'resiste', a: a.n }); return; }
+  if (a.efectos.bendicion && NEGATIVOS.includes(efecto)) { ev.push({ tipo: 'resiste', a: a.n }); return; }
+  if (a.efectos.maldicion && POSITIVOS.includes(efecto)) return;
+  if (efecto === 'sangrado') a.efectos.sangrado = Math.min(SANGRADO_MAX, (a.efectos.sangrado ?? 0) + turnos);
   // Un efecto repetido no acorta el que ya había.
-  a.efectos[efecto] = Math.max(a.efectos[efecto] ?? 0, turnos + (a === b.activa ? 1 : 0));
+  else a.efectos[efecto] = Math.max(a.efectos[efecto] ?? 0, turnos + (a === b.activa ? 1 : 0));
   ev.push({ tipo: 'efecto', a: a.n, efecto });
 }
 
@@ -202,10 +209,10 @@ const fatiga = (b: Batalla) => (b.acciones >= FATIGA_TOTAL ? 0 : b.acciones >= F
 
 /** Devuelve puntos de vida a un aliado en pie. */
 function sanar(b: Batalla, ev: Evento[], a: Unidad, puntos: number) {
-  if (a.efectos.veneno) puntos *= 1 - (pasivaDe(b, rival(a), 'sherman')?.quemada ?? 0) / 100;
+  if (a.efectos.veneno || a.efectos.quemadura) puntos *= 1 - (pasivaDe(b, rival(a), 'sherman')?.quemada ?? 0) / 100;
   if (es(a, 'Al-Ándalus')) puntos *= 1 + (pasivaDe(b, a.bando, 'averroes')?.colliget ?? 0) / 100;
   const cantidad = Math.min(a.vidaMax - a.vida, Math.round(puntos * fatiga(b)));
-  if (cantidad <= 0 || a.vida <= 0) return;
+  if (cantidad <= 0 || a.vida <= 0 || a.efectos.herida) return;
   a.vida += cantidad;
   ev.push({ tipo: 'cura', a: a.n, cantidad, vida: a.vida });
 }
@@ -246,11 +253,12 @@ function revivir(b: Batalla, ev: Evento[], a: Unidad, por: Unidad, parte: number
   avisar(b, ev, 'resucita', a.bando, a);
 }
 
-/** El daño de su ataque básico, en partes de su ataque. */
-const basico = (u: Unidad) => (u.reglas[0].cuando['']?.find((n) => n.que === 'dano')?.valores[u.habilidades[0] ?? 0] ?? 0) / 100;
+/** El daño de su ataque básico, en partes de su ataque: quien asiste o contraataca da de un golpe lo que suele dar en varios. */
+const GOLPES: Record<string, number> = { dano: 1, puro: 1, doble: 2, triple: 3 };
+const basico = (u: Unidad) => { const n = u.reglas[0].cuando['']?.find((x) => GOLPES[x.que]); return n ? (GOLPES[n.que] * n.valores[u.habilidades[0] ?? 0]) / 100 : 0; };
 const alAzar = (b: Batalla, us: Unidad[]) => us[Math.floor(b.rnd() * us.length)];
-/** Compañeros que pueden asistir a la unidad: los que siguen en pie y no están aturdidos. */
-const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x !== u && !x.efectos.aturdimiento);
+/** Compañeros que pueden asistir a la unidad: los que siguen en pie, no están aturdidos y atacan con su básica. */
+const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x !== u && !x.efectos.aturdimiento && !x.heroe.cura);
 /** Asistencia: `quien` acompaña con su básico el ataque de `para`. El golpeado no puede devolverlo. */
 function asistir(b: Batalla, ev: Evento[], quien: Unidad, objetivo: Unidad, para: Unidad) {
   if (quien.vida <= 0 || objetivo.vida <= 0) return;
@@ -270,7 +278,7 @@ function sacrificar(ev: Evento[], u: Unidad, parte: number) {
 
 /** Devuelve una parte de la protección máxima. Con `aumenta`, antes sube la máxima en esa cantidad, hasta el doble de la del nivel. */
 function proteger(b: Batalla, ev: Evento[], a: Unidad, parte: number, aumenta = false) {
-  if (a.vida <= 0) return;
+  if (a.vida <= 0 || a.efectos.herida) return;
   const n = Math.round(a.proteccionMax * parte * fatiga(b));
   if (aumenta) a.proteccionMax = Math.min(a.proteccionMax + n, Math.round(a.vidaMax * parteProteccion(a.nivel) * 2));
   const cantidad = Math.min(a.proteccionMax - a.proteccion, n);
@@ -339,6 +347,9 @@ interface Jugada {
   antes: Record<number, Unidad['efectos']>;
   sueltos: Record<string, number>;
   revive?: true;
+  /** Si alguno de sus golpes ha sido crítico, y el daño que suman. */
+  critico: boolean;
+  hecho: number;
 }
 
 /** ¿Tiene la etiqueta? Con &, alguna de ellas; con !, ninguna. */
@@ -356,6 +367,8 @@ function apuntar(j: Jugada, quien: string, de?: string): Unidad[] {
     case 'otros': return suyos.filter((x) => x !== u);
     case 'suyos': return j.b.unidades.filter((x) => x.bando === u.bando && x.vida > 0 && afinidad(u.heroe, x.heroe) === 'toda' && encaja(x, de));
     case 'lider': return b.unidades.filter((x) => x.bando === u.bando && x.lider && x.vida > 0);
+    case 'azar': return uno(suyos.filter((x) => x !== u), (us) => alAzar(b, us));
+    case 'enazar': return uno(enemigos, (us) => alAzar(b, us));
     case 'her': return uno(suyos, masHerido);
     case 'noher': return suyos.filter((x) => x !== j.elegidos.her?.[0]);
     case 'heridos': return [...suyos].sort((x, y) => x.vida / x.vidaMax - y.vida / y.vidaMax).slice(0, 2);
@@ -366,7 +379,7 @@ function apuntar(j: Jugada, quien: string, de?: string): Unidad[] {
     case 'debil': return uno(enemigos, menosVida);
     case 'debilvisible': return uno(objetivos(b, u), menosVida);
     case 'rapido': return uno(enemigos, masRapido);
-    case 'lento': return uno(enemigos, (us) => us.reduce((m, x) => (x.velocidad < m.velocidad ? x : m)));
+    case 'lento': return uno(enemigos, (us) => us.reduce((m, x) => (rapidez(x) < rapidez(m) ? x : m)));
     case 'fuerte': return uno(enemigos, conMasAtaque);
     case 'fuertes': return [...enemigos].sort((x, y) => y.ataque - x.ataque).slice(0, 2);
   }
@@ -375,9 +388,15 @@ function apuntar(j: Jugada, quien: string, de?: string): Unidad[] {
 
 /** ¿Se cumple la condición? `yo` es quien golpea, recibe o actúa, y `otro`, el que tiene enfrente. */
 function cumple(b: Batalla, condicion: string, yo: Unidad, otro: Unidad, dueno: Unidad, j?: Jugada): boolean {
+  if (condicion[0] === '!') return !cumple(b, condicion.slice(1), yo, otro, dueno, j);
   const [que, dato = ''] = condicion.split('='), suyos = j?.antes[otro.n] ?? otro.efectos;
   switch (que) {
-    case 'marca': case 'veneno': case 'brecha': case 'egida': return !!suyos[que];
+    case 'conpositivo': return POSITIVOS.some((k) => suyos[k]);
+    case 'barraalta': return otro.barra > 50;
+    case 'critico': return j!.critico;
+    case 'entero': return otro.vida === otro.vidaMax;
+    case 'baja': return b.unidades.some((x) => x.bando !== yo.bando && x.vida <= 0);
+    case 'caido': return b.unidades.some((x) => x.bando === yo.bando && x.vida <= 0);
     case 'sinegida': return !suyos.egida;
     case 'provoca': return !!suyos.provocacion;
     case 'asedio': return !!(suyos.provocacion || suyos.egida);
@@ -385,12 +404,11 @@ function cumple(b: Batalla, condicion: string, yo: Unidad, otro: Unidad, dueno: 
     case 'negativo': return NEGATIVOS.some((k) => suyos[k]);
     case 'mitad': return otro.vida < otro.vidaMax / 2;
     case 'es': return encaja(otro, dato);
-    case 'lento': return otro.velocidad < yo.velocidad;
+    case 'lento': return rapidez(otro) < rapidez(yo);
+    case 'rapido': return rapidez(otro) > rapidez(yo);
     case 'masvida': return otro.vida / otro.vidaMax > yo.vida / yo.vidaMax;
     case 'menosvida': return otro.vida / otro.vidaMax < yo.vida / yo.vidaMax;
     case 'yoprot': return yo.proteccion > 0;
-    case 'yosigilo': return !!yo.efectos.sigilo;
-    case 'yoegida': return !!yo.efectos.egida;
     case 'yoprovoca': return !!yo.efectos.provocacion;
     case 'yopositivo': return positivos(yo) > 0;
     case 'yofrenesi': return (yo.efectos.frenesi ?? 0) >= 3;
@@ -409,6 +427,10 @@ function cumple(b: Batalla, condicion: string, yo: Unidad, otro: Unidad, dueno: 
     case 'eles': return encaja(j!.el!, dato);
     case 'elegida': return !!j!.el!.efectos.egida;
   }
+  if (POSITIVOS.includes(que as Efecto) || NEGATIVOS.includes(que as Efecto)) return !!suyos[que as Efecto];
+  if (que.startsWith('yo')) return cumple(b, condicion.slice(2), yo, yo, dueno, j);
+  // Lo que un aliado recibe puede depender del enemigo elegido.
+  if (que.startsWith('obj')) return cumple(b, condicion.slice(3), yo, j!.objetivo!, dueno, j);
   throw new Error(`Condición desconocida: ${condicion}`);
 }
 
@@ -417,6 +439,8 @@ function contar(b: Batalla, que: string, yo: Unidad, otro: Unidad): number {
   const [cuenta, de] = que.split('/');
   switch (cuenta) {
     case 'otros': return vivos(b, yo.bando).filter((x) => x !== yo && encaja(x, de)).length;
+    case 'bajas': return b.unidades.filter((x) => x.bando !== yo.bando && x.vida <= 0).length;
+    case 'sangrado': return otro.efectos.sangrado ?? 0;
     case 'caidos': return b.unidades.filter((x) => x.bando === yo.bando && x.vida <= 0).length;
     case 'enemigos': return vivos(b, rival(yo)).length;
     case 'negativos': return NEGATIVOS.filter((k) => otro.efectos[k]).length;
@@ -445,9 +469,23 @@ function refuerzo(b: Batalla, de: Unidad, a: Unidad): number {
 /** Hace lo que dice un número de una habilidad sobre uno de los que señala. */
 function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
   const { b, ev, u } = j;
+  const pegar = (parte: number, puro = false) => {
+    const desde = ev.length;
+    j.hecho += golpear(b, ev, u, x, parte / 100, false, puro || !!j.sueltos.certero);
+    j.critico ||= ev.slice(desde).some((e) => e.tipo === 'golpe' && e.de === u.n && e.critico && !e.reflejo);
+  };
   switch (n.que) {
-    case 'dano': golpear(b, ev, u, x, v / 100); return;
-    case 'doble': case 'triple': for (let i = n.que === 'doble' ? 2 : 3; i; i--) golpear(b, ev, u, x, v / 100); return;
+    case 'dano': case 'otra': pegar(v); return;
+    case 'puro': pegar(v, true); return;
+    case 'danovida': pegar(v * u.vidaMax / u.ataque); return;
+    case 'doble': case 'triple': for (let i = n.que === 'doble' ? 2 : 3; i; i--) pegar(v); return;
+    case 'detona': {
+      const veces = (x.efectos.sangrado ?? 0) + (x.efectos.veneno ? 1 : 0) + (x.efectos.quemadura ? 1 : 0);
+      quitar(x, ['sangrado', 'veneno', 'quemadura']);
+      if (veces) pegar(v * veces);
+      return;
+    }
+    case 'drena': sanar(b, ev, x, j.hecho * v / 100); return;
     case 'hechiza': {
       const otros = j.enemigos.filter((e) => e !== x && e.vida > 0);
       if (otros.length) golpear(b, ev, x, menosVida(otros), basico(x) * (1 + (j.sueltos.hechizo ?? 0) / 100), true);
@@ -467,7 +505,7 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
       return;
     }
     case 'asistemejor': case 'asisteazar': {
-      const otros = asistentes(b, u);
+      const otros = asistentes(b, u).filter((c) => encaja(c, n.de));
       if (otros.length) asistir(b, ev, n.que === 'asistemejor' ? conMasAtaque(otros) : alAzar(b, otros), j.objetivo!, u);
       return;
     }
@@ -486,6 +524,16 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
     case 'robaefectos': case 'robaefecto':
       if (u.vida > 0) for (const k of POSITIVOS.filter((e) => x.efectos[e]).slice(0, n.que === 'robaefecto' ? 1 : undefined)) { poner(b, ev, u, k, x.efectos[k]!); delete x.efectos[k]; }
       return;
+    case 'copia': for (const k of POSITIVOS) if (j.antes[j.objetivo!.n]?.[k]) poner(b, ev, x, k, j.antes[j.objetivo!.n][k]!); return;
+    case 'contagia': case 'traspasa': {
+      // Contagia lo que lleva el enemigo elegido; traspasa se libra de lo suyo.
+      const de = n.que === 'contagia' ? j.objetivo! : u, lleva = { ...de.efectos };
+      if (n.que === 'traspasa') quitar(u, NEGATIVOS);
+      for (const k of NEGATIVOS) if (lleva[k] && k !== 'aturdimiento') poner(b, ev, x, k, lleva[k]!);
+      return;
+    }
+    case 'alarga': for (const k of NEGATIVOS) if (x.efectos[k] && k !== 'sangrado' && k !== 'aturdimiento') x.efectos[k]! += v; return;
+    case 'prolonga': for (const k of POSITIVOS) if (x.efectos[k]) x.efectos[k]! += v; return;
     case 'acorta': for (let i = 0; i < v; i++) adelantar(x); return;
     case 'retrasa': retrasar(x, v); return;
     case 'frena': frenar(x, v); return;
@@ -497,14 +545,14 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
     case 'critico': x.critico += v / 100; return;
     case 'vidamax': x.vida = x.vidaMax = Math.round(x.vidaMax * (1 + v / 100)); return;
     case 'escudo': x.proteccion = x.proteccionMax = Math.round(x.proteccionMax * (1 + v / 100)); return;
-    case 'provocacion': case 'aturdimiento': case 'veneno': case 'brecha': case 'egida': case 'furia': case 'marca': case 'sigilo': poner(b, ev, x, n.que, v); return;
   }
+  if (POSITIVOS.includes(n.que as Efecto) || NEGATIVOS.includes(n.que as Efecto)) return poner(b, ev, x, n.que as Efecto, v);
   throw new Error(`Acción desconocida: ${n.que}`);
 }
 
 /** Ejecuta los números de una habilidad en el orden de su texto. Los seguidos que van a los mismos se hacen de uno en uno: primero todo lo de un aliado, luego lo del siguiente. */
 function ejecutar(b: Batalla, ev: Evento[], u: Unidad, numeros: Numero[], nivel: number, objetivo?: Unidad, sueltos: Record<string, number> = {}, el?: Unidad, antes?: Jugada['antes']) {
-  const j: Jugada = { b, ev, u, objetivo, el, sueltos, aliados: vivos(b, u.bando), enemigos: vivos(b, rival(u)), elegidos: {}, antes: antes ?? (numeros.some((n) => n.si.length || n.otros.length) ? Object.fromEntries(b.unidades.map((x) => [x.n, { ...x.efectos }])) : {}) };
+  const j: Jugada = { b, ev, u, objetivo, el, sueltos, aliados: vivos(b, u.bando), enemigos: vivos(b, rival(u)), elegidos: {}, critico: false, hecho: 0, antes: antes ?? (numeros.some((n) => n.si.length || n.otros.length || n.que === 'copia') ? Object.fromEntries(b.unidades.map((x) => [x.n, { ...x.efectos }])) : {}) };
   for (let i = 0; i < numeros.length;) {
     const { quien } = numeros[i];
     let fin = i;
@@ -536,19 +584,25 @@ function avisar(b: Batalla, ev: Evento[], cuando: string, quien: Unidad | 0 | 1,
   }
 }
 
-/** Devuelve el daño hecho. */
-function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, esContragolpe = false): number {
+/** Devuelve el daño hecho. Un golpe `puro` no se esquiva y no cuenta con la defensa. */
+function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, esContragolpe = false, puro = false): number {
   if (de.vida <= 0 || a.vida <= 0) return 0;
-  const critico = b.rnd() < de.critico + (de.pasivas.aquiles?.griegos ?? 0) / 100 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Grecia')).length;
+  if (a.efectos.presagio && !puro && de.bando !== a.bando) {
+    delete a.efectos.presagio;
+    ev.push({ tipo: 'golpe', de: de.n, a: a.n, cantidad: 0, critico: false, vida: a.vida, proteccion: a.proteccion, esquiva: true });
+    return 0;
+  }
+  const critico = b.rnd() < de.critico + (de.efectos.acierto ? 0.25 : 0) + (de.pasivas.aquiles?.griegos ?? 0) / 100 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Grecia')).length;
   const bruto = Math.max(1, Math.round(
-    de.ataque * mult * (critico ? 1.5 + (de.pasivas.patton?.critico ?? 0) / 200 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + defensaReal(a) * (1 - (conLider(b, de, 'soliman')?.ignora ?? 0) / 100))
+    de.ataque * mult * (critico ? 1.5 + (de.pasivas.patton?.critico ?? 0) / 200 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + (puro ? 0 : defensaReal(a)) * (1 - (conLider(b, de, 'soliman')?.ignora ?? 0) / 100))
       * (critico ? 1 + (a.pasivas.aquiles1?.talon ?? 0) / 100 : 1)
-      * (de.efectos.furia ? 1.3 : 1) * (a.efectos.marca ? 1.25 : 1) * (1 + 0.06 * (de.efectos.frenesi ?? 0)) * refuerzo(b, de, a),
+      * (de.efectos.furia ? 1.3 : 1) * (de.efectos.debilidad ? 0.75 : 1) * (a.efectos.marca ? 1.25 : 1) * (1 + 0.06 * (de.efectos.frenesi ?? 0)) * refuerzo(b, de, a),
   ));
   const cantidad = Math.min(bruto, Math.round(a.vidaMax * (a.pasivas.rasputin?.tope ?? Infinity) / 100));
   // Lo que llevaba antes del golpe: si cae, lo pierde.
   const antes = { [a.n]: { ...a.efectos } };
   herir(b, ev, a, { tipo: 'golpe', de: de.n, a: a.n, cantidad, critico, vida: 0, proteccion: 0 });
+  if (a.efectos.miedo) a.barra -= 10;
   avisar(b, ev, 'golpeado', a, de);
   if (critico) avisar(b, ev, 'critico', de, a);
   const botin = (conLider(b, de, 'chingshih')?.botin ?? 0) + (de.pasivas.barbanegra?.botin ?? 0);
@@ -566,12 +620,12 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
       asistir(b, ev, quien, validos.includes(de) ? de : validos[0], a);
     }
   }
-  const contragolpe = a.pasivas.leonidas?.prob ?? (a.efectos.provocacion ? a.pasivas.samurai?.prob : undefined);
-  if (a.vida > 0 && !esContragolpe && de.vida > 0 && contragolpe && b.rnd() * 100 < contragolpe) {
-    ev.push({ tipo: 'habilidad', u: a.n, nombre: a.heroe.talentos[0].nombre });
+  const contragolpe = a.pasivas.leonidas?.prob ?? (a.efectos.provocacion ? a.pasivas.samurai?.prob : undefined), represalia = !!a.efectos.represalia;
+  if (a.vida > 0 && !esContragolpe && de.vida > 0 && de.bando !== a.bando && (represalia || (contragolpe && b.rnd() * 100 < contragolpe))) {
+    ev.push({ tipo: 'habilidad', u: a.n, nombre: represalia ? 'Represalia' : a.heroe.talentos[0].nombre });
     // Vuelve contra quien golpeó, salvo que un compañero suyo provoque.
     const validos = objetivos(b, a);
-    golpear(b, ev, a, validos.includes(de) ? de : validos[0], basico(a), true);
+    golpear(b, ev, a, validos.includes(de) ? de : validos[0], basico(a) * (represalia ? 0.5 : 1), true);
   }
   return cantidad;
 }
@@ -591,14 +645,16 @@ function comprobarFin(b: Batalla, ev: Evento[]) {
   }
 }
 
-function terminarTurno(b: Batalla, u: Unidad) {
+function terminarTurno(b: Batalla, ev: Evento[], u: Unidad) {
   const baja = (x: Unidad, definitiva: boolean) => { x.recargas = x.recargas.map((r, i) => (!!x.heroe.especiales[i].definitiva === definitiva ? Math.max(0, r - 1) : r)); };
   baja(u, false);
   // La definitiva no se carga con los turnos del buque insignia, sino con los de sus barcos.
   const insignia = b.unidades.find((x) => x.puesto === 'insignia' && x.bando === u.bando);
   if (insignia && insignia !== u) baja(insignia, true);
   for (const k of Object.keys(u.efectos) as Efecto[]) {
-    if (k !== 'frenesi' && --u.efectos[k]! <= 0) delete u.efectos[k];
+    if (k === 'frenesi' || k === 'sangrado' || --u.efectos[k]! > 0) continue;
+    delete u.efectos[k];
+    if (k === 'condena') herir(b, ev, u, { tipo: 'veneno', causa: k, a: u.n, cantidad: Math.round(aguante(u) * 0.2), vida: 0, proteccion: 0 });
   }
   b.activa = null;
 }
@@ -609,20 +665,22 @@ export function empezarTurno(b: Batalla): Evento[] {
   while (b.ganador === null && !b.activa) {
     const en = conTurno(b);
     // César puede dejar barras por encima de 100: esas actúan ya, sin retrasar a las demás.
-    const dt = Math.max(0, Math.min(...en.map((u) => (100 - u.barra) / u.velocidad)));
-    for (const u of en) u.barra += u.velocidad * dt;
+    const dt = Math.max(0, Math.min(...en.map((u) => (100 - u.barra) / rapidez(u))));
+    for (const u of en) u.barra += rapidez(u) * dt;
     const u = en.reduce((m, x) => (x.barra > m.barra ? x : m));
     u.barra = 0;
     b.acciones++;
     ev.push({ tipo: 'turno', u: u.n });
     avisar(b, ev, 'turno', u);
-    if (u.efectos.veneno) {
-      herir(b, ev, u, { tipo: 'veneno', a: u.n, cantidad: Math.round(aguante(u) * 0.05), vida: 0, proteccion: 0 });
+    if (u.efectos.regeneracion) curar(b, ev, u, 0.06);
+    for (const [causa, parte] of [['veneno', 0.05], ['quemadura', 0.03], ['sangrado', 0.015 * (u.efectos.sangrado ?? 0)]] as const) {
+      if (!u.efectos[causa]) continue;
+      herir(b, ev, u, { tipo: 'veneno', causa, a: u.n, cantidad: Math.round(aguante(u) * parte), vida: 0, proteccion: 0 });
       comprobarFin(b, ev);
     }
     if (u.vida > 0 && u.efectos.aturdimiento) ev.push({ tipo: 'aturdido', u: u.n });
     if (u.vida > 0 && !u.efectos.aturdimiento && b.ganador === null) b.activa = u;
-    else terminarTurno(b, u);
+    else { terminarTurno(b, ev, u); comprobarFin(b, ev); }
   }
   return ev;
 }
@@ -633,6 +691,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   if (!u) throw new Error('No hay unidad activa');
   const especial = u.heroe.especiales[habilidad - 1];
   if (habilidad && !especial) throw new Error('Habilidad desconocida');
+  if (especial && u.efectos.silencio) throw new Error('En Silencio solo puede usar el ataque básico');
   if (especial && u.recargas[habilidad - 1] > 0) throw new Error('La habilidad especial está en recarga');
   const ev: Evento[] = [];
   const nivel = u.habilidades[habilidad] ?? 0;
@@ -668,7 +727,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
     // La metralla de Eisenhower: si la especial golpeó a un solo enemigo, los demás reciben una parte.
     const metralla = conLider(b, u, 'eisenhower')?.metralla;
     if (metralla) {
-      const dados = ev.filter((e) => e.tipo === 'golpe' && e.de === u.n && !e.reflejo && b.unidades[e.a].bando !== u.bando) as Extract<Evento, { tipo: 'golpe' }>[];
+      const dados = ev.filter((e) => e.tipo === 'golpe' && e.de === u.n && !e.reflejo && !e.esquiva && b.unidades[e.a].bando !== u.bando) as Extract<Evento, { tipo: 'golpe' }>[];
       const cantidad = Math.round(metralla / 100 * dados.reduce((t, e) => t + e.cantidad, 0));
       if (new Set(dados.map((e) => e.a)).size === 1) {
         for (const e of enemigos) if (e.vida > 0 && e.n !== dados[0].a) herir(b, ev, e, { tipo: 'golpe', de: u.n, a: e.n, cantidad, critico: false, vida: 0, proteccion: 0, reflejo: true });
@@ -684,7 +743,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       for (const k of ['veneno', 'brecha', 'marca'] as const) if ((e.efectos[k] ?? 0) > (antes[i][k] ?? 0) && b.rnd() * 100 < ley.prob) poner(b, ev, u, k, e.efectos[k]!);
     });
   }
-  terminarTurno(b, u);
+  terminarTurno(b, ev, u);
   comprobarFin(b, ev);
   return ev;
 }
@@ -697,7 +756,7 @@ export function reforzar(b: Batalla, a: Unidad): Evento[] {
   a.barra = 100;
   const ev: Evento[] = [{ tipo: 'refuerzo', a: a.n }];
   avisar(b, ev, 'entrar', a);
-  terminarTurno(b, u);
+  terminarTurno(b, ev, u);
   comprobarFin(b, ev);
   return ev;
 }

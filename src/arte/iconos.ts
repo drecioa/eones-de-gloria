@@ -1,5 +1,5 @@
 // Iconos de los efectos de estado y de las habilidades, dibujados como SVG. Arte original del proyecto.
-import type { Efecto } from '../reglas/combate.ts';
+import { NEGATIVOS, type Efecto } from '../reglas/combate.ts';
 import type { Papel } from '../reglas/heroes.ts';
 import { ilustracion } from './ilustraciones.ts';
 import { COLOR_PAPEL } from './medallon.ts';
@@ -16,9 +16,6 @@ const estrella = Array.from({ length: 10 }, (_, i) => {
 }).join('L');
 
 /** Los efectos que ayudan a quien los lleva van en verde; los que le perjudican, en rojo. */
-const EFECTO_POSITIVO: Record<Efecto, boolean> = {
-  egida: true, provocacion: true, aturdimiento: false, veneno: false, brecha: false, furia: true, marca: false, sigilo: true, frenesi: true,
-};
 const VERDE = '#2e9e5b', ROJO = '#d0453a';
 const GLIFO_EFECTO: Record<Efecto, (fondo: string) => string> = {
   egida: () => `<path d="${ESCUDO}" fill="${BLANCO}"/>`,
@@ -29,11 +26,26 @@ const GLIFO_EFECTO: Record<Efecto, (fondo: string) => string> = {
   marca: () => `<circle cx="50" cy="50" r="20" fill="none" stroke="${BLANCO}" stroke-width="7"/>` + trazo('M50 16V38M50 62V84M16 50H38M62 50H84', BLANCO, 7),
   sigilo: (fondo) => `<path d="M14 50Q50 20 86 50Q50 80 14 50Z" fill="${BLANCO}"/>` + trazo('M26 78L74 22', fondo, 9),
   frenesi: () => `<path d="M50 12C30 30 22 44 30 58C20 56 18 46 20 40C8 58 14 88 50 90C86 88 92 58 80 40C82 46 80 56 70 58C78 44 70 30 50 12Z" fill="${BLANCO}"/><circle cx="50" cy="66" r="11" fill="${ORO}"/>`,
+  celeridad: () => trazo('M22 26L46 50L22 74M50 26L74 50L50 74', BLANCO, 11),
+  lentitud: () => `<path d="M28 18H72V26Q72 38 56 50Q72 62 72 74V82H28V74Q28 62 44 50Q28 38 28 26Z" fill="${BLANCO}"/>`,
+  regeneracion: () => `<path d="M40 20H60V40H80V60H60V80H40V60H20V40H40Z" fill="${BLANCO}"/>`,
+  herida: (fondo) => `<path d="M40 20H60V40H80V60H60V80H40V60H20V40H40Z" fill="${BLANCO}"/>` + trazo('M22 78L78 22', fondo, 11),
+  acierto: () => trazo('M22 78L66 34', BLANCO, 9) + `<path d="M56 24L82 18L76 44Z" fill="${BLANCO}"/>` + trazo('M20 62L38 80', BLANCO, 7),
+  represalia: () => trazo('M30 74H58Q78 74 78 54Q78 36 58 36H30', BLANCO, 10) + `<path d="M38 16V56L16 36Z" fill="${BLANCO}"/>`,
+  presagio: (fondo) => `<path d="M12 50Q50 14 88 50Q50 86 12 50Z" fill="${BLANCO}"/><circle cx="50" cy="50" r="15" fill="${fondo}"/><circle cx="50" cy="50" r="6" fill="${BLANCO}"/>`,
+  bendicion: () => `<ellipse cx="50" cy="24" rx="22" ry="8" fill="none" stroke="${BLANCO}" stroke-width="6"/><path d="M50 40Q56 54 72 60Q56 66 50 84Q44 66 28 60Q44 54 50 40Z" fill="${BLANCO}"/>`,
+  maldicion: (fondo) => `<path d="M50 16Q78 16 78 46Q78 58 68 64V80H32V64Q22 58 22 46Q22 16 50 16Z" fill="${BLANCO}"/><circle cx="39" cy="46" r="8" fill="${fondo}"/><circle cx="61" cy="46" r="8" fill="${fondo}"/>` + trazo('M44 72V80M56 72V80', fondo, 4),
+  debilidad: () => `<path d="M38 16H62V50H80L50 84L20 50H38Z" fill="${BLANCO}"/>`,
+  silencio: (fondo) => `<path d="M18 24H82V66H52L34 82V66H18Z" fill="${BLANCO}"/>` + trazo('M38 36L62 56M62 36L38 56', fondo, 7),
+  miedo: (fondo) => `<path d="M24 84V44Q24 16 50 16Q76 16 76 44V84L63 74L50 84L37 74Z" fill="${BLANCO}"/><circle cx="40" cy="42" r="6" fill="${fondo}"/><circle cx="60" cy="42" r="6" fill="${fondo}"/><ellipse cx="50" cy="60" rx="6" ry="8" fill="${fondo}"/>`,
+  quemadura: (fondo) => `<path d="M52 12Q80 40 76 62Q72 86 50 86Q26 86 24 62Q24 48 36 36Q38 48 44 48Q42 28 52 12Z" fill="${BLANCO}"/><path d="M50 54Q62 66 58 74Q54 80 48 78Q40 74 50 54Z" fill="${fondo}"/>`,
+  condena: () => `<circle cx="50" cy="50" r="30" fill="none" stroke="${BLANCO}" stroke-width="8"/>` + trazo('M50 32V50L62 60', BLANCO, 8),
+  sangrado: () => `<path d="M36 16Q54 40 54 50A18 18 0 0 1 18 50Q18 40 36 16ZM66 42Q82 62 82 70A16 16 0 0 1 50 70Q50 62 66 42Z" fill="${BLANCO}"/>`,
   brecha: (fondo) => `<path d="${ESCUDO}" fill="${BLANCO}"/>${trazo('M54 20L43 44L57 54L47 82', fondo, 7)}`,
 };
 
 export function iconoEfecto(e: Efecto): string {
-  const fondo = EFECTO_POSITIVO[e] ? VERDE : ROJO;
+  const fondo = NEGATIVOS.includes(e) ? ROJO : VERDE;
   return svg(`<circle cx="50" cy="50" r="45" fill="${fondo}" stroke="${TINTA}" stroke-width="7"/>${GLIFO_EFECTO[e](fondo)}`);
 }
 

@@ -8,7 +8,7 @@
     {"expectText": ["[data-a=mejorar]", "Pide el nivel 4 del personaje"]},
     {"click": "[data-a=mejorar]"},
     {"expectText": [".aviso", "Pide el nivel 4 del personaje."]},
-    {"expectText": [".mejoras li:first-child", "Daño: 150\u00a0% → 160\u00a0%."]},
+    {"expectText": [".mejoras li:first-child", "Daño: 150\u00a0% → 167\u00a0%."]},
     {"capture": "habilidad-personaje"},
     {"click": "[data-a=volver]"},
     {"click": "[data-id=atenea]"},

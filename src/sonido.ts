@@ -287,6 +287,7 @@ export function sonar(e: Evento, unidades: Quien[]) {
     }
     case 'golpe': {
       // shortcut: el impacto se da por hecho 0,15 s después de salir el golpe, lo que tarda el héroe en llegar; a doble velocidad suena unas centésimas tarde.
+      if (e.esquiva) { soplo('efectos', 1200, 3200, t, 0.18, 0.3); break; }
       const g = t + 0.15, h = unidades[e.de].heroe;
       const arma = ARMA_DE[h.id] ?? (h.papel === 'Control' || h.papel === 'Sanadora' ? 'magia' : 'espada');
       const nombre = (enUso?.u === e.de && enUso.golpe) || arma;
@@ -296,7 +297,7 @@ export function sonar(e: Evento, unidades: Quien[]) {
       if (e.critico) { tono('efectos', 70, 30, g, 0.45, 0.7); soplo('efectos', 3000, 300, g, 0.3, 0.4); }
       break;
     }
-    case 'veneno': if (!grabacion('veneno', t, 0.5, v)) { soplo('efectos', 5000 * v, 3000, t, 0.3, 0.2, 'highpass'); tono('efectos', 220 * v, 110, t, 0.25, 0.12); } break;
+    case 'veneno': if (e.causa !== 'veneno' || !grabacion('veneno', t, 0.5, v)) { soplo('efectos', 5000 * v, 3000, t, 0.3, 0.2, 'highpass'); tono('efectos', 220 * v, 110, t, 0.25, 0.12); } break;
     case 'sacrificio': tambor('efectos', t, 0.6, 70); break;
     case 'cura': if (!grabacion('cura', t, 0.6)) arpa([69, 74, 78, 81]); break;
     case 'proteccion': metal('efectos', 420 * v, t, 0.3, 0.2); metal('efectos', 630 * v, t + 0.05, 0.25, 0.12); break;

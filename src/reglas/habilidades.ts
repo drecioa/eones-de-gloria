@@ -3,7 +3,7 @@
 //   {obj.dano:75>100>130}  a quién, qué hace, y cuánto: al nivel 0, al 6 y, si aumenta con él, al 7. Los niveles sueltos reparten la subida.
 //   {al.egida:1>2@4}       sube de golpe, en el nivel 4.       {obj.disipa}  sin número: no se escribe nada.      {yo.frenesi:1!}  con número, sin escribirlo.
 //   {al/Grecia.prot:…}     solo los de esa etiqueta; con &, los de cualquiera de ellas; con !, los demás.
-//   ?condición  solo si se cumple.    |condición  sustituye al número normal si se cumple.    *cuenta  por cada uno.    +cuenta  se suma al normal por cada uno.
+//   ?condición  solo si se cumple; con ?!, si no.    |condición  sustituye al número normal si se cumple.    *cuenta  por cada uno.    +cuenta  se suma al normal por cada uno.
 //   [3 y Marca…]           lo que se añade en ese nivel.       [7 …]  mejora heroica.       {recarga}  al nivel 7 se recarga un turno antes.
 //   @turno al principio, o [7@turno …]: cuándo ocurre. Con * vale para cada aliado, que entonces es `el`.
 // Quién (`apuntar`), qué (`hacer`), condiciones (`cumple`) y cuentas (`contar`) están en combate.ts. Un número sin punto, como {prob:…}, lo lee una regla escrita a mano.
@@ -115,7 +115,10 @@ const NOMBRES: Record<string, [string, string?]> = {
   prob: ['Probabilidad', '%'], resiste: ['Probabilidad', '%'], firme: ['Probabilidad', '%'], botin: ['Daño que recupera', '%'], botinbasico: ['Daño que recupera', '%'], devuelve: ['Daño que devuelve', '%'],
   metralla: ['Metralla', '%'], ignora: ['Defensa que ignora', '%'], quemada: ['Reducción de las curaciones', '%'], tope: ['Daño máximo por golpe', '%'], frenesi: ['Frenesí'],
   retrasa: ['Retraso', 'turnos'], acorta: ['Recarga', 'turnos'], egida: ['Égida', 'turnos'], furia: ['Furia', 'turnos'], sigilo: ['Sigilo', 'turnos'], marca: ['Marca', 'turnos'], veneno: ['Veneno', 'turnos'], brecha: ['Brecha', 'turnos'],
-  provocacion: ['Provocación', 'turnos'], aturdimiento: ['Aturdimiento', 'turnos'],
+  provocacion: ['Provocación', 'turnos'], aturdimiento: ['Aturdimiento', 'turnos'], celeridad: ['Celeridad', 'turnos'], regeneracion: ['Regeneración', 'turnos'], acierto: ['Acierto', 'turnos'],
+  represalia: ['Represalia', 'turnos'], presagio: ['Presagio', 'turnos'], bendicion: ['Bendición', 'turnos'], lentitud: ['Lentitud', 'turnos'], debilidad: ['Debilidad', 'turnos'], silencio: ['Silencio', 'turnos'],
+  herida: ['Herida', 'turnos'], maldicion: ['Maldición', 'turnos'], miedo: ['Miedo', 'turnos'], quemadura: ['Quemadura', 'turnos'], condena: ['Condena', 'turnos'], sangrado: ['Sangrado'],
+  otra: ['Daño del golpe añadido', '%'], puro: ['Daño', '%'], danovida: ['Daño por su vida', '%'], detona: ['Daño por cada efecto', '%'], drena: ['Daño que recupera', '%'], alarga: ['Efectos negativos', 'turnos'], prolonga: ['Efectos positivos', 'turnos'],
 };
 /** Lo que cambia al llegar a ese nivel: lo nuevo, con su texto, y lo que sube, con el número de antes y el de ahora. */
 export function mejoraDe(h: Habilidad, nivel: number): string {

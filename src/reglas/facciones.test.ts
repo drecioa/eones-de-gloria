@@ -6,6 +6,9 @@ import { CAMPANA } from './campana.ts';
 import { HEROES } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
 
+// Aquí se prueban las pasivas y las especiales: con básicas que solo golpean, lo que se mide es suyo. Las básicas se prueban en habilidades.test.ts.
+for (const h of Object.values(HEROES)) if (!h.cura) h.basica.plantilla = '{obj.dano:100} % de daño a un enemigo.';
+
 // Con las habilidades al nivel 6, el que dice lo que hacen cuando están completas.
 const SEIS = Array<number>(6).fill(6);
 const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ id, nivel, habilidades: SEIS }));
@@ -50,10 +53,10 @@ test('Persia: vuelven de la muerte y se crecen mientras son muchos', () => {
   assert.deepEqual([ciro.vidaMax, inmortal.vidaMax, aquiles.vidaMax], [1100, 1595, 900]);
   const deArtemisia = (equipo: string) => { const x = bat(equipo, 'hercules'); return golpes(usa(x, x.unidades[1], 0, x.unidades.at(-1)!), x.unidades[1])[0]; };
   cerca(deArtemisia('ciro artemisia inmortal') / deArtemisia('ciro artemisia aquiles'), 1.08 / 1.04, 'Rey de reyes');
-  // Cilindro de Ciro limpia a todos y da Égida a los de Persia.
+  // Cilindro de Ciro limpia a todos y da Bendición a los de Persia.
   for (const u of [ciro, inmortal, aquiles]) u.efectos = { veneno: 2, marca: 2 };
   usa(b, ciro, 1, ciro);
-  assert.deepEqual([ciro.efectos, inmortal.efectos, aquiles.efectos], [{ egida: 2 }, { egida: 2 }, {}]);
+  assert.deepEqual([ciro.efectos, inmortal.efectos, aquiles.efectos], [{ bendicion: 2 }, { bendicion: 2 }, {}]);
   // El Inmortal vuelve una sola vez, con el 30 % de su vida.
   inmortal.vida = 1;
   assert.ok(usa(b, hercules, 0, inmortal).some((e) => e.tipo === 'revive' && e.a === inmortal.n));
@@ -64,7 +67,7 @@ test('Persia: vuelven de la muerte y se crecen mientras son muchos', () => {
   usa(b, ciro, 0, hercules);
   b = bat('inmortal', 'hercules');
   usa(b, b.unidades[0], 1, b.unidades[0]);
-  assert.deepEqual(b.unidades[0].efectos, { provocacion: 2, egida: 2 });
+  assert.deepEqual(b.unidades[0].efectos, { provocacion: 2, regeneracion: 3 });
 
   // Jerjes aturde al que está peor que él, y cada aliado caído adelanta a los demás persas.
   b = bat('jerjes artemisia aquiles', 'hercules leonidas');
@@ -89,8 +92,8 @@ test('Persia: vuelven de la muerte y se crecen mientras son muchos', () => {
   usa(b, art, 1, rostam);
   assert.deepEqual(rostam.efectos, {});
   rostam.vida = 500;
-  usa(b, rostam, 1, medusa);
-  assert.equal(rostam.vida, 600);
+  const [maza] = golpes(usa(b, rostam, 1, medusa), rostam);
+  assert.equal(rostam.vida, 500 + Math.round(maza * 0.35));
 
   // Anahita: cura, devuelve a la vida al caído con más ataque y da Égida a todo el que vuelve.
   b = bat('anahita aquiles inmortal hercules', 'leonidas');
@@ -134,10 +137,10 @@ test('China: los aliados asisten con su básico', () => {
   b = bat('guanyu mulan', 'hercules');
   b.unidades[1].efectos.aturdimiento = 1;
   assert.equal(usa(b, b.unidades[0], 1, b.unidades[2]).filter((e) => e.tipo === 'golpe').length, 1);
-  // Por su padre da Égida a Mulan.
+  // Por su padre da Presagio a Mulan.
   b = bat('mulan', 'hercules');
   usa(b, b.unidades[0], 1, b.unidades[1]);
-  assert.equal(b.unidades[0].efectos.egida, 2);
+  assert.equal(b.unidades[0].efectos.presagio, 2);
 
   // Sun Wukong: su bastón retrasa, y con suerte su básico golpea dos veces.
   b = bat('wukong', 'hercules');
@@ -185,8 +188,8 @@ test('Mesopotamia: devuelven el daño y los efectos negativos', () => {
   cerca(golpe('gilgamesh enkidu', 'hercules') / golpe('gilgamesh enkidu', 'hercules', 0, sinEnkidu), 1.2, 'Amigo del alma');
   const aEnkidu = (prepara?: (us: Unidad[]) => void) => golpe('hercules', 'gilgamesh enkidu', 0, prepara);
   cerca(aEnkidu() / aEnkidu((us) => { us[1].vida = 0; }), 0.8, 'Hermano de armas');
-  // Toro del Cielo: 160 %, o 200 % a una Deidad.
-  cerca(golpe('gilgamesh', 'hercules', 1) / golpe('gilgamesh', 'hercules'), 1.6, 'Toro del Cielo');
+  // Toro del Cielo: 150 %, o 200 % a una Deidad.
+  cerca(golpe('gilgamesh', 'hercules', 1) / golpe('gilgamesh', 'hercules'), 1.5, 'Toro del Cielo');
   cerca(golpe('gilgamesh', 'thor', 1) / golpe('gilgamesh', 'thor'), 2, 'Toro del Cielo a una Deidad');
   usa(b, enkidu, 1, enkidu);
   assert.equal(enkidu.efectos.provocacion, 2);
@@ -200,10 +203,10 @@ test('Mesopotamia: devuelven el daño y los efectos negativos', () => {
   assert.deepEqual([aq.efectos.brecha, artemisia.efectos.brecha], [2, undefined]);
   usa(b, medusa, 1, enk);
   assert.deepEqual([enk.efectos.aturdimiento, medusa.efectos.aturdimiento], [1, undefined]);
-  // Código de Hammurabi: Égida a todos, y los suyos quedan limpios.
+  // Código de Hammurabi: Represalia a todos, y los suyos quedan limpios y con Égida.
   aq.efectos = { veneno: 2 };
   usa(b, hammurabi, 1, hammurabi);
-  assert.deepEqual([enk.efectos, aq.efectos, hammurabi.efectos], [{ egida: 2 }, { veneno: 2, egida: 2 }, { egida: 2 }]);
+  assert.deepEqual([enk.efectos, aq.efectos, hammurabi.efectos], [{ represalia: 1, egida: 2 }, { veneno: 2, represalia: 1 }, { represalia: 1, egida: 2 }]);
 
   // Enheduanna cura a los dos más heridos y, al empezar su turno, a Deidades y mesopotámicos.
   b = bat('enheduanna thor enkidu aquiles', 'hercules');
@@ -225,13 +228,13 @@ test('Mesopotamia: devuelven el daño y los efectos negativos', () => {
   herc.barra = 50;
   usa(b, ishtar, 0, herc);
   assert.equal(herc.barra, 40);
-  cerca(golpe('ishtar', 'hercules', 1) / golpe('ishtar', 'hercules'), 1.3 / 0.9, 'Hechizo a un enemigo solo');
+  cerca(golpe('ishtar', 'hercules', 1) / golpe('ishtar', 'hercules'), 1.3, 'Hechizo a un enemigo solo');
 
-  // Marduk: un 10 % más por cada efecto negativo, y los siete vientos golpean a todos.
+  // Marduk: un 10 % más por cada efecto negativo, y los siete vientos golpean a todos y uno, además, a otro al azar.
   cerca(golpe('marduk', 'hercules', 0, (us) => { us[1].efectos = { veneno: 2, aturdimiento: 1, egida: 2 }; }) /
     golpe('marduk', 'hercules', 0, (us) => { us[1].efectos = { egida: 2 }; }), 1.2, 'Tabla de los destinos');
   b = bat('marduk', 'aquiles juana hercules');
-  assert.equal(golpes(usa(b, b.unidades[0], 1, b.unidades[0]), b.unidades[0]).length, 3);
+  assert.equal(golpes(usa(b, b.unidades[0], 1, b.unidades[0]), b.unidades[0]).length, 4);
 });
 
 test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
@@ -251,7 +254,9 @@ test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
   assert.equal(boudica.efectos.frenesi, FRENESI_MAX);
   boudica.efectos.furia = 2;
   usa(b, loki, 1, boudica);
-  assert.deepEqual(boudica.efectos, { frenesi: FRENESI_MAX });
+  assert.equal(loki.efectos.frenesi, undefined);
+  assert.equal(loki.efectos.furia, 2);
+  delete boudica.efectos.furia;
   cerca(golpe('boudica', 'hercules', 0, (us) => { us[0].efectos.frenesi = 5; }) / golpe('boudica', 'hercules'), 1.3, 'Frenesí');
   // Muérdago cura y da Frenesí; el roble cura un 1 % por cada Frenesí a los Celtas.
   aquiles.vida = 1;
@@ -283,7 +288,7 @@ test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
   b = bat('morrigan boudica aquiles', 'hercules juana');
   const [morrigan, bou, aq2, herc2, juana] = b.unidades;
   usa(b, morrigan, 1, herc2);
-  assert.deepEqual([herc2.efectos.marca, herc2.efectos.aturdimiento], [2, undefined]);
+  assert.deepEqual([herc2.efectos.condena, herc2.efectos.aturdimiento], [2, undefined]);
   aq2.vida = 1;
   usa(b, herc2, 0, aq2);
   juana.vida = 1; juana.unaVez = false;
@@ -293,12 +298,12 @@ test('Celtas: el Frenesí se acumula, no caduca y no se puede quitar', () => {
   usa(b, morrigan, 1, herc2);
   assert.equal(herc2.efectos.aturdimiento, 1);
 
-  // Merlín adelanta al líder y reparte Frenesí a los Celtas y Furia a los demás.
+  // Merlín adelanta al líder y reparte Frenesí a los Celtas y Acierto a los demás.
   b = crearBatalla(eq('arturo merlin boudica'), eq('hercules'), CON_SUERTE);
   const [arturo, merlin, bou2] = b.unidades;
   assert.deepEqual([arturo.barra, merlin.barra], [50, 0]);
   usa(b, merlin, 1, merlin);
-  assert.deepEqual([arturo.efectos, merlin.efectos, bou2.efectos], [{ furia: 2 }, { frenesi: 2 }, { frenesi: 2 }]);
+  assert.deepEqual([arturo.efectos, merlin.efectos, bou2.efectos], [{ acierto: 2 }, { frenesi: 2 }, { frenesi: 2 }]);
 });
 
 test('Piratas: roban vida, protección, barra de turno y efectos', () => {
@@ -336,10 +341,10 @@ test('Piratas: roban vida, protección, barra de turno y efectos', () => {
   usa(b, b.unidades[0], 1, b.unidades[1]);
   assert.deepEqual([b.unidades[0].efectos, b.unidades[1].efectos], [{ provocacion: 2 }, { egida: 2, veneno: 2 }]);
 
-  // Drake: los brulotes envenenan a todos, y pega un 20 % más a los de España. El Cid y el Legionario tienen la misma defensa.
+  // Drake: los brulotes queman a todos, y pega un 20 % más a los de España. El Cid y el Legionario tienen la misma defensa.
   b = bat('drake', 'hercules juana');
   usa(b, b.unidades[0], 1, b.unidades[0]);
-  assert.deepEqual([b.unidades[1].efectos.veneno, b.unidades[2].efectos.veneno], [2, 2]);
+  assert.deepEqual([b.unidades[1].efectos.quemadura, b.unidades[2].efectos.quemadura], [2, 2]);
   cerca(golpe('drake', 'cid') / golpe('drake', 'legionario'), 1.2, 'El Draque');
 
   // Grace O'Malley: su básico le devuelve la mitad del daño, y al provocar roba barra a cada enemigo.
@@ -391,7 +396,7 @@ test('Cruzados: se cubren con Égida y pegan más mientras la llevan', () => {
   ric.efectos.egida = 2;
   cerca(golpes(usa(b, ric, 0, her), ric)[0], sin * 1.15, 'Rey leproso');
   usa(b, bal, 1, her);
-  assert.deepEqual([bal, ric, aqu].map((u) => !!u.efectos.egida), [true, true, true]);
+  assert.deepEqual([bal, ric, aqu].map((u) => u.efectos.bendicion), [2, 2, 2]);
   assert.deepEqual([bal.barra, ric.barra, aqu.barra], [15, 15, 0]);
 
   // Godofredo: golpea, provoca y se cubre; con él en pie los demás Cruzados reciben un 10 % menos.
@@ -402,23 +407,23 @@ test('Cruzados: se cubren con Égida y pegan más mientras la llevan', () => {
   cerca(golpe('hercules', 'godofredo ricardo'), golpe('hercules', 'ricardo') * 0.9, 'Defensor del Santo Sepulcro');
   cerca(golpe('hercules', 'godofredo aquiles'), golpe('hercules', 'aquiles'), 'solo a los Cruzados');
 
-  // Molay: Veneno y Marca, y al caer maldice a los dos enemigos con más ataque.
+  // Molay: Quemadura y Condena, y al caer maldice a los dos enemigos con más ataque.
   b = bat('molay', 'hercules aquiles medusa');
   const [mol, h2, a2, m2] = b.unidades;
   usa(b, mol, 1, h2);
-  assert.deepEqual([h2.efectos.veneno, h2.efectos.marca], [2, 2]);
+  assert.deepEqual([h2.efectos.quemadura, h2.efectos.condena], [3, 2]);
   mol.vida = 1;
   usa(b, h2, 0, mol);
   assert.deepEqual([a2.efectos.marca, a2.efectos.veneno, m2.efectos.marca, m2.efectos.veneno], [3, 3, 3, 3]);
-  assert.equal(h2.efectos.marca, 1);
+  assert.equal(h2.efectos.marca, undefined);
 
-  // Ricardo: sus críticos quitan los efectos positivos, y su carga lo cubre.
+  // Ricardo: sus críticos quitan los efectos positivos, y su carga le da Regeneración.
   b = bat('ricardo', 'hercules', CON_SUERTE);
   b.unidades[1].efectos.egida = 2;
   usa(b, b.unidades[0], 0, b.unidades[1]);
   assert.equal(b.unidades[1].efectos.egida, undefined);
   usa(b, b.unidades[0], 1, b.unidades[1]);
-  assert.equal(b.unidades[0].efectos.egida, 2);
+  assert.equal(b.unidades[0].efectos.regeneracion, 2);
 
   // Hospitalario: cura y cubre al más herido, y en su turno cura a los Cruzados con Égida.
   b = bat('hospitalario ricardo templario', 'hercules');
@@ -496,7 +501,7 @@ test('Bizantinos: retrasan las habilidades del enemigo y adelantan las suyas', (
     [Math.round(base('belisario').ataque * 1.1), Math.round(base('belisario').vida * 1.1)],
     [Math.round(base('cesar').ataque * 1.1), base('cesar').vida], [base('aquiles').ataque, base('aquiles').vida]]);
   usa(b, b.unidades[0], 1, b.unidades[4]);
-  assert.deepEqual(b.unidades[4].recargas, [1]);
+  assert.equal(b.unidades[4].efectos.silencio, 2);
 
   // Belisario: un 5 % más por cada enemigo en pie, y al derrotar adelanta las recargas de los suyos.
   cerca(golpe('belisario', 'medusa isis hercules'), golpe('belisario', 'hercules') * 1.15 / 1.05, 'Con pocos basta');
@@ -506,7 +511,7 @@ test('Bizantinos: retrasan las habilidades del enemigo y adelantan las suyas', (
   usa(b, b.unidades[0], 1, b.unidades[4]);
   assert.deepEqual([b.unidades[1].recargas, b.unidades[2].recargas], [[2], [3]]);
 
-  // Justiniano: las especiales del enemigo tardan un turno más; Santa Sofía cura, protege y cubre.
+  // Justiniano: las especiales del enemigo tardan un turno más; Santa Sofía cura, protege y da Presagio a los suyos.
   b = bat('aquiles', 'justiniano');
   usa(b, b.unidades[0], 1, b.unidades[1]);
   assert.deepEqual(b.unidades[0].recargas, [HEROES.aquiles.especiales[0].recarga + 1]);
@@ -514,14 +519,13 @@ test('Bizantinos: retrasan las habilidades del enemigo y adelantan las suyas', (
   const bel = b.unidades[1];
   bel.vida = 100; bel.proteccion = 0;
   usa(b, b.unidades[0], 1, b.unidades[2]);
-  assert.deepEqual([bel.vida, bel.proteccion, bel.efectos.egida], [100 + Math.round((bel.vidaMax + bel.proteccionMax) * 0.1), Math.round(bel.proteccionMax * 0.1), 2]);
+  assert.deepEqual([bel.vida, bel.proteccion, bel.efectos.presagio], [100 + Math.round((bel.vidaMax + bel.proteccionMax) * 0.1), Math.round(bel.proteccionMax * 0.1), 2]);
 
-  // Teodora: quita lo positivo y retrasa dos turnos; al bajar de media vida, Furia para todos una sola vez.
+  // Teodora: maldice y retrasa dos turnos; al bajar de media vida, Furia para todos una sola vez.
   b = bat('teodora belisario', 'hercules');
   const [teo, be2, her] = b.unidades;
-  her.efectos.egida = 2;
   usa(b, teo, 1, her);
-  assert.deepEqual([her.efectos.egida, her.recargas], [undefined, [2]]);
+  assert.deepEqual([her.efectos.maldicion, her.recargas], [2, [2]]);
   teo.vida = Math.round(teo.vidaMax / 2) + 5;
   usa(b, her, 0, teo);
   assert.deepEqual([teo.efectos.furia, be2.efectos.furia], [2, 2]);
@@ -582,12 +586,11 @@ test('Rusia: el invierno quita velocidad al enemigo y ellos castigan al lento', 
   assert.equal(b.unidades[1].efectos.brecha, 2);
   assert.equal(b.unidades[0].velocidad, HEROES.pedro.velocidad + 8);
 
-  // Catalina: barra para los de Rusia al empezar; su especial limpia y enfurece.
+  // Catalina: barra para los de Rusia al empezar; su especial enfurece.
   b = crearBatalla(eq('catalina pedro aquiles'), eq('hercules'), CON_SUERTE);
   assert.deepEqual(b.unidades.map((u) => u.barra), [15, 15, 0, 0]);
-  b.unidades[1].efectos.veneno = 2;
   usa(b, b.unidades[0], 1, b.unidades[3]);
-  assert.deepEqual([b.unidades[1].efectos.veneno, b.unidades[1].efectos.furia, b.unidades[2].efectos.furia], [undefined, 2, 2]);
+  assert.deepEqual([b.unidades[1].efectos.furia, b.unidades[2].efectos.furia], [2, 2]);
 
   // Rasputín: ningún golpe le quita más del 30 % de su vida máxima.
   b = bat('aquiles', 'rasputin', CON_SUERTE);
@@ -628,7 +631,7 @@ test('Guerra de Secesión: los efectos negativos duran menos y nadie se queda at
   assert.ok(usa(b, med, 1, gra).some((e) => e.tipo === 'resiste' && e.a === gra.n));
   assert.equal(gra.efectos.aturdimiento, undefined);
   usa(b, lin, 1, med);
-  assert.deepEqual([lin, gra, aqu].map((u) => u.efectos.furia), [2, 2, 2]);
+  assert.deepEqual([lin, gra, aqu].map((u) => u.efectos.regeneracion), [2, 2, 2]);
   assert.deepEqual([lin.barra, gra.barra, aqu.barra], [15, 10, -5], 'Medusa les había quitado un 5 %');
 
   // Grant: remata al que está a media vida y castiga al que lleva un efecto negativo.
@@ -637,11 +640,11 @@ test('Guerra de Secesión: los efectos negativos duran menos y nadie se queda at
   cerca(golpe('grant', 'hercules', 1, (us) => { us[1].vida = 700; }), base * 2, 'a media vida');
   cerca(golpe('grant', 'hercules', 0, (us) => { us[1].efectos.veneno = 2; }), base * 1.25, 'Guerra de desgaste');
 
-  // Sherman: quema a todos, y el envenenado se cura la mitad.
+  // Sherman: quema a todos, y al que arde las curaciones le valen la mitad.
   b = bat('sherman', 'isis hercules');
   const [she, isi, her] = b.unidades;
   assert.equal(golpes(usa(b, she, 1, her), she).length, 2);
-  assert.deepEqual([isi.efectos.veneno, her.efectos.veneno], [2, 2]);
+  assert.deepEqual([isi.efectos.quemadura, her.efectos.quemadura], [2, 2]);
   her.vida = 100;
   usa(b, isi, 1, she);
   assert.equal(her.vida, cura(her, 0.15 / 2));
@@ -664,7 +667,7 @@ test('Guerra de Secesión: los efectos negativos duran menos y nadie se queda at
   // Brigada de Hierro: aguanta más cuantos más de Estados Unidos quedan.
   b = bat('brigada', 'hercules');
   usa(b, b.unidades[0], 1, b.unidades[1]);
-  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[0].efectos.egida], [2, 2]);
+  assert.deepEqual([b.unidades[0].efectos.provocacion, b.unidades[0].efectos.represalia], [2, 2]);
   cerca(golpe('hercules', 'grant patton brigada'), golpe('hercules', 'brigada') * 0.88, 'Firmes como el hierro');
   cerca(golpe('hercules', 'aquiles brigada'), golpe('hercules', 'brigada'), 'solo cuentan los de Estados Unidos');
 });
@@ -704,7 +707,7 @@ test('Guerras Mundiales: la metralla de las especiales salpica a los demás enem
   b = bat('marine patton aquiles', 'hercules');
   const [mar, p3, a3, h3] = b.unidades;
   usa(b, mar, 1, h3);
-  assert.deepEqual([mar.efectos.provocacion, mar.efectos.egida, p3.efectos.egida, a3.efectos.egida], [2, 2, 1, undefined]);
+  assert.deepEqual([mar.efectos.provocacion, mar.efectos.egida, p3.efectos.egida, a3.efectos.egida], [2, 1, 1, undefined]);
   mar.vida = 100; p3.vida = 1;
   delete mar.efectos.provocacion;
   usa(b, h3, 0, p3);
@@ -733,13 +736,13 @@ test('Francia: se cargan de efectos positivos y pegan más por cada uno', () => 
   usa(b, nap, 1, med);
   assert.deepEqual([nap.efectos.furia, dar.efectos.furia, aqu.efectos.furia, dar.barra], [2, 2, undefined, 10]);
 
-  // Luis XIV: los de Francia empiezan con Égida, y Versalles les da además Furia.
+  // Luis XIV: los de Francia empiezan con Égida, y Versalles les da además Acierto.
   b = bat('luis napoleon aquiles', 'hercules');
   const [lui, n2, a2] = b.unidades;
   assert.deepEqual([lui, n2, a2].map((u) => u.efectos.egida), [2, 2, undefined]);
   for (const u of b.unidades) u.efectos = {};
   usa(b, lui, 1, b.unidades[3]);
-  assert.deepEqual([lui, n2, a2].map((u) => [u.efectos.egida, u.efectos.furia]), [[2, 2], [2, 2], [2, undefined]]);
+  assert.deepEqual([lui, n2, a2].map((u) => [u.efectos.egida, u.efectos.acierto]), [[2, 2], [2, 2], [2, undefined]]);
 
   // Carlomagno: golpea, provoca y se enfurece, y cada efecto positivo le quita daño.
   b = bat('carlomagno', 'hercules');
@@ -816,26 +819,25 @@ test('Otomanos: pasan por alto la defensa y derriban las protecciones', () => {
   cerca(golpes(usa(b, aqu, 0, her), aqu)[0], golpe('aquiles', 'hercules'), 'solo a los Otomanos');
   meh.efectos.veneno = aqu.efectos.veneno = 2;
   usa(b, sol, 1, her);
-  assert.deepEqual([meh.efectos.veneno, meh.efectos.furia, aqu.efectos.veneno, aqu.efectos.furia], [undefined, 2, undefined, undefined]);
+  assert.deepEqual([meh.efectos.veneno, meh.efectos.acierto, aqu.efectos.veneno, aqu.efectos.acierto], [undefined, 2, undefined, undefined]);
 
-  // Mehmed: la bombarda quita antes los efectos positivos, y cada enemigo caído le da ataque.
+  // Mehmed: la bombarda atraviesa la defensa y luego quita los efectos positivos, y cada enemigo caído le da ataque.
   b = bat('mehmed', 'hercules medusa');
   const [m2, h2, med] = b.unidades;
   h2.efectos.egida = h2.efectos.provocacion = 2;
-  cerca(golpes(usa(b, m2, 1, h2), m2)[0], golpe('mehmed', 'hercules') * 1.6, 'Gran bombarda');
-  assert.deepEqual(h2.efectos, {});
+  cerca(golpes(usa(b, m2, 1, h2), m2)[0], golpe('mehmed', 'hercules') * 1.15 * (100 + h2.defensa) / 100, 'Gran bombarda');
+  assert.deepEqual(h2.efectos, { quemadura: 2 });
   const ataque = m2.ataque;
   med.vida = 1;
   usa(b, m2, 0, med);
   cerca(m2.ataque, ataque * 1.08, 'El Conquistador');
 
-  // Jenízaro: dispara, abre Brecha y provoca; mientras provoca, los demás Otomanos pegan más.
+  // Jenízaro: dispara, debilita y provoca; mientras provoca, los demás Otomanos pegan más.
   b = bat('jenizaro mehmed', 'hercules');
   const [jen, m3, h3] = b.unidades;
   const sin = golpes(usa(b, m3, 0, h3), m3)[0];
   assert.equal(golpes(usa(b, jen, 1, h3), jen).length, 1);
-  assert.deepEqual([h3.efectos.brecha, jen.efectos.provocacion], [2, 2]);
-  delete h3.efectos.brecha;
+  assert.deepEqual([h3.efectos.debilidad, jen.efectos.provocacion], [2, 2]);
   cerca(golpes(usa(b, m3, 0, h3), m3)[0], sin * 1.1, 'Mehterán');
 
   // Barbarroja: roba barra a todos y pega más al que provoca o se cubre.
@@ -888,11 +890,11 @@ test('Al-Ándalus: se curan mucho y pegan más mientras conservan la vida', () =
   turnoDe(b, tar);
   assert.equal(tar.vida, cura(tar, 0.04));
 
-  // Wallada: marca, aturde si está sana, y su básico quita un efecto positivo.
+  // Wallada: maldice, aturde si está sana, y su básico quita un efecto positivo.
   b = bat('wallada', 'hercules');
   const [wal, h3] = b.unidades;
   usa(b, wal, 1, h3);
-  assert.deepEqual([h3.efectos.marca, h3.efectos.aturdimiento], [2, 1]);
+  assert.deepEqual([h3.efectos.maldicion, h3.efectos.aturdimiento], [2, 1]);
   h3.efectos = { egida: 2, furia: 2 };
   wal.vida = 500;
   usa(b, wal, 1, h3);
