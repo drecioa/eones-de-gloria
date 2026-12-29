@@ -514,15 +514,25 @@ const PODERES: Record<string, Poder> = {
   },
   // Tercer Ejército: manda avanzar y se desvanece; llega su Sherman con él asomado a la escotilla, apunta la torreta, dispara y se retira marcha atrás.
   async patton(l, a, evs) {
-    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, rumbo = (s * Math.PI) / 2, meta = suelo(a), alto = v3(-4.9 * s, 0, l.u.bando ? -5.2 : -4.3), FUEGO = 3;
-    const via = recorrido([[1, -13.5 * s, alto.z], [1.7, -8 * s, alto.z], [2.3, alto.x, alto.z], [3.35, alto.x, alto.z], [4, -7.4 * s, alto.z], [4.7, -13.5 * s, alto.z]]);
-    const giro = Math.atan2(meta.x - alto.x, meta.z - alto.z) - rumbo, suave = THREE.MathUtils.smoothstep;
+    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, rumbo = (s * Math.PI) / 2, meta = suelo(a), alto = v3(-4.9 * s, 0, l.u.bando ? -5.2 : -4.3);
+    const LLEGA = 0.9, PARA = 3.2, FUEGO = 4.3, VUELVE = 5.7, FIN = 7.7, LEJOS = 8.2; // los mismos tiempos que su gesto en animar.py
+    const giro = Math.atan2(meta.x - alto.x, meta.z - alto.z) - rumbo;
+    // El peso: casco y torreta van colgados de un muelle, así que cabecean al frenar, al arrancar y con el culatazo, y tardan en asentarse.
+    const casco = { x: 0, v: 0 }, torre = { x: 0, v: 0 };
+    const muelle = (m: { x: number; v: number }, meta: number, w: number, freno: number, dt: number) => { m.v += (w * w * (meta - m.x) - 2 * freno * w * m.v) * dt; m.x += m.v * dt; };
+    let antes = LLEGA, disparado = false;
     const llevar = (t: number) => {
-      const torre = giro * (suave(t, 1.7, 2.6) - suave(t, 3.6, 4.2)), tras = Math.max(0, t - FUEGO);
-      const frena = t > 2.1 && t < 2.9 ? -0.035 * Math.sin((t - 2.1) * 7.85) * Math.exp((2.1 - t) * 3) : 0, patea = 0.075 * Math.sin(Math.min(tras * 9, 9.42)) * Math.exp(-tras * 4); // la frenada y el culatazo mecen el casco
-      const p = llevarTanque(via.en(t), rumbo, torre, frena + patea, 0.34 * Math.min(1, tras * 14) * Math.exp(-tras * 4.5));
+      const llega = Math.min(1, (t - LLEGA) / (PARA - LLEGA)), sale = Math.max(0, (t - VUELVE) / (FIN - VUELVE)), tras = Math.max(0, t - FUEGO);
+      const lejos = LEJOS * ((1 - llega) ** 2 + sale ** 2) + 0.12 * Math.min(1, tras * 6), empuje = -2 * LEJOS * (llega < 1 ? (PARA - LLEGA) ** -2 : sale > 0 ? (FIN - VUELVE) ** -2 : 0); // frena y acelera sin tirones; el disparo lo arrastra un palmo
+      if (tras && !disparado) { disparado = true; casco.v += 0.42; }
+      const baches = llega < 1 || sale > 0 ? 0.012 * Math.sin(lejos * 2.6) : 0;
+      for (; antes < t; antes += 0.01) {
+        muelle(casco, 0.013 * empuje + baches, 5.5, 0.2, 0.01);
+        muelle(torre, giro * (THREE.MathUtils.clamp((antes - 2.5) / 1.2, 0, 1) - THREE.MathUtils.clamp((antes - VUELVE - 0.3) / 1.5, 0, 1)), 11, 0.35, 0.01); // gira a velocidad fija: arranca tarde y se pasa un poco al parar
+      }
+      const p = llevarTanque(v3(alto.x - s * lejos, 0, alto.z), rumbo, torre.x, casco.x, 0.34 * Math.min(1, tras * 14) * Math.exp(-tras * 3));
       l.raiz.position.copy(p);
-      l.raiz.rotation.y = rumbo + torre;
+      l.raiz.rotation.y = rumbo + torre.x;
     };
     l.animar('patton');
     l.barras.visible = false;
@@ -540,6 +550,10 @@ const PODERES: Record<string, Poder> = {
       avisarTurnos();
       await aplicar(evs, l);
     });
+    void hasta(t0, VUELVE).then(() => { // acelera el motor para irse
+      suena('tanque');
+      soltar(v3(alto.x - 2.6 * s, 0.9, alto.z), { color: '#4a4642', n: 22, fuerza: 1.2, sube: 0.7, vida: 1.5, tam: 0.3, hasta: 1.3, alfa: 0.4, humo: true, radio: 0.4 });
+    });
     await hasta(t0, 0.72);
     subir(casa, '#ffd06a', 22, 0.5);
     await l.desvanecer(true, 0.26);
@@ -548,7 +562,7 @@ const PODERES: Record<string, Poder> = {
       l.barras.visible = false;
       const t = mundo.t - t0;
       llevar(t);
-      return t > 4.7;
+      return t > FIN - (l.u.bando ? 0 : 0.4); // por la izquierda sale antes del encuadre
     });
     retirarTanque();
     l.raiz.position.copy(casa);
