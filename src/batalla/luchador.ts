@@ -41,7 +41,10 @@ export class Luchador extends Combatiente {
   readonly serpientes: Serpientes | null;
   /** Mientras existe, el arma va suelta por el aire: recibe el sitio y el giro que le da la animación, en el mundo, y los cambia. */
   vuelo: ((sitio: THREE.Vector3, giro: THREE.Quaternion) => void) | null = null;
-  private enMano: [THREE.Vector3, THREE.Quaternion] | null = null;
+  /** Mientras existe, el brazo derecho señala ese sitio en vez de al frente: `k` va de 0 a 1. */
+  senala: { a: THREE.Vector3; k: number } | null = null;
+  /** Huesos que se han movido a mano en el cuadro anterior, como los dejó la animación. */
+  private movidos: [THREE.Object3D, THREE.Vector3, THREE.Quaternion][] = [];
 
   constructor(u: Unidad, raiz: THREE.Object3D, clips: THREE.AnimationClip[], ficha: Ficha) {
     super(u, raiz, ficha.puesto);
@@ -208,10 +211,16 @@ export class Luchador extends Combatiente {
 
   actualizar(dt: number, activo: boolean) {
     const arma = this.huesos.arma;
-    if (this.enMano) { arma.position.copy(this.enMano[0]); arma.quaternion.copy(this.enMano[1]); this.enMano = null; } // el mezclador no repite un valor que no cambia
+    for (const [o, sitio, giro] of this.movidos.splice(0)) { o.position.copy(sitio); o.quaternion.copy(giro); } // el mezclador no repite un valor que no cambia
     this.mezclador.update(dt);
+    if (this.senala) {
+      const brazo = this.huesos.upperarm_r, hombro = this.hueso('upperarm_r'), padre = brazo.parent!.getWorldQuaternion(new THREE.Quaternion());
+      const gira = new THREE.Quaternion().setFromUnitVectors(this.hueso('hand_r').sub(hombro).normalize(), this.senala.a.clone().sub(hombro).normalize());
+      this.movidos.push([brazo, brazo.position.clone(), brazo.quaternion.clone()]);
+      brazo.quaternion.premultiply(padre.clone().invert().multiply(new THREE.Quaternion().slerp(gira, this.senala.k)).multiply(padre));
+    }
     if (this.vuelo) {
-      this.enMano = [arma.position.clone(), arma.quaternion.clone()];
+      this.movidos.push([arma, arma.position.clone(), arma.quaternion.clone()]);
       const sitio = arma.getWorldPosition(v3()), giro = arma.getWorldQuaternion(new THREE.Quaternion());
       this.vuelo(sitio, giro);
       arma.position.copy(arma.parent!.worldToLocal(sitio));
