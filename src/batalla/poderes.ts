@@ -488,30 +488,29 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, cubre);
     await hasta(t, 2);
   },
-  // Martillo y yunque: alza las tenazas, un yunque al rojo cae del cielo ante el rival y lo golpea con el martillo.
+  // Martillo y yunque: llama con las tenazas a un yunque al rojo, que cae del cielo ante el rival, y lo golpea en cuanto toca el suelo.
   async hefesto1(l, a, evs) {
     await l.correr(suelo(a), 1.9);
     const t = mundo.t, c = color(l), p = frente(l, 0.97), cara = p.clone().setY(0.82);
     l.animar('hefesto1');
-    void espera(0.3).then(() => alAire('DESTELLO', l.hueso('punta_l'), c, 0.3, 1.6, 0.4));
-    await hasta(t, 0.5);
+    void espera(0.26).then(() => alAire('DESTELLO', l.hueso('punta_l'), c, 0.3, 1.6, 0.4));
+    await hasta(t, 0.58);
     ponerYunque(p, l.raiz.rotation.y, 1);
     acero.emissiveIntensity = 0.9;
-    await durante(0.34, (k) => { yunque.position.y = 9 * (1 - k * k) - 0.92; soltar(yunque.position.clone().setY(yunque.position.y + 1.6), { color: c, n: 3, fuerza: 0.6, vida: 0.5, tam: 0.22 }); });
+    void espera(0.24).then(() => l.blandir('r', c, 0.5, 0.35));
+    await durante(0.44, (k) => { yunque.position.y = 9 * (1 - k * k) - 0.92; soltar(yunque.position.clone().setY(yunque.position.y + 1.6), { color: c, n: 3, fuerza: 0.6, vida: 0.5, tam: 0.22 }); });
+    await hasta(t, 1.04, evs);
     abrirGrietas(p, c, 2.8);
     polvo(p, 20, 3.4);
-    void enSuelo('ONDA', p, c, 0.5, 5, 0.5);
-    void fogonazo(cara, c, 30, 0.35);
-    void l.blandir('r', c, 1, 0.35);
-    await hasta(t, 1.54, evs);
     chispas(cara, l, 60);
+    void fogonazo(cara, c, 30, 0.35);
     void alAire('DESTELLO', cara, c, 0.5, 3, 0.35);
     void enSuelo('ONDA', p, c, 0.5, 7, 0.6);
     const efectos = aplicar(evs, l);
-    await espera(0.35);
+    await espera(0.4);
     await fundirYunque(0.45);
     await efectos;
-    await hasta(t, 2.3);
+    await hasta(t, 1.9);
   },
   // Forja divina: saca el yunque del suelo y templa en tres golpes la armadura de los suyos.
   async hefesto(l, _a, evs) {
