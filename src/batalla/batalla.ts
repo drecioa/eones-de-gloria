@@ -46,28 +46,28 @@ const icono = (d: string) => `<svg viewBox="0 0 24 24" aria-hidden="true"><path 
 const DESCRIPCION_EFECTO: Record<Efecto, string> = {
   provocacion: 'los enemigos solo pueden atacarle',
   aturdimiento: 'pierde su próximo turno y no puede contraatacar',
-  veneno: 'pierde el 5 % de su vida y protección máximas al empezar su turno',
+  veneno: 'pierde el 5% de su vida y protección máximas al empezar su turno',
   brecha: 'su defensa baja a la mitad',
-  egida: 'su defensa sube un 50 %',
-  furia: 'hace un 30 % más de daño',
-  marca: 'recibe un 25 % más de daño',
+  egida: 'su defensa sube un 50%',
+  furia: 'hace un 30% más de daño',
+  marca: 'recibe un 25% más de daño',
   sigilo: 'no se le puede elegir como objetivo mientras quede un compañero a la vista',
-  frenesi: 'hace un 6 % más de daño por cada uno; no caduca ni se puede quitar',
-  celeridad: 'su velocidad sube un 25 %',
-  regeneracion: 'recupera el 6 % de su vida al empezar su turno',
-  acierto: 'su probabilidad de crítico sube un 25 %',
+  frenesi: 'hace un 6% más de daño por cada uno; no caduca ni se puede quitar',
+  celeridad: 'su velocidad sube un 25%',
+  regeneracion: 'recupera el 6% de su vida al empezar su turno',
+  acierto: 'su probabilidad de crítico sube un 25%',
   represalia: 'devuelve cada ataque, tenga los golpes que tenga, con la mitad de la fuerza de su básico',
   presagio: 'esquiva el próximo golpe',
   bendicion: 'no recibe efectos negativos',
-  lentitud: 'su velocidad baja un 25 %',
-  debilidad: 'hace un 25 % menos de daño',
+  lentitud: 'su velocidad baja un 25%',
+  debilidad: 'hace un 25% menos de daño',
   silencio: 'solo puede usar su ataque básico',
   herida: 'no recupera vida ni protección',
   maldicion: 'no recibe efectos positivos',
-  miedo: 'cada golpe que recibe le quita un 10 % de barra de turno',
-  quemadura: 'pierde el 3 % de su vida y protección máximas al empezar su turno, y su defensa baja un 25 %',
-  condena: 'cuando se acaba, pierde el 20 % de su vida y protección máximas',
-  sangrado: 'pierde el 1,5 % de su vida y protección máximas por cada uno al empezar su turno; no caduca, pero se puede quitar',
+  miedo: 'cada golpe que recibe le quita un 10% de barra de turno',
+  quemadura: 'pierde el 3% de su vida y protección máximas al empezar su turno, y su defensa baja un 25%',
+  condena: 'cuando se acaba, pierde el 20% de su vida y protección máximas',
+  sangrado: 'pierde el 1,5% de su vida y protección máximas por cada uno al empezar su turno; no caduca, pero se puede quitar',
 };
 const turnos = (n: number) => `${n} ${n === 1 ? 'turno' : 'turnos'}`;
 // Milisegundos que hay que mantener pulsado para que aparezca la explicación.
@@ -473,7 +473,7 @@ function pintarHud() {
   panelMio.querySelector('b')!.textContent = m.heroe.nombre;
   ponerHabilidades(m, pasivas, botones);
   // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
-  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (m.efectos.silencio || m.recargas[i - 1] > 0)))));
+  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (!!m.efectos.silencio || m.recargas[i - 1] > 0)))));
   pintarReserva(toca);
   pintarObjetivo();
 }
@@ -514,9 +514,10 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
   botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.basica.nombre; });
   h.especiales.forEach((e, i) => {
     const boton = botones.children[i + 1], r = u.recargas[i];
-    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`));
+    poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`) + (u.efectos.silencio ? ' Bloqueada por el Silencio.' : ''));
     boton.querySelector('.cuenta')!.textContent = r > 0 ? String(r) : '';
     boton.classList.toggle('apagada', mini && r > 0);
+    boton.classList.toggle('bloqueada', !!u.efectos.silencio);
   });
   h.talentos.forEach((t, i) => poner(pasivas.children[i], iconoPasiva(t.id), `${t.nombre} (pasiva): ${textoDe(t, u.habilidades[1 + h.especiales.length + i])}`));
 }

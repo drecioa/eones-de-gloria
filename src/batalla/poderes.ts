@@ -188,7 +188,7 @@ export function avisarTurnos() {
     const cambia = Math.round(l.u.barra - l.barra);
     l.barra = l.u.barra;
     if (l.caido || l.u.vida <= 0 || l.u.puesto === 'reserva' || Math.abs(cambia) < 5) continue;
-    l.flotar(l.u.barra >= 100 ? '¡Actúa ya!' : `${cambia > 0 ? '+' : '−'}${Math.abs(cambia)} % de turno`, cambia > 0 ? '#ffd98a' : '#c0a8ff', 'nota');
+    l.flotar(l.u.barra >= 100 ? '¡Actúa ya!' : `${cambia > 0 ? '+' : '−'}${Math.abs(cambia)}% de turno`, cambia > 0 ? '#ffd98a' : '#c0a8ff', 'nota');
     if (cambia > 0) subir(l.raiz.position, '#ffb35a', 18, 0.5, 0.9, 0.1);
   }
 }

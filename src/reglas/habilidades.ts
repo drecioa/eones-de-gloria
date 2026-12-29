@@ -77,11 +77,14 @@ function leer(plantilla: string): Partes {
 }
 
 const cifra = (x: number) => String(x).replace('.', ',');
-const limpiar = (t: string) => t.replace(/\b1 turnos\b/g, '1 turno').replace(/^\s+|\s+$/g, '');
+const limpiar = (t: string) => t.replace(/\b1 turnos\b/g, '1 turno').replace(/\b1 acumulaciones\b/g, '1 acumulación').replace(/^\s+|\s+$/g, '');
+
+/** El texto con los números de `nivel` y las cláusulas que se ganan hasta el nivel `hasta`. */
+const montar = (h: Habilidad, nivel: number, hasta: number) =>
+  limpiar(leer(h.plantilla).trozos.map((t) => ('texto' in t ? (t.desde <= hasta ? t.texto : '') : t.numero.desde <= hasta && !t.numero.oculto ? cifra(t.numero.valores[nivel]) : '')).join(''));
 
 /** Lo que hace la habilidad a ese nivel, para las pantallas. */
-export const textoDe = (h: Habilidad, nivel = 0) =>
-  limpiar(leer(h.plantilla).trozos.map((t) => ('texto' in t ? (t.desde <= nivel ? t.texto : '') : t.numero.desde <= nivel && !t.numero.oculto ? cifra(t.numero.valores[nivel]) : '')).join(''));
+export const textoDe = (h: Habilidad, nivel = 0) => montar(h, nivel, nivel);
 
 /** Turnos que tarda en recargarse a ese nivel. */
 export const recargaReal = (h: Habilidad, nivel: number) => h.recarga! - (nivel >= HABILIDAD_MAX && leer(h.plantilla).adelanta ? 1 : 0);
@@ -122,15 +125,16 @@ const NOMBRES: Record<string, [string, string?]> = {
 };
 /** Lo que cambia al llegar a ese nivel: lo nuevo, con su texto, y lo que sube, con el número de antes y el de ahora. */
 export function mejoraDe(h: Habilidad, nivel: number): string {
-  const { trozos, numeros } = leer(h.plantilla), con = (n: number) => limpiar(trozos.map((t) => ('texto' in t ? (t.desde === nivel ? t.texto : '') : t.numero.desde === n && !t.numero.oculto ? cifra(t.numero.valores[nivel]) : '')).join(''));
-  const nuevo = con(nivel).replace(/^[,.;]\s*/, '').replace(/,$/, '').replace(/^(y|o|Además) /, '');
+  const { numeros } = leer(h.plantilla), frases = (hasta: number) => montar(h, nivel, hasta).split(/(?<=\.) /);
+  // Las frases enteras, para que lo nuevo no pierda su condición.
+  const antes = frases(nivel - 1), nuevas = frases(nivel).filter((f) => !antes.includes(f)).map((f) => f.replace(/^Además, (.)/, (_, c) => c.toUpperCase()).replace(/\.$/, ''));
   const suben = numeros.filter((n) => n.desde < nivel && !n.oculto && n.valores[nivel] !== n.valores[nivel - 1]).map((n) => {
-    const [nombre, unidad = ''] = NOMBRES[n.que], v = (x: number) => (unidad === '%' ? `${cifra(x)}\u00a0%` : cifra(x));
+    const [nombre, unidad = ''] = NOMBRES[n.que], v = (x: number) => (unidad === '%' ? `${cifra(x)}%` : cifra(x));
     const cual = n.modo === '|' ? ' con ventaja' : n.modo === '+' ? ' por cada uno' : /^(otros|enotros|otrodebil|noher)$/.test(n.quien) && !n.de ? ' a los demás' : n.de && !n.de.startsWith('!') ? ` (${n.de.replace('&', ', ')})` : '';
     return `${nombre}${cual}: ${v(n.valores[nivel - 1])} → ${v(n.valores[nivel])}${unidad === 'turnos' ? ' turnos' : ''}`;
   });
   const adelanta = nivel === HABILIDAD_MAX && leer(h.plantilla).adelanta ? ['Se recarga un turno antes'] : [];
-  return [...(nuevo ? [nuevo[0].toUpperCase() + nuevo.slice(1).replace(/\.$/, '')] : []), ...suben, ...adelanta].join('. ') + '.';
+  return [...nuevas, ...suben, ...adelanta].join('. ') + '.';
 }
 /** Las condiciones, cuentas, objetivos y acciones que usa, para comprobar que combate.ts los conoce todos. */
 export const numerosDe = (h: Habilidad) => leer(h.plantilla).numeros;
