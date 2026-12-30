@@ -4,6 +4,7 @@ import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/comb
 import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
+import { emplazar } from './canon.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { arcabuceros, espartanos, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
@@ -1383,9 +1384,35 @@ Object.assign(PODERES, {
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
-  agustina: canones, drake: canones, guillermo: canones, sherman: canones, eisenhower: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
+  drake: canones, guillermo: canones, sherman: canones, eisenhower: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   macarthur: tiros(1), jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
+  // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
+  async agustina(l, a, evs) {
+    const t = mundo.t, CEBA = 2.06, FUEGO = 2.28; // el oído prende y el cañón dispara, en animar.py
+    void l.mirar(suelo(a));
+    l.animar('agustina');
+    await hasta(t, 0.5); // ya de cara al rival
+    const canon = emplazar(l);
+    void hasta(t, CEBA).then(() => cadaCuadro(() => { soltar(canon.oido(), { color: '#ffd890', n: 3, fuerza: 1.1, sube: 2.4, vida: 0.25, tam: 0.06, radio: 0.01 }); return mundo.t > t + FUEGO; }));
+    await hasta(t, FUEGO, evs);
+    canon.apagarMecha();
+    const boca = canon.boca(), blanco = a.pecho(1), hacia = blanco.clone().sub(boca).normalize();
+    void alAire('DESTELLO', boca, '#ffd08a', 0.5, 2.6, 0.16);
+    void fogonazo(boca, '#ffa04a', 55, 0.25);
+    soltar(boca, { color: '#ffb35a', n: 30, fuerza: 7, vida: 0.26, tam: 0.15, hacia });
+    soltar(boca, { color: '#b8b0a8', n: 32, fuerza: 2.6, sube: 0.5, vida: 1.6, tam: 0.3, hasta: 1.5, alfa: 0.4, humo: true, hacia });
+    polvo(v3(boca.x, 0, boca.z), 12, 2.2);
+    void canon.recular();
+    await canon.bala(blanco);
+    explotar(l, a, '#ffb35a');
+    polvo(suelo(a), 18, 3);
+    avisarTurnos();
+    await repartir(l, evs, (x) => { if (x !== a) brasas(l, x, color(l)); }); // la metralla
+    await hasta(t, 3.1);
+    await canon.retirar();
+    await hasta(t, 4);
+  },
   // Ceriñola: alza la bengala, dos arcabuceros llegan al paso a sus lados y encaran, y al bajarla disparan los dos a la vez.
   async capitan(l, a, evs) {
     const t = mundo.t, FUEGO = 2.05; // la voz de fuego y el retroceso, en animar.py

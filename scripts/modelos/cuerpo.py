@@ -82,7 +82,7 @@ YA, MA, YAF, YAL = 'young_asian_male', 'middleage_asian_male', 'young_asian_fema
 FICHAS.update(
     # Grecia, Roma, Egipto, España y la Horda
     mirmidon=gente(YC, None, .54, 1, .50, .64, fuerte=1, nariz=.4), arquero=gente(YAL, None, .52, .95, .40, .62, .95, fuerte=1, nariz=.3), trajano=gente(MC, 'short02', .64, .9, .58, .64, cuadrada=.5, nariz=.5, menton=.3), dama=gente(FC, None, .54, .5, .40, .60, 1, .45, ovalada=.4, labios=.4, pomulos=.2),
-    pelayo=gente(MC, 'long01', .60, 1, .64, .68, fuerte=1, cejas=.6, cuadrada=.3), almogavar=gente(MC, None, .58, 1, .56, .62, fuerte=1, cejas=.6), agustina=gente(FC, None, .54, .6, .46, .54, .9, .55, labios=.3, cejas=.3),
+    pelayo=gente(MC, 'long01', .60, 1, .64, .68, fuerte=1, cejas=.6, cuadrada=.3), almogavar=gente(MC, None, .58, 1, .56, .62, fuerte=1, cejas=.6),
     batu=gente(MA, None, .58, .8, .66, .58, .8, cuadrada=.2), subotai=gente(MA, None, .74, .85, .56, .56, .8, pomulos=.5, cejas=.4), khutulun=gente(YAF, None, .54, .9, .56, .64, .9, .45, pomulos=.3, cejas=.3), chamana=gente(YAF, None, .60, .5, .42, .56, .9, .4, pomulos=.4),
     # aztecas, persas, chinos y Mesopotamia
     huitzilopochtli=gente(YA, None, .54, 1, .46, .74, 1, fuerte=1, nariz=.7, pomulos=.4), tezcatlipoca=gente(YA, None, .56, 1, .44, .72, 1, fuerte=1, nariz=.7, pomulos=.6), ciro=gente(MC, None, .60, .85, .54, .66, nariz=.6, cejas=.3), jerjes=gente(MC, None, .62, .85, .52, .80, .9, nariz=.7, cejas=.5, pomulos=.3),
@@ -166,6 +166,10 @@ FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'
 FICHAS['isabel'] = gente(FC, None, .60, .50, .46, .60, 1, .55, nariz=.25, labios=.15, cejas=.45)
 FICHAS['isabel']['cejas'] = 'eyebrow012'; FICHAS['isabel']['rasgos'].update({'head/head-oval': .5, 'head/head-square': .25, 'head/head-scale-horiz-decr': .45, 'head/head-scale-vert-decr': .4, 'head/head-fat-decr': .2, 'chin/chin-width-incr': .1, 'chin/chin-prominent-incr': .2, 'nose/nose-scale-horiz-decr': .4, 'eyebrows/eyebrows-angle-down': .2, 'neck/measure-neck-circ-decr': .4, 'torso/measure-waist-circ-decr': .8,
     **{f'eyes/{l}-eye-scale-incr': .45 for l in 'lr'}})
+# Agustina de Aragón: joven recia y morena, de cejas pobladas, mandíbula firme y ceño fruncido. El pelo va en su armadura.
+FICHAS['agustina'] = gente(FC, None, .56, .75, .56, .58, .9, .60, labios=.35, cejas=.7, pomulos=.35)
+FICHAS['agustina']['cejas'] = 'eyebrow012'; FICHAS['agustina']['rasgos'].update({'head/head-oval': .3, 'head/head-square': .2, 'head/head-scale-horiz-decr': .3, 'eyebrows/eyebrows-angle-down': .6, 'nose/nose-scale-horiz-decr': .2, 'nose/nose-hump-incr': .15, 'chin/chin-bones-incr': .3, 'chin/chin-prominent-incr': .2, 'neck/measure-neck-circ-decr': .3, 'torso/measure-waist-circ-decr': .5, 'mouth/mouth-angles-down': .3,
+    **{f'eyes/{l}-eye-scale-incr': .4 for l in 'lr'}})
 # Patton: militar maduro de cara cuadrada y ceño fruncido, ancho de hombros y de pecho. Las canas van en su armadura.
 FICHAS['patton'] = gente(OC, None, .78, .85, .64, .68, .9, cuello=.7, cuadrada=.15, menton=.7, cejas=.9, nariz=.2, pomulos=.3)
 FICHAS['patton']['cejas'] = 'eyebrow012'; FICHAS['patton']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-square': .4, 'head/head-scale-horiz-incr': .45, 'head/head-scale-vert-decr': .3, 'head/head-age-incr': 1, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'torso/torso-scale-horiz-incr': .3, 'mouth/mouth-angles-down': .5, 'mouth/mouth-lowerlip-volume-decr': .5, 'mouth/mouth-upperlip-volume-decr': .6,

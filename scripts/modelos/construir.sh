@@ -28,7 +28,7 @@ botar() {
 }
 # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
 aligerar() {
-  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán
+  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; agustina) parte=0.3 error=0.0007;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán; el pañuelo de Agustina se rompería
   npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/$1/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify true --simplify-ratio "$parte" --simplify-error "$error" \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size "${2:-1024}"
@@ -45,7 +45,7 @@ campo() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 2048
 }
-# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos (galope) y el Sherman de Patton (orugas).
+# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos (galope), el Sherman de Patton (orugas) y el cañón de Agustina (exportar).
 rodar() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in "$1" hornear "$2"; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
@@ -58,5 +58,5 @@ sierpe() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
-[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro tanque aspid vibora $BARCOS
-for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then rodar carro galope; elif [ "$p" = tanque ]; then rodar tanque orugas; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
+[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro tanque canon aspid vibora $BARCOS
+for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then rodar carro galope; elif [ "$p" = tanque ]; then rodar tanque orugas; elif [ "$p" = canon ]; then rodar canon exportar; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
