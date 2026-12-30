@@ -254,12 +254,12 @@ function revivir(b: Batalla, ev: Evento[], a: Unidad, por: Unidad, parte: number
   avisar(b, ev, 'resucita', a.bando, a);
 }
 
-/** El daño de su ataque básico, en partes de su ataque: quien asiste o contraataca da de un golpe lo que suele dar en varios. */
+/** El daño de su ataque básico, en partes de su ataque: quien asiste o contraataca da de un golpe lo que suele dar en varios. 0 en quien no hace daño: los que curan e Isabel. */
 const GOLPES: Record<string, number> = { dano: 1, puro: 1, doble: 2, triple: 3 };
 const basico = (u: Unidad) => { const n = u.reglas[0].cuando['']?.find((x) => GOLPES[x.que]); return n ? (GOLPES[n.que] * n.valores[u.habilidades[0] ?? 0]) / 100 : 0; };
 const alAzar = (b: Batalla, us: Unidad[]) => us[Math.floor(b.rnd() * us.length)];
 /** Compañeros que pueden asistir a la unidad: los que siguen en pie, no están aturdidos y atacan con su básica. */
-const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x !== u && !x.efectos.aturdimiento && !x.heroe.cura);
+const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x !== u && !x.efectos.aturdimiento && basico(x));
 /** Asistencia: `quien` acompaña con su básico el ataque de `para`. El golpeado no puede devolverlo. */
 function asistir(b: Batalla, ev: Evento[], quien: Unidad, objetivo: Unidad, para: Unidad) {
   if (quien.vida <= 0 || objetivo.vida <= 0) return;
@@ -309,24 +309,22 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   }
   a.efectos = {};
   ev.push({ tipo: 'derrota', a: a.n });
-  if (a.heroe.id === 'inmortal' && a.unaVez) {
-    a.unaVez = false;
-    revivir(b, ev, a, a, a.pasivas.inmortal.vuelve / 100);
-    avisar(b, ev, 'vuelve', a, a);
-    return;
+  // Ha caído aunque vuelva: las pasivas lo cuentan mientras sigue en el suelo, y sus sucesos van detrás del de revivir para que en pantalla se levante enseguida.
+  const alCaer: Evento[] = [];
+  avisar(b, alCaer, 'alCaer', a);
+  avisar(b, alCaer, 'caeAliado', a.bando, a);
+  avisar(b, alCaer, 'caeEnemigo', rival(a), a);
+  for (const bando of [0, 1] as const) avisar(b, alCaer, 'caeAlguien', bando, a);
+  const salvador = a.heroe.id === 'inmortal' && a.unaVez ? a : vivos(b, a.bando).find((u) => u.heroe.id === 'isis' && u.unaVez);
+  if (salvador) {
+    salvador.unaVez = false;
+    revivir(b, ev, a, salvador, salvador.pasivas[salvador.heroe.id].vuelve / 100);
+    avisar(b, ev, 'vuelve', salvador, a);
   }
-  const isis = vivos(b, a.bando).find((u) => u.heroe.id === 'isis' && u.unaVez);
-  if (isis) {
-    isis.unaVez = false;
-    revivir(b, ev, a, isis, isis.pasivas.isis.vuelve / 100);
-    avisar(b, ev, 'vuelve', isis, a);
-    return;
-  }
-  avisar(b, ev, 'alCaer', a);
-  avisar(b, ev, 'caeAliado', a.bando, a);
-  avisar(b, ev, 'caeEnemigo', rival(a), a);
-  for (const bando of [0, 1] as const) avisar(b, ev, 'caeAlguien', bando, a);
+  ev.push(...alCaer);
 }
+/** ¿Ha caído en esta acción? Cuenta aunque haya vuelto a la vida. */
+const haCaido = (ev: Evento[], x: Unidad) => ev.some((e) => e.tipo === 'derrota' && e.a === x.n);
 
 const positivos = (u: Unidad) => POSITIVOS.filter((k) => u.efectos[k]).length;
 /** El esplendor de Al-Ándalus: conserva al menos el 70 % de la vida. */
@@ -423,7 +421,7 @@ function cumple(b: Batalla, condicion: string, yo: Unidad, otro: Unidad, dueno: 
     case 'conheroe': return vivos(b, yo.bando).some((x) => x.heroe.id === dato);
     case 'conlider': return b.unidades.some((x) => x.bando === yo.bando && x.lider && x !== yo && x.vida > 0);
     case 'provocajefe': return !!dueno.efectos.provocacion;
-    case 'derrota': return j!.objetivo!.vida <= 0;
+    case 'derrota': return haCaido(j!.ev, j!.objetivo!);
     case 'sinrevivir': return !j!.revive;
     case 'prob': return b.rnd() * 100 < j!.sueltos.prob;
     case 'objes': return encaja(j!.objetivo!, dato);
@@ -594,7 +592,7 @@ function avisar(b: Batalla, ev: Evento[], cuando: string, quien: Unidad | 0 | 1,
 
 /** Devuelve el daño hecho. Un golpe `puro` no se esquiva y no cuenta con la defensa. Sin `atacados`, como en las asistencias y los contragolpes, nadie lo devuelve. */
 function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, atacados?: Atacados, puro = false): number {
-  if (de.vida <= 0 || a.vida <= 0) return 0;
+  if (de.vida <= 0 || a.vida <= 0 || !mult) return 0;
   if (a.efectos.presagio && !puro && de.bando !== a.bando) {
     delete a.efectos.presagio;
     ev.push({ tipo: 'golpe', de: de.n, a: a.n, cantidad: 0, critico: false, vida: a.vida, proteccion: a.proteccion, esquiva: true });
@@ -635,7 +633,7 @@ function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
       const suyos = asistentes(b, a).filter((x) => es(x, 'China'));
       if (suyos.length) { const quien = alAzar(b, suyos); asistir(b, ev, quien, contra(quien), a); }
     }
-    if (a.vida > 0 && de.vida > 0 && !a.efectos.aturdimiento && (represalia || (prob && b.rnd() * 100 < prob))) {
+    if (a.vida > 0 && de.vida > 0 && !a.efectos.aturdimiento && basico(a) && (represalia || (prob && b.rnd() * 100 < prob))) {
       ev.push({ tipo: 'habilidad', u: a.n, nombre: represalia ? 'Represalia' : a.heroe.talentos[0].nombre });
       golpear(b, ev, a, contra(a), basico(a) * (represalia ? 0.5 : 1));
     }
@@ -655,7 +653,7 @@ function comprobarFin(b: Batalla, ev: Evento[]) {
   for (const bando of [0, 1] as const) {
     // Quien no ataca abandona la batalla cuando no le queda ningún aliado que luche: así siempre acaba.
     const quedan = vivos(b, bando);
-    if (quedan.every((u) => u.heroe.cura)) for (const u of quedan) { u.vida = 0; ev.push({ tipo: 'derrota', a: u.n }); }
+    if (quedan.every((u) => !basico(u))) for (const u of quedan) { u.vida = 0; ev.push({ tipo: 'derrota', a: u.n }); }
     if (!vivos(b, bando).length) {
       b.ganador = (1 - bando) as 0 | 1;
       b.activa = null;
@@ -754,8 +752,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
       }
     }
   }
-  // Un Inmortal que vuelve no cuenta como derrotado.
-  if (enemigos.some((e) => e.vida <= 0)) avisar(b, ev, 'derriba', u);
+  if (enemigos.some((e) => haCaido(ev, e))) avisar(b, ev, 'derriba', u);
   const ley = pasivaDe(b, rival(u), 'hammurabi');
   if (ley) {
     enemigos.forEach((e, i) => {

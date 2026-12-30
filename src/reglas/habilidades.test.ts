@@ -189,3 +189,20 @@ test('quien quita o roba efectos positivos los quita, se ve y el enemigo ya no l
   }
   assert.ok(probadas > 20);
 });
+
+test('Isabel no hace daño con nada, ni devolviendo un golpe, y se retira si se queda sola', () => {
+  const golpes = (ev: Evento[]) => ev.filter((e) => e.tipo === 'golpe' && e.de === 0);
+  for (const nivel of NIVELES) for (const k of [0, 1, 2]) {
+    const b = crearBatalla(eq(['isabel', 'cid'], nivel), eq(['hercules', 'adriano'], nivel), azar(nivel)), [isabel, , hercules] = b.unidades;
+    b.activa = isabel;
+    assert.deepEqual(golpes(actuar(b, k, hercules)), []);
+    if (!k) assert.ok(hercules.efectos.marca);
+    isabel.efectos = { represalia: 2 };
+    b.activa = hercules;
+    assert.deepEqual(golpes(actuar(b, 0, isabel)), []);
+  }
+  const b = crearBatalla(eq(['isabel', 'cid'], 0), eq(['hercules'], 0), azar(1)), [isabel, cid, hercules] = b.unidades;
+  cid.vida = 1; cid.proteccion = 0; b.activa = hercules;
+  actuar(b, 0, cid);
+  assert.deepEqual([isabel.vida, b.ganador], [0, 1]);
+});
