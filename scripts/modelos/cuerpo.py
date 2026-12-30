@@ -119,9 +119,10 @@ FICHAS['arquero']['cejas'] = 'eyebrow012'; FICHAS['arquero']['rasgos'].update({'
 # Momia: guardián enjuto y fibroso con la boca abierta en un rugido. «boca» es cuánto la abre; la mandíbula lleva hueso propio para morder.
 FICHAS['momia'] = gente(MC, None, .58, 1, .46, .64, 1, fuerte=1, pomulos=1, cejas=1, cuadrada=.3, menton=.2)
 FICHAS['momia']['boca'] = 1.45; FICHAS['momia']['rasgos'].update({'head/head-fat-decr': 1., 'torso/torso-vshape-incr': .9, 'torso/torso-muscle-dorsi-incr': .5, 'stomach/stomach-tone-incr': .6, 'eyebrows/eyebrows-angle-down': .6, **{f'expression/units/caucasian/{x}': w for x, w in (('mouth-upward-retraction', .6), ('nose-compression', .8))}, **{f'cheek/{l}-cheek-volume-decr': .8 for l in 'lr'}})
-# Zeus: viejo de cara y hercúleo de cuerpo. La melena y la barba van en su armadura.
-FICHAS['zeus'] = gente(OC, None, .66, 1, .62, .80, 1, fuerte=1, nariz=.5, cejas=.5, menton=.5, cuadrada=.4, cuello=.5, pomulos=.3)
-FICHAS['zeus']['rasgos'].update({'torso/measure-hips-circ-decr': .5, 'stomach/stomach-tone-incr': .6})
+# Zeus: rey maduro y hercúleo, de hombros y brazos poderosos, nariz recta y ceño fruncido. La melena y la barba van en su armadura.
+FICHAS['zeus'] = gente(OC, None, .64, 1, .60, .80, 1, fuerte=1, cuello=.6, cuadrada=.5, menton=.4, pomulos=.5, cejas=1, nariz=.5)
+FICHAS['zeus']['cejas'] = 'eyebrow012'; FICHAS['zeus']['rasgos'].update({'eyebrows/eyebrows-angle-down': .7, 'head/head-age-incr': .3, 'head/head-fat-decr': .4, 'chin/chin-bones-incr': .4, 'nose/nose-hump-incr': .25, 'stomach/stomach-tone-incr': .6, 'torso/torso-vshape-incr': .5, 'torso/torso-muscle-dorsi-incr': .5, 'torso/torso-muscle-pectoral-incr': .5, 'torso/measure-hips-circ-decr': .5,
+    **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .9), ('upperarm-muscle-incr', .9), ('lowerarm-muscle-incr', .9))}, 'neck/measure-neck-height-incr': .5, 'head/head-scale-horiz-incr': .25, 'arms/measure-upperarm-length-incr': .35, 'arms/measure-lowerarm-length-incr': .35, 'torso/measure-shoulder-dist-decr': .4, **{x: w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-bag-incr', .4))}})
 # Atenea: atlética, de hombros firmes y cara seria. La melena va en su armadura.
 FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labios=.3)
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
@@ -164,7 +165,7 @@ FICHAS['isabel']['cejas'] = 'eyebrow012'; FICHAS['isabel']['rasgos'].update({'he
 FICHAS['patton'] = gente(OC, None, .78, .85, .64, .68, .9, cuello=.7, cuadrada=.15, menton=.7, cejas=.9, nariz=.2, pomulos=.3)
 FICHAS['patton']['cejas'] = 'eyebrow012'; FICHAS['patton']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-square': .4, 'head/head-scale-horiz-incr': .45, 'head/head-scale-vert-decr': .3, 'head/head-age-incr': 1, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'torso/torso-scale-horiz-incr': .3, 'mouth/mouth-angles-down': .5, 'mouth/mouth-lowerlip-volume-decr': .5, 'mouth/mouth-upperlip-volume-decr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .6), ('upperarm-muscle-incr', .4))}, **{f'eyes/{l}-eye-bag-incr': .9 for l in 'lr'}})
-ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+ESCULPIDOS = {'zeus': 1.4, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
