@@ -16,7 +16,7 @@ import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararCarro } from './carro.ts';
-import { espartanos, piqueros } from './escolta.ts';
+import { arcabuceros, espartanos, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { prepararTanque } from './tanque.ts';
 import { prepararTrirreme } from './trirreme.ts';
@@ -113,6 +113,7 @@ async function formar(avance: HTMLElement) {
   const ids = new Set([...datos.aliados, ...datos.enemigos].map((m) => m.id));
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
+  if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('patton')) ids.add('tanque');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
@@ -140,6 +141,7 @@ async function formar(avance: HTMLElement) {
     contar();
   }));
   if (faltan.includes('espartano')) await espartanos.preparar(modelos.get('espartano')!);
+  if (faltan.includes('arcabucero')) await arcabuceros.preparar(modelos.get('arcabucero')!);
   if (faltan.includes('tercio')) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));

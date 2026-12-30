@@ -72,7 +72,7 @@ FICHAS.update(
     odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
     escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
     tomoe=gente('young_asian_female', 'ponytail01', .54, .75, .42, .58, .9, .35, pomulos=.3), musashi=gente('middleage_asian_male', None, .62, .9, .52, .60, .8, cejas=.6, cuadrada=.3), ninja=gente('young_asian_male', None, .53, .85, .38, .50, .85),
-    viriato=gente(MC, 'short04', .60, .95, .52, .56, cejas=.5, nariz=.3, fuerte=1), capitan=gente(MC, 'short01', .62, .8, .54, .60, nariz=.4, pomulos=.3),
+    viriato=gente(MC, 'short04', .60, .95, .52, .56, cejas=.5, nariz=.3, fuerte=1),
     quijote=gente(OC, 'short01', .82, .45, .12, .80, .7, pomulos=1, nariz=.8, ovalada=.8), lezo=gente(MC, None, .62, .7, .55, .54, nariz=.5),
     cuauhtemoc=gente('young_asian_male', None, .52, 1, .46, .58, .9, fuerte=1, nariz=.7, pomulos=.5), moctezuma=gente('middleage_asian_male', None, .62, .8, .55, .56, nariz=.7, pomulos=.4), quetzalcoatl=gente('young_asian_male', None, .55, .95, .42, .74, 1, fuerte=1, nariz=.8, pomulos=.6),
     inmortal=gente('young_caucasian_male', None, .55, .8, .50, .62, nariz=.4, cejas=.4), guanyu=gente('middleage_asian_male', None, .64, .95, .72, .80, .85, cejas=.5, fuerte=1, cuadrada=.3), mulan=gente('young_asian_female', None, .52, .75, .42, .54, .9, .3, ovalada=.3, pomulos=.2),
@@ -150,7 +150,12 @@ FICHAS['leonidas']['cejas'] = 'eyebrow012'; FICHAS['leonidas']['rasgos'].update(
 # Piquero de Tercio: soldado curtido de unos treinta años, moreno, de nariz recta y cejas pobladas. La melena, el bigote y la perilla van en su armadura.
 FICHAS['tercio'] = gente(YC, None, .57, .95, .52, .63, .95, nariz=.45, cejas=.8, pomulos=.45, menton=.3, cuadrada=.2)
 FICHAS['tercio']['cejas'] = 'eyebrow012'; FICHAS['tercio']['rasgos'].update({'head/head-oval': .2, 'head/head-fat-decr': .4, 'chin/chin-bones-incr': .4, 'eyebrows/eyebrows-angle-down': .35, **{f'cheek/{l}-cheek-volume-decr': .3 for l in 'lr'}})
+# El arcabucero de Ceriñola: otro soldado del tercio, más enjuto y con sombra de barba.
+FICHAS['arcabucero'] = {**FICHAS['tercio'], 'rasgos': {**FICHAS['tercio']['rasgos'], 'head/head-oval': .45, 'nose/nose-hump-incr': .4, 'chin/chin-width-decr': .25, 'head/head-fat-decr': .5}}
 # El espartano de su muro: el mismo soldado, más joven y con otra cara.
+# Gran Capitán: caballero maduro y fornido, de nariz recta y mirada severa. La melena va en su armadura.
+FICHAS['capitan'] = gente(MC, None, .58, .95, .58, .66, .95, nariz=.35, cejas=.9, pomulos=.5, menton=.35, cuadrada=.25, cuello=.3)
+FICHAS['capitan']['cejas'] = 'eyebrow012'; FICHAS['capitan']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-fat-decr': .45, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .4, **{f'cheek/{l}-cheek-volume-decr': .35 for l in 'lr'}})
 FICHAS['espartano'] = {**FICHAS['leonidas'], 'rasgos': {**FICHAS['leonidas']['rasgos'], 'nose/nose-hump-incr': .5, 'head/head-square': .2, 'chin/chin-width-decr': .3}}
 # Hefesto: herrero ancho y macizo, de brazos enormes y ceño fruncido. La melena y la barba van en su armadura.
 FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cuadrada=.6, menton=.5, pomulos=.5, cejas=.8, ancha=.3)
