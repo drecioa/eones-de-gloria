@@ -10,4 +10,4 @@
 Jugar: `npm run dev` y abrir `/prototypes/aerea/`. Simular: `node prototypes/aerea/simular.js`.
 Los números que se ajustan están en `K`, al principio de `reglas.js`.
 
-**Resultado (provisional, 2026-12-30):** funciona de principio a fin. En simulación, usar bien la altura gana en torno al 70 %; ignorarla o remontar siempre, el 0 %. Falta que Diego lo juegue para saber si divierte.
+**Resultado (2026-12-30): se queda.** A Diego le encanta la mecánica. En simulación, usar bien la altura gana en torno al 70 %; ignorarla o remontar siempre, casi nunca. Lección: las naves tienen que volar contra el movimiento del mundo; miran hacia la cámara, el suelo se aleja, y solo se encaran al atacar.
