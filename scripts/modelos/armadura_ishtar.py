@@ -192,9 +192,9 @@ for l, s in (('l', 1), ('r', -1)):
     def pierna(g, z, mas=.0035, s=s, k_=k_, t_=t_): f = max(0, min(1.1, (z - t_.z) / (k_.z - t_.z))); c_ = t_.lerp(k_, f); d_ = cen(grados(g), 1, 0); c_ = V((c_.x, c_.y, z)); h = arbol.ray_cast(c_, d_); return c_ + d_ * (min(.085, h[3] or .045) + mas)
     wp = lambda p, l=l: pesos_cuerpo(p)
     def cinta_p(f, n=28, an=.0115, nombre='cinta_p', mas=.0035): o = pano(nombre, [[pierna(f(i / n)[0], f(i / n)[1] + (j - .5) * an, mas) for j in range(2)] for i in range(n + 1)], lambda i, j: (O_, None), wp, .003)
-    for z in (.105, .165): cinta_p(lambda u: (360 * u, z), 24)
-    for s_ in (1, -1): cinta_p(lambda u: (s_ * (180 + 1260 * u), mezcla(.165, k_.z - .085 if s < 0 else .24, u)), 110, .0105, mas=.0035 + .0012 * (s_ > 0))
-    if s > 0: continue  # la rodilla izquierda va siempre bajo la falda
+    for z in (.105, .165)[:1 if s > 0 else 2]: cinta_p(lambda u: (360 * u, z), 24)
+    if s > 0: continue  # la pierna izquierda va siempre bajo la falda y sus cintas la atravesarían
+    for s_ in (1, -1): cinta_p(lambda u: (s_ * (180 + 1260 * u), mezcla(.165, k_.z - .085, u)), 110, .0105, mas=.0035 + .0012 * (s_ > 0))
     for z in (k_.z - .082, k_.z - .030): cinta_p(lambda u: (360 * u, z), 28, .015)
     plato(pierna(-s * 0, k_.z - .056, .004), (0, -1, .06), .037, lambda p, l=l: {'calf_' + l: 1}, .20)
 
@@ -297,4 +297,4 @@ for s, h in ((1, 'arco_a'), (-1, 'arco_b')):
     pesar(rejilla('cuerda', lambda u, v: (e_ if v < .5 else m_) + (x * math.cos(2 * math.pi * u) + y * math.sin(2 * math.pi * u)) * .0026, 6, 1, O_, True), lambda p, h=h: {'cuerda' if (p - m_).length < .02 else h: 1})
 sc['arco'] = [*C0, *ej, *fr, ALTO, HONDO_]; sc['flecha'] = [*(H['hand_r'] + V((0, 0, -.05))), 0, 0, 1]
 
-fin(.1, False, tapa=lambda p: zv(470 if p.x < .03 else 628) < p.z < ZC + .02 and abs(p.x) < .34, extras=('Eyes', 'Eyebrows', 'Eyelashes'))
+fin(.1, False, tapa=lambda p: (zv(470) if p.x < .03 else .135) < p.z < ZC + .02 and abs(p.x) < .34, extras=('Eyes', 'Eyebrows', 'Eyelashes'))
