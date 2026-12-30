@@ -1,5 +1,5 @@
 # El Fokker Dr.I del Barón Rojo, según las vistas de Diego: tela roja cosida a las costillas, capó redondo con el motor de estrella a la vista, hélice de listones, dos ametralladoras, cabina con ribete de cuero y timón blanco.
-# No es de ningún personaje: triplano.ts lo saca cuando él ataca. Avanza hacia -y, con el origen en el eje de la hélice. El piloto que lleva dentro va en su hueso, para quitarlo cuando sube el Barón de verdad.
+# No es de ningún personaje: triplano.ts lo saca cuando él ataca. Avanza hacia -y, con el origen en el eje de la hélice. Lo pilota siempre él: se sienta en «puesto».
 from taller import OBRA
 import bpy, bmesh, json, math, random
 bpy.ops.wm.read_factory_settings(use_empty=True); random.seed(17)
@@ -17,11 +17,11 @@ PUESTO = V((0, .52, -.62))  # el suelo de quien pilota: sus pies
 
 rig = bpy.data.objects.new('Esqueleto', bpy.data.armatures.new('Esqueleto')); sc.collection.objects.link(rig)
 activar(rig); bpy.ops.object.mode_set(mode='EDIT')
-for n, a, d in (('avion', V((0, 0, 0)), V((0, 0, .3))), ('helice', V((0, Y_H, 0)), V((0, -.3, 0))), ('boca', V((0, -.88, .64)), V((0, -.3, 0))), ('puesto', PUESTO, V((0, 0, .3))), ('piloto', V((0, .50, .30)), V((0, 0, .3)))):
+for n, a, d in (('avion', V((0, 0, 0)), V((0, 0, .3))), ('helice', V((0, Y_H, 0)), V((0, -.3, 0))), ('boca', V((0, -.88, .64)), V((0, -.3, 0))), ('puesto', PUESTO, V((0, 0, .3)))):
     h = rig.data.edit_bones.new(n); h.head, h.tail = a, a + d; h.parent = rig.data.edit_bones['avion'] if n != 'avion' else None
 bpy.ops.object.mode_set(mode='OBJECT')
 en = lambda n: (lambda p: {n: 1})
-AV, HE, PI = en('avion'), en('helice'), en('piloto')
+AV, HE = en('avion'), en('helice')
 bvh = lambda o: BVHTree.FromPolygons([v.co.copy() for v in o.data.vertices], [p.vertices[:] for p in o.data.polygons])
 hilo = lambda nombre, P, r=.0045, mat=CO, cierra=False, w=AV: pesar(tubo(nombre, P, r, mat, cierra, 5), w)
 
@@ -148,14 +148,6 @@ for s in (1, -1):
     for y in (-.58, -.14): caja('soporte', Matrix.Translation(q(y, -.10)), (.050, .040, .16), ME, AV, .006)
     pesar(tubo('punto', [q(-.80, .03), q(-.80, .065)], .006, ME, False, 6), AV); pesar(tubo('cinta', [q(-.27) + V((-s * .03, 0, 0)), q(-.27, -.01) + V((-s * .08, 0, 0)), teja(x - s * .11, -.27, -.02)], .016, 'cuero_t', False, 6), AV)
 pesar(rejilla('peana', lambda u, v: teja(mezcla(-.24, .24, u), mezcla(-.72, .10, v), .012 if 0 < u < 1 and 0 < v < 1 else -.004), 8, 8, ME), AV)
-
-# --- quien lo pilota de lejos: cabeza con gorro y gafas, hombros y bufanda al viento
-esf = lambda n, c, r, mat, e=(1, 1, 1): pesar(torno(n, [(r * math.sin(math.pi * i / 10), -r * math.cos(math.pi * i / 10)) for i in range(11)], 18, mat, Matrix.Translation(c) @ Matrix.Diagonal((*e, 1))), PI)
-CP = V((0, .46, .74)); esf('gorro', CP + V((0, .012, .012)), .125, 'cuero_t', (.86, 1.02, 1.05)); esf('cara', CP + V((0, -.030, -.030)), .100, 'piel_t', (.84, 1.0, 1.12)); esf('hombros', V((0, .52, .40)), .26, 'cuero_t', (1.18, .72, .72)); esf('cuello', CP + V((0, .02, -.155)), .120, TE, (1.05, 1.05, .55))
-for s in (1, -1):
-    esf('orejera', CP + V((s * .102, .02, -.02)), .034, 'cuero_t', (.5, 1, 1)); L_ = mira(CP + V((s * .046, -.118, .012)), V((s * .25, -1, .05))); pesar(torno('lente', [(0, .012), (.030, .010), (.034, .004)], 14, 'cristal_t', L_), PI); pesar(tubo('aro', [L_ @ V((.036 * math.cos(a), .036 * math.sin(a), .004)) for a in [2 * math.pi * i / 16 for i in range(16)]], .008, 'plata_t', True, 6), PI)
-    pesar(tubo('brazo', [V((s * .25, .52, .46)), V((s * .30, .36, .36)), V((s * .12, .22, .36))], .065, 'cuero_t', False, 10), PI)
-    o = rejilla('cabo', lambda u, v: V((s * .05 + (u - .5) * .10, .58 + .62 * v, .58 + .10 * v + .035 * math.sin(7 * v + s) + .015 * math.sin(9 * u))), 5, 14, TE); grosor(o, .008); pesar(o, PI)
 
 for o in piezas: o.modifiers.new('Armature', 'ARMATURE').object = rig; o.parent = rig
 sc['acabado'] = json.dumps(ACABADO); sc['piezas'] = [o.name for o in piezas]; print('piezas', len(piezas), 'triangulos', sum(len(p.vertices) - 2 for o in piezas for p in o.data.polygons))

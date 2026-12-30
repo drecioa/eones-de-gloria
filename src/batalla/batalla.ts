@@ -303,7 +303,7 @@ function cuadro(real: number) {
   for (const l of campo.luchadores) l.actualizar(dt, l.u === activa);
   for (const [aro, u] of [[aroActivo, activa], [aroObjetivo, decision ? objetivo : null]] as const) {
     const l = u && campo.luchadores[u.n];
-    aro.visible = !!l;
+    aro.visible = !!l && l.raiz.position.y < 2; // no sigue por el suelo a quien va volando
     if (l) aro.position.copy(l.raiz.position).setY(piso.y + 0.01);
   }
   aroActivo.scale.setScalar((datos.naval ? 5 : 1.5) + 0.1 * Math.sin(mundo.t * 5));

@@ -13,23 +13,21 @@ export async function prepararTriplano({ scene: s }: GLTF) {
   raiz = s;
   s.scale.setScalar(TALLA);
   s.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.frustumCulled = false; } });
-  for (const n of ['helice', 'boca', 'puesto', 'piloto']) hueso[n] = s.getObjectByName(n)!;
+  for (const n of ['helice', 'boca', 'puesto']) hueso[n] = s.getObjectByName(n)!;
   const disco = new THREE.Mesh(new THREE.CircleGeometry(1.17, 40), new THREE.MeshBasicMaterial({ color: '#8a6238', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); // el barrido de la hélice
   disco.position.z = 1.66;
   s.add(disco);
   await renderer.compileAsync(s, camera, scene);
 }
 
-/** Pone el triplano en `p`, con el morro hacia `meta` y ladeado `alabeo` radianes. Con `l`, lo pilota él; si no, un piloto cualquiera. */
-export function volar(p: THREE.Vector3, meta: THREE.Vector3, alabeo: number, dt: number, l?: Luchador) {
+/** Pone el triplano en `p`, con el morro hacia `meta` y ladeado `alabeo` radianes. Lo pilota `l`. */
+export function volar(p: THREE.Vector3, meta: THREE.Vector3, alabeo: number, dt: number, l: Luchador) {
   scene.add(raiz);
   raiz.position.copy(p);
   raiz.lookAt(meta);
   raiz.rotateZ(alabeo);
   hueso.helice.rotateY(dt * 38);
-  hueso.piloto.scale.setScalar(l ? 0.001 : 1);
   raiz.updateMatrixWorld(true);
-  if (!l) return;
   hueso.puesto.getWorldPosition(l.raiz.position);
   l.raiz.quaternion.copy(raiz.quaternion);
   l.raiz.scale.setScalar(TALLA);
