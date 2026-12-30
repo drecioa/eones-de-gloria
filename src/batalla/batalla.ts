@@ -18,7 +18,7 @@ import { ambientar, montarCampo } from './campos.ts';
 import { prepararCanon } from './canon.ts';
 import { carro, rocinante } from './carro.ts';
 import { prepararBandera } from './bandera.ts';
-import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
+import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { prepararTanque } from './tanque.ts';
 import { prepararTrirreme } from './trirreme.ts';
@@ -118,6 +118,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
+  if (ids.has('federico')) ids.add('granadero');
   if (ids.has('agustina')) ids.add('canon');
   if (ids.has('quijote')) ids.add('rocinante').add('molino');
   if (ids.has('patton')) ids.add('tanque');
@@ -149,6 +150,7 @@ async function formar(avance: HTMLElement) {
   }));
   if (faltan.includes('espartano')) await espartanos.preparar(modelos.get('espartano')!);
   if (faltan.includes('arcabucero')) await arcabuceros.preparar(modelos.get('arcabucero')!);
+  if (faltan.includes('granadero')) await granaderos.preparar(modelos.get('granadero')!);
   if (faltan.includes('tercio')) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
   if (faltan.includes('marine')) await Promise.all([marines.preparar(modelos.get('marine')!), prepararBandera()]);
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
