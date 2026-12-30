@@ -28,10 +28,12 @@ def falda(u, v, mas=0):
 def peso_f(p):
     if p.z > ZC + .05: return rigido(p)
     s = .94 * paso(ZC + .04, ZC - .17, p.z); d = .5 + .5 * math.tanh(p.x / .07); s *= 1 - .45 * math.exp(-(p.x / .08) ** 2) * (p.y < YC); return {'pelvis': 1 - s, 'thigh_l': s * d, 'thigh_r': s * (1 - d)}
-pesar(rejilla('faldellin', falda, 220, 22, 'grana_h', True), peso_f)
-def borde_g(u): a, b = falda(u, 1, .0025), falda(u, .5, .0025); g = (u * 360 + 180) % 360 - 180; k = (bajo(g) - 626); p, q = falda(u, 1 - 33 / k, .003), falda(u, 1 - 9 / k, .003); return p, (q - p) / (24 * PX)
+def tela_f(nombre, a, b, nv, mat): pesar(rejilla(nombre, lambda u, v: falda(u, mezcla(a(u), b(u), v)), 220, nv, mat, True), peso_f)
+def sube_f(y): return lambda u: 1 - y / (bajo((u * 360 + 180) % 360 - 180) - 626)  # y píxeles por encima del borde
+tela_f('faldellin', lambda u: 0, sube_f(33), 20, 'grana_h'); tela_f('orla', sube_f(9), sube_f(0), 1, 'grana_l')  # paño, greca y orla van uno a continuación de otro: superpuestos, asomarían al aligerar la malla
+def borde_g(u): p, q = falda(u, sube_f(33)(u)), falda(u, sube_f(9)(u)); return p, (q - p) / (24 * PX)
 greca('greca', borde_g, 24 * PX, 46, peso_f, True, 'grana_l', 'hilo_h')
-for y in (34, 8): pesar(tubo('greca_r', [falda(i / 220, 1 - y / (bajo((i / 220 * 360 + 180) % 360 - 180) - 626), .005) for i in range(220)], .0026, 'hilo_h', True, 5), peso_f)
+for y in (34, 8): pesar(tubo('greca_r', [falda(i / 220, sube_f(y)(i / 220)) for i in range(220)], .0026, 'hilo_h', True, 5), peso_f)
 
 calzon = trozo(lambda c: por_brazo(c) < .3 and zv(900) < c.z < zv(560), [lambda c: c.z - zv(585), lambda c: zv(800) - .25 * abs(c.x) - c.z], .005, 3, None, 0); pesar(objeto('calzon', calzon, 'grana_l'), pesos_cuerpo)  # paño que se ve entre los muslos en las zancadas
 
@@ -48,7 +50,7 @@ def sol(x, y):  # altura del relieve en un disco de radio 1: canto, rayos y una 
         h += .24 * (1 - e) ** .5; ax = abs(x); h += .085 * gs(x, 0, .045) * paso(-.13, -.08, y) * (1 - paso(.10, .20, y)) + .05 * gs(ax, .045, .035) * gs(y, -.10, .03); h += .055 * gs(y, .17 - .25 * (ax - .15) ** 2, .035) * paso(.03, .07, ax) * (1 - paso(.25, .31, ax)); h -= .055 * gs(ax, .14, .065) * gs(y, .085, .045)
         h += .045 * gs(ax, .14, .05) * gs(y, .08, .02); h += .05 * gs(y, -.205, .022) * (1 - paso(.08, .15, ax)) + .045 * gs(y, -.265, .025) * (1 - paso(.06, .12, ax)); h -= .035 * gs(y, -.235, .012) * (1 - paso(.08, .13, ax)); h += .03 * gs(ax, .20, .06) * gs(y, -.07, .07)
     return h
-o = rejilla('broche', lambda u, v: q @ V((R * v * math.cos(2 * math.pi * u), R * v * math.sin(2 * math.pi * u), R * (.10 + .75 * sol(v * math.cos(2 * math.pi * u), v * math.sin(2 * math.pi * u))) if v < .999 else -.012)), 128, 46, B_, True); pesar(o, tronco)
+o = rejilla('broche', lambda u, v: q @ V((R * v * math.cos(2 * math.pi * u), R * v * math.sin(2 * math.pi * u), R * (.10 + .75 * sol(v * math.cos(2 * math.pi * u), v * math.sin(2 * math.pi * u))) if v < .999 else -.012)), 128, 46, B_, True); w = tronco(q.translation); pesar(o, lambda p: w)  # rígido: no se dobla con la cintura
 
 def correa(nombre, puntos, ancho, peso, alto=.0045):
     """Tira plana de cuero que sigue la piel pasando por los puntos."""
@@ -158,7 +160,7 @@ for p, n in R_:
 pelaje_('melena', ma, peso_l, 'cabeza_leon')
 
 # --- la piel por la espalda, con huesos de capa, y las patas delanteras por encima de los hombros
-AT = [arbol, *superficie('faldellin', 'cinto'), AL]
+AT = [arbol, *superficie('faldellin', 'orla', 'cinto'), AL]
 def atras(x, z): h = [k[0].y for t in AT if (k := t.ray_cast(V((x, .8, z)), V((0, -1, 0))))[0]]; return max(h) if h else -.02
 def hombro(x): k = arbol.ray_cast(V((x, .015, ZH + .5)), V((0, 0, -1)))[0]; return k.z if k else ZH
 ZA = ZH + .01; PE = []; tope = -.05; AT_ = AT[:3]
@@ -210,5 +212,8 @@ for i in range(3000):
     l = [p + n * (.002 + .014 * j / 11) + (t1 * math.cos(f0 + g_ * 7.2 * j / 11) + t2 * math.sin(f0 + g_ * 7.2 * j / 11)) * r0 * (1 - .55 * j / 11) for j in range(12)]; mechon('rizo', l, .0062, cabeza, (.018, .013, .011), .40, .75)
 barba((.024, .017, .014), lambda p: .015 + .10 * max(0, ZO - .100 - p.z), 7, .0034)
 
+bm = bmesh.new(); bm.from_mesh(cuerpo.data)  # con los pectorales tan marcados, el pezón se pliega sobre sí mismo y parece una herida
+for _ in range(25): bmesh.ops.smooth_vert(bm, verts=[v for v in bm.verts if min((v.co - p).length for p in PEZON) < .016], factor=.5, use_axis_x=True, use_axis_y=True, use_axis_z=True)
+bm.to_mesh(cuerpo.data); bm.free()
 quitar(cuerpo, lambda p: zv(760) < p.z < zv(585) and por_brazo(p) < .3 and not (p.z < zv(685) and p.y < 0))
 terminar(('Eyes', 'Eyebrows', 'Eyelashes')); ver_prueba()
