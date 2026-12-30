@@ -913,9 +913,7 @@ def salto_de_isla():
     cadera = dict(garraD=1, manoD=V((-.205, -.13, 1.10)), codoD=V((-1, .55, -.05)), lanza=V((-.10, -.35, 1)), dedosD=V((1, -.45, -.30)))
     llama = pose(**cadera, pyaw=6, yaw=4, pit=-3, hpit=-6, garraI=.4, manoI=V((.40, -.38, 1.34)), codoI=V((.8, .4, -.5)), asta=V((-.4, .1, 1)), dedosI=V((.0, -.7, .8)))
     señala = lambda **k: pose(**{**dict(cadera, senala=1, pel=V((0, -.07, -.045)), pyaw=-12, yaw=-16, pit=2, hyaw=0, hpit=0, manoI=V((.13, -.84, 1.47)), codoI=V((.8, .1, -.6)), asta=V((-.2, 0, 1)), dedosI=V((-.02, -1, .03)), pieI=V((.17, -.30, 0)), pieIy=6, pieD=V((-.19, .14, 0)), pieDy=-40), **k})
-    firme = dict(pel=V((0, .01, 0)), pyaw=0, yaw=0, pit=-3, hyaw=0, hpit=-1, garraI=.35, manoI=V((.30, -.02, .84)), codoI=V((.6, .85, -.1)), asta=V((-.1, -1, 0)), dedosI=V((-.04, -.08, -1)), pieI=V((.085, -.03, 0)), pieIy=14, pieD=V((-.085, .0, 0)), pieDy=-14)
-    saluda = lambda **k: pose(**{**firme, **dict(garraD=.05, manoD=V((-.180, -.16, 1.725)), codoD=V((-1, -.15, -.25)), lanza=V((-.25, .85, .10)), dedosD=V((.80, .08, .50))), **k})
-    return [(0, BAJA), (.36, llama), (.66, señala()), (.80, señala(manoI=V((.13, -.86, 1.49)))), (2.48, señala()), (2.60, señala(pit=-2, pel=V((0, -.04, -.045)))), (3.10, señala()), (3.45, pose(**firme, manoD=V((-.32, -.20, 1.10)), codoD=V((-.8, .7, -.3)))), (3.85, saluda()), (4.75, saluda()), (4.98, pose(**firme, manoD=V((-.33, -.20, 1.10)), codoD=V((-.8, .7, -.3)))), (5.5, BAJA)]
+    return [(0, BAJA), (.36, llama), (.66, señala()), (.80, señala(manoI=V((.13, -.86, 1.49)))), (2.48, señala()), (2.60, señala(pit=-2, pel=V((0, -.04, -.045)))), (3.35, señala()), (4.1, BAJA)]
 TIRADOR = dict(ENCARA, pyaw=-26, yaw=-14, hpit=8, hrol=-12, sep=.32, manoD=V((-.125, -.41, 1.55)), codoD=V((-1, .1, -.5)))
 HABILIDADES = {
     'agustina': ('agustina', 4.95, canonazo),  # Cañonazo: se mete el sable en la faja, saca la mecha, se apoya en el tubo y lo ceba. Los tiempos son los de agustina() en poderes.ts
@@ -924,8 +922,8 @@ HABILIDADES = {
         (.90, pose(pit=3, manoD=V((-.24, -.74, 1.46)), codoD=V((-.8, .1, -.6)), lanza=V((.1, .1, 1)), dedosD=V((.05, -1, .15)))), *[(t, pose(**{**TORRE, **k})) for t, k in ((1.05, {}), (3.85, {}), (4.02, dict(manoI=V((.26, -.42, 1.80)), dedosI=V((.05, -.35, 1)), asta=V((-.5, .8, .3)), pit=-5)), (4.20, dict(manoI=V((.24, -.70, 1.30)), dedosI=V((0, -1, -.25)), pit=6)), (4.35, dict(pit=9, hpit=6)), (4.9, {}), (8.0, {}))]]),
     # Día D: estudia el mapa, lo dobla, alza el puño y da la orden; luego mira cómo desembarcan. Los tiempos son los de eisenhower() en poderes.ts, que pone el mapa entre sus manos
     'eisenhower': ('eisenhower', 7.0, dia_d),
-    # Salto de isla en isla: señala el blanco, aguanta mientras cae la bomba y saluda a los aviadores. Los tiempos son los de macarthur() en poderes.ts
-    'macarthur': ('macarthur', 5.5, salto_de_isla),
+    # Salto de isla en isla: señala el blanco, aguanta mientras cae la bomba y baja el brazo. Los tiempos son los de macarthur() en poderes.ts
+    'macarthur': ('macarthur', 4.1, salto_de_isla),
     # salta y cae con la lanza por delante
     'aquiles': ('aquiles', 2., lambda: [(0, BAJA), (.32, pose(pel=V((0, .06, -.24)), pit=16, yaw=-14, manoD=V((-.48, .22, 1.10)), lanza=V((.05, -1, .25)), manoI=V((.26, -.40, 1.10)))),
         (.62, pose(alto=.52, pel=V((0, .06, 0)), pit=-14, yaw=-22, hpit=14, manoD=V((-.34, .16, 1.98)), codoD=V((-.8, .5, .1)), lanza=V((.12, -.90, -.42)), manoI=V((.40, -.44, 1.40)), pieI=V((.14, -.26, .22)), talI=26, pieD=V((-.15, .34, .16)), talD=60)),

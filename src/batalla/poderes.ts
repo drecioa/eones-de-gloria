@@ -9,7 +9,7 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, atardecer, bala, balazo, barra, bomba, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
+import { acero, alAire, atardecer, bala, balazo, barra, bomba, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
@@ -644,7 +644,7 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, () => {});
     await lancha;
   },
-  // Salto de isla en isla: señala el blanco, la sombra del bombardero cruza el campo, cae la bomba y saluda a los aviadores.
+  // Salto de isla en isla: señala el blanco, la sombra del bombardero cruza el campo y cae la bomba.
   async macarthur(l, a, evs) {
     const t = mundo.t, x = rivalesDe(l, evs)[0] ?? a, s = l.u.bando ? -1 : 1, p = suelo(x).clone().add(v3(-0.55 * s, 0, 0.3)), CAE = 1.6, DA = 2.5; // «DA», en el segundo en que él acusa el golpe en animar.py
     void l.mirar(suelo(x));
@@ -659,25 +659,17 @@ const PODERES: Record<string, Poder> = {
     });
     await hasta(t, CAE);
     suena('silbido');
-    const via = (k: number) => v3(p.x - s * 4.6 * (1 - k), 0.35 + 9.5 * (1 - k ** 1.6), p.z - 0.8 * (1 - k)); // la suelta en marcha: avanza mientras cae
+    const via = (k: number) => v3(p.x - s * 4.6 * (1 - k), 0.2 + 9.5 * (1 - k ** 1.6), p.z - 0.8 * (1 - k)); // la suelta en marcha: avanza mientras cae
     bomba.visible = true;
     void durante(DA - CAE, (k) => { bomba.position.copy(via(k)); bomba.lookAt(via(k + 0.03)); bomba.rotateZ(k * 1.4); }).then(() => { bomba.visible = false; });
     await hasta(t, DA, evs);
     avisarTurnos();
     await repartir(l, evs, (y) => {
       if (y !== x) { void enSuelo('ONDA', suelo(y), color(l), 1.8, 0.5, 0.5); return; }
-      explotar(l, x, '#ffb35a');
-      void enSuelo('ONDA', p, '#ffe2b0', 0.6, 5, 0.45);
-      polvo(p, 26, 4.2);
-      void alAire('HALO', v3(p.x, 0.9, p.z), '#ff9a3a', 1.2, 4.6, 0.4);
-      soltar(v3(p.x, 0.5, p.z), { color: '#ffb04a', n: 30, fuerza: 4, sube: 4.5, vida: 0.7, tam: 0.3, peso: 4 });
-      soltar(v3(p.x, 0.5, p.z), { color: '#ff7a1c', n: 34, fuerza: 2.6, sube: 2.8, vida: 0.55, tam: 0.75, hasta: 1.3, alfa: 0.75, humo: true, radio: 0.4 }); // la bola de fuego
-      soltar(v3(p.x, 0.3, p.z), { color: '#6e655b', n: 42, fuerza: 3.4, sube: 5.5, vida: 1.1, tam: 0.12, hasta: 0.07, peso: 11, freno: 0.5, humo: true }); // tierra
-      soltar(v3(p.x, 0.9, p.z), { color: '#4a433d', n: 26, fuerza: 1.2, sube: 2.6, vida: 2, tam: 0.6, hasta: 2, alfa: 0.45, humo: true, radio: 0.5 }); // la columna de humo
+      estallido(p);
+      abrirGrietas(p, '#ff8a2a', 2);
     });
-    await hasta(t, 3.1);
-    if (!l.caido) void l.mirar(suelo(l).clone().add(v3(0.7 * s, 0, 1))); // saluda de cara a la cámara
-    await hasta(t, 5.3);
+    await hasta(t, 4.1);
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
   async lezo(l, _a, evs) {
