@@ -6,7 +6,7 @@ import { camera, renderer, scene } from './escenario.ts';
 import type { Luchador } from './luchador.ts';
 import { durante } from './tiempo.ts';
 
-const TALLA = 1.25; // algo mayor que en la vista, para que se lea desde la cámara
+const TALLA = 1; // más grande no lo abarca la mano
 let pliego: THREE.Object3D;
 const papeles: THREE.Material[] = [];
 
@@ -21,8 +21,8 @@ const opacidad = (k: number) => { for (const m of papeles) { m.transparent = k <
 /** Se lo pone en la mano izquierda, que está detrás de la espalda, y crece al salir. */
 export function cogerTratado(l: Luchador) {
   opacidad(1);
-  pliego.position.set(0, 0, 0);
-  pliego.quaternion.identity();
+  pliego.position.set(-0.026, 0.045, -0.032); // contra la palma, con los dedos por delante, bajo el sello, y el pulgar por detrás: es la «toma» de animar.py
+  pliego.rotation.set(0, (-40 * Math.PI) / 180, 0);
   l.raiz.getObjectByName('punta_l')!.add(pliego);
   return durante(0.2, (k) => pliego.scale.setScalar(TALLA * (0.3 + 0.7 * k)));
 }
