@@ -1046,7 +1046,7 @@ HABILIDADES = {
     'rosie': ('rosie', 6.4, cartel),
     # Día D: estudia el mapa, lo dobla, alza el puño y da la orden; luego mira cómo desembarcan. Los tiempos son los de eisenhower() en poderes.ts, que pone el mapa entre sus manos
     'eisenhower': ('eisenhower', 7.0, dia_d),
-    # Salto de isla en isla: señala el blanco, aguanta mientras cae la bomba y baja el brazo. Los tiempos son los de macarthur() en poderes.ts
+    # Salto de isla en isla: señala el blanco, aguanta mientras caen las bombas y baja el brazo. Los tiempos son los de macarthur() en poderes.ts
     'macarthur': ('macarthur', 4.1, salto_de_isla),
     # salta y cae con la lanza por delante
     'aquiles': ('aquiles', 2., lambda: [(0, BAJA), (.32, pose(pel=V((0, .06, -.24)), pit=16, yaw=-14, manoD=V((-.48, .22, 1.10)), lanza=V((.05, -1, .25)), manoI=V((.26, -.40, 1.10)))),

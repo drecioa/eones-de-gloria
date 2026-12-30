@@ -9,7 +9,7 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { carro, recorrido, rocinante } from './carro.ts';
-import { ESLABONES, acero, alAire, atardecer, bala, balazo, bolaDePlomo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, v3, yunque } from './efectos.ts';
+import { ESLABONES, acero, alAire, atardecer, bala, balazo, bolaDePlomo, barra, bombas, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bajarPanel } from './panel.ts';
@@ -787,32 +787,45 @@ const PODERES: Record<string, Poder> = {
     await repartir(l, evs, (x) => { void columna(suelo(x), c, 0.5, 7, 1.1); });
     await hasta(t, 6);
   },
-  // Salto de isla en isla: señala el blanco, la sombra del bombardero cruza el campo y cae la bomba.
+  // Salto de isla en isla: señala el blanco y la sombra del bombardero cruza el campo soltando una ristra de bombas, una por rival, que recibe lo suyo cuando estalla. La del blanco lo daña; las demás solo sacuden y queman.
   async macarthur(l, a, evs) {
-    const t = mundo.t, x = rivalesDe(l, evs)[0] ?? a, s = l.u.bando ? -1 : 1, p = suelo(x).clone().add(v3(-0.55 * s, 0, 0.3)), CAE = 1.6, DA = 2.5; // «DA», en el segundo en que él acusa el golpe en animar.py
+    const t = mundo.t, x = rivalesDe(l, evs)[0] ?? a, s = l.u.bando ? -1 : 1, PRIMERA = 2.1, CADA = 0.36, TARDA = 0.9; // no más de tres fogonazos por segundo, por la fotosensibilidad
+    // Caen en el orden en que el avión pasa por encima, detrás de cada uno: así el fuego no tapa cómo encaja el golpe.
+    const metas = (campo.luchadores as Luchador[]).filter((y) => y.u.bando !== l.u.bando && !y.caido).sort((y, z) => s * (suelo(y).x - suelo(z).x));
+    const caen = metas.map((y) => ({ y: y as Luchador | null, p: suelo(y).clone().add(v3(-0.5 * s, 0, -0.55)) }));
+    for (const d of [1.8, -1.5]) if (caen.length < 3) caen[d > 0 ? 'push' : 'unshift']({ y: null, p: suelo(x).clone().add(v3(d * s, 0, -0.9)) }); // con pocos rivales, las que faltan dan en el suelo
+    const medio = caen.reduce((n, { p }) => n + p.x / caen.length, 0), FIN = PRIMERA + CADA * (caen.length - 1);
     void l.mirar(suelo(x));
     l.animar('macarthur');
-    await hasta(t, 0.5);
-    suena('avion', { ritmo: mundo.velocidad });
-    void espera(0.35).then(async () => {
+    void hasta(t, 0.3).then(async () => { // va por el centro del campo cuando cae la primera
+      suena('avion', { ritmo: 0.85 * mundo.velocidad });
       sombraAvion.visible = true;
       sombraAvion.rotation.y = s > 0 ? 0 : Math.PI;
-      await durante(1.5, (k) => { sombraAvion.position.set(p.x + s * 15 * (2 * k - 1), 0.035, p.z - 0.4); });
+      await durante(3.6, (k) => { sombraAvion.position.set(medio + s * 15 * (2 * k - 1), 0.035, suelo(x).z - 0.4); });
       sombraAvion.visible = false;
     });
-    await hasta(t, CAE);
-    suena('silbido');
-    const via = (k: number) => v3(p.x - s * 4.6 * (1 - k), 0.2 + 9.5 * (1 - k ** 1.6), p.z - 0.8 * (1 - k)); // la suelta en marcha: avanza mientras cae
-    bomba.visible = true;
-    void durante(DA - CAE, (k) => { bomba.position.copy(via(k)); bomba.lookAt(via(k + 0.03)); bomba.rotateZ(k * 1.4); }).then(() => { bomba.visible = false; });
-    await hasta(t, DA, evs);
-    avisarTurnos();
-    await repartir(l, evs, (y) => {
-      if (y !== x) { void enSuelo('ONDA', suelo(y), color(l), 1.8, 0.5, 0.5); return; }
+    const suyos = (y: Luchador) => evs.filter((e) => 'a' in e && e.a === y.u.n);
+    const estallan = caen.map(({ y, p }, i) => hasta(t, PRIMERA + i * CADA - TARDA).then(async () => {
+      const bomba = bombas[i], via = (k: number) => v3(p.x - s * 4.6 * (1 - k), 0.2 + 9.5 * (1 - k ** 1.6), p.z - 0.8 * (1 - k)); // la suelta en marcha: avanza mientras cae
+      suena('silbido');
+      bomba.visible = true;
+      await durante(t + PRIMERA + i * CADA - mundo.t, (k) => { bomba.position.copy(via(k)); bomba.lookAt(via(k + 0.03)); bomba.rotateZ(k * 1.4); });
+      bomba.visible = false;
       estallido(p);
       abrirGrietas(p, '#ff8a2a', 2);
-    });
-    await hasta(t, 4.1);
+      if (!y) return;
+      const tanda = suyos(y);
+      if (!tanda.some((e) => e.tipo === 'golpe')) {
+        suena('explosion', { vol: 0.7 });
+        y.encajar(false, suelo(y).clone().sub(p).normalize());
+      }
+      await aplicar(tanda, l);
+    }));
+    await Promise.all(estallan);
+    avisarTurnos();
+    const dichos = new Set(metas.flatMap(suyos));
+    await repartir(l, evs.filter((e) => !dichos.has(e)), () => {});
+    await hasta(t, Math.max(4.1, FIN + 0.9));
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
   async lezo(l, _a, evs) {
