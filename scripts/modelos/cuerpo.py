@@ -101,7 +101,6 @@ FICHAS.update(
     # Estados Unidos
     lincoln=gente(MC, 'short01', .72, .65, .28, .96, .75, pomulos=1, nariz=.7, cejas=.5, ovalada=.3), grant=gente(MC, 'short01', .64, .75, .58, .56, cuadrada=.4), sherman=gente(MC, 'short04', .68, .75, .44, .66, pomulos=.6, cejas=.6, nariz=.4), tubman=gente('middleage_african_female', None, .62, .65, .56, .46, .75, .5, cejas=.3),
     brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3),
-    rosie=gente(FC, None, .54, .85, .50, .58, .9, .55, labios=.4, pomulos=.2),
     # Francia e Inglaterra
     napoleon=gente(MC, 'short02', .60, .65, .66, .48, .75, nariz=.5, ovalada=.2), luis=gente(MC, None, .64, .6, .58, .60, nariz=.7), carlomagno=gente(OC, 'long01', .84, .95, .74, .84, .8, nariz=.4, cuadrada=.4, cejas=.4), richelieu=gente(OC, 'short04', .76, .5, .34, .60, .8, pomulos=.7, nariz=.7, ovalada=.4), dartagnan=gente(YC, 'long01', .55, .8, .46, .62, .9, nariz=.5, pomulos=.3),
     tudor=gente('middleage_caucasian_female', None, .64, .4, .34, .58, .9, .35, nariz=.6, pomulos=.6, ovalada=.4), enrique=gente(YC, None, .56, .95, .54, .68, nariz=.5, menton=.2), nelson=gente(MC, 'short04', .68, .6, .40, .52, .8, nariz=.5, pomulos=.3), wellington=gente(MC, 'short04', .62, .75, .46, .64, nariz=.9, pomulos=.4), nightingale=gente(FC, None, .56, .4, .38, .54, .9, .4, ovalada=.4),
@@ -174,6 +173,10 @@ FICHAS['druida']['cejas'] = 'eyebrow012'; FICHAS['druida']['rasgos'].update({'he
 FICHAS['agustina'] = gente(FC, None, .56, .75, .56, .58, .9, .60, labios=.35, cejas=.7, pomulos=.35)
 FICHAS['agustina']['cejas'] = 'eyebrow012'; FICHAS['agustina']['rasgos'].update({'head/head-oval': .3, 'head/head-square': .2, 'head/head-scale-horiz-decr': .3, 'eyebrows/eyebrows-angle-down': .6, 'nose/nose-scale-horiz-decr': .2, 'nose/nose-hump-incr': .15, 'chin/chin-bones-incr': .3, 'chin/chin-prominent-incr': .2, 'neck/measure-neck-circ-decr': .3, 'torso/measure-waist-circ-decr': .5, 'mouth/mouth-angles-down': .3,
     **{f'eyes/{l}-eye-scale-incr': .4 for l in 'lr'}})
+# Rosie: obrera joven y recia, de mandíbula cuadrada, cejas arqueadas y labios pintados. El pelo y el pañuelo van en su armadura.
+FICHAS['rosie'] = gente(FC, None, .55, .80, .56, .58, .9, .58, labios=.35, cejas=.5, pomulos=.35)
+FICHAS['rosie']['cejas'] = 'eyebrow012'; FICHAS['rosie']['rasgos'].update({'head/head-oval': .2, 'head/head-square': .35, 'head/head-scale-horiz-decr': .25, 'eyebrows/eyebrows-angle-down': .45, 'nose/nose-scale-horiz-decr': .3, 'chin/chin-bones-incr': .35, 'chin/chin-width-incr': .2, 'chin/chin-prominent-incr': .2, 'torso/measure-waist-circ-decr': .5, 'torso/torso-scale-horiz-incr': .25,
+    **{f'eyes/{l}-eye-scale-incr': .35 for l in 'lr'}})
 # Don Quijote: hidalgo viejo, seco y alto, de cara larga y chupada, nariz aguileña y ojos desorbitados. La boca se abre para gritar. Las canas van en su armadura.
 FICHAS['quijote'] = gente(OC, None, .84, .42, .08, .66, .8, pomulos=.9, nariz=.3, cejas=.5)
 FICHAS['quijote'].update(cejas='eyebrow012', boca=1); FICHAS['quijote']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-vert-incr': .4, 'head/head-scale-horiz-incr': .3, 'head/head-scale-depth-incr': .6, 'head/head-fat-decr': 1, 'head/head-age-incr': .8, 'nose/nose-hump-incr': 1, 'nose/nose-scale-depth-incr': .8, 'nose/nose-scale-vert-incr': .6, 'nose/nose-point-down': .3, 'nose/nose-scale-horiz-incr': .3, 'chin/chin-width-decr': .3, 'chin/chin-prominent-incr': .5, 'eyebrows/eyebrows-angle-down': .7, 'neck/measure-neck-circ-decr': .5, 'neck/neck-scale-vert-incr': .6,
