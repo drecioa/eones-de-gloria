@@ -29,11 +29,11 @@ export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; esca
   triplano: { glb: ['triplano', 'baronrojo'], escala: 0.5, y: 0, barras: 1.9 },
   globo: { glb: ['globo', 'lincoln'], escala: 0.49, y: -1.6, barras: 2.1, cuelga: true },
   sleipnir: { glb: ['sleipnir', 'odin'], escala: 0.78, y: -1.25, barras: 2.05 },
+  nube: { glb: ['nube', 'wukong'], escala: 0.78, y: -0.4, barras: 1.85 },
 };
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
 // shortcut: figuras provisionales, hasta que cada aeronave tenga su modelo en MODELOS. Todas miran hacia +x.
 const FORMAS: Record<string, () => THREE.Mesh[]> = {
-  nube: () => [bola('#fff6e0', 0.5, [0, -0.2, 0]), bola('#fff0d0', 0.4, [0.55, -0.25, 0.1]), bola('#fff0d0', 0.42, [-0.55, -0.25, -0.1]), bola('#ffe9c0', 0.3, [-0.95, -0.2, 0]), ...jinete('#d8492a', '#c98a4a', 0, 0.2), caja('#f0c040', [1.8, 0.09, 0.09], [0.2, 0.6, 0.28], 0.4)],
   carro: () => [caja('#6a4a2a', [0.8, 0.45, 0.8], [-0.45, 0, 0]), bola('#d9b24a', 0.3, [-0.45, -0.2, 0.48]), bola('#d9b24a', 0.3, [-0.45, -0.2, -0.48]), ...[0.25, -0.25].flatMap((z) => [caja('#e8e0d0', [0.7, 0.34, 0.26], [0.7, 0, z]), bola('#e8e0d0', 0.18, [1.15, 0.2, z]), caja('#7a6a50', [0.06, 0.35, 0.06], [1.1, 0.45, z], 0.5)]), ...jinete('#8a2a2a', '#e7c3a0', -0.45, 0.2), caja('#aab4c0', [0.4, 0.25, 0.25], [-0.1, 0.95, 0.3])],
   simurgh: () => [caja('#c86a2a', [1.2, 0.42, 0.42], [0, 0, 0]), bola('#e89a3a', 0.27, [0.8, 0.28, 0]), caja('#f0d060', [0.3, 0.1, 0.1], [1.1, 0.25, 0]), ...[1, -1].map((z) => movil(caja('#e0a030', [0.7, 0.07, 1.3], [0, 0.12, z * 0.8]), 'ala')), ...['#2a8a7a', '#c03a5a', '#e0a030'].map((c, i) => caja(c, [1, 0.06, 0.16], [-1, 0, (i - 1) * 0.2])), ...jinete('#3a5a8a', '#d8a880', -0.1, 0.2)],
   b17: () => [caja('#6a7248', [2.4, 0.42, 0.42], [0, 0, 0]), caja('#6a7248', [0.5, 0.09, 3.2], [0.25, 0.08, 0]), caja('#59613c', [0.35, 0.75, 0.07], [-1.05, 0.4, 0]), caja('#59613c', [0.35, 0.06, 1.2], [-1.05, 0.12, 0]), bola('#bcd8e8', 0.22, [1.2, 0, 0]), ...[-1.1, -0.55, 0.55, 1.1].flatMap((z) => [caja('#4a5030', [0.45, 0.2, 0.2], [0.5, 0.05, z]), movil(caja('#22241c', [0.04, 0.6, 0.07], [0.76, 0.05, z]), 'helice')])],
@@ -75,8 +75,8 @@ export class Aeronave extends Combatiente {
   private canon?: THREE.Object3D;
   /** Lo que mueve a quien la pilota y, si es una montura, su galope. */
   private vivos: THREE.AnimationMixer[] = [];
-  /** Los de una montura, que dejan nubes donde pisan. */
-  private cascos: THREE.Object3D[] = [];
+  /** De dónde salen nubes: los cascos de una montura o los jirones de la nube voladora. */
+  private estelas: THREE.Object3D[] = [];
   /** Lo que lleva en la mano en tierra quien pilota sentado: en vuelo no se ve. */
   private arma?: THREE.Object3D;
 
@@ -96,7 +96,7 @@ export class Aeronave extends Combatiente {
     super(u, raiz.add(cuerpo), [0, 0]);
     this.cuerpo = cuerpo;
     this.helice = nave?.raiz.getObjectByName('helice');
-    nave?.raiz.traverse((o) => { if (/_casco/.test(o.name)) this.cascos.push(o); });
+    nave?.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); });
     this.canon = nave?.raiz.getObjectByName('boca') ?? nave?.raiz.getObjectByName('punta_r');
     for (const { raiz: r, clips } of nave ? [nave, piloto] : []) {
       const clip = (n: string) => clips.find((c) => c.name === n), gesto = clip('galope') ?? clip('monta') ?? clip('pilota') ?? clip('reposo'); // quien no tiene postura a bordo va de pie
@@ -225,7 +225,7 @@ export class Aeronave extends Combatiente {
     this.llevarBarras(this.raiz.position.y + (PARTES[this.u.heroe.id]?.barras ?? (this.modelo?.barras ?? 1.45)), activo);
     if (this.caido || (this.rastro -= dt) > 0) return;
     this.rastro = 0.13;
-    if (this.cascos.length) soltar(this.cascos[Math.floor(Math.random() * this.cascos.length)].getWorldPosition(v3()), { color: '#e6f1ff', n: 2, fuerza: 0.2, vida: 0.9, tam: 0.16, hasta: 0.6, alfa: 0.4, humo: true, radio: 0.05 });
+    if (this.estelas.length) soltar(this.estelas[Math.floor(Math.random() * this.estelas.length)].getWorldPosition(v3()), { color: '#e6f1ff', n: 2, fuerza: 0.2, vida: 0.9, tam: 0.16, hasta: 0.6, alfa: 0.4, humo: true, radio: 0.05 });
     const parte = this.vida / this.u.vidaMax, ancho = this.u.parte === 'globo' ? 3.5 : 0.3, en = () => this.pecho().add(v3(azar(-ancho, ancho), 0, 0.2));
     if (parte < 0.55) soltar(en(), { color: '#2f2a28', n: 1, fuerza: 0.15, sube: 1.1, vida: 2, tam: 0.3, hasta: 1.2, alfa: 0.45 * (1.2 - parte), humo: true, freno: 0.3, radio: 0.25 });
     if (parte < 0.3 || this.ardiendo) soltar(en(), { color: '#ff7a1f', n: 4, fuerza: 0.2, sube: 1.1, vida: 0.55, tam: 0.35, hasta: 0.04, radio: 0.4 });

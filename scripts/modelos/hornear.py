@@ -89,7 +89,7 @@ def receta(nombre, s):
     propio = ACABADO.get('mats', {}).get(nombre)
     if propio and propio.get('limpio'): ao, hueco = 1., 0.  # láminas apiladas: la suciedad de los huecos las dejaría negras
     if propio:
-        nombre = {'metal': 'bronce'}.get(propio['tipo'], propio['tipo']); osc, cla = C(*propio['oscuro']), C(*propio['claro']); sucio = C(*(x * .3 for x in propio['oscuro']))
+        nombre = {'metal': 'bronce'}.get(propio['tipo'], propio['tipo']); osc, cla = C(*propio['oscuro']), C(*propio['claro']); sucio = C(*(propio.get('hueco') or [x * .3 for x in propio['oscuro']]))
     if nombre in ('laca', 'pelo'):
         c = s.mez(s.rampa(gr, .3, .7), osc, cla); al = s.op('MULTIPLY', fino, .3)
         if nombre == 'pelo':

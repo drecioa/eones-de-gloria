@@ -360,7 +360,7 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
         if (m := CUELGA.get(PERSONAJE)): p['asta' if m == 'I' else 'lanza'] = V((0, -1, 0)); p['mano' + m].z = min(p['mano' + m].z, 1.36)
         if PERSONAJE in ESTILOS:  # posturas escritas a la talla de Aquiles
             for k in ('pel', 'manoD', 'manoI', 'pieD', 'pieI'): p[k] = p[k] * TALLA
-            if PERSONAJE in AMBAS: p['asta'] = p['lanza']; p['manoI'] = p['manoD'] + p['lanza'].normalized() * AMBAS[PERSONAJE]
+            if PERSONAJE in AMBAS and nombre != 'monta': p['asta'] = p['lanza']; p['manoI'] = p['manoD'] + p['lanza'].normalized() * AMBAS[PERSONAJE]
         for k in ('pel', 'manoD', 'manoI', 'pieD', 'pieI'): p[k] = rot('Z', p['giro']) @ (p[k] + V((0, 0, p['alto'])))
         for k in ('codoD', 'codoI', 'lanza', 'escudo', 'asta', *(('canon', 'lomo') if 'canon' in p else ()), *(('dedosD', 'dedosI') if 'cuenco' in p or 'empuña' in p or ('pomo' in p or 'carga' in p) and p.get('dedosD') else ())): p[k] = p.get(k) and rot('Z', p['giro']) @ p[k]
         for k in ('pyaw', 'hyaw', 'pieDy', 'pieIy'): p[k] += p['giro']
@@ -1408,6 +1408,10 @@ if PERSONAJE == 'odin':  # sobre Sleipnir, con las riendas en la izquierda y Gun
                    manoD=en_m(-.52, -.20, 1.98), codoD=V((-.8, .7, -.3)), lanza=V((-.26, -.95, .16)), manoI=en_m(.11, -.47, 1.97), codoI=V((.8, .5, -.5)), asta=V((-.8, -.3, .5)))
     def bota(p, u): s, c = math.sin(4 * math.pi * u), math.cos(4 * math.pi * u); p['pit'] -= 5 * s; p['ppit'] -= 2 * s; p['hpit'] += 4 * s; p['pel'] = p['pel'] + V((0, 0, .012 + .012 * c)); p['manoD'] = p['manoD'] + V((0, 0, .02 * c)); p['lanza'] = p['lanza'] + V((0, 0, .04 * s))
     hacer('monta', 32 / 30, [(0, AL_PASO), (32 / 30, AL_PASO)], bota, True)
+if PERSONAJE == 'wukong':  # de pie en su nube, agachado contra el viento, con el bastón a un lado y la izquierda de visera, oteando
+    OTEA = pose(pel=V((0, .03, -.17)), pyaw=-34, ppit=4, yaw=8, pit=10, hyaw=22, hpit=-4, pieI=V((.20, -.34, 0)), pieIy=-4, pieD=V((-.22, .30, 0)), pieDy=-52, manoD=V((-.50, .02, 1.06)), codoD=V((-.8, .6, -.2)), lanza=V((-.30, -.62, .72)), manoI=V((.10, -.315, 1.62)), codoI=V((.95, -.1, -.1)), asta=V((.10, -1, .10)), garra=.08)
+    def mece(p, u): s, c = math.sin(2 * math.pi * u), math.cos(2 * math.pi * u); p['pel'] = p['pel'] + V((.015 * c, 0, .022 * s)); p['rol'] += 2.5 * c; p['pit'] += 1.5 * s; p['hyaw'] += 7 * c; p['manoI'] = p['manoI'] + V((0, 0, .018 * s)); p['manoD'] = p['manoD'] + V((0, 0, .03 * s))
+    hacer('monta', 2.4, [(0, OTEA), (2.4, OTEA)], mece, True)
 if PERSONAJE == 'baronrojo': hacer('baronrojo', 1.25, gafas(0)); hacer('pilota', 2.5, pilota()); hacer('aterriza', 1.25, gafas(1))
 
 if SOLDADO or PERSONAJE in ('arcabucero', 'granadero'):
