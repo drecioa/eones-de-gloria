@@ -432,18 +432,36 @@ function hacerFlecha() {
   for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, -0.32).rotateZ(z), pluma));
   return f;
 }
+/** La flecha de luz de Ishtar, con la cola en el origen y la punta hacia +z. */
+export function hacerFlechaLuz() {
+  const f = new THREE.Group(), luz = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const vara = (r: number, m: THREE.Material) => new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 0.8, 8).rotateX(Math.PI / 2).translate(0, 0, 0.4), m), nucleo = luz('#fff3c4', 1), aura = luz('#ffb52e', 0.35);
+  f.add(vara(0.009, nucleo), vara(0.026, aura), new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.036, 0.012, 0.1).translate(0, 0, 0.84), nucleo), new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.065, 0.03, 0.14).translate(0, 0, 0.84), aura));
+  for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, 0.1).rotateZ(z), aura));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color: '#ffc65a', opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  halo.position.z = 0.84;
+  halo.scale.setScalar(0.42);
+  f.add(halo);
+  return f;
+}
+const flechaLuz = hacerFlechaLuz();
+flechaLuz.visible = false;
+scene.add(flechaLuz);
 const flechas = Array.from({ length: 36 }, () => { const f = hacerFlecha(); f.visible = false; scene.add(f); return f; });
 let nFlecha = 0;
-/** Flecha de `a` a `b`. Con `clavada` se queda en el sitio esos segundos. */
-export async function flecha(a: V, b: V, rapidez = 17, clavada = 0) {
-  const f = flechas[nFlecha++ % flechas.length];
+/** Flecha de `a` a `b`. Con `clavada` se queda en el sitio esos segundos, y con `luz` es la de Ishtar. */
+export async function flecha(a: V, b: V, rapidez = 17, clavada = 0, luz = false) {
+  const f = luz ? flechaLuz : flechas[nFlecha++ % flechas.length];
   f.position.copy(a);
   f.lookAt(b);
   f.visible = true;
   const lados = () => { const o = v3(0, 0.012, 0).add(f.position); return [o, f.position.clone().sub(v3(0, 0.012, 0))] as [V, V]; };
   const dura = a.distanceTo(b) / rapidez;
-  if (!clavada) void estela(lados, '#ffe9b0', dura, 0.12);
-  await durante(dura, (k) => f.position.lerpVectors(a, b, k));
+  if (!clavada) void estela(lados, luz ? '#ffc03a' : '#ffe9b0', dura, luz ? 0.2 : 0.12);
+  await durante(dura, (k) => {
+    f.position.lerpVectors(a, b, k);
+    if (luz) soltar(f.position, { color: '#ffd46a', n: 1, fuerza: 0.3, vida: 0.35, tam: 0.08 });
+  });
   if (clavada) void espera(clavada).then(() => { f.visible = false; });
   else f.visible = false;
 }
@@ -630,10 +648,10 @@ export async function calentar() {
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
   martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = sombraAvion.visible = true;
-  for (const f of [...flechas, ...balas, ...bombas]) f.visible = true;
+  for (const f of [...flechas, ...balas, ...bombas, flechaLuz]) f.visible = true;
   await renderer.compileAsync(scene, camera);
   martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = sombraAvion.visible = false;
-  for (const f of [...flechas, ...balas, ...bombas]) f.visible = false;
+  for (const f of [...flechas, ...balas, ...bombas, flechaLuz]) f.visible = false;
   return nada;
 }
 export function actualizarEfectos() {
