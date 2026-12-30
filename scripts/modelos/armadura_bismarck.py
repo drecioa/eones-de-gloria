@@ -12,10 +12,19 @@ def calzo(c, n):
     return (.044 * f + .010) * paso(365, 425, y) * (1 - paso(470, 520, y)) - .010 * paso(508, 524, y) + .0055 * noise.noise(V((c.x * 8, c.y * 8, c.z * 20))) + (.005 * math.sin(c.z * 105 + 9 * c.y * s + 2 * math.sin(9 * c.x)) + .010 * noise.noise(V((c.x * 7, c.y * 7, c.z * 26 + 4)))) * paso(440, 500, y) * (1 - paso(505, 522, y))
 prenda('calzones', 'marfil_b', alt(540), alt(318), .013, -9, (.085, .10), 7, calzo)
 botas_altas(526)
-for o in piezas:  # de puntera redonda, no de pico
-    if not o.name.startswith(('escarpe', 'suela', 'sandalia', 'empeine', 'vira')): continue
-    for q in o.data.vertices:
-        l = 'l' if q.co.x > 0 else 'r'; y1 = H['ball_' + l].y - .085; xm = H['ball_' + l].x; k = paso(y1 + .055, y1, q.co.y); q.co.x = xm + (q.co.x - xm) * (1 + .24 * k); q.co.y = mezcla(q.co.y, y1 + .012 + (q.co.y - y1) * .70, k)
+# de puntera redonda, no de pico: cada rebanada de los últimos centímetros se ensancha hasta el contorno de una horma
+for o in [o for o in piezas if o.name.startswith(('escarpe', 'sandalia', 'suela'))]:
+    for sg in (1, -1):
+        q_ = [v for v in o.data.vertices if v.co.x * sg > 0]
+        if not q_: continue
+        y0 = min(v.co.y for v in q_); y1 = y0 + .085; W = []
+        for i in range(18):
+            c = [v.co.x for v in q_ if abs(v.co.y - y0 - i * .005) < .006] or [W[-1][0], W[-1][0]]; W.append(((min(c) + max(c)) / 2, max(.004, (max(c) - min(c)) / 2)))
+        for v in q_:  # la boca del tubo, a ras de suelo
+            if o.name.startswith('escarpe') and v.co.y < y0 + .002: v.co.z = .003
+        for v in q_:
+            if v.co.y >= y1: continue
+            c, w = interpola([(i * .005, *W[i]) for i in range(18)], v.co.y - y0); t = 1 - min(1, (v.co.y - y0 + .002) / .052); D = max(w, W[-1][1] * 1.04 * math.sqrt(max(0, 1 - t * t))); v.co.x = c + (v.co.x - c) * mezcla(D / w, 1, paso(y1 - .03, y1, v.co.y))
 
 # --- guerrera: torso y mangas
 def arruga(c, n):
