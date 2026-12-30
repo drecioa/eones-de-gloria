@@ -12,7 +12,7 @@ export function durante(segundos: number, paso: (k: number) => void) {
   let t = 0;
   return cadaCuadro((dt) => {
     t += dt;
-    const k = Math.min(1, t / segundos);
+    const k = segundos > 0 ? Math.min(1, t / segundos) : 1; // un cuadro lento puede dejar atrás el momento en que debía acabar
     paso(k);
     return k === 1;
   });
