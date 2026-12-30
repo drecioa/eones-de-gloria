@@ -327,9 +327,20 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
     return act
 
 def iza(p):
-    """Lleva las manos al asta: «cogeD» y «cogeI» son cuánto la cogen, «porD» y «porI» dónde, en metros por delante o por detrás de él, y «sitio» dónde está él respecto al marine que la alza."""
-    g = math.radians(curva(*map(list, zip(*IZADO)), p['reloj'])); d = V((0, math.cos(g), math.sin(g))); pie = PIE_ASTA - p['sitio']; p['pie_asta'], p['asta_'] = pie, d
-    for l, eje in (('D', 'lanza'), ('I', 'asta')): k = p['coge' + l]; p['mano' + l] = p['mano' + l].lerp(pie + d * ((p['por' + l] - pie.y) / d.y), k); p[eje] = p[eje].lerp(d, k).normalized()
+    """Los que alzan el asta: la agarran siempre por el mismo punto («porD» y «porI», en metros desde el pie), así que según se empina avanzan hacia el pie, un paso con cada tirón.
+    «coge» es cuánto la cogen, «sitio» dónde acaba cada uno respecto al que manda, «retraso» lo que tarda en seguir el tirón, y «llega» y «lejos», cuándo da su primer paso y desde cuántos metros por detrás."""
+    T, r, mio = p['reloj'], p['retraso'], p['mio']; g = lambda t: math.radians(curva(*map(list, zip(*IZADO)), t)); L = (p['porD'] + p['porI']) / 2; suave = lambda k: (lambda k: k * k * (3 - 2 * k))(max(0, min(1, k)))
+    cerca = lambda t: L * (math.cos(g(t)) - math.cos(math.radians(IZADO[-1][1]))); lejos = p['lejos'] + (0 if mio else cerca(p['llega'] + .5)); raiz = mio * LEJOS * (1 - max(0, min(1, (T - TIRONES[0]) / 1.85)))  # poderes.ts lo adelanta a él esos metros a la vez
+    k = suave((T - p['llega'] - r) / .45); o = lejos + (cerca(T - r) - lejos) * k - raiz
+    d = V((0, math.cos(g(T)), math.sin(g(T)))); pie = PIE_ASTA + V((0, -raiz, curva([TIRONES[0], 3.7, 4.2, 4.3], [0, .10, .10, 0], T))) - p['sitio']; p['pie_asta'], p['asta_'] = pie, d
+    for l, eje in (('D', 'lanza'), ('I', 'asta')): k = p['coge' + l]; p['mano' + l] = (p['mano' + l] + V((0, o, 0))).lerp(pie + d * p['por' + l], k); p[eje] = p[eje].lerp(d, k).normalized()
+    p['pel'] = p['pel'] + V((0, o, 0)); delante = 'I' if p['zurdo'] else 'D'
+    for l in 'DI':
+        y = lejos; z = 0
+        for t in (p['llega'], *TIRONES): k = suave((T - t - r - (.02 if l == delante else .24)) / .26); n = cerca(t + .62); z += math.sin(math.pi * k) * min(.10, .03 + .16 * abs(n - y)); y += (n - y) * k
+        p['pie' + l] = p['pie' + l] + V((0, y - raiz, z)); p['tal' + l] += 260 * z
+    if mio and T < .3:  # llega corriendo: clava el pie izquierdo por delante y el cuerpo lo alcanza; el juego lo lleva esos FRENA metros
+        k = 1 - T / .3; p['pieI'] = p['pieI'] + V((0, -FRENA * k * k, 0)); p['pieD'] = p['pieD'] + V((0, .34 * k, .12 * math.sin(math.pi * min(1, k * 1.2)))); p['talD'] += 45 * k
 def respira(p, u):
     s = math.sin(u * 2 * math.pi); s2 = math.sin(u * 2 * math.pi - .7)
     p['pel'] = p['pel'] + V((.010 * math.sin(u * 2 * math.pi + .5), 0, .005 * s)); p['pit'] += -1.6 * s; p['manoI'] = p['manoI'] + V((0, 0, .010 * s2))
@@ -453,7 +464,8 @@ ESTILOS['marine'] = dict(base=dict(pel=V((0, .01, -.02)), pyaw=-6, yaw=3, hyaw=4
         manoI=V((.105, -.225, 1.26)), codoI=V((1, .35, -.25)), asta=V((-.10, -.10, 1)), pieI=V((.155, -.11, 0)), pieIy=12, pieD=V((-.165, .09, 0)), pieDy=-30),
     alza={}, golpe={}, hunde={}, carrera=dict(brazoD=None, brazoI=None, sosten=1, manoD=V((-.17, -.30, 1.06)), codoD=V((-.8, .6, -.3)), codoI=V((.8, .2, -.6)), canon=V((.62, -.30, .72)), lomo=V((-.5, -.7, .3))))
 # --- Iwo Jima. El asta gira sobre su pie, por delante del marine y a su izquierda; cada uno la coge por donde le pasa. El pie y el giro van en el hueso «mastil»
-PIE_ASTA, IZADO = V((.25, -.95, .02)), [(0, 3.), (1.15, 3.), (1.62, 27.), (1.95, 33.), (2.12, 31.), (2.55, 47.), (2.76, 45.), (3.22, 62.), (3.42, 60.), (6., 60.)]  # segundo y grados sobre el suelo: dos tirones, y entre ellos el peso la vence un poco
+PIE_ASTA, FRENA, LEJOS, TIRONES = V((.25, -.95, .02)), .45, .95, (2.35, 3.08, 3.86)  # LEJOS: metros que avanza él desde que la recoge hasta que queda alzada; TIRONES: segundos en los que empieza cada uno
+IZADO = [(0, 3.), (1.28, 3.), (1.42, 5.), (1.80, 22.), (2.12, 18.), (2.35, 18.5), (2.80, 38.), (3.02, 36.), (3.10, 36.3), (3.55, 53.), (3.78, 51.), (3.90, 51.5), (4.28, 62.), (4.50, 60.)]  # segundo y grados sobre el suelo: él solo no puede con ella, y entre todos la suben en tres tirones, cediendo un poco tras cada uno
 # plantado, con el martillo y las tenazas en alto; descarga el martillo desde encima del hombro
 ESTILOS['hefesto'] = con(TAJO, base=dict(pel=V((0, .01, -.03)), pyaw=-10, yaw=6, hyaw=6, hpit=3, manoD=V((-.42, -.32, 1.12)), codoD=V((-.55, .85, -.2)), lanza=V((.03, -.08, 1)), escudo=None, manoI=V((.42, -.32, 1.10)), codoI=V((.55, .85, -.2)), asta=V((-.02, -.10, 1)), pieI=V((.18, -.13, 0)), pieD=V((-.19, .12, 0)), pieDy=-34),
     alza=dict(manoD=V((-.40, -.08, 1.66)), codoD=V((-.95, .3, -.1)), lanza=V((.02, .18, .98)), manoI=V((.18, -.72, 1.14)), codoI=V((.9, .3, -.4))),
@@ -731,18 +743,18 @@ def traquetea(p, u):
     p['manoI'] = p['manoI'] + V((0, .03 * math.sin(a), .025 * math.sin(a - .5))) * k; p['manoD'] = p['manoD'] + V((.02 * math.sin(a / 2), 0, .045 * math.sin(a - .9))) * k
 paso_ = lambda a, b, x: max(0, min(1, (x - a) / (b - a)))
 TORRE = dict(senala=1, pel=V((0, 0, -.02)), pyaw=0, yaw=-6, pit=2, hyaw=0, hpit=0, manoD=V((-.32, -.22, 1.12)), codoD=V((-1, .3, .1)), lanza=V((.5, -.8, .1)), dedosD=V((.1, -.4, -1)), manoI=V((.22, -.78, 1.47)), codoI=V((.8, .1, -.6)), asta=V((-.2, 0, 1)), dedosI=V((-.02, -1, .03)), pieI=V((.11, 0, 0)), pieD=V((-.11, 0, 0)), pieIy=0, pieDy=0)  # Patton asomado a la escotilla
-izar = lambda k, **m: pose(**{**dict(cogeD=k, cogeI=k, porD=-.50, porI=-.24, sitio=V((0, 0, 0))), **m}); IZA = izar(0)
+izar = lambda k, **m: pose(**{**dict(cogeD=k, cogeI=k, porD=1.30, porI=1.76, sitio=V((0, 0, 0)), mio=1, zurdo=1, retraso=0, llega=1.34, lejos=LEJOS), **m}); IZA = izar(0)
 AGACHA = dict(colgado=1, suelta=1, pyaw=14, yaw=8, hyaw=6, hpit=16, codoD=V((-.8, .5, 0)), codoI=V((.9, .4, 0)), pieI=V((.20, -.26, 0)), pieIy=10, pieD=V((-.20, .20, 0)), pieDy=-24, talD=16)
-EMPUJA = dict(colgado=1, suelta=1, pyaw=8, yaw=10, hyaw=4, porD=-.30, porI=-.07, codoD=V((-.7, .6, -.5)), codoI=V((.8, .5, -.3)), pieI=V((.17, -.34, 0)), pieIy=6, pieD=V((-.18, .44, 0)), pieDy=-20, talD=30)
+EMPUJA = dict(colgado=1, suelta=1, pyaw=8, yaw=10, hyaw=4, codoD=V((-.7, .6, -.5)), codoI=V((.8, .5, -.3)), pieI=V((.17, -.34, 0)), pieIy=6, pieD=V((-.18, .44, 0)), pieDy=-20, talD=30)
 def reloj(de, dur): return lambda p, u: p.update(reloj=de + dur * u)
-# Los otros cinco del monumento: su sitio, dónde cogen el asta con cada mano, y cómo están agachados y erguidos (cadera e inclinación del tronco). Llegan en el 1,55 del que la alza; escolta.ts los pone en los mismos sitios
-MONUMENTO = [(V((.54, -.36, 0)), -.26, -.44, (.04, -.52, 46), (.02, -.46, 42), 1), (V((.56, .22, 0)), -.22, -.44, (.06, -.36, 38), (-.12, -.17, 32), -1), (V((-.10, .50, 0)), -.56, -.36, (.05, -.32, 34), (-.16, -.14, 30), 1),
-             (V((.58, .84, 0)), -.52, -.70, (.05, -.26, 30), (-.20, -.14, 30), 1), (V((-.02, 1.16, 0)), -.84, -.72, (.02, -.24, 34), (-.26, -.18, 36), -1)]
-def monumento(sitio, porD, porI, bajo, alto_, pierna):
-    def en_(c, d=0):
-        y_, z, pit = (a + (b - a) * c for a, b in zip(alto_, bajo)); atras, delante = (V((.18, .50 + d, 0)), V((-.17, -.26, 0))) if pierna > 0 else (V((.17, -.30, 0)), V((-.18, .50 + d, 0)))
-        return izar(1, sitio=sitio, porD=porD, porI=porI, colgado=1, suelta=1, pel=V((0, y_, z)), pyaw=0, yaw=0, pit=pit, hyaw=0, hpit=-4 - pit * .25, codoD=V((-.8, .5, -.4)), codoI=V((.8, .5, -.4)), pieI=atras, pieD=delante, pieIy=10, pieDy=-10, talI=34 if pierna > 0 else 0, talD=0 if pierna > 0 else 34)
-    return [(t - 1.55, en_(c)) for t, c in ((1.55, 1.), (1.95, .82), (2.12, .90), (2.55, .42), (2.76, .52), (3.22, .02), (3.42, .10), (3.9, .02), (4.45, .10), (5., .05))]
+# Los otros cinco del monumento: su sitio, dónde cogen el asta con cada mano, cómo están agachados y erguidos (cadera e inclinación del tronco), la pierna de delante y lo que tardan. Llegan en el 1,7 del que la alza; escolta.ts los pone en los mismos sitios
+MONUMENTO = [(V((.54, -.36, 0)), .66, .30, (.04, -.52, 46), (.02, -.46, 42), 1, .10), (V((.56, .22, 0)), 1.90, 1.46, (.06, -.34, 36), (-.12, -.17, 32), -1, .04), (V((-.10, .50, 0)), 1.78, 2.18, (.05, -.30, 34), (-.16, -.14, 30), 1, .13),
+             (V((.58, .84, 0)), 2.42, 2.06, (.05, -.22, 28), (-.24, -.13, 30), 1, .0), (V((-.02, 1.16, 0)), 2.28, 2.52, (.02, -.18, 28), (-.36, -.14, 36), -1, .08)]
+def monumento(sitio, porD, porI, bajo, alto_, pierna, r):
+    def en_(c, k=1, rol=0):
+        y_, z, pit = (a + (b - a) * c for a, b in zip(alto_, bajo)); atras, delante = (V((.18, .50, 0)), V((-.17, -.26, 0))) if pierna > 0 else (V((.17, -.30, 0)), V((-.18, .50, 0)))
+        return izar(k, mio=0, zurdo=pierna < 0, retraso=r, llega=1.72, lejos=.24, sitio=sitio, porD=porD, porI=porI, colgado=1, suelta=1, manoD=V((-.20, -.42, 1.0 + z)), manoI=V((.20, -.42, 1.0 + z)), pel=V((0, y_, z)), pyaw=3 * rol, yaw=-4 * rol, pit=pit, rol=3 * rol, hyaw=0, hpit=-pit * .55 - 14 * (1 - c), codoD=V((-.8, .5, -.4)), codoI=V((.8, .5, -.4)), pieI=atras, pieD=delante, pieIy=10, pieDy=-10, talI=34 if pierna > 0 else 0, talD=0 if pierna > 0 else 34)
+    return [(max(0, t + r - 1.7), en_(c, k, rol * pierna)) for t, c, k, rol in ((1.6, .75, 0, 0), (1.8, .75, .1, 0), (2.08, .95, 1, 0), (2.33, 1.15, 1, .5), (2.72, .60, 1, -1), (2.98, .72, 1, -.6), (3.10, .82, 1, .4), (3.48, .30, 1, 1), (3.74, .42, 1, .6), (3.88, .54, 1, -.3), (4.20, 0, 1, -1), (4.40, .16, 1, -.2), (4.75, .02, 1, 0), (5.3, .10, 1, .3), (5.8, .04, 1, 0))]
 HABILIDADES = {
     # Tercer Ejército: manda avanzar con la fusta y, ya en la escotilla del Sherman, señala con la izquierda y baja el brazo para que dispare. Los tiempos son los de patton() en poderes.ts
     'patton': ('patton', 8.0, lambda: [(0, BAJA), (.34, pose(pit=-6, hpit=-4, manoD=V((-.40, -.30, 1.66)), codoD=V((-.9, .2, -.4)), lanza=V((-.2, -.9, -.4)), dedosD=V((-.1, -.3, 1)))), (.62, pose(pit=3, manoD=V((-.24, -.74, 1.46)), codoD=V((-.8, .1, -.6)), lanza=V((.1, .1, 1)), dedosD=V((.05, -1, .15)))),
@@ -882,13 +894,15 @@ HABILIDADES = {
         (.60, pose(alto=.74, pel=V((0, .02, 0)), pit=-14, hpit=16, giro=-20, manoD=V((-.20, .02, 1.74)), codoD=V((-.9, .2, .2)), codoI=V((.9, .2, .2)), lanza=V((.10, .25, .95)), pieI=V((.17, -.30, .34)), talI=20, pieD=V((-.17, .22, .26)), talD=66)),
         (.80, pose(alto=.66, pel=V((0, .02, 0)), pit=-16, hpit=18, manoD=V((-.18, .10, 1.76)), codoD=V((-.9, .2, .2)), codoI=V((.9, .2, .2)), lanza=V((.08, .55, .80)), pieI=V((.17, -.32, .30)), talI=16, pieD=V((-.17, .26, .22)), talD=66)),
         *[(t, pose(pel=V((0, -.16, z)), ppit=8, pit=30, hpit=-6, yaw=8, manoD=V((-.10, -.44, .84)), lanza=V((.05, -1, -.22)), pieI=V((.24, -.42, 0)), pieD=V((-.24, .28, .02)), talD=48)) for t, z in ((1.02, -.40), (1.45, -.42))], (2.3, BAJA)]),
-    # se cuelga el fusil, recoge el asta del suelo y la alza a pulso; en el 1,62 se le unen los demás y la levantan entre todos en dos tirones
-    'marine': ('marine', 5.4, lambda: [(0, IZA), (.30, izar(0, colgado=.35, suelta=.2, manoD=V((-.36, -.06, 1.36)), codoD=V((-.9, .5, -.2)), canon=V((-.05, .25, 1)), lomo=V((-.2, 1, 0)))), (.52, izar(0, colgado=1, suelta=1, pel=V((0, .02, -.05)), hpit=6, manoD=V((-.38, .05, 1.08)), codoD=V((-.6, .8, 0)), lanza=V((-.1, -.4, 1)))),
-        *[(t, izar(k, **{**AGACHA, 'pel': V((0, y, z)), 'pit': pit})) for t, k, y, z, pit in ((.96, .85, .05, -.50, 38), (1.15, 1, .05, -.52, 40))], (1.62, izar(1, **{**AGACHA, 'pel': V((0, .06, -.27)), 'pit': 20, 'hpit': 4, 'porD': -.40, 'porI': -.14})),
-        *[(t, izar(1, **{**EMPUJA, 'pel': V((0, y, z)), 'pit': pit, 'hpit': -4 - pit * .3})) for t, y, z, pit in ((1.95, .02, -.21, 22), (2.12, .05, -.25, 26), (2.55, -.05, -.18, 23), (2.76, -.02, -.22, 27), (3.22, -.10, -.17, 24), (3.42, -.08, -.19, 26), (3.9, -.10, -.18, 24), (4.45, -.08, -.19, 26))],
-        (4.75, izar(0, colgado=1, suelta=1, pel=V((0, 0, -.05)), manoD=V((-.34, -.10, 1.10)), manoI=V((.22, -.34, 1.16)))), (5.0, izar(0, colgado=.75, suelta=.4, manoD=V((-.40, .04, 1.16)), codoD=V((-.7, .8, 0)), canon=V((-.05, .25, 1)), lomo=V((-.2, 1, 0)))), (5.18, izar(0, colgado=.1, manoD=V((-.32, -.12, 1.34)), codoD=V((-.9, .4, -.3)), canon=V((-.12, .40, .9)), lomo=V((-.15, -.2, .4)))), (5.4, IZA)], reloj(0, 5.4)),
+    # frena, se cuelga el fusil, recoge el asta del suelo y tira de ella él solo, que no puede; en el 1,7 se le unen los demás y la levantan entre todos
+    'marine': ('marine', 6.3, lambda: [(0, izar(0, pel=V((0, .10, -.10)), pit=-7, hpit=6, manoD=V((-.17, -.32, 1.10)), codoD=V((-.8, .6, -.3)), canon=V((.62, -.30, .72)), lomo=V((-.5, -.7, .3)), sosten=1)), (.24, izar(0, pel=V((0, -.01, -.09)), pit=5, manoD=V((-.20, -.30, 1.20)), canon=V((.36, -.10, .93)), lomo=V((-.6, -.4, .3)), sosten=.6)),
+        (.48, izar(0, colgado=.45, suelta=.3, pel=V((0, .02, -.04)), hpit=8, hyaw=12, manoD=V((-.36, -.06, 1.36)), codoD=V((-.9, .5, -.2)), canon=V((-.05, .25, 1)), lomo=V((-.2, 1, 0)))), (.70, izar(0, colgado=1, suelta=1, pel=V((0, .02, -.08)), pit=10, hyaw=12, hpit=14, manoD=V((-.38, .03, 1.06)), codoD=V((-.6, .8, 0)), lanza=V((-.1, -.4, 1)))),
+        *[(t, izar(k, **{**AGACHA, 'pel': V((0, y, z)), 'pit': pit, **m})) for t, k, y, z, pit, m in ((.84, .15, .02, -.24, 26, dict(pieI=V((.18, -.18, .05)), pieD=V((-.19, .15, 0)))), (1.02, .92, .02, -.50, 40, {}), (1.20, 1, .02, -.53, 43, {}), (1.36, 1, .06, -.50, 38, dict(hpit=2)), (1.66, 1, .08, -.33, 22, dict(hpit=0, rol=4)))],
+        *[(t, izar(1, **{**EMPUJA, 'pel': V((0, y, z)), 'pit': pit, 'hpit': h, 'rol': rol, 'yaw': 10 + 2 * rol})) for t, y, z, pit, h, rol in ((1.86, .06, -.25, 16, 0, 3), (2.12, .02, -.33, 28, 8, -3), (2.33, .04, -.36, 32, 2, -2), (2.70, -.04, -.21, 22, -10, 3), (2.96, 0, -.25, 26, -8, 2), (3.10, .02, -.28, 29, -8, -1), (3.46, -.06, -.17, 22, -16, -3), (3.74, -.02, -.21, 26, -14, -2), (3.88, 0, -.24, 28, -14, 1), (4.20, -.11, -.15, 22, -20, 3), (4.40, -.07, -.21, 27, -18, 1), (4.75, -.10, -.17, 24, -20, 0), (5.3, -.08, -.19, 25, -20, 1))],
+        (5.52, izar(0, colgado=1, suelta=1, pel=V((0, .02, -.10)), pit=6, hpit=-10, manoD=V((-.34, -.14, 1.10)), manoI=V((.24, -.34, 1.16)), pieI=V((.165, -.24, .04)), talI=14, pieD=V((-.175, .24, .0)), pieDy=-24, talD=16)), (5.70, izar(0, colgado=1, suelta=.9, pel=V((0, .01, -.05)), hpit=-4, manoD=V((-.38, .02, 1.12)), codoD=V((-.7, .8, 0)), pieD=V((-.17, .15, .05)), talD=14)),
+        (5.90, izar(0, colgado=.72, suelta=.4, manoD=V((-.40, .04, 1.18)), codoD=V((-.7, .8, 0)), canon=V((-.05, .25, 1)), lomo=V((-.2, 1, 0)))), (6.08, izar(0, colgado=.1, manoD=V((-.32, -.12, 1.34)), codoD=V((-.9, .4, -.3)), canon=V((-.12, .40, .9)), lomo=V((-.15, -.2, .4)))), (6.3, IZA)], reloj(0, 6.3)),
 }
-HABILIDADES.update({f'iwo{i + 1}': ('marine', 3.45, lambda m=m: monumento(*m), reloj(1.55, 3.45)) for i, m in enumerate(MONUMENTO)})
+HABILIDADES.update({f'iwo{i + 1}': ('marine', 4.1, lambda m=m: monumento(*m), reloj(1.7, 4.1)) for i, m in enumerate(MONUMENTO)})
 for n, (quien, dur, ps, *extra) in HABILIDADES.items():
     if quien == PERSONAJE: hacer(n, dur, ps(), *extra)
 

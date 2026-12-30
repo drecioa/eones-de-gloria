@@ -5,7 +5,7 @@ import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
-import { retirarBandera, sacarBandera } from './bandera.ts';
+import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { espartanos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { acero, alAire, atardecer, bala, balazo, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
@@ -902,31 +902,37 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 2.1);
     await piqueros.retirar('#ffd98a');
   },
-  // Iwo Jima: se cuelga el fusil, recoge la bandera del suelo y otros cinco marines la alzan con él, como en el monumento.
+  // Iwo Jima: corre hasta la bandera, tirada en el suelo, y prueba a alzarla solo; otros cinco marines la cogen y la levantan con él en tres tirones, como en el monumento.
   async marine(l, _a, evs) {
-    const s = l.u.bando ? -1 : 1, sitio = l.u.bando ? v3(0.15, 0, 0.55) : v3(0.45, 0, 1.2); // por delante de los suyos: el asta mide cuatro metros y ahí no toca a nadie
-    await l.correr(sitio, 0);
-    await l.mirar(sitio.clone().setX(9 * s));
-    const t = mundo.t, c = color(l), mastil = l.raiz.getObjectByName('mastil')!;
+    const s = l.u.bando ? -1 : 1, c = color(l), FRENA = 0.45, LEJOS = 0.95; // los metros de la frenada y los que avanza al alzarla, como en animar.py
+    const sitio = l.u.bando ? v3(1.1, 0, 0.55) : v3(-0.2, 0, 1.3); // por delante de los suyos: el asta mide cuatro metros y ahí no toca a nadie
+    const lleva = async (dx: number, dura: number, curva = (k: number) => k) => { const de = l.raiz.position.clone(), a = de.clone().setX(de.x + dx * s); await durante(dura, (k) => l.raiz.position.lerpVectors(de, a, curva(k))); };
+    void sacarBandera(sitio, (s * Math.PI) / 2, 0.3);
+    await l.correr(sitio.clone().setX(sitio.x - FRENA * s), 0);
+    const t = mundo.t;
+    void l.mirar(sitio.clone().setX(9 * s));
     l.animar('marine');
-    await hasta(t, 0.4);
-    void sacarBandera(mastil, 0.4);
-    await hasta(t, 1.55);
+    void lleva(FRENA, 0.3, (k) => 1 - (1 - k) ** 2);
+    await hasta(t, 1);
+    cogerBandera(l.raiz.getObjectByName('mastil')!); // ya en cuclillas: antes el hueso aún viene de la carrera
+    await hasta(t, 1.7);
     void marines.llegar(l.raiz);
-    for (const tiron of [2.12, 2.76]) { // clavan los pies antes de cada tirón
-      await hasta(t, tiron);
-      for (const p of [suelo(l).clone(), ...marines.huesos('foot_l')]) polvo(p.setY(0), 5, 1.4);
+    await hasta(t, 2.35);
+    void lleva(LEJOS, 1.85);
+    for (const paso of [2.65, 3.38, 4.16]) { // clavan los pies en cada tirón
+      await hasta(t, paso);
+      for (const p of [suelo(l).clone(), ...marines.huesos('foot_l')]) polvo(p.setY(0), 4, 1.2);
     }
-    await hasta(t, 3.22, evs);
-    const pie = mastil.getWorldPosition(v3()).setY(0);
+    await hasta(t, 4.3, evs); // el pie del asta entra en su hoyo
+    const pie = l.raiz.getObjectByName('mastil')!.getWorldPosition(v3()).setY(0);
     polvo(pie, 16, 2.4);
     void enSuelo('ONDA', pie, c, 0.5, 7, 0.8);
     if (!evs.length) for (const x of companeros(l)) x.bañar(c);
     avisarTurnos();
     await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
-    await hasta(t, 4.45);
+    await hasta(t, 5.35);
     await Promise.all([marines.retirar(c), retirarBandera(0.35)]);
-    await hasta(t, 5.2);
+    await hasta(t, 6.1);
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {

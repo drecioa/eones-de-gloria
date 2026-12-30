@@ -79,5 +79,5 @@ function escolta(gestos: string[], sitios: Sitio[], anda: string | null, paso: n
 export const espartanos = escolta(['leonidas', 'leonidas'], A_LOS_LADOS, 'carrera', 5.2, 0.36, 0.36);
 /** Los dos que cierran el cuadro con el Piquero de Tercio: llegan al paso, con la pica al hombro, y él los espera. */
 export const piqueros = escolta(['tercio', 'tercio'], A_LOS_LADOS, 'marcha', 2, 0.6, 0);
-/** Los otros cinco del monumento de Iwo Jima: aparecen ya con las manos en el asta. Cada uno tiene su gesto, y su sitio es el de MONUMENTO en animar.py. */
-export const marines = escolta(['iwo1', 'iwo2', 'iwo3', 'iwo4', 'iwo5'], [[0.54, 0.36], [0.56, -0.22], [-0.1, -0.5], [0.58, -0.84], [-0.02, -1.16]], null, 0, 0.4, 0);
+/** Los otros cinco del monumento de Iwo Jima: entran a coger el asta cuando él ya no puede más. Cada uno tiene su gesto, y su sitio es el de MONUMENTO en animar.py más los metros que avanza el jefe (LEJOS). */
+export const marines = escolta(['iwo1', 'iwo2', 'iwo3', 'iwo4', 'iwo5'], [[0.54, 1.31], [0.56, 0.73], [-0.1, 0.45], [0.58, 0.11], [-0.02, -0.21]], null, 0, 0.4, 0);

@@ -24,19 +24,24 @@ export async function prepararBandera() {
 }
 
 const ARRIBA = v3(0, 1, 0), pie = v3(), eje = v3(), viento = v3(), lado = v3(), p = v3();
-function ondear(mastil: THREE.Object3D) {
+/** Cómo está en el suelo antes de que la recoja, visto desde donde se planta el marine: PIE_ASTA, LEJOS y el primer ángulo de IZADO, en animar.py. */
+const TENDIDA = v3(0.25, 0.02, 1.9), INCLINADA = v3(0, Math.sin(Math.PI / 60), -Math.cos(Math.PI / 60));
+const tendida = new THREE.Object3D();
+let mastil: THREE.Object3D = tendida, abre = 0; // abre: 0 con el paño caído y 1 desplegado por el viento
+function ondear(dt: number) {
   mastil.getWorldPosition(pie);
   eje.set(0, 1, 0).transformDirection(mastil.matrixWorld);
   asta.position.copy(pie);
   asta.quaternion.setFromUnitVectors(ARRIBA, eje);
   viento.copy(eje).setY(0).normalize(); // sopla hacia donde se inclina el asta
   lado.crossVectors(ARRIBA, viento);
-  const abre = THREE.MathUtils.smoothstep(eje.y, 0.45, 0.84), { position, uv } = pano.geometry.attributes, t = mundo.t * 6;
+  abre = THREE.MathUtils.damp(abre, THREE.MathUtils.smoothstep(eje.y, 0.4, 0.8), 5, dt); // la tela tarda en seguir al asta
+  const { position, uv } = pano.geometry.attributes, t = mundo.t * 6;
   for (let i = 0; i < position.count; i++) {
     const u = uv.getX(i), v = 1 - uv.getY(i); // u: del asta a la punta; v: de arriba abajo
     p.copy(pie).addScaledVector(eje, LARGO - 0.08 - v * ALTO)
       .addScaledVector(viento, u * ANCHO * (0.12 + 0.84 * abre))
-      .addScaledVector(lado, u ** 0.7 * (0.05 + 0.08 * abre) * Math.sin(t - u * (13 - 4 * abre) + v * 1.6));
+      .addScaledVector(lado, u ** 0.7 * (0.05 + 0.08 * abre) * (Math.sin(t - u * (13 - 4 * abre) + v * 1.6) + 0.35 * Math.sin(t * 1.7 - u * 15 - v * 2.3)));
     p.y += -(1 - abre) * u * 0.75 - 0.2 * u * u + 0.045 * abre * u * Math.sin(t * 0.8 - u * 6 + 1);
     p.y = Math.max(p.y, piso.y + 0.03 + 0.03 * u * v);
     position.setXYZ(i, p.x, p.y, p.z);
@@ -45,13 +50,20 @@ function ondear(mastil: THREE.Object3D) {
   pano.geometry.computeVertexNormals();
 }
 
-/** La deja en el suelo, a los pies del marine, y sigue a su hueso hasta `retirarBandera`. */
-export async function sacarBandera(mastil: THREE.Object3D, dura: number) {
+/** La deja en el suelo, donde la va a recoger un marine que se plante en `sitio` mirando hacia `angulo`. */
+export async function sacarBandera(sitio: THREE.Vector3, angulo: number, dura: number) {
+  tendida.position.copy(TENDIDA).applyAxisAngle(ARRIBA, angulo).add(sitio);
+  tendida.quaternion.setFromUnitVectors(ARRIBA, eje.copy(INCLINADA).applyAxisAngle(ARRIBA, angulo));
+  tendida.updateMatrixWorld();
+  mastil = tendida;
+  abre = 0;
   opacidad(0);
   scene.add(asta, pano);
-  void cadaCuadro(() => { ondear(mastil); return !asta.parent; });
+  void cadaCuadro((dt) => { ondear(dt); return !asta.parent; });
   await durante(dura, opacidad);
 }
+/** Desde ahora la mueve el hueso «mastil» del marine, hasta `retirarBandera`. */
+export const cogerBandera = (hueso: THREE.Object3D) => { mastil = hueso; };
 export async function retirarBandera(dura: number) {
   await durante(dura, (k) => opacidad(1 - k));
   scene.remove(asta, pano);
