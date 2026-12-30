@@ -121,7 +121,7 @@ const modelos = new Map<string, GLTF>(), cargador = new GLTFLoader().setMeshoptD
 
 /** Carga los modelos que falten y coloca a todos en el campo. */
 async function formar(avance: HTMLElement) {
-  const enElAire = datos.frente === 'aire', ids = new Set([...datos.aliados, ...datos.enemigos].flatMap((m) => (enElAire ? MODELOS[m.id] ?? [] : [m.id]))); // las aeronaves que no tienen modelo las hace aeronave.ts con formas simples
+  const enElAire = datos.frente === 'aire', ids = new Set([...datos.aliados, ...datos.enemigos].flatMap((m) => (enElAire ? MODELOS[m.id]?.glb ?? [] : [m.id]))); // las aeronaves que no tienen modelo las hace aeronave.ts con formas simples
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
@@ -170,7 +170,7 @@ async function formar(avance: HTMLElement) {
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
   const usados = new Set<string>();
   campo.luchadores = batalla.unidades.map((u) => {
-    if (enElAire) return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), (MODELOS[u.heroe.id] ?? []).map((id) => ({ raiz: gemelo(modelos.get(id)!.scene), clips: modelos.get(id)!.animations })));
+    if (enElAire) return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), (MODELOS[u.heroe.id]?.glb ?? []).map((id) => ({ raiz: gemelo(modelos.get(id)!.scene), clips: modelos.get(id)!.animations })));
     const { id } = u.heroe, { scene: raiz, animations } = modelos.get(id)!, repetido = usados.has(id);
     usados.add(id);
     if (datos.frente === 'mar') return new Nave(u, raiz, FONDEOS[u.bando][u.n - (u.bando ? datos.aliados.length : 0)]);

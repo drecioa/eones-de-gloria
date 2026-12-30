@@ -24,15 +24,15 @@ const jinete = (ropa: string, piel: string, x: number, y: number) => [caja(ropa,
 const movil = (m: THREE.Mesh, que: 'helice' | 'ala' | 'pata') => { m.name = que; return m; };
 
 const motor = () => [caja('#5b5f68', [0.95, 0.45, 0.45], [0, 0, 0]), caja('#3a3d44', [0.1, 0.1, 0.9], [0, 0.1, -0.5]), movil(caja('#5b3a20', [0.06, 1.4, 0.13], [0.52, 0, 0]), 'helice')];
-/** Los modelos de public/modelos/ que lleva cada una: el suyo y el de quien la pilota, sentado en su hueso «puesto». */
-export const MODELOS: Record<string, string[]> = { triplano: ['triplano', 'baronrojo'] };
-/** Tamaño de esos modelos, que están en metros. */
-const ESCALA: Record<string, number> = { triplano: 0.5 };
+/** Las que ya tienen modelo en public/modelos/: el suyo y el de quien la pilota, que va en su hueso «puesto»; el tamaño, porque están en metros; a qué altura quedan su origen y sus barras, y si cuelga de un globo, que gira sobre sí en vez de dar volteretas. */
+export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; escala: number; y: number; barras: number; cuelga?: boolean }> = {
+  triplano: { glb: ['triplano', 'baronrojo'], escala: 0.5, y: 0, barras: 1.9 },
+  globo: { glb: ['globo', 'lincoln'], escala: 0.49, y: -1.6, barras: 2.1, cuelga: true },
+};
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
 // shortcut: figuras provisionales, hasta que cada aeronave tenga su modelo en MODELOS. Todas miran hacia +x.
 const FORMAS: Record<string, () => THREE.Mesh[]> = {
   sleipnir: () => [caja('#a9b4c4', [1.4, 0.5, 0.45], [0, 0, 0]), caja('#a9b4c4', [0.3, 0.7, 0.3], [0.75, 0.4, 0], -0.5), caja('#8d99ab', [0.5, 0.25, 0.25], [1.05, 0.68, 0]), ...[-0.55, -0.25, 0.25, 0.55].flatMap((x) => [0.17, -0.17].map((z) => movil(caja('#8d99ab', [0.13, 0.65, 0.13], [x, -0.5, z]), 'pata'))), ...jinete('#2f4a7a', '#e7c3a0', -0.1, 0.25), caja('#d9b24a', [1.7, 0.06, 0.06], [0.3, 0.6, 0.3], 0.15)],
-  globo: () => [bola('#e8dcc0', 1.02, [0, 0.75, 0]), caja('#2f4a8a', [1.95, 0.16, 1.95], [0, 0.75, 0]), ...[[1, 1], [1, -1], [-1, 1], [-1, -1]].map(([x, z]) => caja('#5a4630', [0.04, 0.8, 0.04], [x * 0.3, -0.4, z * 0.3])), caja('#8a6238', [0.8, 0.45, 0.8], [0, -0.9, 0]), bola('#e7c3a0', 0.18, [0, -0.5, 0]), caja('#14161c', [0.3, 0.4, 0.3], [0, -0.2, 0])],
   nube: () => [bola('#fff6e0', 0.5, [0, -0.2, 0]), bola('#fff0d0', 0.4, [0.55, -0.25, 0.1]), bola('#fff0d0', 0.42, [-0.55, -0.25, -0.1]), bola('#ffe9c0', 0.3, [-0.95, -0.2, 0]), ...jinete('#d8492a', '#c98a4a', 0, 0.2), caja('#f0c040', [1.8, 0.09, 0.09], [0.2, 0.6, 0.28], 0.4)],
   carro: () => [caja('#6a4a2a', [0.8, 0.45, 0.8], [-0.45, 0, 0]), bola('#d9b24a', 0.3, [-0.45, -0.2, 0.48]), bola('#d9b24a', 0.3, [-0.45, -0.2, -0.48]), ...[0.25, -0.25].flatMap((z) => [caja('#e8e0d0', [0.7, 0.34, 0.26], [0.7, 0, z]), bola('#e8e0d0', 0.18, [1.15, 0.2, z]), caja('#7a6a50', [0.06, 0.35, 0.06], [1.1, 0.45, z], 0.5)]), ...jinete('#8a2a2a', '#e7c3a0', -0.45, 0.2), caja('#aab4c0', [0.4, 0.25, 0.25], [-0.1, 0.95, 0.3])],
   simurgh: () => [caja('#c86a2a', [1.2, 0.42, 0.42], [0, 0, 0]), bola('#e89a3a', 0.27, [0.8, 0.28, 0]), caja('#f0d060', [0.3, 0.1, 0.1], [1.1, 0.25, 0]), ...[1, -1].map((z) => movil(caja('#e0a030', [0.7, 0.07, 1.3], [0, 0.12, z * 0.8]), 'ala')), ...['#2a8a7a', '#c03a5a', '#e0a030'].map((c, i) => caja(c, [1, 0.06, 0.16], [-1, 0, (i - 1) * 0.2])), ...jinete('#3a5a8a', '#d8a880', -0.1, 0.2)],
@@ -69,19 +69,20 @@ export class Aeronave extends Combatiente {
   /** El globo del zepelín arde desde que se queda sin góndolas. */
   ardiendo = false;
 
+  private modelo = MODELOS[this.u.heroe.id];
   private helice?: THREE.Object3D;
   /** Por donde disparan sus ametralladoras. */
   private canon?: THREE.Object3D;
   private piloto?: THREE.AnimationMixer;
-  /** Lo que el piloto lleva en la mano en tierra: en vuelo no se ve. */
+  /** Lo que lleva en la mano en tierra quien pilota sentado: en vuelo no se ve. */
   private arma?: THREE.Object3D;
 
   constructor(u: Unidad, puesto: number, [nave, piloto]: Modelo[]) {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
     if (nave) {
-      nave.raiz.position.set(0, 0, 0);
+      nave.raiz.position.set(0, MODELOS[u.heroe.id].y, 0);
       nave.raiz.rotation.set(0, Math.PI / 2, 0); // los modelos avanzan hacia +z
-      nave.raiz.scale.setScalar(ESCALA[u.heroe.id]);
+      nave.raiz.scale.setScalar(MODELOS[u.heroe.id].escala);
       cuerpo.add(nave.raiz);
       piloto.raiz.position.set(0, 0, 0);
       piloto.raiz.rotation.set(0, 0, 0);
@@ -95,14 +96,17 @@ export class Aeronave extends Combatiente {
     this.canon = nave?.raiz.getObjectByName('boca');
     if (piloto) {
       this.piloto = new THREE.AnimationMixer(piloto.raiz);
-      this.piloto.clipAction(piloto.clips.find((c) => c.name === 'pilota')!).setLoop(THREE.LoopPingPong, Infinity).setEffectiveTimeScale(0.5).play();
-      this.arma = piloto.raiz.getObjectByName('arma');
+      const gesto = piloto.clips.find((c) => c.name === 'pilota');
+      if (gesto) {
+        this.arma = piloto.raiz.getObjectByName('arma');
+        this.piloto.clipAction(gesto).setLoop(THREE.LoopPingPong, Infinity).setEffectiveTimeScale(0.5).play();
+      } else this.piloto.clipAction(piloto.clips.find((c) => c.name === 'reposo')!).play(); // va de pie
     }
     this.sitio = SITIOS[u.bando][puesto] ?? [0, 0];
     this.altura = u.altura!;
     this.casillas = !u.parte || u.parte === 'globo';
     this.rumbo = raiz.rotation.y = u.parte ? RUMBO_ZEPELIN : OBLICUA + (u.bando ? Math.PI : 0);
-    if (u.parte) this.fase = 0; else raiz.scale.setScalar(u.heroe.id === 'globo' ? 0.8 : 0.92);
+    if (u.parte) this.fase = 0; else raiz.scale.setScalar(0.92);
     this.talla = u.parte === 'globo' ? v3(9, 2.6, 2) : u.parte ? v3(2, 1.2, 1.2) : v3(2.6, 1.9, 2.6);
     this.anchoBarras = 3;
     raiz.position.copy(this.casa.copy(this.puesto(this.altura)));
@@ -146,8 +150,8 @@ export class Aeronave extends Combatiente {
     this.maniobra = true;
     await durante(causa === 'barrena' ? 0.8 : 0.6, (k) => {
       this.raiz.position.lerpVectors(de, hasta, suave(k));
-      if (!this.u.parte) this.cuerpo.rotation.z = (baja ? -0.45 : 0.55) * Math.sin(k * Math.PI);
-      this.cuerpo.rotation.x = causa === 'barrena' ? k * Math.PI * 4 : 0;
+      if (!this.u.parte) this.cuerpo.rotation.z = (baja ? -0.45 : 0.55) * (this.modelo?.cuelga ? 0.3 : 1) * Math.sin(k * Math.PI);
+      if (causa === 'barrena') this.cuerpo.rotation[this.modelo?.cuelga ? 'y' : 'x'] = k * Math.PI * 4;
       if (causa === 'barrena') soltar(this.raiz.position, { color: '#4a4a52', n: 1, fuerza: 0.4, vida: 1, tam: 0.3, hasta: 1, alfa: 0.5, humo: true });
     });
     this.enderezar();
@@ -189,7 +193,8 @@ export class Aeronave extends Combatiente {
     const de = this.raiz.position.clone();
     await durante(enorme ? 1.8 : 1, (k) => {
       this.raiz.position.y = de.y - 14 * k * k;
-      this.cuerpo.rotation.set(enorme ? 0 : k * 9, 0, enorme ? k * 0.5 : -k);
+      if (this.modelo?.cuelga) this.cuerpo.rotation.set(0, k * 5, k * 0.6);
+      else this.cuerpo.rotation.set(enorme ? 0 : k * 9, 0, enorme ? k * 0.5 : -k);
       soltar(this.raiz.position, { color: '#33333a', n: 1, fuerza: 0.4, vida: 1.4, tam: 0.35, hasta: 1.2, alfa: 0.5, humo: true });
     });
     this.raiz.visible = false;
@@ -212,7 +217,7 @@ export class Aeronave extends Combatiente {
       else if (p.name === 'ala') p.rotation.x = Math.sin(t * 6 + this.fase) * -0.35 * Math.sign(p.position.z);
       else if (p.name === 'pata') p.rotation.z = Math.sin(t * 9 + p.position.x * 5) * 0.5;
     }
-    this.llevarBarras(this.raiz.position.y + (PARTES[this.u.heroe.id]?.barras ?? (this.canon ? 1.9 : 1.45)), activo);
+    this.llevarBarras(this.raiz.position.y + (PARTES[this.u.heroe.id]?.barras ?? (this.modelo?.barras ?? 1.45)), activo);
     if (this.caido || (this.rastro -= dt) > 0) return;
     this.rastro = 0.13;
     const parte = this.vida / this.u.vidaMax, ancho = this.u.parte === 'globo' ? 3.5 : 0.3, en = () => this.pecho().add(v3(azar(-ancho, ancho), 0, 0.2));
