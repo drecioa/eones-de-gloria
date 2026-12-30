@@ -376,8 +376,10 @@ def hacer(nombre, dur, ps, extra=None, bucle=False):
         if i % 2 and i != n and PERSONAJE not in ('artemisia', 'capitan', 'lezo', 'agustina', 'hercules', 'guillermo'): continue  # la clava cae deprisa; a los otros, su mano se da la vuelta deprisa y la espada quieta en la vaina se saldría entre dos claves
         M = resolver(p)
         for b in ORDEN:
-            if b.startswith(DEL_JUEGO): continue  # las mueve el juego: capa.ts y serpientes.ts
+            if b.startswith(DEL_JUEGO) and nombre != 'monta': continue  # las mueve el juego: capa.ts y serpientes.ts
             pb = rig.pose.bones[b]; pa = B[b].parent
+            if b.startswith('capa'):  # al galope vuela hacia atrás en ondas que bajan por la tela
+                c, f = int(b[4]), int(b[-1]); M[b] = M[pa.name] @ REST[pa.name].inverted() @ REST[b]; o_ = M[b].translation.copy(); M[b] = Matrix.Translation(o_) @ rot('X', (52, 14, 8, -2, -6)[f - 1] + (5 + 2.5 * f) * math.sin(2 * p['fase'] - 1.1 * f + .5 * c)).to_4x4() @ Matrix.Translation(-o_) @ M[b]
             loc = (REST[pa.name].inverted() @ REST[b]).inverted() @ (M[pa.name].inverted() @ M[b]) if pa else REST[b].inverted() @ M[b]
             l, q, _ = loc.decompose()
             if b in previo: q.make_compatible(previo[b])
@@ -1401,6 +1403,11 @@ if PERSONAJE == 'bismarck':  # la carga de «Hierro y sangre»: sablazo de arrib
     sube_ = B_((-.10, -.45, .85), pel=V((0, .02, -.04)), pyaw=-12, yaw=-6, manoD=V((-.44, -.46, 1.28)), codoD=V((-.6, .5, -.8)), manoI=V((.31, -.24, .96)))
     clava = {**cae, 'pel': V((0, -.39, -.27)), 'pit': 24, 'yaw': 26, 'manoD': V((-.04, -1.14, .82)), 'codoD': V((-.7, .2, -.6)), 'lanza': V((.12, -.90, -.35)), 'manoI': V((.42, 0, .66))}
     hacer('hierro', 1.7, [(0, pose(**SABLE_B)), (.18, sube_), (.36, arriba_), (.44, arriba_), (.53, pasa), (.62, cae), (.74, clava), (1.02, clava), (1.38, pose(**{**SABLE_B, 'manoD': V((-.30, -.52, .98))}, pel=V((0, -.14, -.10)), yaw=8, pieI=V((.17, -.36, .04)), talI=-8, talD=12)), (1.7, pose(**SABLE_B))])
+if PERSONAJE == 'odin':  # sobre Sleipnir, con las riendas en la izquierda y Gungnir al frente. El asiento y los estribos están donde los pone sleipnir.py, y el vaivén va con las dos zancadas de galope.py
+    AL_PASO = pose(boca=.3, pel=en_m(0, .06, .70), pyaw=0, ppit=-4, yaw=-8, pit=8, hyaw=6, hpit=-6, pieI=en_m(.465, -.18, .965), pieIy=14, talI=-6, pieD=en_m(-.465, -.18, .965), pieDy=-14, talD=-6,
+                   manoD=en_m(-.52, -.20, 1.98), codoD=V((-.8, .7, -.3)), lanza=V((-.26, -.95, .16)), manoI=en_m(.11, -.47, 1.97), codoI=V((.8, .5, -.5)), asta=V((-.8, -.3, .5)))
+    def bota(p, u): s, c = math.sin(4 * math.pi * u), math.cos(4 * math.pi * u); p['pit'] -= 5 * s; p['ppit'] -= 2 * s; p['hpit'] += 4 * s; p['pel'] = p['pel'] + V((0, 0, .012 + .012 * c)); p['manoD'] = p['manoD'] + V((0, 0, .02 * c)); p['lanza'] = p['lanza'] + V((0, 0, .04 * s))
+    hacer('monta', 32 / 30, [(0, AL_PASO), (32 / 30, AL_PASO)], bota, True)
 if PERSONAJE == 'baronrojo': hacer('baronrojo', 1.25, gafas(0)); hacer('pilota', 2.5, pilota()); hacer('aterriza', 1.25, gafas(1))
 
 if SOLDADO or PERSONAJE in ('arcabucero', 'granadero'):
@@ -1415,7 +1422,7 @@ bpy.ops.export_scene.gltf(filepath=OBRA + '/crudo.glb', export_format='GLB', exp
 # Blender escribe pistas fijas también para los huesos que mueve el juego: fuera, que con la cabellera de Medusa ocupaban medio mega
 crudo = open(OBRA + '/crudo.glb', 'rb').read(); n = int.from_bytes(crudo[12:16], 'little'); j = json.loads(crudo[20:20 + n])
 for a in j['animations']:
-    a['channels'] = [c for c in a['channels'] if not j['nodes'][c['target']['node']]['name'].startswith(DEL_JUEGO)]
+    a['channels'] = [c for c in a['channels'] if a['name'] == 'monta' or not j['nodes'][c['target']['node']]['name'].startswith(DEL_JUEGO)]
     usados = sorted({c['sampler'] for c in a['channels']}); a['samplers'] = [a['samplers'][i] for i in usados]
     for c in a['channels']: c['sampler'] = usados.index(c['sampler'])
 t = json.dumps(j).encode(); t += b' ' * (-len(t) % 4); resto = crudo[20 + n:]
