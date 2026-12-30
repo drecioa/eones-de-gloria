@@ -1,5 +1,6 @@
 # Ropero: prendas, cascos, armas y escudos completos para vestir a un personaje en unas pocas líneas. Todo es geometría propia.
 import sastre, formas
+from PIL import Image, ImageDraw
 from sastre import *
 # tipo, color oscuro y color claro de los materiales más usados
 PALETA = {
@@ -696,19 +697,6 @@ def interpola(pts, x):  # pts = [(x, y...)], ordenados
     for a, b in zip(pts, pts[1:]):
         if x <= b[0]: t = max(0, (x - a[0]) / (b[0] - a[0])); return [mezcla(p, q, t) for p, q in zip(a[1:], b[1:])]
     return list(pts[-1][1:])
-def pano(nombre, P, celda, peso, k=0):
-    """Tela o chapa por una malla de puntos P[u][v]. celda(i, j) da el material y, si lleva dibujo, la función que dice su sitio en él: (columna, fila) -> (x, y)."""
-    nu, nv = len(P) - 1, len(P[0]) - 1; o = rejilla(nombre, lambda u, v: P[round(u * nu)][round(v * nv)], nu, nv, 'tela'); assert len(o.data.polygons) == nu * nv
-    nombres = []; ca = o.data.color_attributes.new('dibujo', 'FLOAT_COLOR', 'CORNER'); o.data.materials.clear()
-    for c in o.data.polygons:
-        i, j = divmod(c.index, nv); mat, f = celda(i, j)
-        if mat not in nombres: nombres.append(mat); o.data.materials.append(sastre.MATS[mat])
-        c.material_index = nombres.index(mat)
-        for q in c.loop_indices if f else ():
-            p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); x, y = f(a, b); ca.data[q].color = (x, 1 - y, 0, 1)
-    if k: grosor(o, k)
-    pesar(o, peso); return o
-def largos(l): r = [0]; [r.append(r[-1] + (b - a).length) for a, b in zip(l, l[1:])]; return r
 def cresta(lomo, F0, F1, alto_l, ancho_l, largo_c, CARM, B_, O_, n=2300):
     """Cresta de crin de proa a nuca sobre su soporte. lomo(f, h) da el punto del casco a f grados de la coronilla, levantado h, y hacia dónde sale."""
     SEC = [(1, 0), (.62, .35), (.62, .7), (1, 1), (-1, 1), (-.62, .7), (-.62, .35), (-1, 0)]
@@ -864,6 +852,40 @@ def estrella(p, n, r, mat, peso, alto=.35, sube=V((0, 0, 1)), k=.42):
     a = [(r if i % 2 == 0 else r * k) for i in range(10)]; B1 = [bm.verts.new(p + (s * math.cos(i * math.pi / 5) + d * math.sin(i * math.pi / 5)) * a[i] + n * r * .10) for i in range(10)]; B0 = [bm.verts.new(v.co - n * r * .22) for v in B1]
     for i in range(10): j = (i + 1) % 10; bm.faces.new((c, B1[i], B1[j])); bm.faces.new((B1[i], B0[i], B0[j], B1[j]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return pesar(objeto('estrella', bm, mat, False), peso)
+# --- telas y chapas con un dibujo en blanco y negro que hornear.py tiñe
+def lienzo_(n, w, h): im = Image.new('L', (w * 2, h * 2)); return im, ImageDraw.Draw(im), lambda *p: [(x * 2, y * 2) for x, y in p], lambda: im.resize((w, h), Image.LANCZOS).convert('RGB').save(f'{OBRA}/{n}.png')
+def lobulo(d, e, x, y, g, L, w):
+    """Hoja en forma de gota: nace en (x, y) hacia g grados (0 = arriba) y acaba redonda."""
+    r = math.radians(g); u, n = (math.sin(r), -math.cos(r)), (math.cos(r), math.sin(r)); P = [(t, w * math.sin(math.pi * min(1, t * .62 + .06)) if t < .86 else w * .95 * math.sqrt(max(0, 1 - ((t - .86) / .14) ** 2))) for t in [i / 14 for i in range(15)]]
+    d.polygon(e(*[(x + u[0] * L * t + n[0] * k, y + u[1] * L * t + n[1] * k) for t, k in P], *[(x + u[0] * L * t - n[0] * k, y + u[1] * L * t - n[1] * k) for t, k in reversed(P)]), fill=255)
+def acanto(d, e, x, y, s, k, g0=4):
+    """Hoja de acanto que sale del tallo en (x, y) hacia el lado s, sube y se vence hacia fuera; k es su largo."""
+    px, py, g, l = x, y, g0, []
+    for i in range(10): l.append((px, py, g)); r = math.radians(g); px += s * math.sin(r) * k / 9; py -= math.cos(r) * k / 9; g += 6.5
+    d.line(e(*[q[:2] for q in l]), fill=255, width=round(.12 * k * 2), joint='curve')
+    for i, giro, L, w in ((2, 62, .42, .115), (4, 58, .44, .125), (6, 54, .38, .115), (3, -34, .36, .10), (6, -44, .40, .115), (8, 40, .30, .10), (8, -8, .34, .11)): lobulo(d, e, l[i][0], l[i][1], s * (l[i][2] + giro), L * k, w * k * .86)
+def pano(nombre, P, celda, peso, k=0, entero=False):
+    """Tela o chapa por una malla de puntos P[u][v]. celda(i, j) da el material y, si lleva dibujo, la función que dice su sitio en él: (columna, fila) -> (x, y)."""
+    nu, nv = len(P) - 1, len(P[0]) - 1; o = rejilla(nombre, lambda u, v: P[round(u * nu)][round(v * nv)], nu, nv, 'blanco'); assert len(o.data.polygons) == nu * nv
+    nombres = []; ca = o.data.color_attributes.new('dibujo', 'FLOAT_COLOR', 'CORNER'); o.data.materials.clear()
+    for c in o.data.polygons:
+        i, j = divmod(c.index, nv); mat, f = celda(i, j)
+        if mat not in nombres: nombres.append(mat); o.data.materials.append(sastre.MATS[mat])
+        c.material_index = nombres.index(mat)
+        for q in c.loop_indices if f else ():
+            p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); x, y = f(a, b); ca.data[q].color = (x, 1 - y, 0, 1)
+    if entero:  # se despliega en la textura de una pieza por cara, sin costuras: en una tela clara se verían
+        pl = o.data.color_attributes.new('pliego', 'FLOAT_COLOR', 'CORNER'); U = [largos([f_[j] for f_ in P]) for j in range(nv + 1)]; L = [largos(f_) for f_ in P]; m = len(o.data.polygons)
+        for c in o.data.polygons:
+            i, j = divmod(c.index, nv)
+            for q in c.loop_indices: p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); pl.data[q].color = (5 + U[b][a] - U[b][-1] / 2, 5 - sum(l[b] for l in L) / len(L), 1, 1)  # más 5, que un color negativo se queda en cero
+    if k: grosor(o, k)
+    if entero:  # detrás de la cara van la de dentro, que se ve poco y gasta la mitad, y el canto, que va aparte
+        for c in list(o.data.polygons)[m:]:
+            for q in c.loop_indices: x = o.data.color_attributes['pliego'].data[q]; x.color = (x.color[0], x.color[1], .5 if c.index < 2 * m else 0, 1)
+    pesar(o, peso); return o
+arbol_de = lambda P: BVHTree.FromPolygons([p for f in P for p in f], [(i * len(P[0]) + j, (i + 1) * len(P[0]) + j, (i + 1) * len(P[0]) + j + 1, i * len(P[0]) + j + 1) for i in range(len(P) - 1) for j in range(len(P[0]) - 1)])
+def largos(l): r = [0]; [r.append(r[-1] + (b - a).length) for a, b in zip(l, l[1:])]; return r
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
     hundir()

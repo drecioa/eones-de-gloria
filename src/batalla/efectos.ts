@@ -215,6 +215,18 @@ const CRUZ = dibujo(256, (g, r) => {
     for (const x of [-1, 1]) { g.beginPath(); g.moveTo(0, r * 0.46); g.quadraticCurveTo(x * r * 0.12, r * 0.66, x * r * 0.27, r * 0.55); g.stroke(); }
   }
 });
+/** Cruz de Jerusalén: una potenzada grande y cuatro pequeñas entre sus brazos. */
+const JERUSALEN = dibujo(256, (g, r) => {
+  g.fillStyle = '#fff';
+  g.shadowColor = '#fff';
+  g.shadowBlur = r * 0.05;
+  const barra = (x: number, y: number, a: number, b: number) => { g.fillRect((x - a) * r, (y - b) * r, 2 * a * r, 2 * b * r); g.fillRect((y - b) * r, (x - a) * r, 2 * b * r, 2 * a * r); };
+  barra(0, 0, 0.8, 0.085);
+  for (const s of [-1, 1]) {
+    barra(0, s * 0.8, 0.3, 0.08);
+    for (const z of [-1, 1]) barra(s * 0.45, z * 0.45, 0.2, 0.05);
+  }
+});
 /** Perfil de las cintas: centro casi blanco y bordes que se pierden. */
 const FILO = dibujo(64, (g, r) => {
   const d = g.createLinearGradient(0, -r, 0, r);
@@ -232,7 +244,7 @@ const COLUMNA = dibujo(128, (g, r) => {
   g.fillStyle = v;
   g.fillRect(-r, -r, 2 * r, 2 * r);
 });
-const DIBUJOS = { HALO, ONDA, DESTELLO, RUNAS, GRIETAS, MIRA, CRUZ };
+const DIBUJOS = { HALO, ONDA, DESTELLO, RUNAS, GRIETAS, MIRA, CRUZ, JERUSALEN };
 type Dibujo = keyof typeof DIBUJOS;
 
 // ---- Figuras sueltas: nacen, duran lo suyo y se retiran ----
