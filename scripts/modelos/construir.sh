@@ -45,7 +45,7 @@ campo() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 2048
 }
-# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos (galope), el Sherman de Patton (orugas), la lancha de Eisenhower (rampa) y el cañón de Agustina (exportar).
+# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos (galope), el Sherman de Patton (orugas), la lancha de Eisenhower (rampa), el cañón de Agustina y el triplano del Barón Rojo (exportar).
 rodar() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in "$1" hornear "$2"; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
@@ -58,5 +58,5 @@ sierpe() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
-[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro tanque lancha canon aspid vibora $BARCOS
-for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then rodar carro galope; elif [ "$p" = tanque ]; then rodar tanque orugas; elif [ "$p" = lancha ]; then rodar lancha rampa; elif [ "$p" = canon ]; then rodar canon exportar; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
+[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro tanque lancha canon triplano aspid vibora $BARCOS
+for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then rodar carro galope; elif [ "$p" = tanque ]; then rodar tanque orugas; elif [ "$p" = lancha ]; then rodar lancha rampa; elif [[ "$p" == @(canon|triplano) ]]; then rodar "$p" exportar; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done

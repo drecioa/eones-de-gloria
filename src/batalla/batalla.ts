@@ -21,6 +21,7 @@ import { prepararBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { prepararTanque } from './tanque.ts';
+import { prepararTriplano } from './triplano.ts';
 import { prepararTrirreme } from './trirreme.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
@@ -119,6 +120,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('agustina')) ids.add('canon');
   if (ids.has('patton')) ids.add('tanque');
+  if (ids.has('baronrojo')) ids.add('triplano');
   if (ids.has('eisenhower')) ids.add('lancha').add('marine');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
@@ -163,6 +165,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
+  if (faltan.includes('triplano')) await prepararTriplano(modelos.get('triplano')!);
   if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);

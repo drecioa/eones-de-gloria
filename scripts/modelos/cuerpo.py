@@ -188,6 +188,9 @@ FICHAS['eisenhower']['cejas'] = 'eyebrow012'; FICHAS['eisenhower']['rasgos'].upd
 FICHAS['lezo'] = gente(MC, None, .68, .90, .52, .62, .9, cuadrada=.35, menton=.45, cejas=.8, nariz=.4, pomulos=.6)
 FICHAS['lezo']['cejas'] = 'eyebrow012'; FICHAS['lezo']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-fat-decr': .6, 'head/head-age-incr': .5, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'mouth/mouth-angles-down': .5, 'mouth/mouth-upperlip-volume-decr': .4,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .4), ('upperarm-muscle-incr', .4), ('lowerarm-muscle-incr', .6))}, **{f'cheek/{l}-cheek-volume-decr': .5 for l in 'lr'}})
+# Barón Rojo: aviador joven y atlético, de mandíbula cuadrada, pómulos altos y cejas rectas. El flequillo rubio va en su armadura.
+FICHAS['baronrojo'] = gente(YC, None, .53, .85, .50, .64, .95, cuadrada=.4, menton=.45, cejas=.6, pomulos=.4, nariz=.35)
+FICHAS['baronrojo']['cejas'] = 'eyebrow012'; FICHAS['baronrojo']['rasgos'].update({'eyebrows/eyebrows-angle-down': .35, 'head/head-fat-decr': .3, 'chin/chin-bones-incr': .4, 'torso/torso-vshape-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .15, 'arms/l-upperarm-shoulder-muscle-incr': .5, 'arms/r-upperarm-shoulder-muscle-incr': .5})
 ESCULPIDOS = {'hercules': 2.2, 'zeus': 1.4, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
