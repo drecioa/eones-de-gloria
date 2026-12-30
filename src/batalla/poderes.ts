@@ -12,7 +12,7 @@ import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
-import type { Luchador } from './luchador.ts';
+import { PRIMERO, QUIETO, type Luchador } from './luchador.ts';
 import { VUELO, sueltas } from './serpientes.ts';
 import { cadaCuadro, congelar, durante, espera, mundo } from './tiempo.ts';
 import { travesia } from './trirreme.ts';
@@ -256,8 +256,8 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   if (id === 'tercio') { // cala la pica y echa a andar poco a poco, que pesa
     l.animar('cala');
     void l.mirar(a.raiz.position);
-    await espera(0.45);
-    await l.correr(a.raiz.position, alcance!, 1, 0.484); // QUIETO y PRIMERO de animar.py
+    await espera(QUIETO);
+    await l.correr(a.raiz.position, alcance!, 1, PRIMERO);
   } else if (id === 'capitan') { // guarda la bengala y desenvaina antes de echar a correr
     l.animar('desenvaina');
     void l.mirar(a.raiz.position);
@@ -322,7 +322,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6);
   }
   await aplicar(evs, l);
-  await espera(inicio + l.duracion('ataque') * 0.82 - mundo.t);
+  await espera(inicio + (l.recula ? 0.86 : l.duracion('ataque') * 0.82) - mundo.t); // el que recula sale de la estocada antes de que «ataque» empiece a levantar la pica
 }
 
 const OTRO_BOCADO = 1.5; // cuándo vuelve a morder la momia: el mismo segundo que en animar.py
