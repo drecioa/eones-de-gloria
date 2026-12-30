@@ -15,6 +15,7 @@ import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
+import { prepararCanon } from './canon.ts';
 import { prepararCarro } from './carro.ts';
 import { prepararBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
@@ -116,6 +117,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
+  if (ids.has('agustina')) ids.add('canon');
   if (ids.has('patton')) ids.add('tanque');
   if (ids.has('eisenhower')) ids.add('lancha').add('marine');
   if (ids.has('cleopatra')) ids.add('aspid');
@@ -159,6 +161,7 @@ async function formar(avance: HTMLElement) {
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
+  if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
   if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
