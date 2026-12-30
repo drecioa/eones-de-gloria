@@ -28,7 +28,7 @@ botar() {
 }
 # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
 aligerar() {
-  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; rocinante|molino) parte=0.3 error=0.0008;; agustina) parte=0.3 error=0.0007;; hercules) parte=0.25 error=0.0012;; federico) parte=0.15 error=0.003;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán, las riendas de Rocinante y las aspas del molino; el pañuelo de Agustina y los rizos de Hércules se romperían
+  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; rocinante|molino) parte=0.3 error=0.0008;; agustina) parte=0.3 error=0.0007;; hercules|ishtar) parte=0.25 error=0.0012;; federico) parte=0.15 error=0.003;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán, las riendas de Rocinante y las aspas del molino; el pañuelo de Agustina y los rizos de Hércules se romperían
   npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/$1/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify true --simplify-ratio "$parte" --simplify-error "$error" \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size "${2:-1024}"
