@@ -33,8 +33,8 @@ const NUBES = (() => {
   t.needsUpdate = true;
   return t;
 })();
-/** Bocanada con bultos que arde y se vuelve humo. `v`: lo que lleva de vida, lo que lleva de fuego (1 = apagada) y su semilla. */
-const LLAMA = `uniform sampler2D nubes; varying vec4 c; varying vec3 v;
+/** Bocanada con bultos que arde y se vuelve humo. `v`: lo que lleva de vida, lo que lleva de fuego (1 = apagada) y su semilla. `densa`: su opacidad. */
+const LLAMA = `uniform sampler2D nubes; varying vec4 c; varying vec3 v; varying float densa;
   void main() {
     vec2 q = gl_PointCoord - .5;
     float g = (v.z - .5) * (5. + v.x * 1.6), d = length(q) * 2.;
@@ -45,7 +45,7 @@ const LLAMA = `uniform sampler2D nubes; varying vec4 c; varying vec3 v;
     vec3 humo = c.rgb * (.55 + .75 * m + .5 * (n - .5) - q.y * .7);
     vec3 fuego = mix(vec3(.5, .05, .01), vec3(1., .3, .03), smoothstep(.1, .45, calor));
     fuego = mix(fuego, vec3(1., .85, .45), smoothstep(.5, 1., calor));
-    gl_FragColor = vec4(mix(humo, fuego, smoothstep(.03, .3, calor)), a * (1. - v.x * v.x) * .92);
+    gl_FragColor = vec4(mix(humo, fuego, smoothstep(.03, .3, calor)), a * (1. - v.x * v.x) * max(densa, smoothstep(.03, .3, calor) * .92));
     #include <colorspace_fragment>
   }`;
 class Nube {
@@ -54,12 +54,12 @@ class Nube {
   private n = 0;
   constructor(mezcla: THREE.Blending, arde = false) {
     const atributo = (lado: number) => new THREE.BufferAttribute(new Float32Array(MAX * lado), lado).setUsage(THREE.DynamicDrawUsage);
-    this.a = { position: atributo(3), vel: atributo(3), datos: atributo(4), tinte: atributo(4), fuerza: atributo(2) };
+    this.a = { position: atributo(3), vel: atributo(3), datos: atributo(4), tinte: atributo(4), fuerza: atributo(3) };
     const g = new THREE.BufferGeometry();
     for (const [n, at] of Object.entries(this.a)) g.setAttribute(n, at);
     this.puntos = new THREE.Points(g, new THREE.ShaderMaterial({
       uniforms: { t: { value: 0 }, alto: { value: 1 }, nubes: { value: arde ? NUBES : null } },
-      vertexShader: `uniform float t, alto; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec2 fuerza; varying vec4 c; varying vec3 v;
+      vertexShader: `uniform float t, alto; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec3 fuerza; varying vec4 c; varying vec3 v; varying float densa;
         void main() {
           float e = t - datos.x, k = e / max(datos.y, .001);
           if (k < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
@@ -68,6 +68,7 @@ class Nube {
           vec4 m = viewMatrix * vec4(p, 1.);
           gl_Position = projectionMatrix * m;
           gl_PointSize = mix(datos.z, datos.w, k) * alto * projectionMatrix[1][1] / -m.z * .5;
+          densa = fuerza.z;
           v = vec3(k, e / max(tinte.a, .001), fract(dot(position, vec3(127.1, 311.7, 74.7))));
           c = vec4(tinte.rgb, tinte.a * smoothstep(0., .08, k) * (1. - k * k));
         }`,
@@ -83,23 +84,23 @@ class Nube {
     this.puntos.renderOrder = 5;
     scene.add(this.puntos);
   }
-  /** `tam` y `hasta` son el diámetro en metros al nacer y al morir; `peso`, la gravedad (negativa sube); `freno`, el rozamiento. */
-  nace(p: V, vel: V, vida: number, tam: number, hasta: number, color: THREE.Color, alfa: number, peso: number, freno: number) {
+  /** `tam` y `hasta` son el diámetro en metros al nacer y al morir; `peso`, la gravedad (negativa sube); `freno`, el rozamiento; `denso`, lo opaco que es el humo de las que arden. */
+  nace(p: V, vel: V, vida: number, tam: number, hasta: number, color: THREE.Color, alfa: number, peso: number, freno: number, denso = 0.92) {
     const i = this.n++ % MAX, { position, vel: ve, datos, tinte, fuerza } = this.a;
     position.setXYZ(i, p.x, p.y, p.z);
     ve.setXYZ(i, vel.x, vel.y, vel.z);
     datos.setXYZW(i, mundo.t, vida, tam, hasta);
     tinte.setXYZW(i, color.r, color.g, color.b, alfa);
-    fuerza.setXY(i, peso, freno);
+    fuerza.setXYZ(i, peso, freno, denso);
     for (const at of Object.values(this.a)) at.needsUpdate = true;
   }
 }
 const luces = new Nube(THREE.AdditiveBlending), humos = new Nube(THREE.NormalBlending), fuegos = new Nube(THREE.NormalBlending, true);
 const tono = new THREE.Color(), sale = v3(), rumbo = v3();
 
-interface Chorro { color: string; n: number; fuerza?: number; vida?: number; tam?: number; hasta?: number; peso?: number; freno?: number; radio?: number; sube?: number; alfa?: number; humo?: boolean; /** Bocanada que arde `alfa` segundos y luego es humo de su color. */ fuego?: boolean; hacia?: V }
+interface Chorro { color: string; n: number; fuerza?: number; vida?: number; tam?: number; hasta?: number; peso?: number; freno?: number; radio?: number; sube?: number; alfa?: number; humo?: boolean; /** Bocanada que arde `alfa` segundos y luego es humo de su color. */ fuego?: boolean; /** Opacidad de ese humo. */ denso?: number; hacia?: V }
 /** Suelta `n` partículas alrededor de un punto, en todas direcciones o hacia `hacia`. */
-export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hasta = 0, peso = 0, freno = 2, radio = 0.05, sube = 0, alfa = 1, humo = false, fuego = false, hacia }: Chorro) {
+export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hasta = 0, peso = 0, freno = 2, radio = 0.05, sube = 0, alfa = 1, humo = false, fuego = false, denso, hacia }: Chorro) {
   tono.set(color);
   for (let i = 0; i < n; i++) {
     rumbo.randomDirection();
@@ -107,7 +108,7 @@ export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hast
     rumbo.multiplyScalar(fuerza * azar(0.35, 1));
     if (hacia) rumbo.multiplyScalar(0.5).addScaledVector(hacia, fuerza * azar(0.5, 1));
     rumbo.y += sube * azar(0.6, 1);
-    (fuego ? fuegos : humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * piso.k * azar(0.6, 1.2), hasta * piso.k, tono, alfa, peso, freno);
+    (fuego ? fuegos : humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * piso.k * azar(0.6, 1.2), hasta * piso.k, tono, alfa, peso, freno, denso);
   }
 }
 /** Motas que nacen en un aro del suelo y suben: curas, auras y caídas. */
@@ -119,25 +120,67 @@ export function subir(p: V, color: string, n: number, radio = 0.5, vida = 1.1, t
 }
 export const polvo = (p: V, n = 8, fuerza = 1.6) => soltar(v3(p.x, 0.1, p.z), { color: piso.polvo, n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 });
 
-/** Estalla una bomba en el suelo: bola de fuego que se enrolla en humo, polvo a ras de suelo, tierra y brasas que saltan y cascotes que dejan estela. */
-export function estallido(p: V) {
-  const en = (y: number) => v3(p.x, y, p.z), HUMO = '#4d463f';
-  void alAire('HALO', en(0.6), '#ffd9a0', 1.5, 5, 0.16);
-  void fogonazo(en(1), '#ff9a40', 90, 0.55);
-  for (let i = 0; i < 44; i++) { // el polvo que barre la onda
-    const a = azar(0, 6.283), f = azar(3, 8);
-    fuegos.nace(v3(p.x + Math.cos(a) * 0.3, 0.12, p.z + Math.sin(a) * 0.3), v3(Math.cos(a) * f, azar(0.1, 0.7), Math.sin(a) * f), azar(0.9, 1.7), 0.35, azar(0.9, 1.5), tono.set(piso.polvo), 0, 0, 3.6);
+/** En los móviles salen menos bocanadas: lo que cuesta es pintar humo sobre humo. */
+const DENSIDAD = matchMedia('(pointer: coarse)').matches ? 0.6 : 1;
+const bocanadas = (n: number) => Math.max(1, Math.round(n * DENSIDAD));
+
+/** Cómo es un tiro. `k`: tamaño, 1 en las armas de mano; `negra`: pólvora negra, de humareda blanca que tarda en irse; `destello`: si alumbra; `vaina`: metros de la boca a la recámara de las que escupen el casquillo. */
+export interface Tiro { k?: number; negra?: boolean; destello?: boolean; vaina?: number }
+/** Lo que sale de la boca de un arma de fuego que tira hacia `a`: fogonazo, lengua de fuego, granos de pólvora encendidos, humo y casquillo. */
+export function detonar(boca: V, a: V, { k = 1, negra = false, destello = true, vaina = 0 }: Tiro = {}) {
+  const hacia = a.clone().sub(boca).normalize(), en = (d: number) => boca.clone().addScaledVector(hacia, d * k), raiz = Math.sqrt(k);
+  if (destello) {
+    void alAire('DESTELLO', en(0.1), '#ffd08a', 0.3 * k, 1.7 * k, 0.14);
+    void alAire('HALO', en(0.2), '#ff9a40', 0.5 * k, 1.4 * k, 0.18, 0.8);
+    void fogonazo(boca, '#ffa04a', 38 * raiz, 0.22);
   }
-  soltar(en(0.5), { color: HUMO, n: 46, fuerza: 1.5, sube: 4.6, vida: 2.6, tam: 0.7, hasta: 2.1, alfa: 0.35, peso: -0.5, freno: 2, radio: 0.4, fuego: true }); // la columna
-  soltar(en(0.45), { color: HUMO, n: 95, fuerza: 5.8, sube: 2.4, vida: 1.5, tam: 0.55, hasta: 1.35, alfa: 0.55, peso: -1.2, freno: 4, radio: 0.4, fuego: true }); // la bola de fuego
-  soltar(en(0.2), { color: '#4a3f35', n: 220, fuerza: 4.8, sube: 7.5, vida: 1.5, tam: 0.13, hasta: 0.09, peso: 11, freno: 0.5, humo: true, radio: 0.4 }); // tierra
-  soltar(en(0.4), { color: '#ffa040', n: 120, fuerza: 8, sube: 4, vida: 1.1, tam: 0.07, hasta: 0.02, peso: 7, freno: 1, radio: 0.3 }); // brasas
-  for (let i = 0; i < 6; i++) { // cascotes humeantes
-    const a = (i + azar(0, 0.8)) * 1.047, f = azar(2.4, 4.8), alza = azar(5, 8), dura = azar(0.5, 0.8), va = v3();
-    let cada = 0.2; // ya fuera de la bola de fuego
-    void durante(dura, (k) => {
-      const e = k * dura;
-      for (; cada <= e; cada += 0.01) fuegos.nace(va.set(p.x + Math.cos(a) * f * cada, Math.max(0.05, 0.3 + alza * cada - 5.5 * cada * cada), p.z + Math.sin(a) * f * cada), rumbo.randomDirection().multiplyScalar(0.3), azar(0.4, 1), azar(0.2, 0.36) * (1 - k * 0.4), azar(0.5, 0.85), tono.set(HUMO), 0.04, 0, 2);
+  for (let i = 0; i < 5; i++) soltar(en(0.06 + 0.12 * i), { color: '#4d463f', n: 2, fuerza: 1.4 * k, hacia, vida: 0.2, tam: (0.34 - 0.05 * i) * k, hasta: 0.12 * k, alfa: 0.3, freno: 6, radio: 0.03 * k, fuego: true }); // la lengua
+  soltar(boca, { color: '#ffb35a', n: Math.round(16 * k), fuerza: 6 * raiz, hacia, vida: 0.32, tam: 0.06 * raiz, hasta: 0.02, peso: 5, freno: 1.5 });
+  soltar(en(0.2), { color: negra ? '#dcd6cc' : '#a8a29a', n: bocanadas((negra ? 20 : destello ? 12 : 7) * raiz), fuerza: (negra ? 2.6 : 1.8) * raiz, hacia, sube: 0.3, vida: negra ? 2.8 : 1.6, tam: 0.26 * k, hasta: (negra ? 1.75 : 1.05) * k ** 0.6, alfa: 0.05, denso: negra ? 0.8 : 0.55, peso: -0.15, freno: 3.2, radio: 0.05 * k, fuego: true });
+  if (k > 1.5) for (const l of [-1, 1]) soltar(boca, { color: '#c8c0b6', n: bocanadas(5 * raiz), fuerza: 2.6 * raiz, hacia: v3(-hacia.z * l, 0.1, hacia.x * l), vida: 1.1, tam: 0.16 * k, hasta: 0.5 * k, alfa: 0.07, denso: 0.4, freno: 4, fuego: true }); // lo que escapa a los lados
+  if (vaina) soltar(boca.clone().addScaledVector(hacia, -vaina), { color: '#e0a845', n: 1, fuerza: 0.9, hacia: v3(-hacia.z, 0, hacia.x), sube: 2.4, vida: 0.9, tam: 0.07, hasta: 0.07, peso: 9.8, freno: 0.2, humo: true });
+}
+/** El hilo de humo que sigue saliendo de la boca después del tiro. */
+export function humear(boca: () => V, dura = 0.9, k = 1) {
+  let cada = 0;
+  return durante(dura, (e) => {
+    if (e * dura < cada) return;
+    cada += 0.05 + 0.12 * e;
+    soltar(boca(), { color: '#cfc9c0', n: 1, fuerza: 0.08, sube: 0.5, vida: 1.1, tam: 0.07 * k, hasta: 0.35 * k, alfa: 0, denso: 0.3 * (1 - e), freno: 0.6, radio: 0.01, fuego: true });
+  });
+}
+/** Donde da una bala de mano: chispas y una nubecilla que saltan hacia atrás. */
+export function impacto(p: V, desde: V) {
+  const hacia = desde.clone().sub(p).normalize(), cerca = p.clone().addScaledVector(hacia, 0.25);
+  soltar(cerca, { color: '#ffd08a', n: 12, fuerza: 3.6, hacia, sube: 0.8, vida: 0.32, tam: 0.06, hasta: 0.02, peso: 8, freno: 1 });
+  soltar(cerca, { color: '#9a9084', n: bocanadas(4), fuerza: 1.1, hacia, vida: 0.7, tam: 0.14, hasta: 0.5, alfa: 0, denso: 0.35, fuego: true });
+}
+
+/** Bola de fuego que sube y se enrolla en humo, con brasas. Sin luz ni destello: los pone quien la usa. */
+export function bolaDeFuego(p: V, k = 1) {
+  const HUMO = '#4d463f', v = k ** 0.6;
+  soltar(p, { color: HUMO, n: bocanadas(10 * k), fuerza: 0.7 * v, sube: 1.5 * v, vida: 3.6, tam: 0.8 * k, hasta: 2.6 * k, alfa: 0.1, denso: 0.3, peso: -0.2, freno: 1.2, radio: 0.5 * k, fuego: true }); // el humo que se queda
+  soltar(p, { color: HUMO, n: bocanadas(46 * k), fuerza: 1.5 * v, sube: 4.6 * v, vida: 2.6 * v, tam: 0.7 * k, hasta: 2.1 * k, alfa: 0.35, peso: -0.5, freno: 2, radio: 0.4 * k, fuego: true }); // la columna
+  soltar(p, { color: HUMO, n: bocanadas(95 * k), fuerza: 5.8 * v, sube: 2.4 * v, vida: 1.5 * v, tam: 0.55 * k, hasta: 1.35 * k, alfa: 0.55 * v, peso: -1.2, freno: 4, radio: 0.4 * k, fuego: true });
+  soltar(p, { color: '#ffa040', n: Math.round(120 * k), fuerza: 8 * v, sube: 4 * v, vida: 1.1 * v, tam: 0.07 * v, hasta: 0.02, peso: 7, freno: 1 / v ** 2, radio: 0.3 * k }); // brasas
+}
+/** Estalla algo en el suelo: bola de fuego, polvo a ras de suelo, tierra que salta y cascotes que dejan estela. `k`: 1 una bomba de aviación, dos tercios un cañonazo. */
+export function estallido(p: V, k = 1) {
+  const en = (y: number) => v3(p.x, y * k, p.z), v = k ** 0.6;
+  void alAire('HALO', en(0.6), '#ffd9a0', 1.5 * k, 5 * k, 0.16);
+  void fogonazo(en(1), '#ff9a40', 90 * v, 0.55 * v);
+  for (let i = bocanadas(44 * k); i > 0; i--) { // el polvo que barre la onda
+    const a = azar(0, 6.283), f = azar(3, 8) * v;
+    fuegos.nace(v3(p.x + Math.cos(a) * 0.3 * k, 0.12, p.z + Math.sin(a) * 0.3 * k), v3(Math.cos(a) * f, azar(0.1, 0.7), Math.sin(a) * f), azar(0.9, 1.7), 0.35 * k, azar(0.9, 1.5) * k, tono.set(piso.polvo), 0, 0, 3.6);
+  }
+  bolaDeFuego(en(0.48), k);
+  soltar(en(0.2), { color: '#4a3f35', n: Math.round(220 * k), fuerza: 4.8 * v, sube: 7.5 * v, vida: 1.5 * v, tam: 0.13 * v, hasta: 0.09 * v, peso: 11, freno: 0.5, humo: true, radio: 0.4 * k }); // tierra
+  for (let i = 0; i < 6 * k; i++) { // cascotes humeantes
+    const a = (i + azar(0, 0.8)) * (1.047 / k), f = azar(2.4, 4.8) * v, alza = azar(5, 8) * v, dura = azar(0.5, 0.8) * v, va = v3();
+    let cada = 0.2 * v; // ya fuera de la bola de fuego
+    void durante(dura, (x) => {
+      const e = x * dura;
+      for (; cada <= e; cada += 0.01) fuegos.nace(va.set(p.x + Math.cos(a) * f * cada, Math.max(0.05, 0.3 * k + alza * cada - 5.5 * cada * cada), p.z + Math.sin(a) * f * cada), rumbo.randomDirection().multiplyScalar(0.3), azar(0.4, 1), azar(0.2, 0.36) * v * (1 - x * 0.4), azar(0.5, 0.85) * v, tono.set('#4d463f'), 0.04, 0, 2);
     });
   }
 }

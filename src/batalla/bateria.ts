@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { piso, polvo, soltar, v3 } from './efectos.ts';
+import { humear, piso, polvo, soltar, v3 } from './efectos.ts';
 import { camera, renderer, scene } from './escenario.ts';
 import { durante } from './tiempo.ts';
 
@@ -51,7 +51,7 @@ export function emplazarBateria(bando: number, blanco: THREE.Vector3) {
       return durante(0.58, (k) => { tubo.position.copy(sitio); tubo.translateY(-RECULA * (k < 0.12 ? k / 0.12 : (1 - (k - 0.12) / 0.88) ** 2)); });
     },
     /** Lo que sigue saliendo de la boca después del tiro. */
-    humear(i: number) { soltar(this.boca(i), { color: '#b8b0a8', n: 10, fuerza: 0.4, sube: 0.7, vida: 1.6, tam: 0.18, hasta: 0.8, alfa: 0.3, humo: true }); },
+    humear(i: number) { return humear(() => this.boca(i), 1.6, 2.5); },
     async retirar() { for (const { raiz } of piezas) raiz.traverse((o) => { o.castShadow = false; }); await velar(1, 0, 0.5); for (const { raiz } of piezas) scene.remove(raiz); },
   };
 }
