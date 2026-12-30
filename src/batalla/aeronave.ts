@@ -19,7 +19,6 @@ function pieza(geo: THREE.BufferGeometry, color: string, talla: Trio, sitio: Tri
 }
 const caja = (color: string, talla: Trio, sitio: Trio, giro?: number) => pieza(CUBO, color, talla, sitio, giro);
 const bola = (color: string, r: number, sitio: Trio) => pieza(ESFERA, color, [r, r, r], sitio);
-const jinete = (ropa: string, piel: string, x: number, y: number) => [caja(ropa, [0.34, 0.5, 0.34], [x, y + 0.25, 0]), bola(piel, 0.19, [x, y + 0.68, 0])];
 const helice = (m: THREE.Mesh) => { m.name = 'helice'; return m; };
 
 const motor = () => [caja('#5b5f68', [0.95, 0.45, 0.45], [0, 0, 0]), caja('#3a3d44', [0.1, 0.1, 0.9], [0, 0.1, -0.5]), helice(caja('#5b3a20', [0.06, 1.4, 0.13], [0.52, 0, 0]))];
@@ -30,13 +29,13 @@ export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; esca
   sleipnir: { glb: ['sleipnir', 'odin'], escala: 0.78, y: -1.25, barras: 2.05 },
   nube: { glb: ['nube', 'wukong'], escala: 0.78, y: -0.4, barras: 1.85 },
   simurgh: { glb: ['simurgh', 'rostam'], escala: 0.64, y: -0.15, barras: 1.8 },
+  planeador: { glb: ['planeador', 'abderraman'], escala: 0.7, y: -0.5, barras: 1.75 },
+  carro: { glb: ['cabras', 'thor'], escala: 0.66, y: -1, barras: 1.8 },
 };
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
 // shortcut: figuras provisionales, hasta que cada aeronave tenga su modelo en MODELOS. Todas miran hacia +x.
 const FORMAS: Record<string, () => THREE.Mesh[]> = {
-  carro: () => [caja('#6a4a2a', [0.8, 0.45, 0.8], [-0.45, 0, 0]), bola('#d9b24a', 0.3, [-0.45, -0.2, 0.48]), bola('#d9b24a', 0.3, [-0.45, -0.2, -0.48]), ...[0.25, -0.25].flatMap((z) => [caja('#e8e0d0', [0.7, 0.34, 0.26], [0.7, 0, z]), bola('#e8e0d0', 0.18, [1.15, 0.2, z]), caja('#7a6a50', [0.06, 0.35, 0.06], [1.1, 0.45, z], 0.5)]), ...jinete('#8a2a2a', '#e7c3a0', -0.45, 0.2), caja('#aab4c0', [0.4, 0.25, 0.25], [-0.1, 0.95, 0.3])],
   b17: () => [caja('#6a7248', [2.4, 0.42, 0.42], [0, 0, 0]), caja('#6a7248', [0.5, 0.09, 3.2], [0.25, 0.08, 0]), caja('#59613c', [0.35, 0.75, 0.07], [-1.05, 0.4, 0]), caja('#59613c', [0.35, 0.06, 1.2], [-1.05, 0.12, 0]), bola('#bcd8e8', 0.22, [1.2, 0, 0]), ...[-1.1, -0.55, 0.55, 1.1].flatMap((z) => [caja('#4a5030', [0.45, 0.2, 0.2], [0.5, 0.05, z]), helice(caja('#22241c', [0.04, 0.6, 0.07], [0.76, 0.05, z]))])],
-  planeador: () => [...[1, -1].map((z) => caja('#f2ead2', [0.7, 0.06, 1.4], [0, 0.35, z * 0.72])), caja('#8a6238', [0.08, 0.1, 2.9], [0.36, 0.35, 0]), caja('#8a6238', [1.3, 0.07, 0.07], [-0.3, 0.3, 0]), caja('#2f7a52', [0.85, 0.28, 0.32], [-0.1, 0, 0]), bola('#d8a880', 0.18, [0.5, 0.08, 0]), caja('#f8f4e8', [0.26, 0.14, 0.3], [0.48, 0.25, 0])],
   zepelin: () => [pieza(ESFERA, '#b9b2a0', [5.1, 1.65, 1.65], [0, 0, 0]), ...[-3, -1.5, 0, 1.5, 3].map((x) => { const r = 2.36 * Math.sqrt(1 - (x / 5.1) ** 2); return caja('#8f8876', [0.12, r, r], [x, 0, 0]); }),
     ...[1.1, -1.1].flatMap((d) => [caja('#3a3d44', [1.3, 1.4, 0.1], [-4.3, d, 0]), caja('#3a3d44', [1.3, 0.1, 1.4], [-4.3, 0, d])]), caja('#f4f1e8', [1.5, 0.9, 0.06], [1.5, 0.35, 1.62]), caja('#17181c', [1.1, 0.16, 0.07], [1.5, 0.35, 1.65]), caja('#17181c', [0.16, 0.7, 0.07], [1.5, 0.35, 1.65])],
   gondola: () => [caja('#4a4d55', [1.8, 0.65, 0.8], [0, 0, 0]), caja('#9ec4d8', [0.5, 0.3, 0.84], [0.62, 0.08, 0]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, 0.2]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, -0.2]), bola('#e7c3a0', 0.2, [0.1, 0.1, 0.55]), caja('#17181c', [0.34, 0.14, 0.34], [0.1, 0.3, 0.55]), caja('#d9b24a', [0.06, 0.24, 0.06], [0.1, 0.45, 0.55])],
