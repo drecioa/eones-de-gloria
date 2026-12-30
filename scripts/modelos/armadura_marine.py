@@ -87,24 +87,7 @@ for l, s in (('l', 1), ('r', -1)):
     relieve('cierre', S, [(u1 + s * .012, .02 + .96 * i / 20) for i in range(21)], .011, LONA, w, .0040); linea('cierre_h', [S(uf - s * .105, .02 + .95 * i / 20, .001) for i in range(21)], LONA, .0024, w)
     for i, v in enumerate((.09, .30, .50, .64, .80, .93)):
         relieve('trabilla', S, [(uf - s * (.100 - .100 * t / 8), v) for t in range(9)], .0125, LONA, w, .0050); p = S(uf, v, .0035); boton(p, S(uf, v, .02) - p, .0098, w)
-    # botas de cuero con puntera, cordones y suela gruesa
-    escarpe(l, BOTA, 0); ES = piezas[-1]; PI = ES.data.vertices; xm = sum(v.co.x for v in PI) / len(PI)
-    for v in PI: v.co = V((xm + (v.co.x - xm) * mezcla(1.10, 1.30, paso(-.13, -.21, v.co.y)), v.co.y * 1.04, v.co.z * mezcla(1.24, 1.36, paso(-.05, .02, v.co.y)) + .010))
-    PI = [v.co for v in ES.data.vertices]; yt = max(p.y for p in PI); AE = superficie('escarpe_' + l)[0]; xc = sum(p.x for p in PI if p.y < -.12) / sum(p.y < -.12 for p in PI); pie_ = lambda p, l=l: {'foot_' + l: 1}
-    baja = lambda x, y, h=.001: (lambda q: q[0] + V((0, 0, h)) if q[0] else None)(AE.ray_cast(V((x, y, .25)), V((0, 0, -1)))); yp = min(p.y for p in PI) + .078
-    pesar(tubo('puntera', [q for x in range(-36, 37, 4) if (q := baja(xc + x * .001, yp + .000012 * x * x))], .0020, BOTA, False, 4), lambda p, l=l: {'ball_' + l: 1})
-    for x in (.021, -.021): pesar(tubo('ojetera', [q for i in range(9) if (q := baja(xc * .45 + H['foot_' + l].x * .55 + x, yp + .030 + .062 * i / 8))], .0026, BOTA, False, 4), pie_)
-    for i in range(4):
-        y = yp + .040 + .0155 * i; x0 = xc * .45 + H['foot_' + l].x * .55
-        for a in (1, -1):
-            if (P := [q for t in range(7) if (q := baja(x0 + a * mezcla(-.017, .017, t / 6), y + .0155 * t / 6, .0028))]): pesar(tubo('cordon', P, .0021, 'cordon_m', False, 5), pie_); esfera('ojete', P[0], .0036, 'hebilla_m', pie_, (1, 1, .6))
-    ya, NS = min(p.y for p in PI), 26; bajos = [p for p in PI if p.z < .06]; CO = []  # la suela sigue el contorno del zapato y sobresale un dedo
-    for i in range(NS):
-        y = mezcla(ya + .016, yt - .012, i / (NS - 1)); f = [p.x for p in bajos if abs(p.y - y) < .012]; CO.append((y, min(f), max(f)))
-    for _ in range(3): CO = [tuple((CO[max(0, i - 1)][k] + 2 * CO[i][k] + CO[min(NS - 1, i + 1)][k]) / 4 for k in range(3)) for i in range(NS)]
-    lazo = [V((b + .005, y, 0)) for y, _, b in CO] + [V((mezcla(CO[-1][2], CO[-1][1], t), yt + .004, 0)) for t in (.2, .5, .8)] + [V((a_ - .005, y, 0)) for y, a_, _ in CO[::-1]] + [V((mezcla(CO[0][1], CO[0][2], t), ya - .004 - .016 * math.sin(math.pi * t) ** .8, 0)) for t in (.15, .35, .5, .65, .85)]; cs = sum(lazo, V()) / len(lazo)
-    corte_ = [(0, .034), (.95, .034), (1, .031), (1, .016), (.97, .014), (.985, .012), (.985, .001), (0, .001)]
-    pesar(rejilla('suela', lambda u, v: (lambda c, p: cs + (p - cs) * c[0] + V((0, 0, c[1])))(corte_[round(v * 7)], lazo[round(u * len(lazo)) % len(lazo)]), len(lazo), 7, 'suela_m', True), lambda p, l=l, b=H['ball_' + l]: {'ball_' + l: 1 - paso(b.y - .02, b.y + .03, p.y), 'foot_' + l: paso(b.y - .02, b.y + .03, p.y)})
+    bota_cordones(l, BOTA, 'suela_m', 'cordon_m', 'hebilla_m')
 
 # --- correaje de lona: cinturón con su enganche, tirantes en aspa, cartucheras, cantimplora y botiquín
 def fuera_j(a, z):
