@@ -872,17 +872,20 @@ OIDO = V((.13, -.80, .84)); en_m_ = lambda x, y, z: V((x, y, z)) / TALLA
 CEBA = dict(funda=1, apunta=1, pel=V((.03, -.25, -.15)), pyaw=2, ppit=12, yaw=4, pit=30, hyaw=-2, hpit=-6, pieI=en_m_(.04, -.40, 0), pieIy=6, talD=24, garraD=1, codoD=V((-.9, .1, -.5)),
             manoI=en_m_(.17, -.93, .80), codoI=V((.9, .1, -.2)), asta=V((-1, .05, .05)), dedosI=V((.05, -1, -.12)), garra=.12)
 def canonazo():
-    tira = dict(apunta=1, pomo=1, codoD=V((-.8, -.5, -.5)), manoI=en_m_(.31, .10, .95), codoI=V((.6, .9, -.1)))
-    cruza = pose(apunta=1, saca=.36, pyaw=-8, yaw=4, hpit=4, manoD=en_m_(-.17, -.46, 1.16), codoD=V((-.8, .1, -.6)), lanza=V((-.08, -.45, -1)))
-    entra = pose(**tira, saca=.36, manoD=en_m_(-.12, -.42, 1.30), pyaw=-8, yaw=8, hpit=5); dentro = dict(**tira, saca=0, manoD=en_m_(.02, -.32, 1.14), pyaw=-8, yaw=16, hpit=10, hyaw=0)
-    suelta = pose(**{**dentro, 'pomo': 0, 'funda': 1, 'garraD': .3, 'yaw': 8, 'hpit': 7, 'manoD': en_m_(-.02, -.42, 1.10), 'lanza': V((.8, -.4, .3))})
-    mecha = pose(funda=1, apunta=.6, garraD=.8, pyaw=-6, yaw=0, hpit=8, manoD=en_m_(-.24, -.36, 1.04), codoD=V((-.8, .5, -.5)), lanza=V((.30, -.8, .45)))
+    tira = dict(apunta=1, pomo=1, codoD=V((-.8, -.5, -.5)))
+    # la izquierda no espera quieta: va a la cadera, sujeta la faja mientras entra la hoja, cede con ella y se marcha hacia el cañón
+    faja = lambda x, y, z, **k: dict(manoI=en_m_(x, y, z), codoI=V((.8, .75, -.1)), asta=V((-.15, -.25, 1)), dedosI=V((-.35, -1, -.25)), garra=.45, **k)
+    cruza = pose(**faja(.30, -.13, 1.00), apunta=1, saca=.36, pyaw=-8, yaw=4, hpit=4, manoD=en_m_(-.17, -.46, 1.16), codoD=V((-.8, .1, -.6)), lanza=V((-.08, -.45, -1)))
+    entra = pose(**tira, **faja(.20, -.13, 1.095), saca=.36, manoD=en_m_(-.12, -.42, 1.30), pyaw=-8, yaw=8, hpit=5); dentro = dict(**tira, **faja(.195, -.085, 1.07), saca=0, manoD=en_m_(.02, -.32, 1.14), pyaw=-8, yaw=16, hpit=10, hyaw=0)
+    suelta = pose(**{**dentro, 'pomo': 0, 'funda': 1, 'garraD': .3, 'yaw': 8, 'hpit': 7, 'manoI': en_m_(.27, -.12, 1.05), 'manoD': en_m_(-.02, -.42, 1.10), 'lanza': V((.8, -.4, .3))})
+    mecha = pose(manoI=en_m_(.31, -.24, .99), codoI=V((.8, .6, -.2)), asta=V((-.5, -.5, .5)), dedosI=V((-.05, -1, -.5)), funda=1, apunta=.6, garraD=.8, pyaw=-6, yaw=0, hpit=8, manoD=en_m_(-.24, -.36, 1.04), codoD=V((-.8, .5, -.5)), lanza=V((.30, -.8, .45)))
     lleva = pose(**{**CEBA, 'pel': V((.01, -.08, -.05)), 'ppit': 4, 'pit': 10, 'hpit': 2, 'pieI': en_m_(.09, -.24, .06), 'talD': 6, 'manoD': en_m_(-.24, -.52, 1.16), 'codoD': V((-.8, .3, -.6)), 'lanza': V((.25, -.95, .15)), 'manoI': en_m_(.24, -.50, 1.02)})
     acerca = lambda z, y, **k: pose(**{**CEBA, 'manoD': OIDO / TALLA + en_m_(-.10, .19 + y, .10 + z), 'lanza': V((.42, -.81, -.42 + 2.4 * z)), **k})
     huye = dict(CEBA, pel=V((-.09, .07, -.08)), pyaw=-24, ppit=0, yaw=-14, pit=-2, hyaw=-10, hpit=12, pieI=BASE['pieI'], pieIy=BASE['pieIy'], talD=0, manoI=en_m_(.30, -.34, 1.26), codoI=V((.35, .6, -1)), asta=V((-.5, .2, .9)), dedosI=V((-.45, -.1, 1)), garra=.35, manoD=en_m_(-.46, -.20, 1.02), codoD=V((-.6, .7, -.5)), lanza=V((-.35, -.85, .35)))
     calma = pose(**{**huye, 'pel': V((-.04, .03, -.04)), 'pyaw': -10, 'yaw': -2, 'pit': 1, 'hyaw': 2, 'hpit': 0, 'manoI': en_m_(.31, -.16, 1.00), 'codoI': V((.7, .8, -.1)), 'asta': BASE['asta'], 'dedosI': BASE['dedosI'], 'manoD': en_m_(-.33, -.34, 1.02), 'garraD': .5})
     return [(0, BAJA), (.34, cruza), (.62, entra), (.96, pose(**dentro)), (1.02, pose(**dentro, funda=1)), (1.20, suelta), (1.42, mecha), (1.76, lleva), (2.08, acerca(.11, 0)), (2.22, acerca(.10, 0)), (2.42, acerca(0, 0)), (2.62, acerca(-.005, 0)),
-        (2.72, pose(**{**huye, 'pel': V((-.03, -.06, -.09)), 'pieI': en_m_(.10, -.24, .07), 'manoI': en_m_(.22, -.58, 1.16), 'manoD': en_m_(-.24, -.50, 1.06), 'lanza': V((.1, -1, .1)), 'pyaw': -10, 'yaw': -6, 'pit': 10})), (2.86, pose(**huye)), (3.04, pose(**{**huye, 'pel': V((-.09, .08, -.10))})), (3.46, calma), (3.70, suelta), (3.90, pose(**dentro, funda=1)), (3.96, pose(**dentro)), (4.26, entra), (4.52, cruza), (4.95, BAJA)]
+        (2.78, pose(**{**huye, 'pel': V((-.01, -.14, -.12)), 'pieI': en_m_(.09, -.28, .025), 'talD': 10, 'manoI': en_m_(.22, -.62, 1.10), 'manoD': en_m_(-.22, -.52, 1.06), 'lanza': V((.1, -1, .1)), 'pyaw': -8, 'yaw': -4, 'pit': 14})),
+        (3.02, pose(**huye)), (3.20, pose(**{**huye, 'pel': V((-.09, .08, -.085))})), (3.50, calma), (3.72, suelta), (3.90, pose(**dentro, funda=1)), (3.96, pose(**dentro)), (4.26, entra), (4.52, cruza), (4.95, BAJA)]
 def dia_d():
     lee = lambda y, h, **k: pose(**{**dict(pel=V((0, .02, -.015)), pyaw=-4, yaw=y, pit=5, hyaw=h, hpit=22, garraD=.75, garraI=.75, manoD=V((-.235, -.43, 1.20)), codoD=V((-.7, .5, -.7)), lanza=V((.25, -.45, .85)), dedosD=V((.25, -.85, -.45)),
         manoI=V((.235, -.43, 1.20)), codoI=V((.7, .5, -.7)), asta=V((-.25, -.45, .85)), dedosI=V((-.25, -.85, -.45))), **k})

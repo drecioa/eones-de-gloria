@@ -23,7 +23,7 @@ export async function prepararCanon({ scene: s }: GLTF) {
     o.material.alphaHash = true;
     telas.push(o.material);
   });
-  for (const n of ['tubo', 'boca', 'oido', 'rueda_l', 'rueda_r', 'bola', 'mecha']) {
+  for (const n of ['tubo', 'boca', 'oido', 'rueda_l', 'rueda_r', 'bola', 'pila', 'mecha']) {
     hueso[n] = s.getObjectByName(n)!;
     reposo[n] = { sitio: hueso[n].position.clone(), giro: hueso[n].quaternion.clone() };
   }
@@ -67,15 +67,15 @@ export function emplazar(l: Luchador) {
   return {
     oido: () => en('oido'),
     boca: () => en('boca'),
-    /** El culatazo: el tubo cabecea y todo recula sobre sus ruedas, levantando polvo. */
+    /** El culatazo: recula a ras de suelo sobre sus ruedas, levantando polvo. Las balas apiladas se quedan donde están. */
     recular() {
-      const giro = RECULA / (RADIO * raiz.scale.x);
+      const pila = hueso.pila.matrixWorld.clone(), giro = RECULA / (RADIO * raiz.scale.x);
       return durante(0.75, (k) => {
-        const e = 1 - (1 - k) ** 3, salto = Math.sin(Math.PI * Math.min(1, k * 2.2)) * 0.03;
-        raiz.position.copy(sitio).addScaledVector(atras, RECULA * e).setY(salto);
+        const e = 1 - (1 - k) ** 3;
+        raiz.position.copy(sitio).addScaledVector(atras, RECULA * e);
         for (const n of ['rueda_l', 'rueda_r']) hueso[n].quaternion.copy(reposo[n].giro).multiply(new THREE.Quaternion().setFromAxisAngle(v3(0, 1, 0), -giro * e));
-        hueso.tubo.quaternion.copy(reposo.tubo.giro).multiply(new THREE.Quaternion().setFromAxisAngle(v3(1, 0, 0), -0.07 * Math.exp(-k * 6) * Math.sin(k * 26)));
         raiz.updateMatrixWorld(true);
+        llevar(hueso.pila, pila);
         if (Math.random() < 0.5 * (1 - k)) for (const n of ['rueda_l', 'rueda_r']) soltar(en(n).setY(0.06), { color: piso.polvo, n: 2, fuerza: 0.8, vida: 1, tam: 0.2, hasta: 0.9, sube: 0.3, alfa: 0.3, humo: true, radio: 0.12 });
       });
     },

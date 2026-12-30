@@ -12,7 +12,7 @@ P = lambda x, y, X=0: V((X, (x - 256) * K, (550 - y) * K))  # píxel del perfil 
 EJE = P(256, 390); XR = .305; ZT = P(0, 246).z; MUN = P(290, 262)
 
 rig = bpy.data.objects.new('Esqueleto', bpy.data.armatures.new('Esqueleto')); sc.collection.objects.link(rig); MECHA = V((1, 0, .5))
-HU = {'canon': (V(), V((0, 0, 1)), None), 'tubo': (MUN, V((0, -1, 0)), 'canon'), 'boca': (P(20, 246), V((0, -1, 0)), 'tubo'), 'oido': (P(452, 178), V((0, 0, 1)), 'tubo'), 'rueda_l': (EJE + V((XR, 0, 0)), V((1, 0, 0)), 'canon'), 'rueda_r': (EJE - V((XR, 0, 0)), V((1, 0, 0)), 'canon'), 'bola': (V((-1, 0, .5)), V((0, 0, 1)), None), 'mecha': (MECHA, V((0, 0, 1)), None)}
+HU = {'canon': (V(), V((0, 0, 1)), None), 'tubo': (MUN, V((0, -1, 0)), 'canon'), 'boca': (P(20, 246), V((0, -1, 0)), 'tubo'), 'oido': (P(452, 178), V((0, 0, 1)), 'tubo'), 'rueda_l': (EJE + V((XR, 0, 0)), V((1, 0, 0)), 'canon'), 'rueda_r': (EJE - V((XR, 0, 0)), V((1, 0, 0)), 'canon'), 'bola': (V((-1, 0, .5)), V((0, 0, 1)), None), 'pila': (V((.62, .38, 0)), V((0, 0, 1)), None), 'mecha': (MECHA, V((0, 0, 1)), None)}
 activar(rig); bpy.ops.object.mode_set(mode='EDIT')
 for n, (c, d, pa) in HU.items(): b = rig.data.edit_bones.new(n); b.head = c; b.tail = c + d * .15; b.roll = 0; b.parent = rig.data.edit_bones[pa] if pa else None
 bpy.ops.object.mode_set(mode='OBJECT')
@@ -64,7 +64,7 @@ for l, s in (('l', 1), ('r', -1)):
 # --- balas: la que dispara y las cuatro del suelo
 def bala(c, w, r=.074): pesar(torno('bala', [(r * sen(pi * i / 14), -r * cos(pi * i / 14)) for i in range(15)], 24, 'bala_c', Matrix.Translation(c) @ Matrix.Rotation(random.uniform(0, 3), 4, V((1, random.random(), 0)).normalized())), w)
 bala(HU['bola'][0], en('bola')); PI_ = V((.62, .38, 0))
-for x, y, z in ((0, 0, .074), (.150, .006, .074), (.072, .134, .074), (.074, .047, .196)): bala(PI_ + V((x, y, z)), CA)
+for x, y, z in ((0, 0, .074), (.150, .006, .074), (.072, .134, .074), (.074, .047, .196)): bala(PI_ + V((x, y, z)), en('pila'))  # hueso propio: se quedan en el suelo cuando el cañón recula
 
 # --- mecha: cuerda de tres cabos con la punta quemada; el hueso está en el puño y la mecha sube por z
 def cuerda(t): return MECHA + V((-.034 * math.sin(pi * t), 0, mezcla(-.070, .235, t)))
