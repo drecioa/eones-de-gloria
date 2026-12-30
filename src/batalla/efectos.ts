@@ -414,9 +414,10 @@ export async function orbe(a: V, b: V, color: string, tam: number, rapidez = 13,
 const balas = Array.from({ length: 24 }, () => { const b = new THREE.Mesh(new THREE.IcosahedronGeometry(0.055, 1), new THREE.MeshStandardMaterial({ color: '#17171b', metalness: 0.6, roughness: 0.5 })); b.visible = false; scene.add(b); return b; });
 let nBala = 0;
 /** Bala de cañón que cae en parábola. `alza` son los metros que sube a mitad de camino. */
-export async function bala(a: V, b: V, rapidez = 16, alza = 0.6, humo = '#b9b2ac') {
+export async function bala(a: V, b: V, rapidez = 16, alza = 0.6, humo = '#b9b2ac', talla = 1) {
   const o = balas[nBala++ % balas.length], antes = v3();
   o.visible = true;
+  o.scale.setScalar(talla);
   o.position.copy(a);
   void estela(() => [o.position.clone().add(v3(0, 0.03, 0)), o.position.clone().sub(v3(0, 0.03, 0))], '#ffcf9a', a.distanceTo(b) / rapidez, 0.1);
   await durante(a.distanceTo(b) / rapidez, (k) => {

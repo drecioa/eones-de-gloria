@@ -232,11 +232,11 @@ def melena_lisa(color, zp, grueso=.008, onda=.0025, puntas=.022, cara=(1.05, 1.4
         if p.z < zf and k < 1: q, n = piel.find_nearest(V((p.x, p.y, zf)))[:2]; p = p.lerp(q + n * frente[1], 1 - k)
         return p
     return pesar(rejilla('melena', pelo, NU, NV, tinte_pelo(color), True), peso)
-def mechon(nombre, l, r, peso, color, veta=.12):
+def mechon(nombre, l, r, peso, color, veta=.12, lados=6):
     """Mechón con cuerpo que sigue la línea l y acaba en punta, con el color en los vértices."""
-    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(.55, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
+    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, lados, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(.55, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
     ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); tono = random.uniform(.82, 1.08)
-    for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
+    for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // lados / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
 def fuera_de(p, sep):
     c, n = arbol.find_nearest(p)[:2]; return c + n * sep if (p - c).dot(n) < sep and (p - c).length < .12 else p
 def barba_ondas(color, corto=.055, punta=.115, medio=.055, guia=.046, r_guia=.0078, veta=.12, fino=1):
@@ -791,6 +791,28 @@ def arco_egipcio(oro, pala_, puno, hueso='hand_l', ALTO=.70):
         esfera('cabo', eje_(.985, s), .0135, oro, w, (1, 1, 1.35)); m_, e_ = C0 - fr * .143, eje_(.975, s) - fr * .008; g = (m_ - e_).normalized(); x = g.orthogonal().normalized(); y = g.cross(x)  # media cuerda: solo tiene vértices en las puntas, así siempre queda recta
         pesar(rejilla('cuerda', lambda u, v: (e_ if v < .5 else m_) + (x * math.cos(2 * math.pi * u) + y * math.sin(2 * math.pi * u)) * .0032, 6, 1, oro, True), lambda p, h=h: {'cuerda' if (p - m_).length < .02 else h: 1})
     sc['arco'] = [*C0, *ej, *fr, ALTO, .143]
+# --- costura fina: lo cosido encima de una prenda la sigue
+def lana(p):
+    """Pesos del cuerpo repartidos alrededor, para que lo cosido encima se doble con la guerrera sin arrugarse."""
+    w = {}
+    for d in ((0, 0, 0), (.035, 0, 0), (-.035, 0, 0), (0, 0, .035), (0, 0, -.035), (.02, 0, .02), (-.02, 0, .02), (.02, 0, -.02), (-.02, 0, -.02)):
+        for k, x in pesos_cuerpo(p + V(d)).items(): w[k] = w.get(k, 0) + x
+    return w
+def como(o):
+    """Los mismos pesos que el punto más cercano de otra pieza."""
+    kd_ = KDTree(len(o.data.vertices)); [kd_.insert(v.co, v.index) for v in o.data.vertices]; kd_.balance(); g = [x.name for x in o.vertex_groups]
+    return lambda p: {g[x.group]: x.weight for x in o.data.vertices[kd_.find(p)[1]].groups}
+def fijo(p, w=lana): k = w(p); return lambda q: k  # pieza rígida: todos sus puntos siguen al mismo sitio
+def saca(o):
+    """Una lámina abierta tiene que mirar hacia fuera: del revés, el horneado la tomaría por un hueco y la dejaría negra."""
+    if sum(f.normal.dot(V((f.center.x * .6, f.center.y, 0))) for f in o.data.polygons) < 0: o.data.flip_normals()
+    return o
+def marco_h(p, n, t, w, h, mat, peso, r=.0042, pua=True):
+    """Hebilla rectangular: t es hacia dónde corre la correa."""
+    n = n.normalized(); t = (t - n * t.dot(n)).normalized(); s = n.cross(t); e = lambda a, b, c=0: p + t * a + s * b + n * c
+    L = [(-w, -h * .7), (-w, h * .7), (-w * .8, h), (w * .8, h), (w, h * .7), (w, -h * .7), (w * .8, -h), (-w * .8, -h)]
+    pesar(tubo('hebilla', [e(a, b) for (a, b), (c, d) in zip(L, L[1:] + L[:1]) for a, b in ((a, b), ((a + c) / 2, (b + d) / 2))], r, mat, True, 8), peso)
+    if pua: pesar(tubo('pua', [e(-w * .1, 0, .001), e(w * .5, 0, .004), e(w * 1.05, 0, .003)], r * .55, mat, False, 6), peso)
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
     hundir()
