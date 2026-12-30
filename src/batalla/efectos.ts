@@ -478,6 +478,29 @@ export const acero = new THREE.MeshStandardMaterial({ map: cascarilla('#4d4843',
   yunque.visible = false;
   scene.add(yunque);
 }
+/** Cadenas de bronce al rojo: hasta cinco a la vez, una por rival. */
+export const ESLABONES = 90; // por cadena
+const CADENAS = 5, PASO = 0.125;
+export const cadenas = new THREE.InstancedMesh(new THREE.TorusGeometry(0.05, 0.017, 6, 12).scale(1.65, 1, 1), new THREE.MeshStandardMaterial({ map: cascarilla('#8a6a44', '#2a1a10'), metalness: 0.8, roughness: 0.45, emissive: '#ffffff', emissiveMap: cascarilla('#ff6a10', '#140500'), emissiveIntensity: 0.5 }), CADENAS * ESLABONES);
+cadenas.visible = false;
+cadenas.frustumCulled = false;
+scene.add(cadenas);
+/** Tiende la cadena `i` de `a` hacia `b`. `llega` es la parte del camino que cubre y `comba` lo que cuelga en el centro. */
+export function tender(i: number, a: V, b: V, llega: number, comba: number) {
+  const largo = a.distanceTo(b), n = Math.min(ESLABONES, Math.floor((largo * llega) / PASO)), eslabon = new THREE.Object3D();
+  const sitio = (k: number) => { const p = v3().lerpVectors(a, b, k); p.y = Math.max(0.05, p.y - 4 * comba * k * (1 - k)); return p; };
+  for (let j = 0; j < ESLABONES; j++) {
+    const k = (j * PASO) / largo;
+    eslabon.scale.setScalar(j < n ? 1 : 0);
+    eslabon.position.copy(sitio(k));
+    eslabon.lookAt(sitio(k + 0.01));
+    eslabon.rotateY(Math.PI / 2);
+    eslabon.rotateX((j % 2) * Math.PI / 2 + 0.6);
+    eslabon.updateMatrix();
+    cadenas.setMatrixAt(i * ESLABONES + j, eslabon.matrix);
+  }
+  cadenas.instanceMatrix.needsUpdate = true;
+}
 /** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
 export const triplano = new THREE.Group();
 {

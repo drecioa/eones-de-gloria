@@ -7,7 +7,7 @@ import { balanza, corazon, inclinar } from './balanza.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { arcabuceros, espartanos, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, atardecer, bala, balazo, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
+import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, cadenas, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tender, tocon, triplano, v3, yunque } from './efectos.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import type { Luchador } from './luchador.ts';
@@ -1270,6 +1270,33 @@ const grito: Poder = async (l, _a, evs) => {
   await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
   await hasta(t, 1.7);
 };
+/** Hércules hunde la clava en el suelo y encadena a los rivales, como a Cerbero: tira de ellos y los provoca. Los tiempos son los de «hercules» en animar.py. */
+const duodecimo: Poder = async (l, _a, evs) => {
+  const t = mundo.t, c = color(l), rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido).slice(0, 5);
+  l.animar(cual(l));
+  await hasta(t, 0.58);
+  const p = l.hueso('punta_r').setY(0.02);
+  abrirGrietas(p, c, 2.8);
+  void enSuelo('ONDA', p, c, 0.4, 6, 0.7);
+  void fogonazo(p, c, 25, 0.4);
+  polvo(p, 18, 2.8);
+  soltar(p, { color: '#8a7a66', n: 22, fuerza: 3, sube: 2.4, peso: 9, vida: 0.8, tam: 0.09 });
+  await hasta(t, 0.98);
+  void cadaCuadro(() => { // salen de la mano, se tensan con el tirón y se recogen
+    const s = mundo.t - t, llega = Math.min(1, (s - 0.98) / 0.24, (2.15 - s) / 0.25), tenso = Math.max(0, Math.min(1, (s - 1.24) / 0.18));
+    rivales.forEach((x, i) => tender(i, l.hueso('punta_l'), x.pecho(1.15), Math.max(0, llega), 0.7 * (1 - tenso)));
+    cadenas.count = ESLABONES * rivales.length;
+    return !(cadenas.visible = s < 2.15);
+  });
+  await hasta(t, 1.22);
+  for (const x of rivales) { void alAire('DESTELLO', x.pecho(1.15), c, 0.3, 1.1, 0.25); soltar(x.pecho(1.15), { color: c, n: 12, fuerza: 2.4, vida: 0.35, tam: 0.07 }); }
+  await hasta(t, 1.42, evs);
+  for (const x of [0, 0.14, 0.28]) void espera(x).then(() => alAire('ONDA', l.pecho(1.75), c, 0.3, 3.4, 0.55, 0.5));
+  for (const x of rivales) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5);
+  void columna(suelo(l), c, 0.5, 6, 0.9);
+  await repartir(l, evs, () => {});
+  await hasta(t, 2.3);
+};
 /** Alza el arma y la luz cae sobre cada afectado; si las reglas no mandan sucesos, sobre sus compañeros. */
 const alza = (luz?: (x: Luchador, c: string, l: Luchador) => void): Poder => async (l, _a, evs) => {
   const t = mundo.t, c = color(l), cae = luz ?? ((x: Luchador) => { void columna(suelo(x), c, 0.5, 7, 1.1); });
@@ -1370,7 +1397,7 @@ Object.assign(PODERES, {
   templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
   tomoe1: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
-  hercules: grito, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
+  hercules: duodecimo, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
   isis1: alza(), adriano: alza(), odin1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }), lezo: alza((x, c, l) => explotar(l, x, c)),

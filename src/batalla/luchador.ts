@@ -23,6 +23,8 @@ export interface Ficha {
   paso?: number;
   /** Segundo de «ataque» en que suelta el disparo, si no es el de todos. */
   impacto?: number;
+  /** Lleva por capa una piel gruesa, que pesa más que una tela. */
+  piel?: boolean;
   /** Altura de las barras, para los que llevan sombrero u orejas. */
   alto?: number;
 }
@@ -58,6 +60,7 @@ export class Luchador extends Combatiente {
     this.giro = raiz.rotation.y = u.bando ? -Math.PI / 2 : Math.PI / 2;
     raiz.traverse((o) => { this.huesos[o.name] ??= o; });
     this.capa = Capa.de(raiz);
+    if (this.capa) this.capa.pesada = !!ficha.piel;
     this.serpientes = Serpientes.de(raiz);
     this.mezclador = new THREE.AnimationMixer(raiz);
     this.acciones = Object.fromEntries(clips.map((c) => [c.name, this.mezclador.clipAction(c)]));
