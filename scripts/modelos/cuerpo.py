@@ -102,7 +102,7 @@ FICHAS.update(
     catalina=gente('middleage_caucasian_female', None, .64, .45, .66, .56, .85, .6, ovalada=.2), rasputin=gente(MC, 'long01', .66, .7, .40, .74, .85, nariz=.6, cejas=.7, pomulos=.6, ojos=.5), ilia=gente(MC, None, .64, 1, .92, .82, .75, fuerte=1, cuello=1, cuadrada=.5, tripa=.4),
     # Estados Unidos
     lincoln=gente(MC, 'short01', .72, .65, .28, .96, .75, pomulos=1, nariz=.7, cejas=.5, ovalada=.3), grant=gente(MC, 'short01', .64, .75, .58, .56, cuadrada=.4), sherman=gente(MC, 'short04', .68, .75, .44, .66, pomulos=.6, cejas=.6, nariz=.4), tubman=gente('middleage_african_female', None, .62, .65, .56, .46, .75, .5, cejas=.3),
-    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3), macarthur=gente(OC, 'short01', .74, .7, .48, .68, nariz=.5, pomulos=.3), marine=gente(YC, 'short01', .52, .95, .56, .64, cuadrada=.4, menton=.3),
+    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3), marine=gente(YC, 'short01', .52, .95, .56, .64, cuadrada=.4, menton=.3),
     rosie=gente(FC, None, .54, .85, .50, .58, .9, .55, labios=.4, pomulos=.2),
     # Francia e Inglaterra
     napoleon=gente(MC, 'short02', .60, .65, .66, .48, .75, nariz=.5, ovalada=.2), luis=gente(MC, None, .64, .6, .58, .60, nariz=.7), carlomagno=gente(OC, 'long01', .84, .95, .74, .84, .8, nariz=.4, cuadrada=.4, cejas=.4), richelieu=gente(OC, 'short04', .76, .5, .34, .60, .8, pomulos=.7, nariz=.7, ovalada=.4), dartagnan=gente(YC, 'long01', .55, .8, .46, .62, .9, nariz=.5, pomulos=.3),
@@ -176,6 +176,10 @@ FICHAS['patton']['cejas'] = 'eyebrow012'; FICHAS['patton']['rasgos'].update({'ey
 FICHAS['eisenhower'] = gente(OC, None, .72, .62, .50, .64, .9, pomulos=.35, menton=.3, nariz=.1)
 FICHAS['eisenhower']['cejas'] = 'eyebrow012'; FICHAS['eisenhower']['rasgos'].update({'head/head-round': .3, 'head/head-scale-horiz-incr': .5, 'head/head-age-incr': .5, 'head/head-fat-decr': .2, 'chin/chin-bones-incr': .3, 'mouth/mouth-angles-up': 1, 'mouth/mouth-scale-horiz-incr': .7, 'mouth/mouth-upperlip-volume-decr': .6, 'mouth/mouth-lowerlip-volume-decr': .3, 'nose/nose-volume-incr': .25, 'eyebrows/eyebrows-trans-up': .25, 'torso/torso-vshape-incr': .3,
     **{x: w for l in 'lr' for x, w in ((f'ears/{l}-ear-scale-incr', .35), (f'ears/{l}-ear-wing-incr', .5), (f'cheek/{l}-cheek-volume-decr', .2), (f'eyes/{l}-eye-bag-incr', .5))}})
+# MacArthur: general maduro, alto y seco, de cara larga, nariz fuerte, mejillas hundidas y boca seria. Las canas van en su armadura.
+FICHAS['macarthur'] = gente(OC, None, .76, .66, .46, .68, .9, cuadrada=.2, menton=.35, nariz=.45, pomulos=.45)
+FICHAS['macarthur']['cejas'] = 'eyebrow012'; FICHAS['macarthur']['rasgos'].update({'head/head-age-incr': .8, 'head/head-fat-decr': .6, 'head/head-scale-vert-incr': .3, 'chin/chin-bones-incr': .5, 'mouth/mouth-angles-down': .7, 'mouth/mouth-scale-horiz-incr': .4, 'mouth/mouth-upperlip-volume-decr': .7, 'mouth/mouth-lowerlip-volume-decr': .5, 'torso/torso-vshape-incr': .3,
+    **{x: w for l in 'lr' for x, w in ((f'ears/{l}-ear-scale-incr', .3), (f'cheek/{l}-cheek-volume-decr', .6), (f'cheek/{l}-cheek-inner-decr', .4), (f'eyes/{l}-eye-bag-incr', .6), (f'arms/{l}-lowerarm-muscle-incr', .4))}})
 # Blas de Lezo: marino curtido, de cara angulosa, mandíbula ancha y ceño. El brazo izquierdo, que lleva desnudo, es fuerte. La peluca va en su armadura.
 FICHAS['lezo'] = gente(MC, None, .68, .90, .52, .62, .9, cuadrada=.35, menton=.45, cejas=.8, nariz=.4, pomulos=.6)
 FICHAS['lezo']['cejas'] = 'eyebrow012'; FICHAS['lezo']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-fat-decr': .6, 'head/head-age-incr': .5, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'mouth/mouth-angles-down': .5, 'mouth/mouth-upperlip-volume-decr': .4,

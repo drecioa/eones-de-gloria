@@ -502,16 +502,40 @@ export const triplano = new THREE.Group();
   triplano.visible = false;
   scene.add(triplano);
 }
+/** La bomba de MacArthur. El morro mira hacia +z, como las flechas, para apuntarla con lookAt. */
+export const bomba = new THREE.Group();
+/** La sombra del bombardero que la suelta, que vuela por encima del encuadre. El morro mira hacia +x. */
+export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0c0f16', transparent: true, opacity: 0.42, depthWrite: false, map: dibujo(256, (g, r) => {
+  g.filter = 'blur(2px)';
+  g.fillStyle = '#fff';
+  for (const [x, y, a, b] of [[0, 0, 0.8, 0.09], [0.12, 0, 0.15, 0.94], [0.26, 0.3, 0.2, 0.075], [0.26, -0.3, 0.2, 0.075], [-0.68, 0, 0.1, 0.34], [-0.7, 0.32, 0.14, 0.03], [-0.7, -0.32, 0.14, 0.03]]) { g.beginPath(); g.ellipse(x * r, y * r, a * r, b * r, 0, 0, 7); g.fill(); }
+}) }));
+{
+  const verde = new THREE.MeshStandardMaterial({ map: cascarilla('#56553a', '#3f3d28'), roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }), amarillo = new THREE.MeshStandardMaterial({ map: cascarilla('#d3a51e', '#8a702a'), roughness: 0.6, side: THREE.DoubleSide });
+  const pieza = (g: THREE.BufferGeometry, m = verde) => { const o = new THREE.Mesh(g, m); o.castShadow = true; bomba.add(o); };
+  // Perfil de las vistas: distancia al morro y radio, en metros. El centro queda en el origen.
+  const PERFIL = [[0, 0], [0.024, 0.084], [0.075, 0.15], [0.165, 0.204], [0.3, 0.237], [0.465, 0.246], [0.63, 0.234], [0.795, 0.192], [0.96, 0.129], [1.155, 0.096], [1.155, 0]], MEDIO = 0.6;
+  const torno = (puntos: number[][]) => new THREE.LatheGeometry(puntos.map(([z, r]) => new THREE.Vector2(r, MEDIO - z)), 24).rotateX(Math.PI / 2);
+  pieza(torno(PERFIL));
+  pieza(torno([[0.15, 0.2], [0.152, 0.206], [0.2, 0.22], [0.202, 0.214]]), amarillo);
+  for (let i = 0; i < 4; i++) {
+    pieza(new THREE.BoxGeometry(0.49, 0.014, 0.19).translate(0, 0.245, MEDIO - 1.25).rotateZ((i * Math.PI) / 2)); // cajón de cola
+    pieza(new THREE.BufferGeometry().setFromPoints([[0.12, 0.95], [0.34, 1.17], [0.34, 1.34], [0.09, 1.155]].map(([r, z]) => v3(0, r, MEDIO - z))).setIndex([0, 1, 2, 0, 2, 3]).rotateZ(Math.PI / 4 + (i * Math.PI) / 2)); // aletas
+  }
+  bomba.children.forEach((o) => { const g = (o as THREE.Mesh<THREE.BufferGeometry>).geometry; if (g.attributes.normal) return; g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); });
+  bomba.visible = sombraAvion.visible = false;
+  scene.add(bomba, sombraAvion);
+}
 
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
 export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = true;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = bomba.visible = sombraAvion.visible = true;
   for (const f of [...flechas, ...balas]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = false;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = bomba.visible = sombraAvion.visible = false;
   for (const f of [...flechas, ...balas]) f.visible = false;
   return nada;
 }
