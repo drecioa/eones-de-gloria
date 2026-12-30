@@ -3,7 +3,7 @@ import { ALTURAS } from '../reglas/aeronaves.ts';
 import { PICADO, REMONTAR, type Evento, type Unidad } from '../reglas/combate.ts';
 import { sonar } from '../sonido.ts';
 import type { Aeronave } from './aeronave.ts';
-import { alAire, bala, bolaDePlomo, enSuelo, flecha, fogonazo, haz, orbe, relampago, soltar, trazadora, v3 } from './efectos.ts';
+import { alAire, bala, bolaDePlomo, detonar, enSuelo, flecha, fogonazo, haz, orbe, relampago, soltar, trazadora, v3 } from './efectos.ts';
 import { adelantar, anunciar, aplicar, avisarTurnos, campo, COLOR, sincronizar } from './poderes.ts';
 import { espera, mundo } from './tiempo.ts';
 
@@ -53,8 +53,9 @@ async function atacar(l: Aeronave, evs: Evento[], especial: boolean) {
     return mostrar(evs, l);
   }
   const [n, sale] = (l.u.heroe.id === 'b17' && especial ? DISPAROS.bombas : DISPAROS[l.u.heroe.id]) ?? [1, (a: V, b: V) => orbe(a, b, c, especial ? 1.4 : 0.8, 17)];
-  const boca = () => l.pecho().add(v3(Math.cos(l.raiz.rotation.y), -0.1, -Math.sin(l.raiz.rotation.y)));
-  if (n > 1) void fogonazo(boca(), '#ffa04a', 30, 0.2);
+  const boca = () => l.boca();
+  if (n > 4) detonar(boca(), rivales[0].pecho(), { k: 1.3 }); // las ametralladoras
+  else if (n > 1) void fogonazo(boca(), '#ffa04a', 30, 0.2);
   adelantar(evs);
   await Promise.all(rivales.map((x) => {
     const primera = sale(boca(), x.blanco());
