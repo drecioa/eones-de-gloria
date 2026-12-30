@@ -54,7 +54,8 @@ async function atacar(l: Aeronave, evs: Evento[], especial: boolean) {
   }
   const [n, sale] = (l.u.heroe.id === 'b17' && especial ? DISPAROS.bombas : DISPAROS[l.u.heroe.id]) ?? [1, (a: V, b: V) => orbe(a, b, c, especial ? 1.4 : 0.8, 17)];
   const boca = () => l.boca();
-  if (n > 4) detonar(boca(), rivales[0].pecho(), { k: 1.3 }); // las ametralladoras
+  const negra = l.u.heroe.id === 'globo';
+  if (n > 4 || negra) detonar(boca(), rivales[0].pecho(), { k: 1.3, negra }); // las ametralladoras y los fusiles
   else if (n > 1) void fogonazo(boca(), '#ffa04a', 30, 0.2);
   adelantar(evs);
   await Promise.all(rivales.map((x) => {
