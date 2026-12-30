@@ -194,7 +194,7 @@ const BASICOS: Record<string, string> = {
   odin: 'Gungnir', thor: 'Martillazo atronador', loki: 'Puñalada trapera', valquiria: 'Lanza alada', ragnar: 'Hachazo vikingo', escudera: 'Hacha barbada',
   amaterasu: 'Rayo de sol', tomoe: 'Barrido de lanza', musashi: 'Katana y wakizashi', samurai: 'Tajo de katana', ninja: 'Lanzamiento de kunai',
   viriato: 'Tajo de falcata', trajano: 'Espada de Dacia', dama: 'Plegaria íbera', pelayo: 'Tajo astur', isabel: 'Mandato real',
-  almogavar: 'Dardo almogávar', capitan: 'Estocada de ropera', quijote: 'Lanza en ristre', lezo: 'Tiro de mosquete', tercio: 'Golpe de pica',
+  almogavar: 'Dardo almogávar', capitan: 'Estocada de ropera', quijote: 'Lanza en ristre', lezo: 'Pistola de chispa', tercio: 'Golpe de pica',
   agustina: 'Sablazo',
   batu: 'Sable de la Horda', subotai: 'Flecha del estratega', khutulun: 'Llave de lucha', chamana: 'Tambor de los espíritus',
   moctezuma: 'Cetro del tlatoani', cuauhtemoc: 'Tajo de macuahuitl', jaguar: 'Zarpazo de obsidiana',
