@@ -59,13 +59,13 @@ class Nube {
     const g = new THREE.BufferGeometry();
     for (const [n, at] of Object.entries(this.a)) g.setAttribute(n, at);
     this.puntos = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 }, alto: { value: 1 }, nubes: { value: arde ? NUBES : null } },
-      vertexShader: `uniform float t, alto; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec3 fuerza; varying vec4 c; varying vec3 v; varying float densa;
+      uniforms: { t: { value: 0 }, alto: { value: 1 }, suelo: { value: 0.03 }, nubes: { value: arde ? NUBES : null } },
+      vertexShader: `uniform float t, alto, suelo; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec3 fuerza; varying vec4 c; varying vec3 v; varying float densa;
         void main() {
           float e = t - datos.x, k = e / max(datos.y, .001);
           if (k < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
           vec3 p = position + vel * (fuerza.y > 0. ? (1. - exp(-fuerza.y * e)) / fuerza.y : e);
-          p.y = max(.03, p.y - .5 * fuerza.x * e * e);
+          p.y = max(suelo, p.y - .5 * fuerza.x * e * e);
           vec4 m = viewMatrix * vec4(p, 1.);
           gl_Position = projectionMatrix * m;
           gl_PointSize = mix(datos.z, datos.w, k) * alto * projectionMatrix[1][1] / -m.z * .5;
@@ -691,7 +691,8 @@ export async function calentar() {
 }
 export function actualizarEfectos() {
   for (const nube of [luces, humos, fuegos]) {
-    const { t, alto } = (nube.puntos.material as THREE.ShaderMaterial).uniforms;
+    const { t, alto, suelo } = (nube.puntos.material as THREE.ShaderMaterial).uniforms;
+    suelo.value = piso.aire ? -100 : 0.03; // volando bajo se está por debajo de cero
     t.value = mundo.t;
     alto.value = renderer.domElement.height;
   }
