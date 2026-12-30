@@ -8,7 +8,9 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, atardecer, bala, balazo, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, triplano, v3, yunque } from './efectos.ts';
+import { acero, alAire, atardecer, bala, balazo, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
+import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
+import { abrirMapa } from './mapa.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import { PRIMERO, QUIETO, type Luchador } from './luchador.ts';
@@ -248,7 +250,7 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1, des
   const boca = l.hueso(`punta_${mano}`);
   for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => flecha(l.hueso(`punta_${mano}`), a, 45)); // un solo fogonazo por ráfaga, por la fotosensibilidad
   polvora(boca, a, destello);
-  return l.u.heroe.id === 'patton' ? balazo(boca, a) : l.u.heroe.id === 'lezo' ? bala(boca, a, 24, 0, undefined, 0.8) : flecha(boca, a, 45);
+  return l.u.heroe.id === 'patton' ? balazo(boca, a) : l.u.heroe.id === 'eisenhower' ? balazo(boca, a, 1.1) : l.u.heroe.id === 'lezo' ? bala(boca, a, 24, 0, undefined, 0.8) : flecha(boca, a, 45);
 }
 /** Dónde empieza el segundo golpe del que ataca, si lo hay. */
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
@@ -624,6 +626,29 @@ const PODERES: Record<string, Poder> = {
     l.raiz.rotation.y = l.giro;
     if (!l.caido) { l.descansar(); subir(casa, '#ffd06a', 22, 0.5); await l.desvanecer(false); }
     await golpes;
+  },
+  // Día D: estudia el mapa, lo dobla y da la orden con el puño; una lancha encalla junto a los suyos, deja caer la rampa y sus soldados salen corriendo y disparan a todos los rivales.
+  async eisenhower(l, _a, evs) {
+    const t = mundo.t, metas = rivalesDe(l, evs), LLEGA = 2; // cuando alza el puño, en animar.py
+    l.animar('eisenhower');
+    void abrirMapa((n) => l.hueso(n));
+    await hasta(t, LLEGA);
+    suena('silbato');
+    void hasta(t, LLEGA + 0.5).then(() => suena('chapoteo'));
+    void hasta(t, LLEGA + RAMPA).then(() => suena('cadenas'));
+    void hasta(t, LLEGA + GOLPE).then(() => suena('madera'));
+    let tiros = 0;
+    const lancha = desembarcar(l.u.bando ? -1 : 1, (boca) => {
+      if (!metas.length) return;
+      const x = metas[tiros % metas.length], p = x.pecho(0.7).add(v3(0, 0.3 * Math.random() - 0.15, 0.3 * Math.random() - 0.15));
+      if (tiros++ % 3) soltar(boca, { color: '#ffb35a', n: 5, fuerza: 3, vida: 0.12, tam: 0.06, hacia: p.clone().sub(boca).normalize() }); // un fogonazo de cada tres, por la fotosensibilidad
+      else polvora(boca, p);
+      void trazadora(boca, p).then(() => soltar(p, { color: '#ffd08a', n: 6, fuerza: 2.4, vida: 0.25, tam: 0.06 }));
+    });
+    await hasta(t, LLEGA + FUEGO + 0.1, evs);
+    avisarTurnos();
+    await repartir(l, evs, () => {});
+    await lancha;
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
   async lezo(l, _a, evs) {
@@ -1451,7 +1476,7 @@ Object.assign(PODERES, {
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
-  agustina: canones, drake: canones, guillermo: canones, sherman: canones, eisenhower: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
+  agustina: canones, drake: canones, guillermo: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   macarthur: tiros(1), jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
   // Ceriñola: alza la bengala, dos arcabuceros llegan al paso a sus lados y encaran, y al bajarla disparan los dos a la vez.

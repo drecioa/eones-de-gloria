@@ -103,3 +103,17 @@ def sol_alado(S, c, ancho, alto, r, peso, filas=3, plumas=7, cola=.8, oro='oro_c
                 relieve('ala', lambda u, v, mas=0, f=f, i=i: S(u, v, mas + .003 * f + .0009 * (i % 2)), p, lambda q: r * .42 * (.75 + .25 * q) * (1 - .55 * paso(.86, 1, q)), oro, peso, .005 + .10 * r)
     for i in range(5): a = (i - 2) * .20; relieve('cola', S, [(c[0] + ancho * .30 * q * a, c[1] + alto * cola * q) for q in [k / 6 for k in range(1, 7)]], lambda q: r * .36 * (.7 + .5 * q), oro, peso, .005 + .10 * r)
     p = S(*c, .004); disco(p, S(*c, .02) - p, r, peso, oro)
+# --- planchas y remaches de vehículos (tanque.py, lancha.py)
+def malla(nombre, vs, fs, mat, w, bisel=0, tramos=2, corta=0, liso=False):
+    bm = bmesh.new(); v = [bm.verts.new(p) for p in vs]; [bm.faces.new([v[i] for i in f]) for f in fs]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if bisel: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .25], offset=bisel, segments=tramos, affect='EDGES')
+    o = objeto(nombre, bm, mat, liso); pesar(o, w); return o
+def caja(nombre, eje, medidas, mat, w, bisel=.006, tramos=1):
+    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((*medidas, 1)))
+    if bisel: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bisel, segments=tramos, affect='EDGES')
+    bm.transform(eje); return pesar(objeto(nombre, bm, mat, False), w)
+def extruye(nombre, C, eje, g, mat, w, bisel=.004):
+    """Contorno plano [(x, y)] con grueso g, en el plano de eje."""
+    n = len(C); return malla(nombre, [eje @ V((x, y, h)) for h in (0, g) for x, y in C], [list(range(n)), list(range(n, 2 * n)), *[(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]], mat, w, bisel, 1)
+def tapon(p, n, r, h, mat, w, seg=16, canto=.006): return pesar(torno('tapon', [(0, h), (r - canto, h), (r, h - canto), (r, -.01)], seg, mat, mira(p, n)), w)
+def perno(p, n, w, r=.012, mat='oliva_t'): return pesar(torno('perno', [(0, r * .7), (r * .7, r * .55), (r, 0)], 7, mat, mira(p, n)), w)

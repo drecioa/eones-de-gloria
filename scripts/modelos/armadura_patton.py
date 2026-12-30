@@ -28,12 +28,6 @@ def parche(nombre, f, mat, nu=14, nv=12, alto=.006, sup=None, canto=.12, g=None,
     """Trozo de tela cosido encima: f(u, v) da el píxel de la vista de frente; los cantos bajan hasta la prenda."""
     def q(u, v): k = min(1, min(u, 1 - u, v, 1 - v) / canto); return en_f(*f(u, v), alto * k ** .5 + (g(u, v) if g else 0) - .001, sup)
     return pesar(saca(rejilla(nombre, q, nu, nv, mat)), peso)
-def estrella(p, n, r, mat, peso, alto=.35, sube=V((0, 0, 1)), k=.42):
-    """Estrella de cinco puntas en relieve, con sus aristas."""
-    n = n.normalized(); s = (sube - n * sube.dot(n)).normalized(); d = s.cross(n); bm = bmesh.new(); c = bm.verts.new(p + n * r * alto)
-    a = [(r if i % 2 == 0 else r * k) for i in range(10)]; B1 = [bm.verts.new(p + (s * math.cos(i * math.pi / 5) + d * math.sin(i * math.pi / 5)) * a[i] + n * r * .10) for i in range(10)]; B0 = [bm.verts.new(v.co - n * r * .22) for v in B1]
-    for i in range(10): j = (i + 1) % 10; bm.faces.new((c, B1[i], B1[j])); bm.faces.new((B1[i], B0[i], B0[j], B1[j]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return pesar(objeto('estrella', bm, mat, False), peso)
 def boton(p, n, r=.0135):
     w = fijo(p); pesar(torno('boton', [(0, .0052), (r * .55, .0050), (r * .80, .0036), (r * .90, .0046), (r, .0028), (r, -.001)], 16, ORO, mira(p, n)), w); estrella(p + n.normalized() * .0048, n, r * .52, ORO, w, .45)
 def frente(p, sup=None): q, n = (sup or JA).find_nearest(p)[:2]; return n if n.dot(V((p.x, p.y, 0))) > 0 else -n

@@ -28,19 +28,6 @@ for n, (c, d, pa) in HU.items(): b = rig.data.edit_bones.new(n); b.head = c; b.t
 bpy.ops.object.mode_set(mode='OBJECT')
 en = lambda n: (lambda p: {n: 1})
 CA, TO, CN = en('casco'), en('torreta'), en('canon')
-def malla(nombre, vs, fs, mat, w, bisel=0, tramos=2, corta=0, liso=False):
-    bm = bmesh.new(); v = [bm.verts.new(p) for p in vs]; [bm.faces.new([v[i] for i in f]) for f in fs]; bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    if bisel: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if len(e.link_faces) == 2 and e.calc_face_angle(0) > .25], offset=bisel, segments=tramos, affect='EDGES')
-    o = objeto(nombre, bm, mat, liso); pesar(o, w); return o
-def caja(nombre, eje, medidas, mat, w, bisel=.006, tramos=1):
-    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1, matrix=Matrix.Diagonal((*medidas, 1)))
-    if bisel: bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bisel, segments=tramos, affect='EDGES')
-    bm.transform(eje); return pesar(objeto(nombre, bm, mat, False), w)
-def extruye(nombre, C, eje, g, mat, w, bisel=.004):
-    """Contorno plano [(x, y)] con grueso g, en el plano de eje."""
-    n = len(C); return malla(nombre, [eje @ V((x, y, h)) for h in (0, g) for x, y in C], [list(range(n)), list(range(n, 2 * n)), *[(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]], mat, w, bisel, 1)
-def tapon(p, n, r, h, mat, w, seg=16, canto=.006): return pesar(torno('tapon', [(0, h), (r - canto, h), (r, h - canto), (r, -.01)], seg, mat, mira(p, n)), w)
-def perno(p, n, w, r=.012, mat='oliva_t'): return pesar(torno('perno', [(0, r * .7), (r * .7, r * .55), (r, 0)], 7, mat, mira(p, n)), w)
 def asa(p, n, t, r, w, g=.0135, mat='oliva_t'):
     """Argolla de izar, soldada sobre su placa. t: hacia dónde se abre."""
     n = n.normalized(); t = (t - n * t.dot(n)).normalized(); pesar(tubo('asa', [p + t * r * math.sin(a) * 1.0 + n * (r * .75 - r * math.cos(a)) for a in [mezcla(.75, 2 * pi - .75, i / 14) for i in range(15)]], g, mat, False, 8), w); tapon(p, n, r * 1.25, .010, mat, w, 14)
