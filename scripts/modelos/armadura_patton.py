@@ -9,25 +9,8 @@ material(ORO, 'metal', (.42, .20, .035), (.90, .53, .12)); material(PLATA, 'meta
 material('acero_p', 'metal', (.25, .265, .29), (.60, .62, .66)); material('pavon_p', 'metal', (.060, .066, .078), (.17, .18, .205)); material('nacar', 'laca', (.62, .57, .48), (.90, .86, .78)); material('cana_p', 'pelo', (.105, .102, .098), (.40, .385, .36))
 for n, c in dict(rojo_p=(.42, .018, .022), blanco_p=(.72, .70, .64), azul_p=(.018, .060, .34), morado_p=(.050, .022, .13), naranja_p=(.55, .13, .030)).items(): material(n, 'tela', tuple(x * .55 for x in c), c)
 ACABADO['piel'] = dict(valor=.86, sat=1.02, tinte=(1., .87, .76)); ACABADO['cejas'] = (12, 11, 10); ACABADO['ojos'] = (.52, .60, .68); random.seed(5)
-def lana(p):
-    """Pesos del cuerpo repartidos alrededor, para que lo cosido encima se doble con la guerrera sin arrugarse."""
-    w = {}
-    for d in ((0, 0, 0), (.035, 0, 0), (-.035, 0, 0), (0, 0, .035), (0, 0, -.035), (.02, 0, .02), (-.02, 0, .02), (.02, 0, -.02), (-.02, 0, -.02)):
-        for k, x in pesos_cuerpo(p + V(d)).items(): w[k] = w.get(k, 0) + x
-    return w
-def como(o):
-    """Los mismos pesos que el punto más cercano de otra pieza."""
-    kd_ = KDTree(len(o.data.vertices)); [kd_.insert(v.co, v.index) for v in o.data.vertices]; kd_.balance(); g = [x.name for x in o.vertex_groups]
-    return lambda p: {g[x.group]: x.weight for x in o.data.vertices[kd_.find(p)[1]].groups}
 PX = ZO / 1403  # metros por píxel de las vistas: ojos en la fila 97 y suelas en la 1500, con el centro en la columna 510
 alt = lambda y: (1500 - y) * PX
-tramo2 = lambda P, t: (lambda k, i: (mezcla(P[i][0], P[i + 1][0], k - i), mezcla(P[i][1], P[i + 1][1], k - i)))(k := max(0, min(.99999, t)) * (len(P) - 1), int(k))  # punto de una quebrada
-fijo = lambda p, w=lana: (lambda k: lambda q: k)(w(p))  # pieza rígida: todos sus puntos siguen al mismo sitio
-def saca(o):
-    """Una lámina abierta tiene que mirar hacia fuera: del revés, el horneado la tomaría por un hueco y la dejaría negra."""
-    if sum(f.normal.dot(V((f.center.x * .6, f.center.y, 0))) for f in o.data.polygons) < 0: o.data.flip_normals()
-    return o
-def linea(nombre, P, mat='hilo_p', r=.0013, peso=lana, cierra=False): return pesar(tubo(nombre, P, r, mat, cierra, 4), peso)
 
 # --- guerrera: holgada en el talle y con las arrugas de los codos
 def holgura(c, n):
@@ -45,22 +28,6 @@ def parche(nombre, f, mat, nu=14, nv=12, alto=.006, sup=None, canto=.12, g=None,
     """Trozo de tela cosido encima: f(u, v) da el píxel de la vista de frente; los cantos bajan hasta la prenda."""
     def q(u, v): k = min(1, min(u, 1 - u, v, 1 - v) / canto); return en_f(*f(u, v), alto * k ** .5 + (g(u, v) if g else 0) - .001, sup)
     return pesar(saca(rejilla(nombre, q, nu, nv, mat)), peso)
-def cincha(nombre, P, ancho, mat, sup=None, alto=.006, cierra=False, peso=lana, hilos=True, pega=True):
-    """Correa plana que sigue los puntos P apoyada en una prenda, con su pespunte."""
-    n = len(P); Q, N = [], []
-    for p in P: q, m = (sup or JA).find_nearest(p)[:2]; m = m if m.dot(p - V((0, 0, p.z))) > 0 else -m; Q.append(q if pega else p); N.append(m)
-    for _ in range(4): N = [(N[max(0, i - 1)] + N[i] * 2 + N[min(n - 1, i + 1)]).normalized() for i in range(n)]
-    for _ in range(3): Q = [(Q[max(0, i - 1)] + Q[i] * 2 + Q[min(n - 1, i + 1)]) / 4 if 0 < i < n - 1 else Q[i] for i in range(n)]
-    lat = [(Q[min(n - 1, i + 1)] - Q[max(0, i - 1)]).cross(N[i]).normalized() for i in range(n)]; F = [(-.5, -1.8), (-.5, .55), (-.42, 1), (0, 1.1), (.42, 1), (.5, .55), (.5, -1.8)]
-    pesar(saca(rejilla(nombre, lambda u, v: (lambda i, k: Q[i] + lat[i] * ancho * k[0] + N[i] * (alto * k[1] + .002))(round(u * (n - 1)), F[round(v * 6)]), n - 1, 6, mat)), peso)
-    for s in (1, -1) if hilos else (): linea(nombre + '_h', [Q[i] + lat[i] * ancho * .38 * s + N[i] * (alto * 1.05 + .002) for i in range(n)], peso=peso)
-    return Q, N, lat
-def marco_h(p, n, t, w, h, mat, peso, r=.0042, pua=True):
-    """Hebilla rectangular: t es hacia dónde corre la correa."""
-    n = n.normalized(); t = (t - n * t.dot(n)).normalized(); s = n.cross(t); e = lambda a, b, c=0: p + t * a + s * b + n * c
-    L = [(-w, -h * .7), (-w, h * .7), (-w * .8, h), (w * .8, h), (w, h * .7), (w, -h * .7), (w * .8, -h), (-w * .8, -h)]
-    pesar(tubo('hebilla', [e(a, b) for (a, b), (c, d) in zip(L, L[1:] + L[:1]) for a, b in ((a, b), ((a + c) / 2, (b + d) / 2))], r, mat, True, 8), peso)
-    if pua: pesar(tubo('pua', [e(-w * .1, 0, .001), e(w * .5, 0, .004), e(w * 1.05, 0, .003)], r * .55, mat, False, 6), peso)
 def estrella(p, n, r, mat, peso, alto=.35, sube=V((0, 0, 1)), k=.42):
     """Estrella de cinco puntas en relieve, con sus aristas."""
     n = n.normalized(); s = (sube - n * sube.dot(n)).normalized(); d = s.cross(n); bm = bmesh.new(); c = bm.verts.new(p + n * r * alto)
@@ -157,7 +124,7 @@ for a in (58, -70, 180): r_ = math.radians(a); pesar(rejilla('trabilla', lambda 
 XF, YF, XT = (595, 545), (385, 252), (415, 545)  # bandolera: del cinto por delante al hombro derecho y por la espalda otra vez al cinto
 P = [en_f(mezcla(XF[0], YF[0], i / 22), mezcla(XF[1], YF[1], i / 22)) for i in range(23)]; hx = (YF[0] - 510) * PX; y0 = P[-1].y; Pt = [en_t(mezcla(620, XT[0], i / 22), mezcla(252, XT[1], i / 22)) for i in range(23)]; y1 = Pt[0].y
 P += [hombro_(mezcla(P[22].x, Pt[0].x, t), mezcla(y0, y1, t)) for t in (.15, .3, .45, .6, .75, .9)] + Pt
-Q_, N_, L_ = cincha('bandolera', P, .034, CUERO, None, .006)
+Q_, N_, L_ = cincha('bandolera', P, .034, CUERO, JA, .006)
 for i in (11, 37): d = (Q_[i + 1] - Q_[i - 1]); marco_h(Q_[i] + N_[i] * .013, N_[i], d, .021, .025, ORO, fijo(Q_[i]), .0042)
 for i in (3, 5, 7, 15, 17): pesar(torno('ojal', [(0, .0004), (.0024, .0006), (.0028, 0)], 8, 'pavon_p', mira(Q_[i] + N_[i] * .0088, N_[i])), lana)
 for i in (0, len(Q_) - 1): p = Q_[i] + N_[i] * .008; marco_h(p, N_[i], V((0, 0, 1)), .013, .017, ORO, fijo(p), .0034, False)

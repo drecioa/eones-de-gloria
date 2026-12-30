@@ -17,7 +17,7 @@ export const FICHAS: Record<string, Omit<Ficha, 'puesto'>> = {
   godofredo: { alcance: 1.65, alto: 2.4 }, molay: { alcance: 1.65 }, ricardo: { alcance: 1.4, alto: 2.3 }, hospitalario: { alcance: 1.4 }, guillermo: { alcance: 1.55, alto: 2.25 }, bismarck: { alcance: 1.55, alto: 2.4 }, federico: { alcance: 1.5 }, baronrojo: {},
   hildegarda: {}, teutonico: { alcance: 1.75, alto: 2.55 }, constantino: { alcance: 1.75 }, belisario: { alcance: 1.55, alto: 2.3 }, justiniano: {}, teodora: {}, varego: { alcance: 1.5, alto: 2.45 }, ana: {},
   ivan: { alto: 2.4 }, nevski: { alcance: 1.65, alto: 2.35 }, pedro: { alcance: 1.55, alto: 2.6 }, catalina: {}, rasputin: { alto: 2.3 }, ilia: { alcance: 1.5, alto: 2.5 }, lincoln: { alcance: 1.4, alto: 2.7 }, grant: { alcance: 1.55 },
-  sherman: {}, tubman: {}, brigada: { alcance: 1.8, alto: 2.35 }, eisenhower: {}, patton: { alto: 2.3, impacto: 1 }, macarthur: {}, marine: {}, rosie: {},
+  sherman: {}, tubman: {}, brigada: { alcance: 1.8, alto: 2.35 }, eisenhower: {}, patton: { alto: 2.3, impacto: 1 }, macarthur: {}, marine: { alto: 2.3 }, rosie: {},
   napoleon: { alcance: 1.55 }, luis: { alcance: 1.5 }, carlomagno: { alcance: 1.65, alto: 2.5 }, richelieu: {}, dartagnan: { alcance: 1.65 }, tudor: {}, enrique: { alcance: 1.65, alto: 2.25 }, nelson: { alcance: 1.55 },
   wellington: { alcance: 1.55, alto: 2.35 }, nightingale: {}, soliman: { alto: 2.5 }, mehmed: { alcance: 1.55, alto: 2.4 }, jenizaro: { alcance: 1.5, alto: 2.35 }, barbarroja: { alcance: 1.55, alto: 2.35 }, derviche: { alto: 2.25 }, abderraman: {},
   almanzor: { alcance: 1.55, alto: 2.3 }, tariq: { alcance: 1.75, alto: 2.35 }, wallada: {}, averroes: {},

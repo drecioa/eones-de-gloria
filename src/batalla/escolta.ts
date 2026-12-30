@@ -1,4 +1,4 @@
-// Los soldados que acompañan a su jefe en una especial, uno a cada lado: llegan por detrás, hacen su mismo gesto y se desvanecen. Solo se cargan si él pelea.
+// Los soldados que acompañan a su jefe en una especial: llegan, hacen su gesto a la vez que él y se desvanecen. Solo se cargan si él pelea.
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -7,15 +7,18 @@ import { subir, v3 } from './efectos.ts';
 import { camera, renderer, scene } from './escenario.ts';
 import { cadaCuadro, durante } from './tiempo.ts';
 
-const HOMBRO = 1, DETRAS = 0.6; // a qué distancia del jefe se planta cada uno, hacia el lado y hacia atrás
+/** Dónde se planta cada uno respecto al jefe, en metros hacia su izquierda y hacia delante. */
+type Sitio = [number, number];
+const A_LOS_LADOS: Sitio[] = [[1, -0.6], [-1, -0.6]];
 
 /**
- * `gesto`: la animación con la que se plantan, la misma que hace el jefe, y `desde`, los segundos de ella que se saltan al llegar.
+ * `gestos`: la animación con la que se planta cada uno en su sitio, y `desde`, los segundos de ella que se saltan al llegar.
  * Vienen con la animación `anda` durante `dura` segundos, a `paso` metros por segundo: la RAPIDEZ de animar.py, para que los pies no patinen.
+ * Sin `anda`, aparecen ya en su sitio y con el gesto empezado.
  */
-function escolta(gesto: string, anda: string, paso: number, dura: number, desde: number) {
-  let soldados: { raiz: THREE.Object3D; mezclador: THREE.AnimationMixer; corre: THREE.AnimationAction; planta: THREE.AnimationAction; capa: Capa | null }[] = [];
-  let telas: THREE.Material[] = []; // los dos comparten materiales, así que se desvanecen a la vez
+function escolta(gestos: string[], sitios: Sitio[], anda: string | null, paso: number, dura: number, desde: number) {
+  let soldados: { raiz: THREE.Object3D; mezclador: THREE.AnimationMixer; corre: THREE.AnimationAction | null; planta: THREE.AnimationAction; capa: Capa | null }[] = [];
+  let telas: THREE.Material[] = []; // todos comparten materiales, así que se desvanecen a la vez
   const opacidad = (k: number) => { for (const m of telas) m.opacity = k; };
   return {
     async preparar({ scene: modelo, animations }: GLTF) {
@@ -29,22 +32,23 @@ function escolta(gesto: string, anda: string, paso: number, dura: number, desde:
         o.material.alphaHash = true;
         telas.push(o.material);
       });
-      soldados = [s, clone(s)].map((raiz) => {
+      soldados = gestos.map((gesto, i) => {
+        const raiz = i ? clone(s) : s;
         const mezclador = new THREE.AnimationMixer(raiz), accion = (n: string) => mezclador.clipAction(animations.find((c) => c.name === n)!);
         const planta = accion(gesto).setLoop(THREE.LoopOnce, 1);
         planta.clampWhenFinished = true;
-        return { raiz, mezclador, corre: accion(anda), planta, capa: Capa.de(raiz) };
+        return { raiz, mezclador, corre: anda ? accion(anda) : null, planta, capa: Capa.de(raiz) };
       });
       await renderer.compileAsync(s, camera, scene);
     },
-    /** Llegan por detrás de `jefe` y enganchan con su gesto, para hacerlo los tres a la vez. Se quedan hasta `retirar`. */
+    /** Llegan por detrás de `jefe` y enganchan con su gesto, para hacerlo todos a la vez. Se quedan hasta `retirar`. */
     async llegar(jefe: THREE.Object3D) {
       const frente = v3(0, 0, 1).applyQuaternion(jefe.quaternion), lado = v3(1, 0, 0).applyQuaternion(jefe.quaternion);
-      const sitios = [1, -1].map((s) => jefe.position.clone().addScaledVector(lado, s * HOMBRO).addScaledVector(frente, -DETRAS));
-      for (const { raiz, mezclador, corre } of soldados) {
+      const meta = sitios.map(([x, z]) => jefe.position.clone().addScaledVector(lado, x).addScaledVector(frente, z));
+      for (const { raiz, mezclador, corre, planta } of soldados) {
         raiz.rotation.y = jefe.rotation.y;
         mezclador.stopAllAction();
-        corre.reset().play();
+        (corre ?? planta).reset().play();
         scene.add(raiz);
       }
       void cadaCuadro((dt) => {
@@ -53,9 +57,10 @@ function escolta(gesto: string, anda: string, paso: number, dura: number, desde:
       });
       await durante(dura, (k) => {
         opacidad(Math.min(1, (k * dura) / 0.36));
-        soldados.forEach(({ raiz }, i) => raiz.position.copy(sitios[i]).addScaledVector(frente, (k - 1) * dura * paso));
+        soldados.forEach(({ raiz }, i) => raiz.position.copy(meta[i]).addScaledVector(frente, (k - 1) * dura * paso));
       });
       for (const { corre, planta } of soldados) {
+        if (!corre) continue;
         planta.reset().play().time = desde;
         corre.crossFadeTo(planta, desde ? 0.12 : 0.3, false);
       }
@@ -71,6 +76,8 @@ function escolta(gesto: string, anda: string, paso: number, dura: number, desde:
 }
 
 /** Los dos del muro de escudos de Leónidas: llegan a la carrera, con su gesto ya empezado. */
-export const espartanos = escolta('leonidas', 'carrera', 5.2, 0.36, 0.36);
+export const espartanos = escolta(['leonidas', 'leonidas'], A_LOS_LADOS, 'carrera', 5.2, 0.36, 0.36);
 /** Los dos que cierran el cuadro con el Piquero de Tercio: llegan al paso, con la pica al hombro, y él los espera. */
-export const piqueros = escolta('tercio', 'marcha', 2, 0.6, 0);
+export const piqueros = escolta(['tercio', 'tercio'], A_LOS_LADOS, 'marcha', 2, 0.6, 0);
+/** Los otros cinco del monumento de Iwo Jima: aparecen ya con las manos en el asta. Cada uno tiene su gesto, y su sitio es el de MONUMENTO en animar.py. */
+export const marines = escolta(['iwo1', 'iwo2', 'iwo3', 'iwo4', 'iwo5'], [[0.54, 0.36], [0.56, -0.22], [-0.1, -0.5], [0.58, -0.84], [-0.02, -1.16]], null, 0, 0.4, 0);

@@ -51,6 +51,11 @@ def motivo(s, p, c, al, sucio):
     if 'estrellas' in p:
         v = s.t.nodes.new('ShaderNodeTexVoronoi'); s.t.links.new(s.obj, v.inputs['Vector']); v.inputs['Scale'].default_value = 13.
         c = s.mez(s.op('LESS_THAN', v.outputs[0], s.op('MULTIPLY', s.n('SeparateColor', 0, i_0=v.outputs[1]), .17)), c, C(*p['estrellas']))
+    if 'ranas' in p:  # camuflaje de manchas redondas, como la piel de una rana: cada una de un tono y con su contorno
+        n, *tonos = p['ranas']; co = s.n('VectorMath', 0, operation='ADD', i_0=s.obj, i_1=s.n('VectorMath', 0, operation='MULTIPLY', i_0=s.n('VectorMath', 0, operation='SUBTRACT', i_0=s.n('TexNoise', 'Color', i_Vector=s.obj, i_Scale=30., i_Detail=0.), i_1=(.5, .5, .5)), i_1=(.026, .026, .026)))
+        for k, tono in enumerate(tonos):
+            d = s.n('TexVoronoi', 0, i_Vector=s.n('VectorMath', 0, operation='ADD', i_0=co, i_1=(.37 * k, .21 * k, .13 * k)), i_Scale=float(n), i_Randomness=.7)
+            c = s.mez(s.rampa(d, .45, .48, .55, 0.), c, C(*(x * .45 for x in tono))); c = s.mez(s.rampa(d, .42, .44, 1., 0.), c, C(*tono))
     if 'escamas' in p:
         d = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=float(p['escamas'])); c = s.mez(s.rampa(d, .30, .62, 0., .8), c, sucio); al = s.op('MULTIPLY', d, -1.6)
     if 'tubo' in p:  # serpientes: rombos imbricados por el lomo y placas claras en el vientre; su sitio viene en el atributo escama
