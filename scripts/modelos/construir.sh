@@ -45,7 +45,7 @@ campo() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 2048
 }
-# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos y Rocinante (galope), el Sherman de Patton (orugas), la lancha de Eisenhower (rampa) y el cañón de Agustina, la batería del Káiser, el molino de Don Quijote y el triplano del Barón Rojo y el ramo de la Druida y el tratado de Bismarck (exportar).
+# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos y Rocinante (galope), el Sherman de Patton (orugas), la lancha de Eisenhower (rampa) y el cañón de Agustina, la batería del Káiser, el molino de Don Quijote, el triplano del Barón Rojo, el ramo de la Druida y el tratado de Bismarck (exportar).
 rodar() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in "$1" hornear "$2"; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done

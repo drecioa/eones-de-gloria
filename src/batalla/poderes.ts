@@ -1739,10 +1739,13 @@ Object.assign(PODERES, {
     void l.mirar(meta);
     l.animar('bismarck');
     await hasta(t, 0.56); // la mano está detrás de la espalda
+    const barras = [l, ...companeros(l)].map((x) => x.barras).filter((b) => b.visible);
+    for (const b of barras) b.visible = false; // taparían el tratado
     void cogerTratado(l);
     await hasta(t, 2.02);
     void tirarTratado(l, meta, 1.7);
     await hasta(t, 2.62);
+    for (const b of barras) b.visible = true;
     await l.correr(meta, l.ficha.alcance!);
     const carga = mundo.t;
     l.animar('hierro');
