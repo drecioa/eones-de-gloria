@@ -72,7 +72,7 @@ const azar = (a, b) => a + Math.random() * (b - a);
 // La oblicua de las batallas de tierra: los nuestros cerca y a la izquierda, casi de espaldas; el rival, al fondo a la derecha.
 // Sitios [x, z] buscados para que ni las etiquetas ni las naves se tapen a ninguna altura.
 const SITIOS = [[[-6.1, 0.4], [-3.3, 5.4], [-9, -2.7], [-11.2, 4.2]], [[6.1, -1.5], [5.3, -8.1], [10, 2], [11.1, -5.6]]];
-const PISO = 2.7, BASE = -PISO - 1.35, ANCHO_FICHA = 2.55;
+const PISO = 2.7, ANCHO_FICHA = 2.55;
 const Y = (alt) => (alt - 1) * PISO - 0.2;
 /** Rumbo de cada bando, a lo largo de la diagonal que los enfrenta. */
 const RUMBO = [OBLICUA, Math.PI + OBLICUA], ARRIBA = v3(0, 1, 0);
@@ -86,27 +86,11 @@ function sitio(u, alt) {
   return v3(x, y, -z).applyAxisAngle(ARRIBA, RUMBO_ZEPELIN).add(CENTRO).add(v3(0, (alt - 1) * 2, 0));
 }
 
-// ---- Alturas a la vista ----
-// Con profundidad, la altura no se ve en la pantalla: la dice una plomada que baja de cada nave hasta una base común, con una muesca por altura.
-const COLOR_BANDO = ['#3f8cff', '#ff5a4a'];
-const luz = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
-function plomada(u) {
-  const g = new THREE.Group(), de = (t, y, m) => { const c = new THREE.Mesh(CUBO, m); c.scale.set(...t); c.position.y = y; g.add(c); return c; };
-  const base = u.parte ? [6, 0.05, 2.4] : [1.5, 0.05, 1.5];
-  de(base, BASE, luz(COLOR_BANDO[u.bando], 0.4));
-  const hilo = de([0.05, 1, 0.05], 0, luz('#ffffff', 0.75)), muescas = [0, 1, 2].map((alt) => de([0.55, 0.07, 0.55], Y(alt) - 1.05, luz(COLOR_BANDO[u.bando], 0.85)));
-  g.rotation.y = RUMBO[u.bando]; scene.add(g);
-  /** `y`: altura de la nave; `alt`: su piso. */
-  return { g, pon(p, alt) { const alto = Math.max(0.01, p.y - 0.4 - BASE); g.position.set(p.x, 0, p.z); hilo.scale.y = alto; hilo.position.y = BASE + alto / 2; muescas.forEach((m, k) => { m.visible = k <= alt; }); } };
-}
-/** La losa roja que cubre la altura marcada, sobre los nuestros. */
-const losa = new THREE.Mesh(CUBO, luz('#ff2a1a', 0.3)); losa.scale.set(12.5, PISO - 0.5, 12.5); losa.visible = false; scene.add(losa);
-function marcar(alt) { losa.visible = alt !== null; if (alt !== null) losa.position.set(-7.3, Y(alt) + 0.15, 1.6); niveles.forEach((el, k) => el.classList.toggle('marcada', k === alt)); }
 let b, naves = [], objetivo = null, datos, ocupado = true, velocidad = 1, auto = false;
 const indicador = caja('#ffd24a', [0.26, 0.26, 0.26], [0, 0, 0]); scene.add(indicador);
 
 function crear() {
-  for (const n of naves) { scene.remove(n.raiz); n.el.remove(); if (n.plomada) scene.remove(n.plomada.g); }
+  for (const n of naves) { scene.remove(n.raiz); n.el.remove(); }
   naves = b.unidades.map((u) => {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
     cuerpo.add(...FORMAS[u.id]()); raiz.add(cuerpo); if (!u.parte) raiz.scale.setScalar(u.id === 'lincoln' ? 0.8 : 0.92);
@@ -114,10 +98,10 @@ function crear() {
     raiz.position.copy(sitio(u, u.alt)); scene.add(raiz);
     const el = document.createElement('button');
     el.className = 'ficha ' + (u.bando ? 'enemigo' : 'suyo'); el.title = u.montura;
-    el.innerHTML = `<b><span>${u.nombre}</span>${u.parte ? '' : '<span class="pisos"><u></u><u></u><u></u></span>'}<span class="mult" hidden></span></b><span class="barra prot" ${u.protMax ? '' : 'hidden'}><i></i></span><span class="barra vida"><i></i></span><span class="barra turno" ${u.parte?.startsWith('motor') ? 'hidden' : ''}><i></i></span>`;
+    el.innerHTML = `<b><span>${u.nombre}</span>${u.parte && u.parte !== 'globo' ? '' : '<span class="pisos"><u></u><u></u><u></u></span>'}<span class="mult" hidden></span></b><span class="barra prot" ${u.protMax ? '' : 'hidden'}><i></i></span><span class="barra vida"><i></i></span><span class="barra turno" ${u.parte?.startsWith('motor') ? 'hidden' : ''}><i></i></span>`;
     el.onclick = () => elegir(u.n);
     $('capa').append(el);
-    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: u.parte ? 0 : Math.random() * 6, ficha: PARTES[u.id]?.ficha ?? 1.35, maniobra: false, plomada: !u.parte || u.parte === 'globo' ? plomada(u) : null };
+    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: u.parte ? 0 : Math.random() * 6, ficha: PARTES[u.id]?.ficha ?? 1.35, maniobra: false };
   });
 }
 function elegir(n) {
@@ -186,7 +170,7 @@ async function caer(n) {
   chispas(n.raiz.position, '#ff8a2a', 18, 3.4, 0.28); n.maniobra = true;
   const de = n.raiz.position.clone();
   await durante(enorme ? 1.8 : 1, (k) => { n.raiz.position.set(de.x, de.y - 14 * k * k, de.z); n.cuerpo.rotation.set(enorme ? 0 : k * 9, 0, enorme ? k * 0.5 : -k); if (Math.random() < 0.4) chispas(n.raiz.position, '#33333a', 1, 0.5, 0.35); });
-  n.raiz.visible = false; n.el.hidden = true; if (n.plomada) n.plomada.g.visible = false;
+  n.raiz.visible = false; n.el.hidden = true;
 }
 
 // ---- Sucesos de las reglas ----
@@ -202,7 +186,7 @@ function mostrar(ev) {
     if (e.t === 'provoca') { numero(p, 'Provoca', '#ffe08a', true); chispas(p, '#d8b070', 8, 2); }
     if (e.t === 'aturde') numero(p, 'Pierde medidor', '#a8d0ff', true);
     if (e.t === 'altura') { espera.push(cambiarAltura(n, e.alt, e.causa)); if (n.u.parte === 'globo') numero(p, 'Pierde altura', '#8dff9a', true); }
-    if (e.t === 'marca') { marcar(e.alt); if (e.alt === null && ev.some((x) => x.t === 'cae' && x.a === e.a)) numero(p, 'Bombardeo cancelado', '#8dff9a', true); }
+    if (e.t === 'marca') {  if (e.alt === null && ev.some((x) => x.t === 'cae' && x.a === e.a)) numero(p, 'Bombardeo cancelado', '#8dff9a', true); }
     if (e.t === 'expuesto') { numero(p, '¡Globo al descubierto!', '#ffe08a', true); n.ardiendo = true; }
     if (e.t === 'cae') espera.push(caer(n));
   }
@@ -230,32 +214,36 @@ async function representar(x, accion, y, ev) {
 }
 
 // ---- Interfaz ----
-const TEXTO = { picado: `Un ${K.picado * 100}% de daño. Bajas una altura`, remontar: 'Subes una altura y conservas medio turno' };
+const A = ['a rasante', 'al cielo', 'a las nubes'];
 function pintar() {
   const x = b.unidades[b.activa], toca = !ocupado && x && x.bando === 0, posibles = toca ? objetivos(b, x) : [];
   if (toca && !posibles.some((y) => y.n === objetivo)) objetivo = decidir(b)[1] ?? posibles[0].n;
   for (const n of naves) {
     const u = n.u, [prot, vida, turno] = n.el.querySelectorAll('i');
     prot.style.width = `${(n.prot / u.protMax) * 100}%`; vida.style.width = `${(n.vida / u.vidaMax) * 100}%`; turno.style.width = `${Math.min(100, n.u.n === b.activa ? 100 : u.barra)}%`;
-    n.el.querySelectorAll('u').forEach((el, k) => el.classList.toggle('si', 2 - k === n.alt));
-    n.el.classList.toggle('en-peligro', u.bando === 0 && n.alt === b.marcada);
+    // La altura, y en rojo la que va a bombardear el zepelín.
+    n.el.querySelectorAll('u').forEach((el, k) => { el.classList.toggle('si', 2 - k === n.alt); el.classList.toggle('bombas', u.bando === 0 && 2 - k === b.marcada); });
+    const peligro = u.bando === 0 && n.alt === b.marcada;
+    n.el.classList.toggle('en-peligro', peligro);
     n.el.classList.toggle('activa', u.n === b.activa); n.el.classList.toggle('blanco', toca && u.n === objetivo);
     n.el.classList.toggle('prohibida', toca && u.bando === 1 && !posibles.includes(u));
     const m = n.el.querySelector('.mult'), f = toca && u.bando === 1 ? factor(b, x, u) : 0;
     const cubierto = toca && u.parte === 'globo' && !posibles.includes(u);
-    m.hidden = !f; if (cubierto) { m.textContent = 'Protegido'; m.className = 'mult'; } else if (f) { m.textContent = `×${f.toLocaleString('es', { maximumFractionDigits: 2 })}`; m.className = 'mult ' + (f > 1 ? 'mas' : f < 1 ? 'menos' : ''); }
+    m.hidden = !f && !peligro; if (peligro) { m.textContent = '¡Bombas!'; m.className = 'mult alerta'; } else if (cubierto) { m.textContent = 'Protegido'; m.className = 'mult'; } else if (f) { m.textContent = `×${f.toLocaleString('es', { maximumFractionDigits: 2 })}`; m.className = 'mult ' + (f > 1 ? 'mas' : f < 1 ? 'menos' : ''); }
     n.el.setAttribute('aria-label', `${u.nombre}, ${ALTURAS[n.alt]}, vida ${n.vida} de ${u.vidaMax}, protección ${n.prot}`);
   }
   const c = cielo(b.turno);
   $('cielo').className = c.activo ? 'activo' : '';
   $('cielo').innerHTML = `<b>${c.activo ? c.nombre : `${c.nombre} en ${c.faltan} turno${c.faltan > 1 ? 's' : ''}`}</b><small>${c.texto}${c.activo ? `. Quedan ${c.faltan}` : ''}</small>`;
+  $('aviso').hidden = b.marcada === null;
+  if (b.marcada !== null) $('aviso').innerHTML = `<b>Bombas a: ${ALTURAS[b.marcada]}</b><small>Sal de esa altura o rompe la góndola de bombas</small>`;
   const orden = b.unidades.filter((u) => u.vida > 0 && u.vel && u !== x).sort((p, q) => (100 - p.barra) / p.vel - (100 - q.barra) / q.vel).slice(0, 5);
   $('orden').innerHTML = `<b>Siguen</b>${orden.map((u) => `<span class="${u.bando ? 'e' : ''}">${u.nombre}</span>`).join('')}`;
   $('acciones').classList.toggle('espera', !toca);
   if (!toca) return;
   $('acciones').innerHTML = ACCIONES.map((a) => {
     const no = impide(b, x, a), nombre = { basica: x.basica, picado: 'Picado', especial: x.especial.nombre, remontar: 'Remontar' }[a];
-    const texto = { basica: 'Ataque básico', especial: x.especial.texto, ...TEXTO }[a];
+    const texto = { basica: 'Ataque básico', especial: x.especial.texto, picado: `Un ${K.picado * 100}% de daño${x.alt ? `. Bajas ${A[x.alt - 1]}` : ''}`, remontar: x.alt < 2 ? `Subes ${A[x.alt + 1]} y conservas medio turno` : 'Sube una altura' }[a];
     return `<button data-a="${a}" ${no ? 'disabled' : ''}><b>${nombre}</b><small>${texto}</small><em>${no || (apunta(x, a) ? `≈ ${estima(b, x, a, b.unidades[objetivo])} de daño` : '')}</em></button>`;
   }).join('');
 }
@@ -275,7 +263,7 @@ renderer.domElement.onclick = (e) => {
 const cierre = (id, otra) => new Promise((r) => { $(id).returnValue = ''; $(id).addEventListener('close', () => r($(id).returnValue || otra), { once: true }); });
 async function partida(cual) {
   b = nueva(Math.floor(Math.random() * 2e9) + 1, cual); datos = { basica: 0, picado: 0, especial: 0, remontar: 0, arriba: 0, golpes: 0, auto: 0, empieza: Date.now() };
-  objetivo = null; ocupado = true; marcar(null); crear(); pintar();
+  objetivo = null; ocupado = true; crear(); pintar();
   while (ganador(b) === null) {
     await mostrar(siguiente(b));
     if (ganador(b) !== null) break;
@@ -300,7 +288,6 @@ async function partida(cual) {
 }
 
 // ---- Encuadre y bucle ----
-const niveles = ALTURAS.map((nombre) => { const el = document.createElement('div'); el.className = 'nivel'; el.innerHTML = `<span>${nombre}</span>`; $('capa').append(el); return el; });
 function encuadrar() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
@@ -309,7 +296,6 @@ function encuadrar() {
   camera.position.copy(v3(-2.8, 4.4, 12.6).setLength(d)); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const paso = enPantalla(v3(ANCHO_FICHA, 0, 0))[0] - enPantalla(v3(0, 0, 0))[0];
   $('capa').style.setProperty('--ficha', `${paso - 4}px`);
-  niveles.forEach((el, alt) => { el.style.top = `${enPantalla(v3(-11.2, Y(alt), 4.2))[1]}px`; });
 }
 addEventListener('resize', encuadrar);
 let antes = performance.now(), reloj = 0;
@@ -324,7 +310,6 @@ renderer.setAnimationLoop((ahora) => {
   for (const n of naves) {
     if (!n.maniobra) { n.cuerpo.position.y = Math.sin(reloj * 1.7 + n.fase) * 0.09; if (!n.u.parte) n.cuerpo.rotation.z = Math.sin(reloj * 1.1 + n.fase) * 0.04; }
     for (const p of n.cuerpo.children) { const q = p.userData.que; if (q === 'helice') p.rotation.x += dt * 25; else if (q === 'alaA' || q === 'alaB') p.rotation.x = Math.sin(reloj * 6 + n.fase) * (q === 'alaA' ? -0.35 : 0.35); else if (q === 'pata') p.rotation.z = Math.sin(reloj * 9 + p.position.x * 5) * 0.5; }
-    n.plomada?.pon(n.raiz.position, n.maniobra ? Math.min(2, Math.floor((n.raiz.position.y - Y(0)) / PISO + 0.1)) : n.alt);
     const [x, y] = enPantalla(v3(n.raiz.position.x, n.raiz.position.y + n.ficha, n.raiz.position.z));
     n.el.style.transform = `translate(${x}px, ${y}px) translateY(${n.ficha < 0 ? 0 : -100}%)`;
     if (n.ardiendo && n.vida && Math.random() < dt * 9) chispas(n.raiz.position.clone().add(v3(azar(-4, 4), azar(0, 1.4), 1)), '#ff8a2a', 2, 1.6, 0.4);

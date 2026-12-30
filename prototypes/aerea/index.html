@@ -19,12 +19,8 @@ button:hover:not(:disabled) { border-color: var(--oro); }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-.nivel { position: absolute; left: .8em; transform: translateY(-50%); }
-.nivel span { font-weight: 700; color: #10203a; background: #ffffffb8; border-radius: .4em; padding: .1em .5em; }
-.pisos { position: absolute; right: calc(100% + 3px); top: 0; bottom: 0; width: .55em; display: grid; gap: 2px; } .pisos u { background: #0a1020a0; border-radius: 2px; } .pisos .si { background: var(--oro); }
+.pisos { position: absolute; right: calc(100% + 3px); top: 0; bottom: 0; width: .8em; display: grid; gap: 2px; } .pisos u { background: #0a1020a0; border-radius: 2px; } .pisos .si { background: var(--oro); } .pisos .bombas { background: #ff3a2a; } .pisos .si.bombas { outline: 2px solid var(--oro); outline-offset: -2px; }
 .ficha.en-peligro { background: #8c1a10e0; }
-.nivel.marcada span { background: #c62a1c; color: #fff; }
-.nivel.marcada span::after { content: ': ¡bombas!'; }
 .ficha { position: absolute; left: 0; top: 0; width: var(--ficha); margin-left: calc(var(--ficha) / -2); padding: .25em .35em .35em; background: #0a1020cc; color: var(--claro); border: 2px solid transparent; border-radius: .5em; text-align: left; pointer-events: auto; }
 .ficha.suyo { cursor: default; }
 .ficha.activa { border-color: var(--oro); }
@@ -38,6 +34,7 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 .barra.turno { height: .25em; } .barra.turno i, .enemigo .barra.turno i { background: #5ab4ff; }
 .ficha b span:first-child { overflow: hidden; text-overflow: ellipsis; }
 .mult { position: absolute; right: -2px; bottom: 100%; border-radius: .3em; padding: 0 .3em; color: #10131f; background: #cfd3dd; }
+.mult.alerta { background: #ff3a2a; color: #fff; }
 .mult.mas { background: #7be08a; } .mult.menos { background: #ff9a8a; }
 .num { position: absolute; font-weight: 800; font-size: 1.7em; text-shadow: 0 0 4px #000, 0 2px 2px #000; animation: sube 1.1s ease-out forwards; white-space: nowrap; }
 .num.texto { font-size: 1.15em; }
@@ -45,9 +42,11 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 header { position: fixed; inset: .6em .8em auto; display: flex; gap: .6em; align-items: flex-start; justify-content: space-between; pointer-events: none; }
 header > * { pointer-events: auto; }
-#cielo { background: #0a1020d8; border-radius: .6em; padding: .4em .9em; text-align: center; max-width: 20em; }
+.avisos { display: grid; gap: .4em; }
+#cielo, #aviso { background: #0a1020d8; border-radius: .6em; padding: .4em .9em; text-align: center; max-width: 20em; }
 #cielo.activo { background: #7a2a1ee8; }
-#cielo small { display: block; color: var(--claro); }
+#aviso { background: #c62a1c; }
+#cielo small, #aviso small { display: block; color: var(--claro); }
 .mandos { display: flex; gap: .4em; }
 .mandos button { min-width: 44px; min-height: 44px; padding: 0 .8em; }
 [aria-pressed=true] { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; }
@@ -72,7 +71,7 @@ dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); f
 <body>
 <div id="capa"></div>
 <header>
-  <div id="cielo" role="status"></div>
+  <div class="avisos"><div id="cielo" role="status"></div><div id="aviso" role="status" hidden></div></div>
   <div class="mandos"><button id="auto" aria-pressed="false">Auto</button><button id="rapido" aria-pressed="false">×2</button><button id="ayuda" aria-label="Cómo se juega">?</button></div>
 </header>
 <div id="orden" aria-label="Próximos turnos"></div>
@@ -89,7 +88,7 @@ dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); f
   <h1>Cómo se juega</h1>
   <p>Toca a un enemigo para apuntarle y elige una acción.</p>
   <ul>
-    <li>La línea que baja de cada nave marca su altura: una muesca es rasante, dos es cielo y tres es nubes.</li>
+    <li>Las tres casillas junto a cada nombre dicen su altura: abajo, rasante; en medio, cielo; arriba, nubes.</li>
     <li>Desde más altura haces más daño; desde más abajo, menos.</li>
     <li><b>Picar</b> pega muy fuerte y te baja una altura. <b>Remontar</b> te la devuelve, y conservas medio turno.</li>
     <li>Quien pierde toda su protección entra en barrena y cae una altura.</li>
@@ -98,7 +97,7 @@ dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); f
   <p><b>El zepelín</b> cae cuando cae su globo.</p>
   <ul>
     <li>Cada motor roto lo baja una altura.</li>
-    <li>La góndola de bombas marca una altura en rojo y la bombardea en su turno siguiente. Sal de ahí, o rómpela para cancelarlo.</li>
+    <li>La góndola de bombas marca una altura en rojo en las casillas y la bombardea en su turno siguiente. Sal de ahí, o rómpela para cancelarlo.</li>
     <li>El globo está protegido hasta que rompas las dos góndolas.</li>
   </ul>
   <form method="dialog"><button class="ir">Seguir</button></form>
