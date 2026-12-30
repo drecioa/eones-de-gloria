@@ -17,7 +17,8 @@ import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararCanon } from './canon.ts';
 import { prepararCarro } from './carro.ts';
-import { arcabuceros, espartanos, piqueros } from './escolta.ts';
+import { prepararBandera } from './bandera.ts';
+import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { prepararTanque } from './tanque.ts';
 import { prepararTrirreme } from './trirreme.ts';
@@ -147,6 +148,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('espartano')) await espartanos.preparar(modelos.get('espartano')!);
   if (faltan.includes('arcabucero')) await arcabuceros.preparar(modelos.get('arcabucero')!);
   if (faltan.includes('tercio')) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
+  if (faltan.includes('marine')) await Promise.all([marines.preparar(modelos.get('marine')!), prepararBandera()]);
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));

@@ -102,7 +102,7 @@ FICHAS.update(
     catalina=gente('middleage_caucasian_female', None, .64, .45, .66, .56, .85, .6, ovalada=.2), rasputin=gente(MC, 'long01', .66, .7, .40, .74, .85, nariz=.6, cejas=.7, pomulos=.6, ojos=.5), ilia=gente(MC, None, .64, 1, .92, .82, .75, fuerte=1, cuello=1, cuadrada=.5, tripa=.4),
     # Estados Unidos
     lincoln=gente(MC, 'short01', .72, .65, .28, .96, .75, pomulos=1, nariz=.7, cejas=.5, ovalada=.3), grant=gente(MC, 'short01', .64, .75, .58, .56, cuadrada=.4), sherman=gente(MC, 'short04', .68, .75, .44, .66, pomulos=.6, cejas=.6, nariz=.4), tubman=gente('middleage_african_female', None, .62, .65, .56, .46, .75, .5, cejas=.3),
-    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3), macarthur=gente(OC, 'short01', .74, .7, .48, .68, nariz=.5, pomulos=.3), marine=gente(YC, 'short01', .52, .95, .56, .64, cuadrada=.4, menton=.3),
+    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3), macarthur=gente(OC, 'short01', .74, .7, .48, .68, nariz=.5, pomulos=.3),
     rosie=gente(FC, None, .54, .85, .50, .58, .9, .55, labios=.4, pomulos=.2),
     # Francia e Inglaterra
     napoleon=gente(MC, 'short02', .60, .65, .66, .48, .75, nariz=.5, ovalada=.2), luis=gente(MC, None, .64, .6, .58, .60, nariz=.7), carlomagno=gente(OC, 'long01', .84, .95, .74, .84, .8, nariz=.4, cuadrada=.4, cejas=.4), richelieu=gente(OC, 'short04', .76, .5, .34, .60, .8, pomulos=.7, nariz=.7, ovalada=.4), dartagnan=gente(YC, 'long01', .55, .8, .46, .62, .9, nariz=.5, pomulos=.3),
@@ -128,6 +128,9 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
+# Marine: joven, de mandíbula cuadrada, cejas espesas, cuello fuerte y hombros anchos.
+FICHAS['marine'] = gente(YC, None, .53, 1, .52, .64, 1, fuerte=1, nariz=.25, cejas=.6, cuadrada=.6, menton=.45, cuello=.5, pomulos=.25)
+FICHAS['marine']['cejas'] = 'eyebrow012'; FICHAS['marine']['rasgos'].update({'chin/chin-bones-incr': .4, 'chin/chin-width-incr': .25, 'head/head-fat-decr': .25, 'stomach/stomach-tone-incr': .5, 'eyebrows/eyebrows-angle-down': .35})
 # Medusa: femme fatale. Alta y esbelta, de cintura estrecha y cadera marcada; cara ovalada, pómulos altos, labios llenos, ojos rasgados y cejas que caen hacia el ceño. La cabeza va rapada bajo las serpientes.
 FICHAS['medusa'] = gente(FC, None, .52, .80, .44, .70, 1, .80, pomulos=.9, labios=.25)
 FICHAS['medusa']['cejas'] = 'eyebrow003'; FICHAS['medusa']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .5, 'head/head-scale-vert-decr': .5, 'head/head-fat-decr': .5, 'chin/chin-triangle': .2, 'chin/chin-width-decr': .2, 'chin/chin-bones-incr': .2,

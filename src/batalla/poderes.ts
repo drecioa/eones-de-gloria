@@ -6,7 +6,8 @@ import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
 import { emplazar } from './canon.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
-import { arcabuceros, espartanos, piqueros } from './escolta.ts';
+import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
+import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { acero, alAire, atardecer, bala, balazo, barra, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
@@ -235,19 +236,21 @@ const arma = (l: Luchador) => ARMA[l.u.heroe.id] ?? ['r', 0.85];
 const ARCO = ['gengis', 'ramses', 'jinete', 'arquero', 'subotai', 'ishtar'], BACULO = ['merlin', 'isis', 'isabel', 'moctezuma', 'quetzalcoatl', 'amaterasu',
   'huitzilopochtli', 'tezcatlipoca', 'jerjes', 'hammurabi', 'enheduanna', 'justiniano', 'teodora', 'ivan', 'catalina', 'tudor', 'abderraman', 'soliman', 'ana', 'wallada'];
 /** Los que disparan pólvora, y cuántas balas salen en cada ataque. */
-const POLVORA: Record<string, number> = { lezo: 1, drake: 1, sherman: 1, eisenhower: 1, patton: 1, macarthur: 1, rosie: 2, baronrojo: 4, marine: 3 };
+const POLVORA: Record<string, number> = { lezo: 1, drake: 1, sherman: 1, eisenhower: 1, patton: 1, macarthur: 1, rosie: 2, baronrojo: 4 };
+/** Segundos en los que dispara el Marine, uno por golpe: los mismos que en animar.py. */
+const RAFAGA = [1.05, 1.4, 1.75];
 /** Fogonazo y humo de la pólvora en la boca del cañón. */
-function polvora(boca: THREE.Vector3, a: THREE.Vector3) {
-  void alAire('DESTELLO', boca, '#ffd08a', 0.3, 1.6, 0.14);
-  void fogonazo(boca, '#ffa04a', 35, 0.2);
+function polvora(boca: THREE.Vector3, a: THREE.Vector3, destello = true) {
+  if (destello) void alAire('DESTELLO', boca, '#ffd08a', 0.3, 1.6, 0.14);
+  if (destello) void fogonazo(boca, '#ffa04a', 35, 0.2);
   soltar(boca, { color: '#ffb35a', n: 16, fuerza: 5, vida: 0.25, tam: 0.09, hacia: a.clone().sub(boca).normalize() });
   soltar(boca, { color: '#b8b0a8', n: 14, fuerza: 1.2, sube: 0.4, vida: 1.2, tam: 0.2, hasta: 0.9, alfa: 0.4, humo: true });
 }
 /** Disparo de pólvora: fogonazo, humo y una bala que apenas se ve. */
-function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1) {
+function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1, destello = true) {
   const boca = l.hueso(`punta_${mano}`);
   for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => flecha(l.hueso(`punta_${mano}`), a, 45)); // un solo fogonazo por ráfaga, por la fotosensibilidad
-  polvora(boca, a);
+  polvora(boca, a, destello);
   return l.u.heroe.id === 'patton' ? balazo(boca, a) : l.u.heroe.id === 'eisenhower' ? balazo(boca, a, 1.1) : l.u.heroe.id === 'lezo' ? bala(boca, a, 24, 0, undefined, 0.8) : flecha(boca, a, 45);
 }
 /** Dónde empieza el segundo golpe del que ataca, si lo hay. */
@@ -297,6 +300,18 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
+  } else if (id === 'marine') { // rodilla en tierra, una bala por golpe
+    const golpes = evs.flatMap((e, i) => (e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo ? [i] : []));
+    let dichos = Promise.resolve();
+    for (const [n, i] of golpes.entries()) {
+      const tanda = evs.slice(n ? i : 0, golpes[n + 1]);
+      await espera(inicio + (RAFAGA[n] ?? RAFAGA[2]) - mundo.t);
+      adelantar(tanda);
+      const bala = disparar(l, 'r', a.pecho(), 1, !n); // un solo fogonazo por ráfaga, por la fotosensibilidad
+      dichos = Promise.all([dichos, bala]).then(() => aplicar(tanda, l));
+    }
+    await dichos;
+    if (golpes.length) evs = []; // ya los ha aplicado con cada bala
   } else if (l.serpientes) {
     await lanzarVibora(l, a, evs, inicio);
     evs = []; // ya los ha aplicado al morder
@@ -943,6 +958,38 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 2.1);
     await piqueros.retirar('#ffd98a');
   },
+  // Iwo Jima: corre hasta la bandera, tirada en el suelo, y prueba a alzarla solo; otros cinco marines la cogen y la levantan con él en dos tirones, como en el monumento.
+  async marine(l, _a, evs) {
+    const s = l.u.bando ? -1 : 1, c = color(l), FRENA = 0.45, LEJOS = 0.95; // los metros de la frenada y los que avanza al alzarla, como en animar.py
+    const sitio = l.u.bando ? v3(1.1, 0, 0.55) : v3(-0.2, 0, 1.3); // por delante de los suyos: el asta mide cuatro metros y ahí no toca a nadie
+    const lleva = async (dx: number, dura: number, curva = (k: number) => k) => { const de = l.raiz.position.clone(), a = de.clone().setX(de.x + dx * s); await durante(dura, (k) => l.raiz.position.lerpVectors(de, a, curva(k))); };
+    void sacarBandera(sitio, (s * Math.PI) / 2, 0.3);
+    await l.correr(sitio.clone().setX(sitio.x - FRENA * s), 0);
+    const t = mundo.t;
+    void l.mirar(sitio.clone().setX(9 * s));
+    l.animar('marine');
+    void lleva(FRENA, 0.3, (k) => 1 - (1 - k) ** 2);
+    await hasta(t, 1);
+    cogerBandera(l.raiz.getObjectByName('mastil')!); // ya en cuclillas: antes el hueso aún viene de la carrera
+    await hasta(t, 1.7);
+    void marines.llegar(l.raiz);
+    await hasta(t, 2.35);
+    void lleva(LEJOS, 1.4);
+    for (const paso of [2.65, 3.48]) { // clavan los pies en cada tirón
+      await hasta(t, paso);
+      for (const p of [suelo(l).clone(), ...marines.huesos('foot_l')]) polvo(p.setY(0), 4, 1.2);
+    }
+    await hasta(t, 3.8, evs); // el pie del asta entra en su hoyo
+    const pie = l.raiz.getObjectByName('mastil')!.getWorldPosition(v3()).setY(0);
+    polvo(pie, 16, 2.4);
+    void enSuelo('ONDA', pie, c, 0.5, 7, 0.8);
+    if (!evs.length) for (const x of companeros(l)) x.bañar(c);
+    avisarTurnos();
+    await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
+    await hasta(t, 4.85);
+    await Promise.all([marines.retirar(c), retirarBandera(0.35)]);
+    await hasta(t, 5.4); // salta con el fusil aún a la espalda: se lo descuelga en «salto»
+  },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {
     const t = mundo.t;
@@ -1425,7 +1472,7 @@ Object.assign(PODERES, {
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
-  pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, marine: grito, wellington: grito, tariq: grito,
+  pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, wellington: grito, tariq: grito,
   trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), rosie: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
