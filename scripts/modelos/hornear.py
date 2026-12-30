@@ -14,7 +14,8 @@ activar(*arm); bpy.ops.object.join(); arm = bpy.context.object; arm.name = 'Arma
 while arm.data.uv_layers: arm.data.uv_layers.remove(arm.data.uv_layers[0])
 arm.data.uv_layers.new(name='UVMap')
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.2, scale_to_bounds=False)
+angulo, hueco_uv = ACABADO.get('costuras', (1.15, .0015))  # hasta qué ángulo no se corta una tela y cuánto se separan los trozos: en una tela clara y plisada, el color del vecino asoma por la costura
+bpy.ops.uv.smart_project(angle_limit=angulo, island_margin=hueco_uv, area_weight=.2, scale_to_bounds=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 if 'escama' in arm.data.color_attributes:  # cada serpiente se despliega en una sola tira, abierta por el vientre, para que las escamas no se corten
     m, uv, e = arm.data, arm.data.uv_layers[0].uv, arm.data.color_attributes['escama'].data; tira = [c for c in m.polygons if len(c.vertices) == 4 and all(e[i].color[3] > .5 for i in c.vertices)]; dentro = {c.index for c in tira}; area = lambda P: abs(sum(P[i - 1][0] * P[i][1] - P[i][0] * P[i - 1][1] for i in range(len(P)))) / 2
@@ -27,7 +28,7 @@ if 'detalle' in ACABADO:  # dibujos menudos, como una greca: sus caras se agrand
     for c in arm.data.polygons:
         if c.material_index in finos:
             for i in c.loop_indices: uv[i].vector = uv[i].vector * k
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0015); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=hueco_uv); bpy.ops.object.mode_set(mode='OBJECT')
 # penacho: color por vértice, oscuro en la raíz y distinto en cada cerda
 if crin and 'Color' not in crin.data.color_attributes:
     random.seed(3); ca = crin.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
@@ -176,6 +177,7 @@ def piel(s, img, labios):
 REDUCIDO = {'armadura': (1024, 512), 'cuerpo': (512, 256)}
 import time; t = time.time()
 hornear(arm, 'armadura', TAM, receta, REDUCIDO['armadura']); print('armadura', time.time() - t)
+arm.data.materials[0].use_backface_culling = bool(ACABADO.get('maciza'))  # si toda la tela tiene grosor sobra pintarla por dentro: el revés oscuro asomaría como puntitos en el filo de cada pliegue
 if cuerpo: hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
 # materiales sencillos para lo pequeño
 def simple(o, rug, alfa, tinte=None, lado=256, iris=None):

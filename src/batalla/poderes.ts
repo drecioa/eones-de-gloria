@@ -14,6 +14,7 @@ import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bajarPanel } from './panel.ts';
 import { levantarMolino } from './molino.ts';
+import { cogerRamo, deshojar, LLUVIA } from './muerdago.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { bocaTriplano, retirarTriplano, volar } from './triplano.ts';
 import { scene } from './escenario.ts';
@@ -1674,7 +1675,7 @@ Object.assign(PODERES, {
   isis1: alza(), adriano: alza(), odin1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }),
-  amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
+  amaterasu: conjuro(), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
@@ -1687,6 +1688,20 @@ Object.assign(PODERES, {
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   jenizaro: tiros((_l, a) => polvo(suelo(a), 14, 2.6)),
   // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
+  // Muérdago: saca el ramo de bajo el manto, lo alza ante los suyos y lo sacude; las hojas y las bayas caen sobre los que cura
+  async druida(l, _a, evs) {
+    const t = mundo.t, tocados = [...new Set(evs.flatMap((e) => ('a' in e ? [de(e.a)] : [])))].filter((x) => x.u.bando === l.u.bando);
+    l.animar('druida');
+    await hasta(t, 0.52); // la mano está bajo el manto
+    const guardar = await cogerRamo(l);
+    void hasta(t, 2.98).then(guardar);
+    await hasta(t, 1.56);
+    for (const x of tocados.length ? tocados : [l]) deshojar(x);
+    await hasta(t, 1.56 + LLUVIA + 0.25, evs);
+    avisarTurnos();
+    await repartir(l, evs, () => {});
+    await hasta(t, 3.6);
+  },
   async agustina(l, a, evs) {
     const t = mundo.t, CEBA = 2.42, FUEGO = 2.64; // el oído prende y el cañón dispara, en animar.py
     void l.mirar(suelo(a));
