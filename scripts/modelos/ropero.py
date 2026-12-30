@@ -791,7 +791,7 @@ def arco_egipcio(oro, pala_, puno, hueso='hand_l', ALTO=.70):
         esfera('cabo', eje_(.985, s), .0135, oro, w, (1, 1, 1.35)); m_, e_ = C0 - fr * .143, eje_(.975, s) - fr * .008; g = (m_ - e_).normalized(); x = g.orthogonal().normalized(); y = g.cross(x)  # media cuerda: solo tiene vértices en las puntas, así siempre queda recta
         pesar(rejilla('cuerda', lambda u, v: (e_ if v < .5 else m_) + (x * math.cos(2 * math.pi * u) + y * math.sin(2 * math.pi * u)) * .0032, 6, 1, oro, True), lambda p, h=h: {'cuerda' if (p - m_).length < .02 else h: 1})
     sc['arco'] = [*C0, *ej, *fr, ALTO, .143]
-# --- costura fina: lo cosido encima de una prenda la sigue
+# --- costura fina: lo cosido encima de una prenda la sigue. Quien use linea o cincha define el material hilo_p.
 def lana(p):
     """Pesos del cuerpo repartidos alrededor, para que lo cosido encima se doble con la guerrera sin arrugarse."""
     w = {}
@@ -802,18 +802,29 @@ def como(o):
     """Los mismos pesos que el punto más cercano de otra pieza."""
     kd_ = KDTree(len(o.data.vertices)); [kd_.insert(v.co, v.index) for v in o.data.vertices]; kd_.balance(); g = [x.name for x in o.vertex_groups]
     return lambda p: {g[x.group]: x.weight for x in o.data.vertices[kd_.find(p)[1]].groups}
+tramo2 = lambda P, t: (lambda k, i: (mezcla(P[i][0], P[i + 1][0], k - i), mezcla(P[i][1], P[i + 1][1], k - i)))(k := max(0, min(.99999, t)) * (len(P) - 1), int(k))  # punto de una quebrada
 def fijo(p, w=lana): k = w(p); return lambda q: k  # pieza rígida: todos sus puntos siguen al mismo sitio
 def saca(o):
     """Una lámina abierta tiene que mirar hacia fuera: del revés, el horneado la tomaría por un hueco y la dejaría negra."""
     if sum(f.normal.dot(V((f.center.x * .6, f.center.y, 0))) for f in o.data.polygons) < 0: o.data.flip_normals()
     return o
+def linea(nombre, P, mat='hilo_p', r=.0013, peso=lana, cierra=False): return pesar(tubo(nombre, P, r, mat, cierra, 4), peso)
+def cincha(nombre, P, ancho, mat, sup, alto=.006, cierra=False, peso=lana, hilos=True, pega=True):
+    """Correa plana que sigue los puntos P apoyada en una prenda, con su pespunte."""
+    n = len(P); Q, N = [], []
+    for p in P: q, m = sup.find_nearest(p)[:2]; m = m if m.dot(p - V((0, 0, p.z))) > 0 else -m; Q.append(q if pega else p); N.append(m)
+    for _ in range(4): N = [(N[max(0, i - 1)] + N[i] * 2 + N[min(n - 1, i + 1)]).normalized() for i in range(n)]
+    for _ in range(3): Q = [(Q[max(0, i - 1)] + Q[i] * 2 + Q[min(n - 1, i + 1)]) / 4 if 0 < i < n - 1 else Q[i] for i in range(n)]
+    lat = [(Q[min(n - 1, i + 1)] - Q[max(0, i - 1)]).cross(N[i]).normalized() for i in range(n)]; F = [(-.5, -1.8), (-.5, .55), (-.42, 1), (0, 1.1), (.42, 1), (.5, .55), (.5, -1.8)]
+    pesar(saca(rejilla(nombre, lambda u, v: (lambda i, k: Q[i] + lat[i] * ancho * k[0] + N[i] * (alto * k[1] + .002))(round(u * (n - 1)), F[round(v * 6)]), n - 1, 6, mat)), peso)
+    for s in (1, -1) if hilos else (): linea(nombre + '_h', [Q[i] + lat[i] * ancho * .38 * s + N[i] * (alto * 1.05 + .002) for i in range(n)], peso=peso)
+    return Q, N, lat
 def marco_h(p, n, t, w, h, mat, peso, r=.0042, pua=True):
     """Hebilla rectangular: t es hacia dónde corre la correa."""
     n = n.normalized(); t = (t - n * t.dot(n)).normalized(); s = n.cross(t); e = lambda a, b, c=0: p + t * a + s * b + n * c
     L = [(-w, -h * .7), (-w, h * .7), (-w * .8, h), (w * .8, h), (w, h * .7), (w, -h * .7), (w * .8, -h), (-w * .8, -h)]
     pesar(tubo('hebilla', [e(a, b) for (a, b), (c, d) in zip(L, L[1:] + L[:1]) for a, b in ((a, b), ((a + c) / 2, (b + d) / 2))], r, mat, True, 8), peso)
     if pua: pesar(tubo('pua', [e(-w * .1, 0, .001), e(w * .5, 0, .004), e(w * 1.05, 0, .003)], r * .55, mat, False, 6), peso)
-tramo2 = lambda P, t: (lambda k, i: (mezcla(P[i][0], P[i + 1][0], k - i), mezcla(P[i][1], P[i + 1][1], k - i)))(k := max(0, min(.99999, t)) * (len(P) - 1), int(k))  # punto de una quebrada
 def estrella(p, n, r, mat, peso, alto=.35, sube=V((0, 0, 1)), k=.42):
     """Estrella de cinco puntas en relieve, con sus aristas."""
     n = n.normalized(); s = (sube - n * sube.dot(n)).normalized(); d = s.cross(n); bm = bmesh.new(); c = bm.verts.new(p + n * r * alto)

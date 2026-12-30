@@ -36,7 +36,7 @@ for l, s in (('l', 1), ('r', -1)):
     if PICA: pesar(tubo('codo', [c + (x * math.cos(k) + y * math.sin(k)) * .057 for k in [2 * math.pi * i / 24 for i in range(24)]], .009, TIRAS[0], True, 6), lambda p, l=l: {'upperarm_' + l: .5, 'lowerarm_' + l: .5})
     else: esfera('codo', c, .100, TIRAS[0], lambda p, l=l: {'upperarm_' + l: .5, 'lowerarm_' + l: .5})
     d = (m - c).normalized(); x = V((0, -1, 0)); x = (x - d * x.dot(d)).normalized(); y = d.cross(x); q = m - d * .022
-    for dz in (0, -.020): o = rejilla('puño', lambda u, v: (lambda p: q + x * p.x + y * p.y + d * (p.z + dz))(ochos(u, v, 13, .034, .064, .013, .095)), 182, 4, 'lienzo', True); grosor(o, .0025); pesar(o, lambda p, l=l: {'lowerarm_' + l: .6, 'hand_' + l: .4})
+    for dz in (0, -.020): o = rejilla('puño', lambda u, v: (lambda p: q + x * p.x + y * p.y + d * (p.z + dz))(ochos(u, v, 13, .034, .064, .013, .095)), 182, 4, 'lienzo', True); grosor(o, .0025); pesar(o, lambda p, l=l: {'lowerarm_' + l: 1})  # nada a la mano: animar.py convierte «hand_r» en «arma» y la pica, al correr, se lo llevaría
 
 # --- gregüescos: un globo a tiras por pierna, que se junta con el otro en el centro y se cierra con una cinta sobre la rodilla
 for l, s in (('l', 1), ('r', -1)):
