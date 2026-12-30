@@ -505,7 +505,7 @@ export const triplano = new THREE.Group();
 /** La bomba de MacArthur. El morro mira hacia +z, como las flechas, para apuntarla con lookAt. */
 export const bomba = new THREE.Group();
 /** La sombra del bombardero que la suelta, que vuela por encima del encuadre. El morro mira hacia +x. */
-export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0c0f16', transparent: true, opacity: 0.42, depthWrite: false, map: dibujo(256, (g, r) => {
+export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0c0f16', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: dibujo(256, (g, r) => {
   g.filter = 'blur(2px)';
   g.fillStyle = '#fff';
   for (const [x, y, a, b] of [[0, 0, 0.8, 0.09], [0.12, 0, 0.15, 0.94], [0.26, 0.3, 0.2, 0.075], [0.26, -0.3, 0.2, 0.075], [-0.68, 0, 0.1, 0.34], [-0.7, 0.32, 0.14, 0.03], [-0.7, -0.32, 0.14, 0.03]]) { g.beginPath(); g.ellipse(x * r, y * r, a * r, b * r, 0, 0, 7); g.fill(); }
@@ -524,6 +524,7 @@ export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(
   }
   bomba.children.forEach((o) => { const g = (o as THREE.Mesh<THREE.BufferGeometry>).geometry; if (g.attributes.normal) return; g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); });
   bomba.visible = sombraAvion.visible = false;
+  sombraAvion.renderOrder = 2; // sobre el suelo, como las calcomanías
   scene.add(bomba, sombraAvion);
 }
 
