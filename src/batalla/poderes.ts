@@ -621,7 +621,7 @@ const PODERES: Record<string, Poder> = {
     if (!l.caido) { l.descansar(); subir(casa, '#ffd06a', 22, 0.5); await l.desvanecer(false); }
     await golpes;
   },
-  // Día D: estudia el mapa, lo dobla y da la orden con el puño; una lancha encalla junto a los suyos, deja caer la rampa y sus soldados salen corriendo y disparan a todos los rivales.
+  // Día D: estudia el mapa, lo dobla y da la orden con el puño; una lancha encalla junto a los suyos, deja caer la rampa y tres marines salen agachados y disparando a todos los rivales.
   async eisenhower(l, _a, evs) {
     const t = mundo.t, metas = rivalesDe(l, evs), LLEGA = 2; // cuando alza el puño, en animar.py
     l.animar('eisenhower');
