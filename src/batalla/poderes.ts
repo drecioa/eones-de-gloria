@@ -9,12 +9,14 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { carro, recorrido, rocinante } from './carro.ts';
-import { ESLABONES, acero, alAire, atardecer, bala, balazo, bolaDePlomo, barra, bombas, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
+import { ESLABONES, acero, alAire, atardecer, bala, balazo, bolaDePlomo, barra, bombas, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bajarPanel } from './panel.ts';
 import { levantarMolino } from './molino.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
+import { bocaTriplano, retirarTriplano, volar } from './triplano.ts';
+import { scene } from './escenario.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import { PRIMERO, QUIETO, type Luchador } from './luchador.ts';
 import { VUELO, sueltas } from './serpientes.ts';
@@ -231,7 +233,7 @@ const RAPIDEZ = { arcabuz: 26, chispa: 30, mosquete: 34, granadero: 38, remache:
 /** Los que disparan: qué sale del cañón, a qué velocidad y cuántas balas en cada ataque (una, si no se dice). */
 const POLVORA: Record<string, [vuela: (a: THREE.Vector3, b: THREE.Vector3, rapidez: number) => Promise<void>, rapidez: number, balas?: number]> = {
   drake: [bolaDePlomo, RAPIDEZ.chispa], lezo: [bolaDePlomo, RAPIDEZ.chispa], jenizaro: [bolaDePlomo, RAPIDEZ.mosquete], sherman: [balazo, RAPIDEZ.percusion], patton: [balazo, RAPIDEZ.revolver],
-  eisenhower: [balazo, RAPIDEZ.pistola], macarthur: [balazo, RAPIDEZ.pistola], rosie: [balazo, RAPIDEZ.remache, 3], baronrojo: [trazadora, RAPIDEZ.ametralladora, 4], marine: [trazadora, RAPIDEZ.garand],
+  eisenhower: [balazo, RAPIDEZ.pistola], macarthur: [balazo, RAPIDEZ.pistola], rosie: [balazo, RAPIDEZ.remache, 3], marine: [trazadora, RAPIDEZ.garand],
 };
 /** Segundos entre dos balas de una misma ráfaga: en Rosie, los mismos que en animar.py. */
 const cadencia = (l: Luchador) => (l.u.heroe.id === 'rosie' ? 0.15 : 0.08);
@@ -307,6 +309,8 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else if (id === 'zeus') {
     await hasta(inicio, IMPACTO, evs);
     void arrojarRayo(l, a);
+  } else if (id === 'baronrojo') {
+    return rafaga(l, a, evs, inicio);
   } else if (id === 'marine') { // rodilla en tierra, una bala por golpe
     const golpes = evs.flatMap((e, i) => (e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo ? [i] : []));
     let dichos = Promise.resolve();
@@ -439,6 +443,73 @@ async function cetroDeLuz(l: Luchador, a: Luchador, evs: Evento[], t: number, al
   void enSuelo('CRUZ', suelo(a), c, 1.1, 2.1, 1.1, 0.06);
   await aplicar(evs, l);
   await hasta(t, 1.6);
+}
+
+const TRAZA = new THREE.Mesh(new THREE.BoxGeometry(0.045, 0.045, 1.1).translate(0, 0, 0.55), new THREE.MeshBasicMaterial({ color: '#ffa22a', toneMapped: false })); // opaca: un rastro de luz no se ve sobre un suelo claro
+/** Los disparos de su triplano: balas a pares que salpican donde dan. Un solo fogonazo por ráfaga, por la fotosensibilidad. */
+function ametrallar(cae: THREE.Vector3, lado: number, destello: boolean, tierra = false) {
+  const sale = bocaTriplano(lado);
+  if (destello) void fogonazo(sale, '#ffa04a', 30, 0.2);
+  soltar(sale, { color: '#ffb35a', n: 7, fuerza: 5, vida: 0.16, tam: 0.16, hacia: cae.clone().sub(sale).normalize() });
+  const bala = TRAZA.clone();
+  bala.position.copy(sale);
+  bala.lookAt(cae);
+  scene.add(bala);
+  return durante(sale.distanceTo(cae) / RAPIDEZ.ametralladora, (k) => bala.position.lerpVectors(sale, cae, k)).then(() => {
+    scene.remove(bala);
+    if (tierra) { polvo(cae, 8, 2.4); soltar(cae, { color: '#6e655b', n: 9, fuerza: 1.6, sube: 3, vida: 0.5, tam: 0.13, hasta: 0.05, peso: 11, humo: true, alfa: 1 }); }
+    soltar(cae, { color: '#ffd08a', n: 8, fuerza: 3, sube: 1.4, vida: 0.3, tam: 0.1, peso: 8 });
+  });
+}
+/** Aparece a los mandos del triplano, que recorre `sitio` en `dura` segundos, y al salir de la pantalla lo devuelve a su puesto, aún sin mostrarlo. */
+async function pilotar(l: Luchador, dura: number, sitio: (k: number) => THREE.Vector3, alabeo: (k: number) => number, dispara?: () => void) {
+  const t = mundo.t;
+  suena('avion', { ritmo: mundo.velocidad });
+  l.animar('pilota');
+  l.arma(0.001); // el mapa se queda en tierra
+  void l.desvanecer(false, 0.03);
+  await cadaCuadro((dt) => {
+    const k = (mundo.t - t) / dura;
+    l.barras.visible = false;
+    volar(sitio(k), sitio(k + 0.02), alabeo(k), dt, l);
+    dispara?.();
+    return k >= 1;
+  });
+  retirarTriplano();
+  l.raiz.visible = false;
+  l.raiz.position.copy(l.casa);
+  l.raiz.rotation.set(0, l.giro, 0);
+  l.raiz.scale.setScalar(1);
+  l.arma(1);
+}
+const humareda = (l: Luchador) => soltar(l.pecho(1), { color: '#d8d2c8', n: 22, fuerza: 1.6, sube: 0.6, vida: 0.8, tam: 0.4, hasta: 1, alfa: 0.4, humo: true, radio: 0.4 });
+
+/** Señala al rival y se desvanece; su triplano cruza el fondo de lado a lado, con él a los mandos, y suelta una ráfaga por golpe. */
+async function rafaga(l: Luchador, a: Luchador, evs: Evento[], t: number) {
+  const s = l.u.bando ? -1 : 1, p = suelo(a).clone(), tapan = companeros(l).filter((x) => x.barras.visible), suave = THREE.MathUtils.smoothstep;
+  for (const x of [l, ...tapan]) x.barras.visible = false; // taparían el brazo
+  const senala = (l.senala = { a: a.pecho(l.hueso('upperarm_r').y), k: 0 });
+  await cadaCuadro(() => { senala.k = suave(mundo.t - t, 0.3, 0.55); return mundo.t > t + 0.95; });
+  humareda(l);
+  await l.desvanecer(true);
+  l.senala = null;
+  for (const x of tapan) x.barras.visible = true;
+  const t1 = mundo.t, vuelo = pilotar(l, 1.5, (k) => v3(p.x + s * (16 * k - 10.5), 2.8 + 7 * (k - 0.6) ** 2, -4 - 0.8 * k), (k) => s * (0.3 + 0.25 * suave(k, 0.5, 1)));
+  const golpes = evs.flatMap((e, i) => (e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo ? [i] : []));
+  let dichos = Promise.resolve();
+  for (const [n, i] of golpes.entries()) {
+    const tanda = evs.slice(n ? i : 0, golpes[n + 1]);
+    await hasta(t1, 0.35 + 0.17 * n, tanda);
+    for (const b of [1, 2]) void espera(b * 0.055).then(() => ametrallar(a.pecho(0.6 + 0.4 * b), b % 2 ? 1 : -1, false));
+    const bala = ametrallar(a.pecho(), -1, !n);
+    dichos = Promise.all([dichos, bala]).then(() => aplicar(tanda, l));
+  }
+  if (!golpes.length) await aplicar(evs, l);
+  await Promise.all([dichos, vuelo]);
+  if (l.caido) return; // un reflejo puede derribarlo en pleno vuelo
+  l.descansar();
+  humareda(l);
+  await l.desvanecer(false);
 }
 
 /** El rayo salta de la mano de Zeus al rival, y otro nace en su puño. */
@@ -1724,41 +1795,38 @@ Object.assign(PODERES, {
     await golpe;
     await hasta(t, 2.9);
   },
-  // Picado: se cala las gafas, se desvanece y su triplano baja del cielo ametrallando hasta el más débil; al perderse el avión, reaparece subiéndoselas.
-  async baronrojo(l, a, evs) {
-    const golpe = evs.find((e) => e.tipo === 'golpe' && e.de === l.u.n) as Golpe | undefined, x = golpe ? de(golpe.a) : a;
-    const t = mundo.t, lado = l.u.bando ? -1 : 1, p = suelo(x).clone(), humo = () => soltar(l.pecho(1), { color: '#d8d2c8', n: 22, fuerza: 1.6, sube: 0.6, vida: 0.8, tam: 0.4, hasta: 1, alfa: 0.4, humo: true, radio: 0.4 });
+  // Picado: se cala las gafas y se desvanece; su triplano baja del cielo, recorre las filas rivales de atrás adelante y su ráfaga pasa por cada uno. Al volver se sube las gafas.
+  async baronrojo(l, _a, evs) {
+    const t = mundo.t, s = l.u.bando ? -1 : 1, suave = THREE.MathUtils.smoothstep;
     l.animar('baronrojo');
-    await hasta(t, 0.4);
-    humo();
+    await hasta(t, 1.1);
+    humareda(l);
     await l.desvanecer(true);
-    // Baja en picado, pasa a ras de las cabezas justo sobre el rival y remonta hasta salir por el otro lado.
-    const sitio = (k: number) => v3(p.x + lado * 12 * (2 * k - 1), 2.1 + 6 * (2 * k - 1) ** 2, p.z + 1.5 * (1 - k)), morro = () => triplano.localToWorld(v3(0, 0.1, 1.4));
-    const DURA = 1.8, DISPARA = 0.2, LLEGA = 0.44;
-    let balas = 0;
-    triplano.visible = true;
-    suena('avion', { ritmo: mundo.velocidad });
-    void espera(DURA * LLEGA - 0.15 * mundo.velocidad).then(() => adelantar(evs));
-    void espera(DURA * DISPARA).then(() => fogonazo(morro(), '#ffa04a', 30, 0.2)); // un solo fogonazo por ráfaga, por la fotosensibilidad
-    const efectos = espera(DURA * LLEGA).then(() => aplicar(evs, l));
-    await durante(DURA, (k) => {
-      triplano.position.copy(sitio(k));
-      triplano.lookAt(sitio(k + 0.02));
-      triplano.rotateZ(Math.sin(k * 6.283) * 0.3 * lado);
-      if (k < DISPARA || k > LLEGA || mundo.t < balas) return;
-      balas = mundo.t + 0.07;
-      // La ráfaga levanta el suelo en una línea que acaba en el rival.
-      const av = (k - DISPARA) / (LLEGA - DISPARA), cae = v3(p.x - lado * 3.5 * (1 - av), av > 0.8 ? 1.2 : 0.05, p.z), sale = morro();
-      soltar(sale, { color: '#ffb35a', n: 6, fuerza: 4, vida: 0.2, tam: 0.1, hacia: cae.clone().sub(sale).normalize() });
-      void trazadora(sale, cae, RAPIDEZ.ametralladora).then(() => { polvo(cae, 5, 2); soltar(cae, { color: '#ffd08a', n: 6, fuerza: 3, sube: 2, vida: 0.3, tam: 0.07, peso: 8 }); });
+    const grupos = porObjetivo(evs), suyo = (g: Evento[]) => g[0].tipo === 'golpe' && g[0].de === l.u.n && !g[0].reflejo, victima = (g: Evento[]) => de((g[0] as Golpe).a);
+    const golpes = grupos.filter(suyo).sort((g, h) => suelo(victima(g)).z - suelo(victima(h)).z), puntos = golpes.map((g) => suelo(victima(g)).clone());
+    const t1 = mundo.t, DURA = 1.9, ABRE = 0.5, CADA = 0.2; // la ráfaga tarda CADA de un punto del barrido al siguiente: entra por detrás del último y sale por delante del primero
+    const barrido = new THREE.CatmullRomCurve3([puntos[0].clone().add(v3(-0.4 * s, 0, -2)), ...puntos, puntos.at(-1)!.clone().add(v3(0.4 * s, 0, 2))]), pasos = puntos.length + 1;
+    const x = puntos.reduce((n, p) => n + p.x, 0) / puntos.length;
+    let balas = 0, tiros = 0;
+    const vuelo = pilotar(l, DURA, (k) => v3(x, 3 + (k < 0.59 ? 0.02 : 0.06) * (22 * k - 13) ** 2, 22 * k - 16), (k) => s * 0.35 * suave(k, 0.6, 1), () => {
+      const av = (mundo.t - t1 - ABRE) / (CADA * pasos);
+      if (av < 0 || av > 1 || mundo.t < balas) return;
+      balas = mundo.t + 0.05;
+      void ametrallar(barrido.getPoint(av).setY(0.05), tiros % 2 ? 1 : -1, !tiros++, true);
     });
-    triplano.visible = false;
-    await efectos;
+    await Promise.all(golpes.map(async (g, i) => {
+      await hasta(t1, ABRE + CADA * (i + 1), g);
+      await ametrallar(victima(g).pecho(), i % 2 ? 1 : -1, false);
+      await aplicar(g, l);
+    }));
+    avisarTurnos();
+    for (const g of grupos) if (!suyo(g)) await aplicar(g, l);
+    await vuelo;
     if (l.caido) return; // un reflejo puede derribarlo en pleno vuelo
-    l.animar('baronrojo', 0.35);
-    humo();
+    l.animar('aterriza');
+    humareda(l);
     await l.desvanecer(false);
-    await espera(0.6);
+    await espera(0.9);
   },
   // Uno para todos: tres estocadas, y cada una enseña su golpe.
   async dartagnan(l, a, evs) {

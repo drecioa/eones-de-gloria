@@ -551,7 +551,7 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['Orden oblicuo', 3, 'Hace {obj.dano:110>150} de daño a un enemigo[1 y {otrodebil.dano:40>60} al que menos vida tenga de los demás].[3 Además, gana Celeridad durante {yo.celeridad:2} turnos.][7 Además, inflige Brecha a ambos enemigos durante {obj.brecha:2}{otrodebil.brecha:2!} turnos.]', true],
     ['El viejo Fritz', '@especial Después de usar una habilidad especial, gana un {yo.barra:8>20>35}% de medidor de turno.[4 Los demás aliados de Alemania ganan un {otros/Alemania.barra:6}% de medidor de turno.]']),
   h('baronrojo', 'El Barón Rojo', 'Historia', 'Atacante', 880, 290, 28, 124, 1,
-    ['Picado', 3, 'Hace {debil.dano:120>160>195} de daño al enemigo con menos vida, aunque tenga Sigilo u otro enemigo esté provocando.[3 Además, gana Presagio durante {yo.presagio:2} turnos.]', false],
+    ['Picado', 3, 'Hace {en.dano:55>70>80} de daño a todos los enemigos.[3 Además, gana Presagio durante {yo.presagio:2} turnos.]', false],
     ['As de ases', '@derriba Cuando derrota a un enemigo en su turno, gana Furia durante {yo.furia:1>2@4} turnos y un {yo.barra:12>30}% de medidor de turno.[7 Además, los demás aliados de Alemania ganan un {otros/Alemania.barra:20}% de medidor de turno.]']),
   h('hildegarda', 'Hildegarda de Bingen', 'Historia', 'Sanadora', 1050, 185, 45, 110, 0.8,
     ['Physica', 3, 'El aliado más herido recupera un {her.cura:18>30}% de su vida[2 y pierde{her.limpia} todos los efectos negativos].[3 Además, todos los aliados ganan Regeneración durante {al.regeneracion:1} turno.][7 Además, el aliado más herido gana Égida durante {her.egida:2} turnos.]', false],

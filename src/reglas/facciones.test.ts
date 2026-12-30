@@ -470,11 +470,12 @@ test('Alemania: abren Brecha y castigan a quien la lleva', () => {
   assert.deepEqual(ev.map((e) => e.tipo === 'golpe' && e.a), [1, 3]);
   assert.equal(b.unidades[0].barra, 20);
 
-  // El Barón Rojo: pasa por encima del que provoca, y cada derribo le da Furia y barra.
+  // El Barón Rojo: su Picado hiere a todos, y cada derribo le da Furia y barra.
   b = bat('baronrojo', 'hercules medusa');
   b.unidades[1].efectos.provocacion = 2;
   b.unidades[2].vida = 1;
-  usa(b, b.unidades[0], 1, b.unidades[1]);
+  const picado = usa(b, b.unidades[0], 1, b.unidades[1]).filter((e) => e.tipo === 'golpe');
+  assert.deepEqual(picado.map((e) => e.tipo === 'golpe' && e.a), [1, 2]);
   assert.equal(b.unidades[2].vida, 0);
   assert.deepEqual([b.unidades[0].efectos.furia, b.unidades[0].barra], [2, 30]);
   usa(b, b.unidades[0], 0, b.unidades[1]);
