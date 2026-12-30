@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
-import { polvo, soltar, v3 } from './efectos.ts';
+import { piso, polvo, soltar, v3 } from './efectos.ts';
 import { camera, renderer, scene } from './escenario.ts';
 import { durante } from './tiempo.ts';
 
@@ -17,7 +17,7 @@ export async function prepararBateria({ scene: s }: GLTF) {
     if (!(o instanceof THREE.Mesh)) return;
     o.receiveShadow = true;
     o.frustumCulled = false;
-    o.material.alphaHash = true;
+    o.material.transparent = true;
     telas.push(o.material);
   });
   piezas = SITIOS.map(() => {
@@ -39,7 +39,7 @@ export function emplazarBateria(bando: number, blanco: THREE.Vector3) {
     raiz.traverse((o) => { o.castShadow = true; });
     scene.add(raiz);
     raiz.updateMatrixWorld(true);
-    for (const x of [-1, 0, 1]) polvo(raiz.localToWorld(v3(x, 0, 1.3)), 7, 1.4);
+    for (const x of [-1, 0, 1]) soltar(raiz.localToWorld(v3(x, 0.35, 0.9)), { color: piso.polvo, n: 12, fuerza: 1.1, sube: 0.7, vida: 1.1, tam: 0.6, hasta: 1.5, alfa: 0.45, freno: 2, humo: true, radio: 0.6 }); // la polvareda tapa cómo aparecen
   });
   void velar(0, 1, 0.45);
   return {

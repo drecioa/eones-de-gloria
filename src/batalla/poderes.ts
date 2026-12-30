@@ -832,6 +832,8 @@ const PODERES: Record<string, Poder> = {
   async guillermo(l, _a, evs) {
     const t = mundo.t, metas = rivalesDe(l, evs), FUEGO = 1.35, CADA = 0.34; // «FUEGO», con el brazo ya en alto en animar.py
     l.animar('guillermo');
+    const barras = [l, ...companeros(l)].map((x) => x.barras).filter((b) => b.visible);
+    for (const b of barras) b.visible = false; // taparían el brazo con el que señala
     const centro = metas.reduce((s, x) => s.add(suelo(x)), v3()).divideScalar(metas.length || 1);
     await hasta(t, 0.2);
     const bateria = emplazarBateria(l.u.bando, centro);
@@ -853,6 +855,7 @@ const PODERES: Record<string, Poder> = {
     });
     await hasta(t, 3.8);
     void bateria.retirar();
+    for (const b of barras) b.visible = true;
     await hasta(t, 4.5);
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
