@@ -38,6 +38,7 @@ def vuelo(c, n):
     y = 718 - c.z / PX; fu = max(0, n.x * (1 if c.x > 0 else -1)); k = paso(470, 490, y) * (1 - paso(528, 538, y)); return .024 * math.exp(-((y - 456) / 44) ** 2) * fu ** 1.4 + .022 * math.exp(-((y - 478) / 34) ** 2) + k * (.006 * math.sin((c.z + .3 * abs(c.x) * (1 if c.y < 0 else -1)) * 105 + 30 * c.y) + .012 * noise.noise(V((c.x * 9, c.y * 9, c.z * 24)))) + .006 * noise.noise(c * 13)
 prenda('breeches', 'calzon_b', alt(552), alt(292), .013, -9, (.085, .10), 7, vuelo); o = bpy.data.objects['breeches']; BR = superficie('breeches')[0]; teñir(o, 'calzon_i', lambda p: abs(p.x) < .085)
 
+# Una sola capa, como la esclavina: con grosor, al aligerar el modelo asomaba el revés, oscuro, a trozos.
 # --- faldones: del cinto a medio muslo, cruzados por delante y abiertos por detrás
 fuera_j = lambda a, z, arb: (lambda k: k[3] if k[0] else .14)(arb.ray_cast(V((0, 0, z)), V((math.sin(a), -math.cos(a), 0))))
 RB = [max(fuera_j(2 * math.pi * i / 72, alt(y), JA) for y in (268, 276, 284, 292)) for i in range(72)]
@@ -52,7 +53,7 @@ def falda(u, v, m=0):
     a = CRUCE + 2 * math.pi * u; c, s = math.cos(a), math.sin(a); abajo = 1 / math.sqrt((s / .238) ** 2 + (c / .180) ** 2)
     r = max(mezcla(rb(a) + .003, abajo, v ** .92), max(tramo([f[j] for f in MU] + [MU[0][j]], (a / (2 * math.pi)) % 1) for j in range(min(8, int(v * 8)) + 1)) + .012) + .006 * v * noise.noise(V((c * 2.4, s * 2.4, v * 1.3))) + .0045 * v * math.sin(7 * a + .8) - .008 * v * math.exp(-((abs((a % (2 * math.pi)) - math.pi)) / .10) ** 2)
     return cen(a, r + m + (.008 * (1 - paso(0, .10, u)) + .001) * paso(0, .2, v), mezcla(alt(291), alt(442 + 4 * c), v))
-o = rejilla('faldones', lambda u, v: falda(u, v), 120, 18, CU); grosor(o, .009); pesar(o, tronco); FA = superficie('faldones')[0]
+o = rejilla('faldones', lambda u, v: falda(u, v), 120, 18, CU); pesar(o, tronco); FA = superficie('faldones')[0]
 linea('bajo', [falda(i / 120, .995, .006) for i in range(121)], CO, .0036, tronco); linea('bajo_h', [falda(i / 120, .955, .0092) for i in range(121)], CO, .0011, tronco)
 linea('canto', [falda(.001, i / 18, .008) for i in range(19)], CO, .0034, tronco); linea('canto_h', [falda(.014, i / 18, .0100) for i in range(19)], CO, .0011, tronco); linea('raja', [falda(.516, i / 14, .008) for i in range(15)], CO, .0036, tronco)
 for x in (244, 285):
@@ -78,7 +79,7 @@ for x in range(30, 80, 9): pesar(torno('ojal', [(0, .0006), (.0022, .0008), (.00
 CE = V((0, H['upperarm_l'].y, alt(168))); MU_, NE = 112, 16
 def dir_e(i, j):  # desde el centro del pecho: la baja más por la espalda que por los brazos
     a = math.radians(mezcla(46, 314, i / MU_)); e = math.radians(mezcla(64, mezcla(-33, -15, abs(math.sin(a)) ** 3), j / NE)); return V((math.cos(e) * math.sin(a), -math.cos(e) * math.cos(a), math.sin(e)))
-RE = [[(lambda k: min(.36, .8 - k[3]) if k[0] else .15)(JA.ray_cast(CE + dir_e(i, j) * .8, -dir_e(i, j))) + mezcla(.002, .015, paso(0, .10, min(i, MU_ - i) / MU_)) for j in range(NE + 1)] for i in range(MU_ + 1)]; BE = [f_[:] for f_ in RE]
+RE = [[(lambda k: min(.36, .8 - k[3]) if k[0] else .15)(JA.ray_cast(CE + dir_e(i, j) * .8, -dir_e(i, j))) + mezcla(.002, .022, paso(0, .10, min(i, MU_ - i) / MU_)) for j in range(NE + 1)] for i in range(MU_ + 1)]; BE = [f_[:] for f_ in RE]
 for _ in range(14): RE = [[max(BE[i][j], (RE[max(0, i - 1)][j] + RE[min(MU_, i + 1)][j] + RE[i][max(0, j - 1)] + RE[i][min(NE, j + 1)]) / 4) for j in range(NE + 1)] for i in range(MU_ + 1)]
 escl = lambda i, j, m=0: CE + dir_e(i, j) * (RE[i][j] + m + .004 * (j / NE) ** 2 * math.sin(i * .55))
 def wes(p):  # pesos de alrededor: el paño no se rompe en la axila
@@ -86,7 +87,9 @@ def wes(p):  # pesos de alrededor: el paño no se rompe en la axila
     for q in [p] + [p + V(d) * .05 for d in ((1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1))]:
         for h, x in pesos_cuerpo(q).items(): r[h] = r.get(h, 0) + x / 7
     return dict(sorted(r.items(), key=lambda x: -x[1])[:4])
-o = saca(rejilla('esclavina', lambda u, v: escl(round(u * MU_), round(v * NE)), MU_, NE, CU)); grosor(o, .006); pesar(o, wes); ES = superficie('esclavina')[0]
+o = saca(rejilla('esclavina', lambda u, v: escl(round(u * MU_), round(v * NE)), MU_, NE, CU)); pesar(o, wes); ES = superficie('esclavina')[0]
+bajo_e = lambda p: (p - CE).length > .05 and ES.ray_cast(p, (p - CE).normalized(), .07)[0]
+quitar(bpy.data.objects['abrigo'], lambda p: bajo_e(p) and bajo_e(p - V((0, 0, .035))))  # el abrigo no asoma por la esclavina al bajar los brazos
 linea('esclavina_r', [escl(i, NE, .001) for i in range(MU_ + 1)], CO, .0040, wes); linea('esclavina_h', [escl(i, NE - 1, .0032) for i in range(MU_ + 1)], CO, .0012, wes)
 PRENDAS = [JA, ES]
 sobre = lambda x, y, sep: V((x, y, caer(x, y, sep, PRENDAS)))
