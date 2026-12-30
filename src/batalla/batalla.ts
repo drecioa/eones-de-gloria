@@ -16,7 +16,7 @@ import { iconoBasico, iconoHabilidad, iconoManiobra, iconoPasiva } from '../arte
 import { controlesSonido } from '../sonido.ts';
 import type { Campo, Frente } from '../reglas/campana.ts';
 import { jugarAereo, mostrar } from './aereo.ts';
-import { Aeronave } from './aeronave.ts';
+import { Aeronave, MODELOS } from './aeronave.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararBateria } from './bateria.ts';
 import { prepararCanon } from './canon.ts';
@@ -121,7 +121,7 @@ const modelos = new Map<string, GLTF>(), cargador = new GLTFLoader().setMeshoptD
 
 /** Carga los modelos que falten y coloca a todos en el campo. */
 async function formar(avance: HTMLElement) {
-  const enElAire = datos.frente === 'aire', ids = new Set(enElAire ? [] : [...datos.aliados, ...datos.enemigos].map((m) => m.id)); // las aeronaves aún no tienen modelo: aeronave.ts las hace con formas simples
+  const enElAire = datos.frente === 'aire', ids = new Set([...datos.aliados, ...datos.enemigos].flatMap((m) => (enElAire ? MODELOS[m.id] ?? [] : [m.id]))); // las aeronaves que no tienen modelo las hace aeronave.ts con formas simples
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
@@ -164,12 +164,13 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('granadero')) await granaderos.preparar(modelos.get('granadero')!);
   if (faltan.includes('tercio')) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
   if (faltan.includes('marine')) await Promise.all([marines.preparar(modelos.get('marine')!), prepararBandera()]);
+  if (faltan.includes('triplano')) await prepararTriplano(modelos.get('triplano')!); // antes de que las aeronaves lo copien
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
   const usados = new Set<string>();
   campo.luchadores = batalla.unidades.map((u) => {
-    if (enElAire) return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0));
+    if (enElAire) return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), (MODELOS[u.heroe.id] ?? []).map((id) => ({ raiz: gemelo(modelos.get(id)!.scene), clips: modelos.get(id)!.animations })));
     const { id } = u.heroe, { scene: raiz, animations } = modelos.get(id)!, repetido = usados.has(id);
     usados.add(id);
     if (datos.frente === 'mar') return new Nave(u, raiz, FONDEOS[u.bando][u.n - (u.bando ? datos.aliados.length : 0)]);
@@ -183,7 +184,6 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('tratado')) await prepararTratado(modelos.get('tratado')!);
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
-  if (faltan.includes('triplano')) await prepararTriplano(modelos.get('triplano')!);
   if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);

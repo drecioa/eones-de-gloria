@@ -1,4 +1,4 @@
-// El Fokker Dr.I del Barón Rojo. Solo se carga si él pelea.
+// El Fokker Dr.I del Barón Rojo. Solo se carga si él pelea. En las batallas aéreas lo lleva aeronave.ts, en copias de este.
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { v3 } from './efectos.ts';
@@ -14,7 +14,7 @@ export async function prepararTriplano({ scene: s }: GLTF) {
   s.scale.setScalar(TALLA);
   s.traverse((o) => { if (o instanceof THREE.Mesh) { o.castShadow = true; o.frustumCulled = false; } });
   for (const n of ['helice', 'boca', 'puesto']) hueso[n] = s.getObjectByName(n)!;
-  const disco = new THREE.Mesh(new THREE.CircleGeometry(1.17, 40), new THREE.MeshBasicMaterial({ color: '#8a6238', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); // el barrido de la hélice
+  const disco = new THREE.Mesh(new THREE.CircleGeometry(1.17, 40), new THREE.MeshStandardMaterial({ color: '#8a6238', transparent: true, opacity: 0.22, side: THREE.DoubleSide, depthWrite: false })); // el barrido de la hélice
   disco.position.z = 1.66;
   s.add(disco);
   await renderer.compileAsync(s, camera, scene);
