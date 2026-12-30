@@ -8,7 +8,7 @@ import { fondo, lejos, scene, telon, tierra } from './escenario.ts';
 import { calma, mundo } from './tiempo.ts';
 
 type G = CanvasRenderingContext2D;
-type Tierra = Exclude<Campo, 'mar'>;
+type Tierra = Exclude<Campo, 'mar' | 'cielo'>;
 type Mota = Parameters<typeof soltar>[1];
 
 // Azar con semilla: cada campo sale siempre igual.
@@ -157,7 +157,7 @@ tierra.add(suelo);
 let montado: Campo | null = null, tema: Tema;
 /** Decora el campo de tierra. Si ya es el que hay, no hace nada. */
 export async function montarCampo(campo: Campo) {
-  if (campo === 'mar') return;
+  if (campo === 'mar' || campo === 'cielo') return;
   tema = TEMAS[campo];
   piso.polvo = tema.polvo; // una batalla naval por medio lo cambia
   if (campo === montado) return;

@@ -3,7 +3,7 @@ import { HABILIDAD_MAX, tipoMejora, type Habilidad } from './habilidades.ts';
 import { HEROES, NIVEL_MAX, factorAtaque, factorNivel, parteProteccion, type Heroe } from './heroes.ts';
 import type { BatallaDeCampana, Progreso } from './campana.ts';
 import type { Miembro } from './combate.ts';
-import { BARCOS } from './barcos.ts';
+import { AERONAVES, FUSELAJE, NAVES } from './aeronaves.ts';
 
 export const ESTRELLAS_MAX = 7;
 /** Fragmentos que cuesta pasar de la estrella n a la n + 1, en la posición n - 1. */
@@ -46,7 +46,7 @@ export function estadisticas(h: Heroe, m: Omit<Miembro, 'id'>) {
   const vida = Math.round(h.vida * factorNivel(m.nivel) * estrellas * (1 + suma('vida')));
   return {
     vida,
-    proteccion: Math.round(vida * parteProteccion(m.nivel)),
+    proteccion: Math.round(vida * (parteProteccion(m.nivel) + (AERONAVES[h.id] ? FUSELAJE : 0))),
     ataque: h.ataque * factorAtaque(m.nivel) * estrellas * (1 + suma('ataque')),
     defensa: h.defensa + suma('defensa'),
     velocidad: h.velocidad + suma('velocidad'),
@@ -85,7 +85,7 @@ export const miembro = (p: Progreso, id: string): Miembro =>
 
 /** El barco del jugador, listo para la batalla: el nivel y las estrellas son suyos, y el equipamiento, el de su capitán. */
 export const miembroBarco = (p: Progreso, id: string): Miembro =>
-  ({ ...miembro(p, BARCOS[id].capitan), id, nivel: p.nivelesBarco[id] ?? 1, estrellas: p.estrellasBarco[id] ?? 1, habilidades: p.habilidades[id] ?? [] });
+  ({ ...miembro(p, NAVES[id].capitan), id, nivel: p.nivelesBarco[id] ?? 1, estrellas: p.estrellasBarco[id] ?? 1, habilidades: p.habilidades[id] ?? [] });
 
 /** Los enemigos mejoran con el nivel de la batalla: una estrella y un grado más cada nueve niveles, y sus habilidades, todo lo que les deja su nivel menos el último, que es ventaja del jugador. */
 export function mejorasEnemigo(nivel: number) {
@@ -101,12 +101,12 @@ export const experienciaPara = (nivel: number) => 10 * nivel;
 export const costePieza = (grado: number) => grado;
 
 /**
- * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, experiencia para el nivel de jugador, fragmentos de cada héroe enemigo, planos de cada barco enemigo y del barco de cada enemigo que sea capitán y `cantidad` piezas de cada tipo de un grado.
+ * Lo que da ganar la batalla `i` de `total`, siempre lo mismo: oro, gemas, experiencia para el nivel de jugador, fragmentos de cada héroe enemigo, planos de cada barco o aeronave enemiga y de la de cada enemigo que sea capitán y `cantidad` piezas de cada tipo de un grado.
  * Los grados se reparten por la campaña, del I en las primeras batallas al X en la última.
  */
 export function recompensa(b: BatallaDeCampana, i: number, total: number) {
   // shortcut: los seis tipos en cada batalla, porque 17 batallas no dan para repartir 60 piezas de dos en dos; con unas 30 batallas, volver a dos tipos por batalla.
-  return { oro: 50 * b.nivel, gemas: GEMAS_POR_VICTORIA, experiencia: 10 * b.nivel, fragmentos: [...new Set(b.enemigos)].filter((id) => !BARCOS[id]), planos: Object.keys(BARCOS).filter((id) => b.enemigos.includes(id) || b.enemigos.includes(BARCOS[id].capitan)), grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * Math.ceil(b.nivel / 3) };
+  return { oro: 50 * b.nivel, gemas: GEMAS_POR_VICTORIA, experiencia: 10 * b.nivel, fragmentos: [...new Set(b.enemigos)].filter((id) => HEROES[id]), planos: Object.keys(NAVES).filter((id) => b.enemigos.includes(id) || b.enemigos.includes(NAVES[id].capitan) || b.planos?.includes(id)), grado: 1 + Math.floor((i * GRADO_MAX) / total), cantidad: 2 * Math.ceil(b.nivel / 3) };
 }
 
 /** La básica, las especiales y las pasivas, en el orden de `Progreso.habilidades`. */
@@ -119,15 +119,15 @@ export const porNivel = (nivel: number) => Math.min(HABILIDAD_MAX, Math.floor(ni
 /** Nivel del personaje o del barco que pide el nivel `n` de una habilidad. */
 export const nivelParaHabilidad = (n: number) => n * CADA;
 /** La habilidad de un barco que depende de su capitán: la última especial, que en un buque insignia es la definitiva. Su puesto en `Miembro.habilidades`. */
-export const delCapitan = (id: string) => (BARCOS[id] ? BARCOS[id].especiales.length : -1);
+export const delCapitan = (id: string) => (NAVES[id] ? NAVES[id].especiales.length : -1);
 /** Hasta qué nivel puede subir ahora la habilidad `i`. La de un barco que depende de su capitán sube con el nivel y con las estrellas de él; las demás, con el nivel de su dueño. */
 export function topeHabilidad(p: Progreso, id: string, i: number) {
-  const barco = BARCOS[id];
+  const barco = NAVES[id];
   if (!barco) return porNivel(p.niveles[id]);
   return i === delCapitan(id) ? Math.min(porNivel(p.niveles[barco.capitan]), p.estrellas[barco.capitan] ?? 1) : porNivel(p.nivelesBarco[id] ?? 1);
 }
 export function subirHabilidad(p: Progreso, id: string, i: number): boolean {
-  const todas = habilidadesDe(HEROES[id] ?? BARCOS[id]), niveles = todas.map((_, k) => p.habilidades[id]?.[k] ?? 0), nivel = niveles[i];
+  const todas = habilidadesDe(HEROES[id] ?? NAVES[id]), niveles = todas.map((_, k) => p.habilidades[id]?.[k] ?? 0), nivel = niveles[i];
   if (!(nivel < topeHabilidad(p, id, i)) || p.oro < costeHabilidad(todas[i], nivel)) return false;
   p.oro -= costeHabilidad(todas[i], nivel);
   niveles[i]++;
@@ -157,7 +157,7 @@ export function subirEstrella(p: Progreso, id: string): boolean {
 export function subirNivelBarco(p: Progreso, id: string): boolean {
   const nivel = p.nivelesBarco[id] ?? 1;
   // Ningún barco pasa del nivel de su capitán.
-  if (nivel >= p.niveles[BARCOS[id].capitan] || p.oro < costeNivel(nivel)) return false;
+  if (nivel >= p.niveles[NAVES[id].capitan] || p.oro < costeNivel(nivel)) return false;
   p.oro -= costeNivel(nivel);
   p.nivelesBarco[id] = nivel + 1;
   return true;

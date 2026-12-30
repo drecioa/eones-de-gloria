@@ -232,15 +232,15 @@ test('la campaña naval: flotas enemigas bien formadas, planos de botín y estre
   let gana = 0;
   for (let i = 0; i < 200; i++) gana += batallaAutomatica(crearBatalla(flotaDe(p), enemigosDe(CAMPANA_NAVAL[0]), azar(i))).ganador === 0 ? 1 : 0;
   assert.ok(gana > 60 && gana < 190, `gana ${gana} de 200`);
-  const r = ganar(p, 0, 1, 0, true)!;
+  const r = ganar(p, 0, 1, 0, 'mar')!;
   assert.deepEqual([r.fragmentos, r.planos], [[], ['trirreme', 'clewbay', 'naglfar', 'argo', 'dromon', 'barcasolar']]);
   assert.equal(p.planos.argo, FRAGMENTOS_POR_VICTORIA);
   // No toca la campaña de tierra, y con dos estrellas no se puede simular.
   assert.deepEqual([p.estrellasNaval[0], p.estrellasBatalla[0], p.ganadas], [2, 0, 0]);
-  assert.equal(simular(p, 0, 0, true), null);
-  ganar(p, 0, 0, 0, true);
+  assert.equal(simular(p, 0, 0, 'mar'), null);
+  ganar(p, 0, 0, 0, 'mar');
   const energia = p.energia;
-  assert.ok(simular(p, 0, 0, true));
+  assert.ok(simular(p, 0, 0, 'mar'));
   assert.equal(p.energia, energia - COSTE_BATALLA);
 });
 

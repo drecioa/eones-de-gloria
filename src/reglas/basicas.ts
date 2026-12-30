@@ -176,4 +176,13 @@ export const BASICAS: Record<string, string> = {
   dromon: '§ y le inflige Quemadura durante {obj.quemadura:1>2@4} turnos.[7 Además, prolonga {en.alarga:1} turno los efectos negativos de todos los enemigos.]',
   barcasolar: '§ y el barco aliado más herido gana Regeneración durante {her.regeneracion:1>2@4} turnos.[7 Además, los demás barcos aliados recuperan un {noher.cura:8}% de su vida.]',
   shtandart: '§ y le inflige Lentitud durante {obj.lentitud:1} turno.[3 Además, otro barco aliado al azar gana un {azar.barra:5>8}% de medidor de turno][7 y Acierto durante {azar.acierto:2} turnos][3 .]',
+  // Aeronaves: la altura cuenta.
+  triplano: '§.[2 Si vuela más alto que ese enemigo, además gana un {yo.barra?objdebajo:5>10}% de medidor de turno.][7 Además, gana Acierto durante {yo.acierto:1} turno.]',
+  sleipnir: '§ y le inflige Marca durante {obj.marca:1>2@4} turnos.[7 Además, Sleipnir gana un {yo.barra:10}% de medidor de turno.]',
+  globo: '§ y recupera un {yo.prot:3>8}% de su protección.[7 Si ese enemigo vuela más bajo, el globo gana además Égida durante {yo.egida?objdebajo:1} turno.]',
+  nube: '§, o {obj.dano|debajo:103>120} si ese enemigo vuela más bajo.[7 Además, tiene un {prob:25}% de probabilidad de aturdirlo durante {obj.aturdimiento?prob:1} turno.]',
+  carro: '§ y le quita un {obj.quita:4>9}% de medidor de turno.[7 Si ese enemigo está en las nubes, además le inflige Lentitud durante {obj.lentitud?nubes:2} turnos.]',
+  simurgh: '§ y el aliado más herido recupera un {her.cura:2>5}% de su vida.[7 Además, ese aliado gana Regeneración durante {her.regeneracion:2} turnos.]',
+  b17: '§ y {enazar.dano:12>22} a un enemigo al azar.[7 Además, gana Égida durante {yo.egida:1} turno.]',
+  planeador: '§. Si ese enemigo está en las nubes, le inflige Lentitud durante {obj.lentitud?nubes:1>2@4} turnos.[7 Además, gana Celeridad durante {yo.celeridad:1} turno.]',
 };

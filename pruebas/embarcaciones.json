@@ -8,6 +8,7 @@
     {"capture": "embarcaciones"},
     {"press": "Tab"},
     {"press": "Tab"},
+    {"press": "Tab"},
     {"press": "ArrowDown"},
     {"expectText": ["header > b[aria-live]", "9 de 12 barcos"]},
     {"capture": "filtro"},

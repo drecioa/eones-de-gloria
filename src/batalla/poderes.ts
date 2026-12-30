@@ -57,7 +57,7 @@ const unidades = () => campo.luchadores.map((l) => l.u);
 // ---- Sucesos ----
 
 /** Color de las chispas y del humo de cada daño que no viene de un golpe. */
-const MAL = { veneno: ['#8dff5a', '#3f7a2a'], quemadura: ['#ff8a3a', '#4a3a34'], sangrado: ['#ff4a4a', '#5a1a1a'], condena: ['#b98aff', '#2a1a3a'] } as const;
+const MAL = { veneno: ['#8dff5a', '#3f7a2a'], quemadura: ['#ff8a3a', '#4a3a34'], sangrado: ['#ff4a4a', '#5a1a1a'], condena: ['#b98aff', '#2a1a3a'], rayo: ['#ffe95a', '#4a4a3a'] } as const;
 /** Color del destello al ganar un efecto que no tiene animación propia. */
 const BRILLO: Partial<Record<Efecto, string>> = {
   celeridad: '#7fe0ff', regeneracion: '#7dff9a', acierto: '#ffd24a', represalia: '#ff9a4a', presagio: '#c9b4ff', bendicion: '#fff0c0',

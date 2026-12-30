@@ -145,6 +145,9 @@ dialog .fila { justify-content: center; }
 .ficha dt { color: var(--tenue); font-size: 0.8em; }
 .ficha dd { margin: 0; font-weight: 700; }
 
+/* Una escuadrilla son cuatro aeronaves: la cuarta comparte fila con la ficha. */
+.aerea .ficha, .aerea .tablero > .luchar { grid-column: span 2; }
+
 /* Batalla: los botones flotan sobre el lienzo y el resto deja pasar los toques. */
 #pantalla.hud { background: none; pointer-events: none; padding: 0; overflow: hidden; }
 .hud > * { position: absolute; pointer-events: auto; }
@@ -167,6 +170,12 @@ dialog .fila { justify-content: center; }
 .hud-izq button { width: 3.2em; height: 3.2em; min-height: 0; padding: 0.6em; border-radius: 50%; background: #1a2140cc; }
 .hud-izq button[aria-pressed='true'] { background: var(--oro); }
 .hud-izq svg { width: 100%; height: 100%; display: block; }
+/* El tiempo que hace y las bombas del zepelín, bajo los botones de la izquierda. */
+.hud > .hud-cielo { left: 1em; top: 4.9em; display: flex; gap: 0.5em; align-items: flex-start; pointer-events: none; }
+.hud-cielo p { margin: 0; width: 17em; padding: 0.35em 0.8em; background: #0a1020d0; border-radius: 0.6em; line-height: 1.2; }
+.hud-cielo .activo { background: #7a2a1ee0; }
+.hud-cielo .bombas { background: #c62a1c; }
+.hud-cielo small { display: block; }
 .hud-objetivo { right: 1em; top: 0.8em; display: flex; gap: 0.7em; align-items: flex-start; pointer-events: none; text-shadow: 0 0 0.3em #000, 0 0.06em 0.2em #000, 0 0 0.1em #000; }
 .hud-objetivo[hidden] { display: none; }
 .hud-objetivo > div { display: flex; flex-direction: column; align-items: flex-end; gap: 0.3em; padding-top: 0.1em; pointer-events: auto; }

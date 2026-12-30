@@ -11,7 +11,8 @@ const azar = (a: number, b: number) => a + Math.random() * (b - a);
 const suave = (k: number) => k * k * (3 - 2 * k);
 
 /** Cómo es el campo: a qué altura van los dibujos del suelo, de qué color es lo que se levanta y cuánto crecen partículas y destellos. En el mar la cámara está más lejos. */
-export const piso = { y: 0.02, polvo: '#8f8577', k: 1 };
+export const piso = { y: 0.02, polvo: '#8f8577', k: 1, /** En una batalla aérea no hay suelo: lo que iría en él sale bajo cada aeronave. */ aire: false };
+const base = (p: V) => (piso.aire ? p.y - 1 : 0);
 
 // ---- Partículas: la tarjeta gráfica calcula el vuelo a partir de cómo salió cada una, así que aquí solo se escriben al nacer ----
 
@@ -115,10 +116,10 @@ export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hast
 export function subir(p: V, color: string, n: number, radio = 0.5, vida = 1.1, tam = 0.09) {
   for (let i = 0; i < n; i++) {
     const a = azar(0, 6.283);
-    soltar(sale.clone().set(p.x + Math.cos(a) * radio, azar(0.05, 0.7), p.z + Math.sin(a) * radio), { color, n: 1, fuerza: 0.15, sube: 1.5, vida, tam, freno: 0.6 });
+    soltar(sale.clone().set(p.x + Math.cos(a) * radio, base(p) + azar(0.05, 0.7), p.z + Math.sin(a) * radio), { color, n: 1, fuerza: 0.15, sube: 1.5, vida, tam, freno: 0.6 });
   }
 }
-export const polvo = (p: V, n = 8, fuerza = 1.6) => soltar(v3(p.x, 0.1, p.z), { color: piso.polvo, n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 });
+export const polvo = (p: V, n = 8, fuerza = 1.6) => void (piso.aire || soltar(v3(p.x, 0.1, p.z), { color: piso.polvo, n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 }));
 
 /** En los móviles salen menos bocanadas: lo que cuesta es pintar humo sobre humo. */
 const DENSIDAD = matchMedia('(pointer: coarse)').matches ? 0.6 : 1;
@@ -307,7 +308,7 @@ function calcomania(dibujo: Dibujo, color: string) {
 /** Dibujo en el suelo que crece de `de` a `a` metros y se apaga. `gira` en vueltas por segundo. */
 export async function enSuelo(dibujo: Dibujo, p: V, color: string, de: number, a: number, dura: number, gira = 0, alfa = 1) {
   const o = calcomania(dibujo, color);
-  o.position.set(p.x, piso.y, p.z);
+  o.position.set(p.x, base(p) + piso.y, p.z);
   scene.add(o);
   await durante(dura, (k) => {
     o.scale.setScalar(de + (a - de) * (1 - (1 - k) ** 3));
@@ -342,7 +343,7 @@ const pie = new THREE.PlaneGeometry(2.6, 1).translate(0, 0.5, 0);
 /** Columna de luz que baja del cielo. Es un plano de cara a la cámara, que no se mueve. */
 export async function columna(p: V, color: string, radio: number, alto: number, dura: number) {
   const m = brillante(COLUMNA, color), o = new THREE.Mesh(pie, m);
-  o.position.set(p.x, -0.1, p.z);
+  o.position.set(p.x, base(p) - 0.1, p.z);
   o.rotation.y = Math.atan2(camera.position.x - p.x, camera.position.z - p.z);
   o.renderOrder = 4;
   scene.add(o);
@@ -363,7 +364,7 @@ export async function burbuja(p: V, color: string, dura: number, alto = 1.15, an
     fragmentShader: 'uniform vec3 color; uniform float alfa; varying float b; void main() { gl_FragColor = vec4(color, alfa * (.06 + b * b * b)); }',
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
   }), o = new THREE.Mesh(bola, m);
-  o.position.set(p.x, 0.95, p.z);
+  o.position.set(p.x, base(p) + 0.95, p.z);
   o.renderOrder = 4;
   scene.add(o);
   await durante(dura, (k) => {

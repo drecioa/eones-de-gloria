@@ -86,6 +86,9 @@ const marco = (glifo: string) => svg(`<rect x="3" y="3" width="94" height="94" r
 /** Imagen del ataque básico de un héroe. */
 export const iconoBasico = (id: string) => ilustracion(`${id}-basico`) ?? marco(GLIFO_ARMA[ARMA_DE[id] ?? 'espada']);
 
+/** Imagen de las dos maniobras de una aeronave: lanzarse en picado y remontar. */
+export const iconoManiobra = (pica: boolean) => marco(pica ? trazo('M22 20Q58 22 66 66', BLANCO, 10) + `<path d="M44 62L88 58L70 90Z" fill="${ORO}"/>` : trazo('M22 80Q58 78 66 34', BLANCO, 10) + `<path d="M44 38L88 42L70 10Z" fill="${ORO}"/>`);
+
 /** Imagen de la habilidad especial de un héroe. */
 export const iconoHabilidad = (id: string) => ilustracion(id) ?? marco(GLIFO_ARMA.espada);
 
