@@ -5,7 +5,6 @@ import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
 import { emplazar } from './canon.ts';
-import { camera } from './escenario.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
@@ -691,14 +690,10 @@ const PODERES: Record<string, Poder> = {
   },
   // ¡Podemos hacerlo!: la grúa le baja un panel de ala, lo remacha, cuelga la remachadora y alza el brazo como en el cartel. Los tiempos, en animar.py
   async rosie(l, _a, evs) {
-    const c = color(l), s = l.u.bando ? -1 : 1, p = l.u.bando ? v3(0.95, 0, 1.15) : v3(-0.55, 0, 1.35); // por delante de los suyos, donde nadie la tapa
-    await l.correr(p, 0);
-    const t = mundo.t, ojo = p.clone().sub(camera.position).setY(0).normalize(), al = (de: number) => v3(-ojo.z * s, 0, ojo.x * s).multiplyScalar(Math.cos(de)).addScaledVector(ojo, Math.sin(de)), hacia = al(0.65);
-    const rumbo = Math.atan2(hacia.x, hacia.z); // algo de espaldas a la cámara, para que se vea la cara del panel que remacha
+    const t = mundo.t, c = color(l), p = suelo(l).clone();
     l.animar('rosie');
-    void l.mirar(p.clone().add(hacia));
     suena('cadenas');
-    const panel = bajarPanel(l, rumbo, 0.95);
+    const panel = bajarPanel(l, 0.95);
     for (let i = 0; i < 4; i++) {
       await hasta(t, 1.31 + 0.32 * i);
       panel.remachar(l.hueso('punta_r'));
@@ -707,16 +702,12 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 2.55);
     suena('cadenas');
     void panel.llevar(0.95);
-    await hasta(t, 3.3);
-    void l.mirar(p.clone().sub(ojo)); // se vuelve hacia la cámara, como en el cartel
     await hasta(t, 4.1, evs);
     void alAire('DESTELLO', l.hueso('hand_r'), c, 0.4, 2.2, 0.5);
     void enSuelo('ONDA', p, c, 0.5, 8, 0.8);
     subir(p, '#ffd76a', 24, 0.7);
     avisarTurnos();
     await repartir(l, evs, (x) => { void columna(suelo(x), c, 0.5, 7, 1.1); });
-    await hasta(t, 5.3);
-    void l.mirar(p.clone().setX(9 * s));
     await hasta(t, 6);
   },
   // Salto de isla en isla: señala el blanco, la sombra del bombardero cruza el campo y cae la bomba.

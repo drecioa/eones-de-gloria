@@ -7,6 +7,7 @@ import { cadaCuadro, durante, mundo } from './tiempo.ts';
 
 const ANCHO = 1.5, ALTO = 1.15, GRUESO = 0.035, CENTRO = 1.28; // metros, y la altura a la que queda
 const ALEJADO = 0.622; // metros delante de ella: donde llega el punzón en su gesto de animar.py
+const SESGO = 0.52; // radianes que cuelga girado en el primer bando: recto se vería de canto
 const FUERA = 7; // metros que sube para salir de cuadro
 const COMBA = 0.16; // metros que se curva hacia atrás en los cantos de arriba y de abajo
 
@@ -56,9 +57,10 @@ function construir() {
 let panel: THREE.Group | undefined;
 const cabeza = new THREE.SphereGeometry(0.02, 12, 6, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).scale(1, 1, 0.7);
 
-/** La grúa se lo baja delante, mirando ella hacia `rumbo`. Devuelve cómo clavar un remache y cómo llevárselo. */
-export function bajarPanel(l: Luchador, rumbo: number, dura: number) {
-  const o = (panel ??= construir()), k = l.raiz.scale.y, sitio = l.raiz.position.clone().add(v3(Math.sin(rumbo), 0, Math.cos(rumbo)).multiplyScalar(ALEJADO * k)).setY(CENTRO * k);
+/** La grúa se lo baja delante. Devuelve cómo clavar un remache y cómo llevárselo. */
+export function bajarPanel(l: Luchador, dura: number) {
+  const frente = l.raiz.rotation.y, rumbo = frente + (l.u.bando ? 0 : SESGO);
+  const o = (panel ??= construir()), k = l.raiz.scale.y, sitio = l.raiz.position.clone().add(v3(Math.sin(frente), 0, Math.cos(frente)).multiplyScalar(ALEJADO * k)).setY(CENTRO * k);
   const puestos: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>[] = [], t0 = mundo.t;
   let alto = FUERA, golpe = 0, fuera = false;
   o.rotation.set(0, rumbo + Math.PI, 0, 'YXZ');
