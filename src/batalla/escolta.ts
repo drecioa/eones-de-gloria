@@ -81,3 +81,5 @@ export const espartanos = escolta(['leonidas', 'leonidas'], A_LOS_LADOS, 'carrer
 export const piqueros = escolta(['tercio', 'tercio'], A_LOS_LADOS, 'marcha', 2, 0.6, 0);
 /** Los otros cinco del monumento de Iwo Jima: entran a coger el asta cuando él ya no puede más. Cada uno tiene su gesto, y su sitio es el de MONUMENTO en animar.py más los metros que avanza el jefe (LEJOS). */
 export const marines = escolta(['iwo1', 'iwo2', 'iwo3', 'iwo4', 'iwo5'], [[0.54, 1.31], [0.56, 0.73], [-0.1, 0.45], [0.58, 0.11], [-0.02, -0.21]], null, 0, 0.4, 0);
+/** Los dos de Ceriñola: llegan al paso con el arcabuz cruzado, lo encaran y disparan cuando el Gran Capitán baja la bengala. */
+export const arcabuceros = escolta(['arcabucero', 'arcabucero'], A_LOS_LADOS, 'marcha', 2, 0.6, 0);

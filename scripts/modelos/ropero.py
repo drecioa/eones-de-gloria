@@ -232,11 +232,11 @@ def melena_lisa(color, zp, grueso=.008, onda=.0025, puntas=.022, cara=(1.05, 1.4
         if p.z < zf and k < 1: q, n = piel.find_nearest(V((p.x, p.y, zf)))[:2]; p = p.lerp(q + n * frente[1], 1 - k)
         return p
     return pesar(rejilla('melena', pelo, NU, NV, tinte_pelo(color), True), peso)
-def mechon(nombre, l, r, peso, color, veta=.12, afila=.55):
+def mechon(nombre, l, r, peso, color, veta=.12, afila=.55, lados=6):
     """Mechón con cuerpo que sigue la línea l y acaba en punta desde afila, con el color en los vértices."""
-    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(afila, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
+    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, lados, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(afila, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
     ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); tono = random.uniform(.82, 1.08)
-    for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
+    for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // lados / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
 def fuera_de(p, sep):
     c, n = arbol.find_nearest(p)[:2]; return c + n * sep if (p - c).dot(n) < sep and (p - c).length < .12 else p
 def barba_ondas(color, corto=.055, punta=.115, medio=.055, guia=.046, r_guia=.0078, veta=.12, fino=1):
@@ -673,13 +673,13 @@ def rama(pts, n, L, W, sups, peso, eje, abre=38, r=.0028, t0=.12, alto=.0045, ma
         t = mezcla(t0, .88, i / max(1, n - 1)); k = min(15, int(t * 16)); d = (P[k + 1] - P[k]).normalized(); m = Q[k][1]; e = 1 - .25 * t
         for s in (1, -1): hoja(P[k].lerp(P[k + 1], t * 16 - k), Matrix.Rotation(math.radians(abre * s), 3, m) @ d, L * e, W * e, sups, peso, eje, alto, mat=mat)
     hoja(P[-1], P[-1] - P[-2], L * .85, W * .85, sups, peso, eje, alto, mat=mat)
-def manto_hombros(FILAS, sups):
-    """Tela que rodea los hombros. FILAS = [(canto del cuello, canto de fuera)], de un extremo al otro; se aparta de lo que haya debajo."""
+def manto_hombros(FILAS, sups, tope=.105):
+    """Tela que rodea los hombros. tope es hasta dónde, más allá del hombro, mira qué hay debajo. FILAS = [(canto del cuello, canto de fuera)], de un extremo al otro; se aparta de lo que haya debajo."""
     NU, NV, hx = 40, 120, H['upperarm_l'].x; CE = V((0, .010, ZH - .16))
     def curva(k, t): x = t * (len(FILAS) - 1); i = min(len(FILAS) - 2, int(x)); f = x - i; p = [V(FILAS[max(0, min(len(FILAS) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
     DIR = [[curva(0, j / NV).lerp(curva(1, j / NV), i / NU) - CE for j in range(NV + 1)] for i in range(NU + 1)]
     def choca(d):  # lo que sobresale el cuerpo vestido en esa dirección, sin seguir el brazo más allá del hombro
-        n = d.normalized(); L = min(d.length + .10, (hx + .105) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *sups) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
+        n = d.normalized(); L = min(d.length + tope - .005, (hx + tope) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *sups) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
     SU = [[choca(d) for d in f] for f in DIR]; blando = lambda R: [[sum(R[max(0, min(NU, i + a))][max(0, min(NV, j + b))] for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2))) / 7 for j in range(NV + 1)] for i in range(NU + 1)]; RR = SU
     for _ in range(14): RR = [[max(a, b) for a, b in zip(*f)] for f in zip(SU, blando(RR))]
     for _ in range(3): RR = blando(RR)
@@ -791,7 +791,7 @@ def arco_egipcio(oro, pala_, puno, hueso='hand_l', ALTO=.70):
         esfera('cabo', eje_(.985, s), .0135, oro, w, (1, 1, 1.35)); m_, e_ = C0 - fr * .143, eje_(.975, s) - fr * .008; g = (m_ - e_).normalized(); x = g.orthogonal().normalized(); y = g.cross(x)  # media cuerda: solo tiene vértices en las puntas, así siempre queda recta
         pesar(rejilla('cuerda', lambda u, v: (e_ if v < .5 else m_) + (x * math.cos(2 * math.pi * u) + y * math.sin(2 * math.pi * u)) * .0032, 6, 1, oro, True), lambda p, h=h: {'cuerda' if (p - m_).length < .02 else h: 1})
     sc['arco'] = [*C0, *ej, *fr, ALTO, .143]
-# --- costura fina de los uniformes: Patton y el marine. Quien la use define el material hilo_p.
+# --- costura fina: lo cosido encima de una prenda la sigue. Quien use linea o cincha define el material hilo_p.
 def lana(p):
     """Pesos del cuerpo repartidos alrededor, para que lo cosido encima se doble con la guerrera sin arrugarse."""
     w = {}
@@ -803,7 +803,7 @@ def como(o):
     kd_ = KDTree(len(o.data.vertices)); [kd_.insert(v.co, v.index) for v in o.data.vertices]; kd_.balance(); g = [x.name for x in o.vertex_groups]
     return lambda p: {g[x.group]: x.weight for x in o.data.vertices[kd_.find(p)[1]].groups}
 tramo2 = lambda P, t: (lambda k, i: (mezcla(P[i][0], P[i + 1][0], k - i), mezcla(P[i][1], P[i + 1][1], k - i)))(k := max(0, min(.99999, t)) * (len(P) - 1), int(k))  # punto de una quebrada
-fijo = lambda p, w=lana: (lambda k: lambda q: k)(w(p))  # pieza rígida: todos sus puntos siguen al mismo sitio
+def fijo(p, w=lana): k = w(p); return lambda q: k  # pieza rígida: todos sus puntos siguen al mismo sitio
 def saca(o):
     """Una lámina abierta tiene que mirar hacia fuera: del revés, el horneado la tomaría por un hueco y la dejaría negra."""
     if sum(f.normal.dot(V((f.center.x * .6, f.center.y, 0))) for f in o.data.polygons) < 0: o.data.flip_normals()

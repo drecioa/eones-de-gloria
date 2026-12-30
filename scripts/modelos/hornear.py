@@ -127,6 +127,9 @@ def receta(nombre, s):
         c = s.mez(s.op('MULTIPLY', hueco, .75), c, sucio if propio else C(.03, .004, .005) if PERSONAJE == 'aquiles' else C(.05, .045, .05))
         if nombre == 'capa':  # polvo del camino en el bajo
             z = s.n('SeparateXYZ', 2, i_0=s.obj); c = s.mez(s.op('MULTIPLY', s.rampa(s.op('ADD', z, s.op('MULTIPLY', man, .25)), .85, .56), .55), c, C(.20, .13, .085))
+        if propio and 'brillo' in propio:  # bordado en hilo de oro: brilla donde la tela no
+            img = bpy.data.images[f"{propio['dibujo']}.png"]; t = s.n('RGBToBW', 0, i_0=s.n('TexImage', 0, image=img, extension=propio.get('borde', 'REPEAT'), i_Vector=s.n('VertexColor', 0, layer_name='dibujo')))
+            return ao, c, s.rampa(t, 0., 1., .88, .42), s.op('MULTIPLY', t, .55), s.op('ADD', s.op('MULTIPLY', fino, .8), dib), .0010
         return ao, c, .88, 0., s.op('ADD', s.op('ADD', hilo, s.op('MULTIPLY', fino, .8)), dib if propio and 'dibujo' in propio else 0.), .0007
     if nombre == 'madera':
         v = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(60, 60, 5)), i_Scale=2.5, i_Detail=6)
