@@ -11,7 +11,6 @@ for n, c in dict(rojo_p=(.42, .018, .022), blanco_p=(.72, .70, .64), azul_p=(.01
 ACABADO['piel'] = dict(valor=.86, sat=1.02, tinte=(1., .87, .76)); ACABADO['cejas'] = (12, 11, 10); ACABADO['ojos'] = (.52, .60, .68); random.seed(5)
 PX = ZO / 1403  # metros por píxel de las vistas: ojos en la fila 97 y suelas en la 1500, con el centro en la columna 510
 alt = lambda y: (1500 - y) * PX
-tramo2 = lambda P, t: (lambda k, i: (mezcla(P[i][0], P[i + 1][0], k - i), mezcla(P[i][1], P[i + 1][1], k - i)))(k := max(0, min(.99999, t)) * (len(P) - 1), int(k))  # punto de una quebrada
 def linea(nombre, P, mat='hilo_p', r=.0013, peso=lana, cierra=False): return pesar(tubo(nombre, P, r, mat, cierra, 4), peso)
 
 # --- guerrera: holgada en el talle y con las arrugas de los codos
@@ -40,12 +39,6 @@ def cincha(nombre, P, ancho, mat, sup=None, alto=.006, cierra=False, peso=lana, 
     pesar(saca(rejilla(nombre, lambda u, v: (lambda i, k: Q[i] + lat[i] * ancho * k[0] + N[i] * (alto * k[1] + .002))(round(u * (n - 1)), F[round(v * 6)]), n - 1, 6, mat)), peso)
     for s in (1, -1) if hilos else (): linea(nombre + '_h', [Q[i] + lat[i] * ancho * .38 * s + N[i] * (alto * 1.05 + .002) for i in range(n)], peso=peso)
     return Q, N, lat
-def estrella(p, n, r, mat, peso, alto=.35, sube=V((0, 0, 1)), k=.42):
-    """Estrella de cinco puntas en relieve, con sus aristas."""
-    n = n.normalized(); s = (sube - n * sube.dot(n)).normalized(); d = s.cross(n); bm = bmesh.new(); c = bm.verts.new(p + n * r * alto)
-    a = [(r if i % 2 == 0 else r * k) for i in range(10)]; B1 = [bm.verts.new(p + (s * math.cos(i * math.pi / 5) + d * math.sin(i * math.pi / 5)) * a[i] + n * r * .10) for i in range(10)]; B0 = [bm.verts.new(v.co - n * r * .22) for v in B1]
-    for i in range(10): j = (i + 1) % 10; bm.faces.new((c, B1[i], B1[j])); bm.faces.new((B1[i], B0[i], B0[j], B1[j]))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return pesar(objeto('estrella', bm, mat, False), peso)
 def boton(p, n, r=.0135):
     w = fijo(p); pesar(torno('boton', [(0, .0052), (r * .55, .0050), (r * .80, .0036), (r * .90, .0046), (r, .0028), (r, -.001)], 16, ORO, mira(p, n)), w); estrella(p + n.normalized() * .0048, n, r * .52, ORO, w, .45)
 def frente(p, sup=None): q, n = (sup or JA).find_nearest(p)[:2]; return n if n.dot(V((p.x, p.y, 0))) > 0 else -n
