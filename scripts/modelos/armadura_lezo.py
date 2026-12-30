@@ -235,7 +235,7 @@ for capa_, (nm, hueco_, sep, brio) in enumerate(((19, 60, .004, .8), (20, 64, .0
             for j in range(M_ + 1):
                 t = j / M_; ab = .030 * math.sin(math.pi * min(1, t * .9)) * (1.25 - .6 * paso(.6, 1, at)); am = .0088 * brio * paso(0, .25, t) * (1 + .7 * t); q = om * t ** 1.08 + f_; ci = e_ * mezcla(.8, 1, paso(0, .3, t)) * (1 - .72 * paso(.62, 1, t)); aa = a + (math.pi - a) * .30 * paso(.35, 1, t) * paso(.45, .7, at); T_, N_ = V((math.cos(aa), math.sin(aa), 0)), V((math.sin(aa), -math.cos(aa), 0))
                 p = V(((CX + sep + ab) * math.sin(aa), CR.y - (CY + sep + ab) * math.cos(aa) + .030 * t * paso(.5, .9, at), ZO + y0 - Lm * t)) + T_ * (am * math.sin(q) + lt * ci) + N_ * (am * .55 * math.cos(q) + ra * ci); l_.append(aparta(p, .007 + .005 * capa_ + ra * ci) if p.z < ZN + .07 else p)
-            mechon('rizo', l_, .0082 * k_ * random.uniform(.9, 1.1), cuello_, tuple(x * tono for x in CANAS), .10, 6 if capa_ == 2 else 4)
+            mechon('rizo', l_, .0082 * k_ * random.uniform(.9, 1.1), cuello_, tuple(x * tono for x in CANAS), .10, lados=6 if capa_ == 2 else 4)
 yb = max(v.co.y for o in piezas if o.name.startswith('crin_rizo') for v in o.data.vertices if abs(v.co.x) < .02 and abs(v.co.z - ZO + .115) < .02) + .006; L0 = V((0, yb, ZO - .115))
 for s in (1, -1):
     lazo = lambda u, v, s=s: L0 + V((s * .078 * math.sin(math.pi * v) ** .7, .006 + .014 * math.sin(2 * math.pi * v) + .003 * math.sin(4 * math.pi * u) * math.sin(math.pi * v), (u - .5) * mezcla(.018, .050, math.sin(math.pi * v)) + .010 * math.sin(math.pi * v)))
