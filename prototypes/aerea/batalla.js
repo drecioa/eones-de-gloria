@@ -42,51 +42,82 @@ const FORMAS = {
 };
 FORMAS.motor2 = FORMAS.motor1;
 
+/** Cuánto gira la línea de batalla: los bandos se miran en diagonal, no de lado a lado. */
+const OBLICUA = 0.5;
 // El escenario, quieto: un río separa el territorio de cada bando, verde el del jugador y ocre el del rival.
 const azar = (a, b) => a + Math.random() * (b - a);
 {
   const SUELO = -14, TIERRAS = [{ lado: -1, suelo: '#6f9a58', monte: ['#4f7d4a', '#5f8c55'], casa: ['#b8b2a2', '#9aa3ad'] }, { lado: 1, suelo: '#c2a468', monte: ['#a87c4a', '#b98d58'], casa: ['#d8c090', '#a8583c'] }];
-  scene.add(caja('#3f7fb0', [16, 1, 400], [0, SUELO - 0.8, -90]));
+  const tierra = new THREE.Group(); tierra.rotation.y = OBLICUA; scene.add(tierra);
+  // El suelo está muy por debajo: se adelanta para que el río se vea justo entre los dos bandos.
+  tierra.position.set(Math.cos(OBLICUA) * 20, 0, -Math.sin(OBLICUA) * 20);
+  tierra.add(caja('#3f7fb0', [16, 1, 400], [0, SUELO - 0.8, -90]));
   for (const { lado, suelo, monte, casa } of TIERRAS) {
-    scene.add(caja(suelo, [200, 1, 400], [lado * 106, SUELO - 0.5, -90]));
+    tierra.add(caja(suelo, [200, 1, 400], [lado * 106, SUELO - 0.5, -90]));
     // Montañas escalonadas a los lados y al fondo, y pueblos junto al río.
     for (let i = 0; i < 13; i++) {
       const x = lado * azar(26, 80), z = azar(-120, -25), alto = azar(4, 13), ancho = azar(9, 16);
-      for (let k = 0; k < 3; k++) scene.add(caja(k === 2 && alto > 9 ? '#f2f4f8' : monte[i % 2], [ancho * (1 - k * 0.3), alto / 3, ancho * (1 - k * 0.3)], [x, SUELO + (alto * (k + 0.5)) / 3, z]));
+      for (let k = 0; k < 3; k++) tierra.add(caja(k === 2 && alto > 9 ? '#f2f4f8' : monte[i % 2], [ancho * (1 - k * 0.3), alto / 3, ancho * (1 - k * 0.3)], [x, SUELO + (alto * (k + 0.5)) / 3, z]));
     }
-    for (let i = 0; i < 26; i++) { const alto = azar(0.7, 2.6), ancho = azar(1, 2.2); scene.add(caja(casa[i % 2], [ancho, alto, ancho], [lado * azar(10, 30), SUELO + alto / 2, azar(-70, 4)])); }
+    for (let i = 0; i < 26; i++) { const alto = azar(0.7, 2.6), ancho = azar(1, 2.2); tierra.add(caja(casa[i % 2], [ancho, alto, ancho], [lado * azar(10, 30), SUELO + alto / 2, azar(-70, 4)])); }
   }
   for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
     for (let k = 0; k < 5; k++) g.add(bola('#ffffff', azar(1.2, 2.6), [k * 1.9 - 4, azar(-0.4, 0.5), azar(-1, 1)]));
-    g.scale.y = 0.6; g.position.set((i % 2 ? 1 : -1) * azar(6, 50), azar(5, 13), azar(-90, -14)); scene.add(g);
+    g.scale.y = 0.6; g.position.set((i % 2 ? 1 : -1) * azar(6, 50), azar(1, 9), azar(-100, -35)); scene.add(g);
   }
 }
 
 // ---- Unidades ----
-// Cada bando forma en cuña hacia el centro: el primero en punta, dos a los lados, uno al fondo y otro cerca, y el último detrás.
-const CUNA = [[3.3, 0], [6.5, -2.4], [8.2, 1.8], [11.6, -0.6]], ANCHO_FICHA = 2.65;
-const Y = (alt) => (alt - 1) * 3.25 + 0.6;
-// El zepelín baja menos que los demás en cada altura, porque es enorme y tiene que caber entero. `ficha`: dónde va su etiqueta.
-const PARTES = { globo: { p: [8.2, 0, 0], ficha: 1.95 }, proa: { p: [6.4, -1.85, 0.5], ficha: -0.55 }, popa: { p: [9.9, -1.8, 0.5], ficha: -0.6 }, motor1: { p: [5.7, -0.5, 1.9], ficha: 1.45 }, motor2: { p: [10.4, -0.5, 1.9], ficha: 1.45 } };
-const sitio = (u, alt) => { if (u.parte) { const [x, y, z] = PARTES[u.id].p; return v3(x, y + (alt - 1) * 2.1 + 1.3, z); } const [x, z] = CUNA[u.puesto]; return v3(u.bando ? x : -x, Y(alt), z); };
+// La oblicua de las batallas de tierra: los nuestros cerca y a la izquierda, casi de espaldas; el rival, al fondo a la derecha.
+// Sitios [x, z] buscados para que ni las etiquetas ni las naves se tapen a ninguna altura.
+const SITIOS = [[[-6.1, 0.4], [-3.3, 5.4], [-9, -2.7], [-11.2, 4.2]], [[6.1, -1.5], [5.3, -8.1], [10, 2], [11.1, -5.6]]];
+const PISO = 2.7, BASE = -PISO - 1.35, ANCHO_FICHA = 2.55;
+const Y = (alt) => (alt - 1) * PISO - 0.2;
+/** Rumbo de cada bando, a lo largo de la diagonal que los enfrenta. */
+const RUMBO = [OBLICUA, Math.PI + OBLICUA], ARRIBA = v3(0, 1, 0);
+// Las partes del zepelín, vistas desde su centro: `p` es [hacia el morro, arriba, hacia la cámara] y `ficha`, dónde va su etiqueta.
+const CENTRO = v3(8, 1, -3.2), RUMBO_ZEPELIN = Math.PI + 0.22; // casi de costado, para que se distingan sus partes
+const PARTES = { globo: { p: [0, 0, 0], ficha: 2.35 }, proa: { p: [2.1, -1.85, 0.5], ficha: -0.55 }, popa: { p: [-1.7, -1.8, 0.5], ficha: -0.6 }, motor1: { p: [2.6, -0.5, 1.9], ficha: 1.45 }, motor2: { p: [-2.4, -0.5, 1.9], ficha: 1.45 } };
+function sitio(u, alt) {
+  if (!u.parte) { const [x, z] = SITIOS[u.bando][u.puesto]; return v3(x, Y(alt), z); }
+  const [x, y, z] = PARTES[u.id].p;
+  // Baja menos que los demás en cada altura, porque es enorme y tiene que caber entero.
+  return v3(x, y, -z).applyAxisAngle(ARRIBA, RUMBO_ZEPELIN).add(CENTRO).add(v3(0, (alt - 1) * 2, 0));
+}
+
+// ---- Alturas a la vista ----
+// Con profundidad, la altura no se ve en la pantalla: la dice una plomada que baja de cada nave hasta una base común, con una muesca por altura.
+const COLOR_BANDO = ['#3f8cff', '#ff5a4a'];
+const luz = (color, opacity) => new THREE.MeshBasicMaterial({ color, transparent: true, opacity, depthWrite: false });
+function plomada(u) {
+  const g = new THREE.Group(), de = (t, y, m) => { const c = new THREE.Mesh(CUBO, m); c.scale.set(...t); c.position.y = y; g.add(c); return c; };
+  const base = u.parte ? [6, 0.05, 2.4] : [1.5, 0.05, 1.5];
+  de(base, BASE, luz(COLOR_BANDO[u.bando], 0.4));
+  const hilo = de([0.05, 1, 0.05], 0, luz('#ffffff', 0.75)), muescas = [0, 1, 2].map((alt) => de([0.55, 0.07, 0.55], Y(alt) - 1.05, luz(COLOR_BANDO[u.bando], 0.85)));
+  g.rotation.y = RUMBO[u.bando]; scene.add(g);
+  /** `y`: altura de la nave; `alt`: su piso. */
+  return { g, pon(p, alt) { const alto = Math.max(0.01, p.y - 0.4 - BASE); g.position.set(p.x, 0, p.z); hilo.scale.y = alto; hilo.position.y = BASE + alto / 2; muescas.forEach((m, k) => { m.visible = k <= alt; }); } };
+}
+/** La losa roja que cubre la altura marcada, sobre los nuestros. */
+const losa = new THREE.Mesh(CUBO, luz('#ff2a1a', 0.3)); losa.scale.set(12.5, PISO - 0.5, 12.5); losa.visible = false; scene.add(losa);
+function marcar(alt) { losa.visible = alt !== null; if (alt !== null) losa.position.set(-7.3, Y(alt) + 0.15, 1.6); niveles.forEach((el, k) => el.classList.toggle('marcada', k === alt)); }
 let b, naves = [], objetivo = null, datos, ocupado = true, velocidad = 1, auto = false;
 const indicador = caja('#ffd24a', [0.26, 0.26, 0.26], [0, 0, 0]); scene.add(indicador);
 
 function crear() {
-  for (const n of naves) { scene.remove(n.raiz); n.el.remove(); }
+  for (const n of naves) { scene.remove(n.raiz); n.el.remove(); if (n.plomada) scene.remove(n.plomada.g); }
   naves = b.unidades.map((u) => {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
     cuerpo.add(...FORMAS[u.id]()); raiz.add(cuerpo); if (!u.parte) raiz.scale.setScalar(u.id === 'lincoln' ? 0.8 : 0.92);
-    // Encarados, con el morro apenas girado hacia la cámara para que se les vea la cara.
-    raiz.rotation.y = u.parte ? Math.PI : u.bando ? Math.PI + 0.25 : -0.25;
+    raiz.rotation.y = u.parte ? RUMBO_ZEPELIN : RUMBO[u.bando];
     raiz.position.copy(sitio(u, u.alt)); scene.add(raiz);
     const el = document.createElement('button');
     el.className = 'ficha ' + (u.bando ? 'enemigo' : 'suyo'); el.title = u.montura;
-    el.innerHTML = `<b><span>${u.nombre}</span><span class="mult" hidden></span></b><span class="barra prot" ${u.protMax ? '' : 'hidden'}><i></i></span><span class="barra vida"><i></i></span><span class="barra turno" ${u.parte?.startsWith('motor') ? 'hidden' : ''}><i></i></span>`;
+    el.innerHTML = `<b><span>${u.nombre}</span>${u.parte ? '' : '<span class="pisos"><u></u><u></u><u></u></span>'}<span class="mult" hidden></span></b><span class="barra prot" ${u.protMax ? '' : 'hidden'}><i></i></span><span class="barra vida"><i></i></span><span class="barra turno" ${u.parte?.startsWith('motor') ? 'hidden' : ''}><i></i></span>`;
     el.onclick = () => elegir(u.n);
     $('capa').append(el);
-    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: u.parte ? 0 : Math.random() * 6, ficha: PARTES[u.id]?.ficha ?? 1.35, maniobra: false };
+    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: u.parte ? 0 : Math.random() * 6, ficha: PARTES[u.id]?.ficha ?? 1.35, maniobra: false, plomada: !u.parte || u.parte === 'globo' ? plomada(u) : null };
   });
 }
 function elegir(n) {
@@ -136,16 +167,18 @@ async function cambiarAltura(n, alt, causa) {
 }
 /** Cae sobre el objetivo, golpea al llegar y sale por debajo hasta su altura nueva. */
 async function picar(n, m, alt, golpear) {
-  const ida = n.raiz.position.clone(), alto = ida.clone().add(v3(n.u.bando ? 0.8 : -0.8, 1.1, 0)), choque = m.raiz.position.clone().add(v3(n.u.bando ? 1.3 : -1.3, 0.55, 0.9)), vuelta = sitio(n.u, alt);
+  const ida = n.raiz.position.clone(), hacia = m.raiz.position.clone().sub(ida).setY(0).normalize(), vuelta = sitio(n.u, alt);
+  const alto = ida.clone().addScaledVector(hacia, -0.8).add(v3(0, 1.1, 0)), choque = m.raiz.position.clone().addScaledVector(hacia, -1.4).add(v3(0, 0.55, 0.5));
+  n.raiz.rotation.y = Math.atan2(-hacia.z, hacia.x);
   n.maniobra = true;
   await durante(0.32, (k) => { n.raiz.position.lerpVectors(ida, alto, suave(k)); n.cuerpo.rotation.z = 0.5 * k; });
-  const cae = Math.atan2(alto.y - choque.y, Math.abs(choque.x - alto.x));
+  const cae = Math.atan2(alto.y - choque.y, Math.hypot(choque.x - alto.x, choque.z - alto.z));
   await durante(0.34, (k) => { n.raiz.position.lerpVectors(alto, choque, k * k); n.cuerpo.rotation.z = 0.5 + (-cae - 0.5) * Math.min(1, k * 2.5); });
   golpear();
-  const medio = v3((choque.x + vuelta.x) / 2, Math.min(choque.y, vuelta.y) - 1.1, 2.6);
+  const medio = v3((choque.x + vuelta.x) / 2, Math.min(choque.y, vuelta.y) - 0.6, (choque.z + vuelta.z) / 2 + 3);
   const curva = new THREE.QuadraticBezierCurve3(choque, medio, vuelta);
   await durante(0.85, (k) => { curva.getPoint(suave(k), n.raiz.position); n.cuerpo.rotation.z = -cae * (1 - Math.min(1, k * 2)); n.cuerpo.rotation.x = Math.PI * 2 * suave(k); });
-  n.cuerpo.rotation.set(0, 0, 0); n.maniobra = false; n.alt = alt;
+  n.cuerpo.rotation.set(0, 0, 0); n.maniobra = false; n.alt = alt; n.raiz.rotation.y = RUMBO[n.u.bando]; pintar();
 }
 async function caer(n) {
   const enorme = n.u.parte === 'globo';
@@ -153,7 +186,7 @@ async function caer(n) {
   chispas(n.raiz.position, '#ff8a2a', 18, 3.4, 0.28); n.maniobra = true;
   const de = n.raiz.position.clone();
   await durante(enorme ? 1.8 : 1, (k) => { n.raiz.position.set(de.x, de.y - 14 * k * k, de.z); n.cuerpo.rotation.set(enorme ? 0 : k * 9, 0, enorme ? k * 0.5 : -k); if (Math.random() < 0.4) chispas(n.raiz.position, '#33333a', 1, 0.5, 0.35); });
-  n.raiz.visible = false; n.el.hidden = true;
+  n.raiz.visible = false; n.el.hidden = true; if (n.plomada) n.plomada.g.visible = false;
 }
 
 // ---- Sucesos de las reglas ----
@@ -169,7 +202,7 @@ function mostrar(ev) {
     if (e.t === 'provoca') { numero(p, 'Provoca', '#ffe08a', true); chispas(p, '#d8b070', 8, 2); }
     if (e.t === 'aturde') numero(p, 'Pierde medidor', '#a8d0ff', true);
     if (e.t === 'altura') { espera.push(cambiarAltura(n, e.alt, e.causa)); if (n.u.parte === 'globo') numero(p, 'Pierde altura', '#8dff9a', true); }
-    if (e.t === 'marca') { niveles.forEach((el, alt) => el.classList.toggle('marcada', alt === e.alt)); if (e.alt === null && ev.some((x) => x.t === 'cae' && x.a === e.a)) numero(p, 'Bombardeo cancelado', '#8dff9a', true); }
+    if (e.t === 'marca') { marcar(e.alt); if (e.alt === null && ev.some((x) => x.t === 'cae' && x.a === e.a)) numero(p, 'Bombardeo cancelado', '#8dff9a', true); }
     if (e.t === 'expuesto') { numero(p, '¡Globo al descubierto!', '#ffe08a', true); n.ardiendo = true; }
     if (e.t === 'cae') espera.push(caer(n));
   }
@@ -204,6 +237,8 @@ function pintar() {
   for (const n of naves) {
     const u = n.u, [prot, vida, turno] = n.el.querySelectorAll('i');
     prot.style.width = `${(n.prot / u.protMax) * 100}%`; vida.style.width = `${(n.vida / u.vidaMax) * 100}%`; turno.style.width = `${Math.min(100, n.u.n === b.activa ? 100 : u.barra)}%`;
+    n.el.querySelectorAll('u').forEach((el, k) => el.classList.toggle('si', 2 - k === n.alt));
+    n.el.classList.toggle('en-peligro', u.bando === 0 && n.alt === b.marcada);
     n.el.classList.toggle('activa', u.n === b.activa); n.el.classList.toggle('blanco', toca && u.n === objetivo);
     n.el.classList.toggle('prohibida', toca && u.bando === 1 && !posibles.includes(u));
     const m = n.el.querySelector('.mult'), f = toca && u.bando === 1 ? factor(b, x, u) : 0;
@@ -240,7 +275,7 @@ renderer.domElement.onclick = (e) => {
 const cierre = (id, otra) => new Promise((r) => { $(id).returnValue = ''; $(id).addEventListener('close', () => r($(id).returnValue || otra), { once: true }); });
 async function partida(cual) {
   b = nueva(Math.floor(Math.random() * 2e9) + 1, cual); datos = { basica: 0, picado: 0, especial: 0, remontar: 0, arriba: 0, golpes: 0, auto: 0, empieza: Date.now() };
-  objetivo = null; ocupado = true; niveles.forEach((el) => el.classList.remove('marcada')); crear(); pintar();
+  objetivo = null; ocupado = true; marcar(null); crear(); pintar();
   while (ganador(b) === null) {
     await mostrar(siguiente(b));
     if (ganador(b) !== null) break;
@@ -269,13 +304,12 @@ const niveles = ALTURAS.map((nombre) => { const el = document.createElement('div
 function encuadrar() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
-  // Caben las cuatro columnas de cada lado y, en alto, las tres alturas con sitio para los botones.
-  const t = Math.tan((camera.fov * Math.PI) / 360), d = Math.max(8.2 / t, 13.2 / (t * camera.aspect));
-  camera.position.set(0, 5.5, d); camera.lookAt(0, 0.05, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  // Alta y algo detrás de los nuestros, como en tierra. Se aleja hasta que caben los dos equipos.
+  const t = Math.tan((camera.fov * Math.PI) / 360), d = Math.max(8.6 / t, 14.5 / (t * camera.aspect));
+  camera.position.copy(v3(-2.8, 4.4, 12.6).setLength(d)); camera.lookAt(0, 0, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const paso = enPantalla(v3(ANCHO_FICHA, 0, 0))[0] - enPantalla(v3(0, 0, 0))[0];
   $('capa').style.setProperty('--ficha', `${paso - 4}px`);
-  $('capa').style.setProperty('--banda', `${enPantalla(v3(0, 0, 0))[1] - enPantalla(v3(0, 3.25, 0))[1]}px`);
-  niveles.forEach((el, alt) => { el.style.top = `${enPantalla(v3(0, Y(alt) - 1.15, 0))[1]}px`; });
+  niveles.forEach((el, alt) => { el.style.top = `${enPantalla(v3(-11.2, Y(alt), 4.2))[1]}px`; });
 }
 addEventListener('resize', encuadrar);
 let antes = performance.now(), reloj = 0;
@@ -290,6 +324,7 @@ renderer.setAnimationLoop((ahora) => {
   for (const n of naves) {
     if (!n.maniobra) { n.cuerpo.position.y = Math.sin(reloj * 1.7 + n.fase) * 0.09; if (!n.u.parte) n.cuerpo.rotation.z = Math.sin(reloj * 1.1 + n.fase) * 0.04; }
     for (const p of n.cuerpo.children) { const q = p.userData.que; if (q === 'helice') p.rotation.x += dt * 25; else if (q === 'alaA' || q === 'alaB') p.rotation.x = Math.sin(reloj * 6 + n.fase) * (q === 'alaA' ? -0.35 : 0.35); else if (q === 'pata') p.rotation.z = Math.sin(reloj * 9 + p.position.x * 5) * 0.5; }
+    n.plomada?.pon(n.raiz.position, n.maniobra ? Math.min(2, Math.floor((n.raiz.position.y - Y(0)) / PISO + 0.1)) : n.alt);
     const [x, y] = enPantalla(v3(n.raiz.position.x, n.raiz.position.y + n.ficha, n.raiz.position.z));
     n.el.style.transform = `translate(${x}px, ${y}px) translateY(${n.ficha < 0 ? 0 : -100}%)`;
     if (n.ardiendo && n.vida && Math.random() < dt * 9) chispas(n.raiz.position.clone().add(v3(azar(-4, 4), azar(0, 1.4), 1)), '#ff8a2a', 2, 1.6, 0.4);

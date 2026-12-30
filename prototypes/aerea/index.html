@@ -19,9 +19,10 @@ button:hover:not(:disabled) { border-color: var(--oro); }
 button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 [hidden] { display: none !important; }
 
-.nivel { position: absolute; left: 0; width: 100%; border-top: 1px dashed #ffffff70; }
-.nivel span { position: absolute; left: .8em; bottom: .2em; font-weight: 700; color: #10203a; background: #ffffffa8; border-radius: .4em; padding: 0 .5em; }
-.nivel.marcada::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--banda); background: #ff2a1a38; border-top: 2px solid #ff4a3a; border-bottom: 2px solid #ff4a3a; }
+.nivel { position: absolute; left: .8em; transform: translateY(-50%); }
+.nivel span { font-weight: 700; color: #10203a; background: #ffffffb8; border-radius: .4em; padding: .1em .5em; }
+.pisos { position: absolute; right: calc(100% + 3px); top: 0; bottom: 0; width: .55em; display: grid; gap: 2px; } .pisos u { background: #0a1020a0; border-radius: 2px; } .pisos .si { background: var(--oro); }
+.ficha.en-peligro { background: #8c1a10e0; }
 .nivel.marcada span { background: #c62a1c; color: #fff; }
 .nivel.marcada span::after { content: ': ¡bombas!'; }
 .ficha { position: absolute; left: 0; top: 0; width: var(--ficha); margin-left: calc(var(--ficha) / -2); padding: .25em .35em .35em; background: #0a1020cc; color: var(--claro); border: 2px solid transparent; border-radius: .5em; text-align: left; pointer-events: auto; }
@@ -88,6 +89,7 @@ dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); f
   <h1>Cómo se juega</h1>
   <p>Toca a un enemigo para apuntarle y elige una acción.</p>
   <ul>
+    <li>La línea que baja de cada nave marca su altura: una muesca es rasante, dos es cielo y tres es nubes.</li>
     <li>Desde más altura haces más daño; desde más abajo, menos.</li>
     <li><b>Picar</b> pega muy fuerte y te baja una altura. <b>Remontar</b> te la devuelve, y conservas medio turno.</li>
     <li>Quien pierde toda su protección entra en barrena y cae una altura.</li>
