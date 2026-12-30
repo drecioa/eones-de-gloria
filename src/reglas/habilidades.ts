@@ -51,7 +51,7 @@ function leer(plantilla: string): Partes {
       if (!m) { if (trozo) p.trozos.push({ texto: trozo, desde }); continue; }
       const [, quien = '', de, cuando, que, extras, cifras = ''] = m;
       const n: Numero = { quien, de, que, si: [], cuando: cuando ?? clausula?.[2] ?? principal, desde, valores: [], oculto: !cifras || cifras.endsWith('!'), otros: [],
-        frente: /^(dano|doble|triple|otra|puro|solo|segunda)$/.test(que) && !piezas[i + 1].startsWith('%') };
+        frente: /^(dano|doble|triple|otra|puro|solo|segunda|critico)$/.test(que) && !piezas[i + 1].startsWith('%') };
       for (const x of extras.match(/[?|*+][^?|*+]+/g) ?? []) {
         if (x[0] === '*' || x[0] === '+') n.cada = x.slice(1); else n.si.push(x.slice(1));
         if (x[0] === '|' || x[0] === '+') n.modo = x[0];
@@ -83,12 +83,12 @@ function leer(plantilla: string): Partes {
 const cifra = (x: number) => String(x).replace('.', ',');
 const limpiar = (t: string) => t.replace(/(daño( normal)?) de daño/g, '$1').replace(/\b1 turnos\b/g, '1 turno').replace(/\b1 acumulaciones\b/g, '1 acumulación').replace(/^\s+|\s+$/g, '');
 
-const frente = (x: number) => `${Math.abs(x - 100)}% ${x > 100 ? 'más' : 'menos'}`;
+const frente = (x: number) => (x === 200 ? 'el doble' : `un ${Math.abs(x - 100)}% ${x > 100 ? 'más' : 'menos'}`);
 /** Un número dentro del texto. El daño se dice frente al de un golpe normal: «daño» a secas, o «un 30% más de daño». */
 function escribir(n: Numero, x: number): string {
   if (!n.frente) return cifra(x);
   if (x === 100) return n.modo || n.que === 'segunda' ? 'el daño normal' : 'daño';
-  return `${n.modo && x < 100 ? 'solo ' : ''}un ${frente(x)}`;
+  return `${n.modo && x < 100 ? 'solo ' : ''}${frente(x)}`;
 }
 
 /** El texto con los números de `nivel` y las cláusulas que se ganan hasta el nivel `hasta`. */
@@ -141,7 +141,7 @@ export function mejoraDe(h: Habilidad, nivel: number): string {
   // Las frases enteras, para que lo nuevo no pierda su condición.
   const antes = frases(nivel - 1), nuevas = frases(nivel).filter((f) => !antes.includes(f)).map((f) => f.replace(/^Además, (.)/, (_, c) => c.toUpperCase()).replace(/\.$/, ''));
   const suben = numeros.filter((n) => n.desde < nivel && !n.oculto && n.valores[nivel] !== n.valores[nivel - 1]).map((n) => {
-    const [nombre, unidad = ''] = NOMBRES[n.que], v = (x: number) => (n.frente ? (x === 100 ? 'normal' : frente(x)) : unidad === '%' ? `${cifra(x)}%` : cifra(x));
+    const [nombre, unidad = ''] = NOMBRES[n.que], v = (x: number) => (n.frente ? (x === 100 ? 'normal' : frente(x).replace('un ', '')) : unidad === '%' ? `${cifra(x)}%` : cifra(x));
     const cual = n.modo === '|' ? ' con ventaja' : n.modo === '+' ? ' por cada uno' : /^(otros|enotros|otrodebil|noher)$/.test(n.quien) && !n.de ? ' a los demás' : n.de && !n.de.startsWith('!') ? ` (${n.de.replace('&', ', ')})` : '';
     return `${nombre}${cual}: ${v(n.valores[nivel - 1])} → ${v(n.valores[nivel])}${unidad === 'turnos' ? ' turnos' : ''}`;
   });

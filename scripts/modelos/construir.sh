@@ -28,7 +28,7 @@ botar() {
 }
 # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
 aligerar() {
-  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; agustina) parte=0.3 error=0.0007;; hercules) parte=0.25 error=0.0012;; federico) parte=0.15 error=0.003;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán; el pañuelo de Agustina y los rizos de Hércules se romperían
+  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; rocinante|molino) parte=0.3 error=0.0008;; agustina) parte=0.3 error=0.0007;; hercules) parte=0.25 error=0.0012;; federico) parte=0.15 error=0.003;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán, las riendas de Rocinante y las aspas del molino; el pañuelo de Agustina y los rizos de Hércules se romperían
   npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/$1/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify true --simplify-ratio "$parte" --simplify-error "$error" \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size "${2:-1024}"
@@ -45,7 +45,7 @@ campo() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 2048
 }
-# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos (galope), el Sherman de Patton (orugas), la lancha de Eisenhower (rampa) y el cañón de Agustina (exportar).
+# Lo que no lleva cuerpo de persona: el carro de Ramsés con sus dos caballos y Rocinante (galope), el Sherman de Patton (orugas), la lancha de Eisenhower (rampa) y el cañón de Agustina y el molino de Don Quijote (exportar).
 rodar() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in "$1" hornear "$2"; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
@@ -58,5 +58,5 @@ sierpe() {
   npx --yes @gltf-transform/cli@4.5.1 optimize "$obra/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify false --flatten false --join false --instance false --palette false --texture-compress webp --texture-size 1024
 }
-[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro tanque lancha canon aspid vibora $BARCOS
-for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [ "$p" = carro ]; then rodar carro galope; elif [ "$p" = tanque ]; then rodar tanque orugas; elif [ "$p" = lancha ]; then rodar lancha rampa; elif [ "$p" = canon ]; then rodar canon exportar; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done
+[ $# -gt 0 ] || set -- $(ls armadura_*.py | sed 's/armadura_//; s/\.py//') carro rocinante tanque lancha canon molino aspid vibora $BARCOS
+for p; do if [[ "$p" == campo-* ]]; then campo "$p"; elif [[ "$p" == @(carro|rocinante) ]]; then rodar "$p" galope; elif [ "$p" = tanque ]; then rodar tanque orugas; elif [ "$p" = lancha ]; then rodar lancha rampa; elif [[ "$p" == @(canon|molino) ]]; then rodar "$p" exportar; elif [[ "$p" == @(aspid|vibora) ]]; then sierpe "$p"; elif [[ "$BARCOS" == *" $p "* ]]; then botar "$p"; else construir "$p"; fi; done

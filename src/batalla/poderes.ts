@@ -8,10 +8,11 @@ import { emplazar } from './canon.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
-import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
+import { carro, recorrido, rocinante } from './carro.ts';
 import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
+import { levantarMolino } from './molino.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
 import { PRIMERO, QUIETO, type Luchador } from './luchador.ts';
@@ -562,15 +563,46 @@ const PODERES: Record<string, Poder> = {
     void l.desvanecer(false, 0.05);
     await cadaCuadro(() => {
       const t = mundo.t - t0, r = via.rumbo(t);
-      l.raiz.position.copy(llevarCarro(via.en(t), r));
+      carro.llevar(via.en(t), r).getWorldPosition(l.raiz.position);
       l.raiz.rotation.y = Math.atan2(r.x, r.z);
       return t > 4;
     });
-    retirarCarro();
+    carro.retirar();
     l.raiz.position.copy(casa);
     l.raiz.rotation.y = l.giro;
     if (!l.caido) { subir(casa, '#ffd98a', 26, 0.5); await l.desvanecer(false); }
     await golpes;
+  },
+  // Contra los gigantes: toma por uno al molino que se levanta tras el rival, lo reta y se desvanece; vuelve sobre Rocinante lanza en ristre, alancea al rival al pasar y el encontronazo lo echa a él hacia atrás.
+  async quijote(l, a, evs) {
+    const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, calle = l.u.bando ? -4.8 : -4, meta = a.casa; // la calle pasa por el fondo, detrás de su equipo
+    const SALE = 1.35, MONTA = 1.7, HIERE = 3.44, CAE = 4.35, FIN = 4.75; // los mismos tiempos que su gesto en animar.py
+    const fondo = Math.min(...campo.luchadores.filter((x) => x.u.bando !== l.u.bando).map((x) => x.casa.z)); // el molino sale detrás de todos, para no tapar a nadie
+    const lado = meta.z - 0.85 * s; // la lanza va a su derecha, así que deja al rival a ese lado
+    const via = recorrido([[MONTA, -14 * s, calle], [2.6, -5.4 * s, calle + (lado - calle) * 0.3], [HIERE, meta.x - 2 * s, lado], [HIERE + 0.2, meta.x, lado], [FIN, 14 * s, lado]]);
+    void l.mirar(suelo(a));
+    l.animar('quijote');
+    l.barras.visible = false; // taparía la lanza en alto
+    const golpes = hasta(t0, HIERE, evs).then(() => aplicar(evs, l));
+    await hasta(t0, 0.1);
+    const derribar = levantarMolino(v3(meta.x + 0.6 * s, 0, fondo - 2), -0.3 * s);
+    await hasta(t0, SALE);
+    subir(casa, '#ffe6b0', 26, 0.5);
+    await l.desvanecer(true);
+    await hasta(t0, MONTA + 0.04);
+    void l.desvanecer(false, 0.05).then(() => { l.barras.visible = false; });
+    const caida = hasta(t0, CAE).then(derribar); // cuando él ya ha salido de la pantalla
+    await cadaCuadro(() => {
+      const t = mundo.t - t0, silla = rocinante.llevar(via.en(t), via.rumbo(t));
+      silla.getWorldPosition(l.raiz.position);
+      silla.getWorldQuaternion(l.raiz.quaternion);
+      return t > FIN;
+    });
+    rocinante.retirar();
+    l.raiz.position.copy(casa);
+    l.raiz.rotation.set(0, l.giro, 0);
+    if (!l.caido) { subir(casa, '#ffe6b0', 26, 0.5); await l.desvanecer(false); }
+    await Promise.all([golpes, caida]);
   },
   // Tercer Ejército: manda avanzar y se desvanece; llega su Sherman con él asomado a la escotilla, apunta la torreta, dispara y se retira marcha atrás.
   async patton(l, a, evs) {
@@ -1536,7 +1568,7 @@ const brasas: Adorno = (_l, a, c) => soltar(a.pecho(), { color: c, n: 34, fuerza
 Object.assign(PODERES, {
   templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
-  tomoe1: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
+  tomoe1: melé(ESTOCADA, false), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
   hercules: duodecimo, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
   isis1: alza(), adriano: alza(), odin1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
