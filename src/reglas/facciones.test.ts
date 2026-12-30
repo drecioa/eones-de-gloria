@@ -470,11 +470,12 @@ test('Alemania: abren Brecha y castigan a quien la lleva', () => {
   assert.deepEqual(ev.map((e) => e.tipo === 'golpe' && e.a), [1, 3]);
   assert.equal(b.unidades[0].barra, 20);
 
-  // El Barón Rojo: pasa por encima del que provoca, y cada derribo le da Furia y barra.
+  // El Barón Rojo: su Picado hiere a todos, y cada derribo le da Furia y barra.
   b = bat('baronrojo', 'hercules medusa');
   b.unidades[1].efectos.provocacion = 2;
   b.unidades[2].vida = 1;
-  usa(b, b.unidades[0], 1, b.unidades[1]);
+  const picado = usa(b, b.unidades[0], 1, b.unidades[1]).filter((e) => e.tipo === 'golpe');
+  assert.deepEqual(picado.map((e) => e.tipo === 'golpe' && e.a), [1, 2]);
   assert.equal(b.unidades[2].vida, 0);
   assert.deepEqual([b.unidades[0].efectos.furia, b.unidades[0].barra], [2, 30]);
   usa(b, b.unidades[0], 0, b.unidades[1]);
@@ -697,12 +698,12 @@ test('Guerras Mundiales: la metralla de las especiales salpica a los demás enem
   b = bat('patton', 'hercules', CON_SUERTE);
   cerca(golpes(usa(b, b.unidades[0], 0, b.unidades[1]), b.unidades[0])[0], golpe('patton', 'hercules') * 0.9 * 2, 'Sangre y agallas');
 
-  // MacArthur: salta al de más ataque aunque otro provoque, y una vez vuelve de la media vida.
+  // MacArthur: salta al de más ataque aunque otro provoque, quema a todos los enemigos y una vez vuelve de la media vida.
   b = bat('macarthur', 'hercules aquiles');
   const [mac, h2, a2] = b.unidades;
   h2.efectos.provocacion = 2;
   usa(b, mac, 1, h2);
-  assert.deepEqual([h2.vida === h2.vidaMax, a2.vida < a2.vidaMax, a2.efectos.aturdimiento], [true, true, 1]);
+  assert.deepEqual([h2.vida === h2.vidaMax, a2.vida < a2.vidaMax, a2.efectos.aturdimiento, h2.efectos.aturdimiento, h2.efectos.quemadura, a2.efectos.quemadura], [true, true, 1, undefined, 1, 1]);
   mac.vida = Math.round(mac.vidaMax / 2) + 10;
   delete h2.efectos.provocacion;
   const curas = usa(b, a2, 0, mac).filter((e) => e.tipo === 'cura');

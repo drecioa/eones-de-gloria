@@ -4,7 +4,7 @@ import type { Unidad } from '../reglas/combate.ts';
 import { suena } from '../sonido.ts';
 import { Capa } from './capa.ts';
 import { Combatiente } from './combatiente.ts';
-import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
+import { alAire, burbuja, estela, hacerFlechaLuz, polvo, soltar, subir, v3 } from './efectos.ts';
 import { Serpientes } from './serpientes.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
@@ -28,6 +28,8 @@ export interface Ficha {
   impacto?: number;
   /** Lleva por capa una piel gruesa, que pesa más que una tela. */
   piel?: boolean;
+  /** Metros que se separa de las piernas una falda ancha, para que la capa no la atraviese. */
+  falda?: number;
   /** Altura de las barras, para los que llevan sombrero u orejas. */
   alto?: number;
 }
@@ -62,8 +64,12 @@ export class Luchador extends Combatiente {
     this.ficha = ficha;
     this.giro = raiz.rotation.y = u.bando ? -Math.PI / 2 : Math.PI / 2;
     raiz.traverse((o) => { this.huesos[o.name] ??= o; });
+    if (u.heroe.id === 'ishtar') { // su flecha es de luz y nace entre sus dedos: animar.py lleva el hueso y dice cuándo se ve
+      this.huesos.flecha.clear().add(hacerFlechaLuz());
+      this.huesos.flecha.children[0].rotation.x = Math.PI / 2;
+    }
     this.capa = Capa.de(raiz);
-    if (this.capa) this.capa.pesada = !!ficha.piel;
+    if (this.capa) { this.capa.pesada = !!ficha.piel; this.capa.falda = ficha.falda ?? 0; }
     this.serpientes = Serpientes.de(raiz);
     this.mezclador = new THREE.AnimationMixer(raiz);
     this.acciones = Object.fromEntries(clips.map((c) => [c.name, this.mezclador.clipAction(c)]));
@@ -83,9 +89,10 @@ export class Luchador extends Combatiente {
     if (nueva !== anterior) anterior.crossFadeTo(nueva, fundido, false);
     this.actual = nueva;
   }
-  /** Vuelve a la postura que le toca según su estado. */
+  /** Vuelve a la postura que le toca según su estado. Si está encajando un golpe, al acabar: si no, quedar aturdido se lo cortaría nada más empezar. */
   descansar() {
-    if (!this.caido) this.animar(this.efectos.aturdimiento && !this.petrificado ? 'aturdido' : 'reposo');
+    const { golpe } = this.acciones;
+    if (!this.caido && (this.petrificado || this.actual !== golpe || !golpe.isRunning())) this.animar(this.efectos.aturdimiento && !this.petrificado ? 'aturdido' : 'reposo');
   }
   /** Lo que le queda del gesto de ataque o de habilidad que está haciendo, en segundos. */
   private get gesto() {

@@ -19,7 +19,7 @@ F = .856 * S  # y por píxel de la vista de frente
 # --- huesos. Los de ruedas y torreta apuntan a su eje, para que el juego los gire sin más
 rig = bpy.data.objects.new('Esqueleto', bpy.data.armatures.new('Esqueleto')); sc.collection.objects.link(rig)
 XR = 385 * F; GIRO = P(930, 320); BOCA = P(85, 230); CUNA = P(700, 230); RUEDAS = [(445, 740), (653, 740), (822, 740), (1030, 740), (1203, 740), (1410, 740)]; PINON, LOCO = (270, 645), (1592, 638)
-HU = {'tanque': (V((0, 0, 0)), V((0, 0, 1)), None), 'casco': (P(1000, 560), V((1, 0, 0)), 'tanque'), 'torreta': (GIRO, V((0, 0, 1)), 'casco'), 'canon': (CUNA, V((0, -1, 0)), 'torreta'), 'boca': (BOCA, V((0, -1, 0)), 'canon'), 'puesto': (P(1010, 95) - V((0, 0, 1.20)), V((0, 0, 1)), 'torreta')}
+HU = {'tanque': (V((0, 0, 0)), V((0, 0, 1)), None), 'casco': (P(1000, 560), V((1, 0, 0)), 'tanque'), 'torreta': (GIRO, V((0, 0, 1)), 'casco'), 'canon': (CUNA, V((0, -1, 0)), 'torreta'), 'tubo': (P(600, 230), V((0, -1, 0)), 'canon'), 'boca': (BOCA, V((0, -1, 0)), 'tubo'), 'puesto': (P(1010, 95) - V((0, 0, 1.20)), V((0, 0, 1)), 'torreta')}
 for l, s in (('l', 1), ('r', -1)):
     HU |= {f'{n}_{l}': (P(*c, s * XR), V((1, 0, 0)), 'tanque') for n, c in [*((f'rueda{i + 1}', c) for i, c in enumerate(RUEDAS)), ('pinon', PINON), ('loco', LOCO)]}
     HU |= {f'bogie{i + 1}_{l}': (P(550 + 377 * i, 620, s * XR), V((1, 0, 0)), 'tanque') for i in range(3)}
@@ -27,7 +27,7 @@ activar(rig); bpy.ops.object.mode_set(mode='EDIT')
 for n, (c, d, pa) in HU.items(): b = rig.data.edit_bones.new(n); b.head = c; b.tail = c + d * .15; b.roll = 0; b.parent = rig.data.edit_bones[pa] if pa else None
 bpy.ops.object.mode_set(mode='OBJECT')
 en = lambda n: (lambda p: {n: 1})
-CA, TO, CN = en('casco'), en('torreta'), en('canon')
+CA, TO, CN, TB = en('casco'), en('torreta'), en('canon'), en('tubo')  # el mantelete y su manguito suben y bajan con «canon»; solo el tubo recula
 def asa(p, n, t, r, w, g=.0135, mat='oliva_t'):
     """Argolla de izar, soldada sobre su placa. t: hacia dónde se abre."""
     n = n.normalized(); t = (t - n * t.dot(n)).normalized(); pesar(tubo('asa', [p + t * r * math.sin(a) * 1.0 + n * (r * .75 - r * math.cos(a)) for a in [mezcla(.75, 2 * pi - .75, i / 14) for i in range(15)]], g, mat, False, 8), w); tapon(p, n, r * 1.25, .010, mat, w, 14)
@@ -123,7 +123,7 @@ def mante(u, v):  # tambor que abraza la cuna, más hondo por el centro
 pesar(rejilla('mantelete', mante, 16, 14, 'fundicion'), CN)
 for s in (1, -1): malla('mante_l', [mante((1 + s) / 2, i / 14) for i in range(15)] + [FR(s * .315, 292, -.03), FR(s * .315, 160, -.03)], [list(range(17))], 'fundicion', CN); perno(mante(.5 + s * .34, .28), V((0, -1, .4)), CN, .020)
 eje = mira(P(700, 230), V((0, -1, 0))); L = lambda x: (700 - x) * S
-pesar(torno('canon', [(.20, L(690)), (.185, L(640)), (.150, L(622)), (.128, L(612)), (.128, L(578)), (.112, L(566)), (.088, L(562)), (.079, L(540)), (.062, L(145)), (.062, L(134)), (.069, L(131)), (.069, L(90)), (.064, L(85)), (.044, L(85)), (.042, L(100)), (.042, L(150))], 28, 'fundicion', eje), CN); pesar(torno('anima', [(.043, L(125)), (0, L(126))], 16, 'hondo', eje), CN)
+pesar(torno('canon', [(.20, L(690)), (.185, L(640)), (.150, L(622)), (.128, L(612)), (.128, L(578)), (.112, L(566)), (.084, L(562)), (.080, L(575))], 28, 'fundicion', eje), CN); pesar(torno('tubo_c', [(.079, L(606)), (.079, L(540)), (.062, L(145)), (.062, L(134)), (.069, L(131)), (.069, L(90)), (.064, L(85)), (.044, L(85)), (.042, L(100)), (.042, L(150))], 28, 'fundicion', eje), TB); pesar(torno('anima', [(.043, L(125)), (0, L(126))], 16, 'hondo', eje), TB)
 caja('visor', Matrix.Translation(P(722, 133)), (.075, .10, .085), 'oliva_t', TO, .010); caja('visor_v', Matrix.Translation(P(707, 131)), (.045, .012, .048), 'vidrio_t', TO, .002)
 # escotilla abierta: brocal, tapa vuelta hacia atrás y mirillas alrededor
 CE = P(1010, 104); pesar(torno('brocal', [(.335, -.10), (.335, .030), (.345, .040), (.375, .042), (.388, .034), (.392, .018), (.420, .012), (.436, .004), (.440, -.03)], 40, 'oliva_t', Matrix.Translation(CE)), TO); pesar(torno('pozo', [(.336, .02), (.336, -.30), (0, -.30)], 24, 'hondo', Matrix.Translation(CE)), TO); [perno(CE + V((.412 * sen(a), .412 * cos(a), .012)), V((0, 0, 1)), TO, .010) for a in [i * pi / 8 for i in range(16)]]
