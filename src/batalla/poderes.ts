@@ -320,7 +320,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6);
   }
   await aplicar(evs, l);
-  await espera(inicio + (l.recula ? 0.95 : l.duracion('ataque') * 0.82) - mundo.t); // el que recula sale de la estocada sin llegar a levantar la pica
+  await espera(inicio + (l.recula ? 0.86 : l.duracion('ataque') * 0.82) - mundo.t); // el que recula sale de la estocada antes de que «ataque» empiece a levantar la pica
 }
 
 const OTRO_BOCADO = 1.5; // cuándo vuelve a morder la momia: el mismo segundo que en animar.py

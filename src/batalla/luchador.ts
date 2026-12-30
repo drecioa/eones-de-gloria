@@ -150,8 +150,12 @@ export class Luchador extends Combatiente {
     const rumbo = Math.atan2(de.x - this.casa.x, de.z - this.casa.z);
     const pisadas = (k: number) => Math.floor((k / ciclo - 0.1) * 2); // hacia atrás, cada pie cae donde al avanzar despega
     if (this.actual === ataque) { // recoge la estocada tal como la dio, que fundida con el paso levantaría la pica
-      ataque.timeScale = -2;
-      await espera((ataque.time - 0.42) / 2);
+      ataque.timeScale = 0;
+      // [segundo de «ataque» al que retrocede, lo que tarda]: a su ritmo, el tirón del cuerpo parece un salto
+      for (const [hasta, dura] of [[0.7, 0.08], [0.5, 0.26], [0.44, 0.1], [0, 0.3]]) {
+        const desde = ataque.time;
+        await durante(dura, (k) => { ataque.time = desde + (hasta - desde) * k; });
+      }
     }
     let t = 0, resta = entero;
     this.animar('carrera', resta % ciclo, ENDEREZA);
