@@ -1,4 +1,4 @@
-// Las aeronaves: las de MODELOS, con el suyo, y las demás, con esferas y cajas. Vuelan sin moverse del sitio, a una de tres alturas. Las cinco partes del zepelín son cinco unidades que juntas forman la nave.
+// Las aeronaves. Vuelan sin moverse del sitio, a una de tres alturas. Las cinco partes del zepelín son cinco unidades que juntas forman la nave.
 import * as THREE from 'three';
 import type { Altura } from '../reglas/aeronaves.ts';
 import type { Efecto, Evento, Unidad } from '../reglas/combate.ts';
@@ -9,21 +9,8 @@ import { durante, mundo } from './tiempo.ts';
 
 type V = THREE.Vector3;
 type Trio = [number, number, number];
-const CUBO = new THREE.BoxGeometry(1, 1, 1), ESFERA = new THREE.SphereGeometry(1, 20, 14);
-function pieza(geo: THREE.BufferGeometry, color: string, talla: Trio, sitio: Trio, giro = 0) {
-  const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color, roughness: 0.75 }));
-  m.scale.set(...talla);
-  m.position.set(...sitio);
-  m.rotation.z = giro;
-  return m;
-}
-const caja = (color: string, talla: Trio, sitio: Trio, giro?: number) => pieza(CUBO, color, talla, sitio, giro);
-const bola = (color: string, r: number, sitio: Trio) => pieza(ESFERA, color, [r, r, r], sitio);
-const helice = (m: THREE.Mesh) => { m.name = 'helice'; return m; };
-
-const motor = () => [caja('#5b5f68', [0.95, 0.45, 0.45], [0, 0, 0]), caja('#3a3d44', [0.1, 0.1, 0.9], [0, 0.1, -0.5]), helice(caja('#5b3a20', [0.06, 1.4, 0.13], [0.52, 0, 0]))];
-/** Las que ya tienen modelo en public/modelos/: el suyo y el de quien la pilota, que va en su hueso «puesto»; el tamaño, porque están en metros; a qué altura quedan su origen y sus barras, y si cuelga de un globo, que gira sobre sí en vez de dar volteretas. */
-export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; escala: number; y: number; barras: number; cuelga?: boolean }> = {
+/** Sus modelos en public/modelos/: el suyo y, si la pilota alguien, el de quien la pilota, que va en su hueso «puesto»; el tamaño, porque están en metros; a qué altura quedan su origen y sus barras; y si cuelga de un globo, que gira sobre sí en vez de dar volteretas. */
+export const MODELOS: Record<string, { glb: string[]; escala: number; y: number; barras: number; cuelga?: boolean }> = {
   triplano: { glb: ['triplano', 'baronrojo'], escala: 0.5, y: 0, barras: 1.9 },
   globo: { glb: ['globo', 'lincoln'], escala: 0.49, y: -1.6, barras: 2.1, cuelga: true },
   sleipnir: { glb: ['sleipnir', 'odin'], escala: 0.78, y: -1.25, barras: 2.05 },
@@ -32,22 +19,17 @@ export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; esca
   planeador: { glb: ['planeador', 'abderraman'], escala: 0.7, y: -0.5, barras: 1.75 },
   carro: { glb: ['cabras', 'thor'], escala: 0.66, y: -1, barras: 1.8 },
   b17: { glb: ['b17', 'eisenhower'], escala: 0.46, y: 0, barras: 1.6 },
+  zepelin: { glb: ['zepelin'], escala: 0.5, y: 0, barras: 2.5 },
+  gondola: { glb: ['gondola', 'guillermo'], escala: 0.5, y: 0, barras: -1 },
+  bombas: { glb: ['bombas'], escala: 0.5, y: 0, barras: -1.1 },
+  motor1: { glb: ['motor'], escala: 0.5, y: 0, barras: 1.3 },
+  motor2: { glb: ['motor'], escala: 0.5, y: 0, barras: 1.3 },
 };
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
-// shortcut: figuras provisionales, hasta que cada aeronave tenga su modelo en MODELOS. Todas miran hacia +x.
-const FORMAS: Record<string, () => THREE.Mesh[]> = {
-  zepelin: () => [pieza(ESFERA, '#b9b2a0', [5.1, 1.65, 1.65], [0, 0, 0]), ...[-3, -1.5, 0, 1.5, 3].map((x) => { const r = 2.36 * Math.sqrt(1 - (x / 5.1) ** 2); return caja('#8f8876', [0.12, r, r], [x, 0, 0]); }),
-    ...[1.1, -1.1].flatMap((d) => [caja('#3a3d44', [1.3, 1.4, 0.1], [-4.3, d, 0]), caja('#3a3d44', [1.3, 0.1, 1.4], [-4.3, 0, d])]), caja('#f4f1e8', [1.5, 0.9, 0.06], [1.5, 0.35, 1.62]), caja('#17181c', [1.1, 0.16, 0.07], [1.5, 0.35, 1.65]), caja('#17181c', [0.16, 0.7, 0.07], [1.5, 0.35, 1.65])],
-  gondola: () => [caja('#4a4d55', [1.8, 0.65, 0.8], [0, 0, 0]), caja('#9ec4d8', [0.5, 0.3, 0.84], [0.62, 0.08, 0]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, 0.2]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, -0.2]), bola('#e7c3a0', 0.2, [0.1, 0.1, 0.55]), caja('#17181c', [0.34, 0.14, 0.34], [0.1, 0.3, 0.55]), caja('#d9b24a', [0.06, 0.24, 0.06], [0.1, 0.45, 0.55])],
-  bombas: () => [caja('#4a4d55', [1.7, 0.55, 0.8], [0, 0, 0]), ...[-0.5, 0, 0.5].map((x) => bola('#22242a', 0.2, [x, -0.36, 0.1]))],
-  motor1: motor, motor2: motor,
-};
 /** Sitios [x, z] de cada escuadrilla, buscados para que ni las barras ni las aeronaves se tapen a ninguna altura. */
 const SITIOS: [number, number][][] = [[[-6.1, 0.4], [-3.3, 5.4], [-9, -2.7], [-11.2, 4.2]], [[6.1, -1.5], [5.3, -8.1], [10, 2], [11.1, -5.6]]];
-/** Las partes del zepelín desde su centro: hacia el morro, arriba y hacia la cámara; y a qué altura de cada una van sus barras. */
-const PARTES: Record<string, { p: Trio; barras: number }> = {
-  zepelin: { p: [0, 0, 0], barras: 2.5 }, gondola: { p: [2.1, -1.85, 0.5], barras: -1 }, bombas: { p: [-1.7, -1.8, 0.5], barras: -1.1 }, motor1: { p: [2.6, -0.5, 1.9], barras: 1.3 }, motor2: { p: [-2.4, -0.5, 1.9], barras: 1.3 },
-};
+/** Las partes del zepelín desde su centro: hacia el morro, arriba y hacia la cámara. */
+const PARTES: Record<string, Trio> = { zepelin: [0, 0, 0], gondola: [2.1, -1.85, 0.5], bombas: [-1.7, -1.8, 0.5], motor1: [2.6, -0.5, 1.9], motor2: [-2.4, -0.5, 1.9] };
 const CENTRO = v3(8, 1, -3.2), RUMBO_ZEPELIN = Math.PI + 0.22; // casi de costado, para que se distingan sus partes
 /** Color de las motas que suelta quien tiene cada efecto. */
 const ESTELAS: Partial<Record<Efecto, string>> = { veneno: '#7dff4a', quemadura: '#ff7a1f', furia: '#ff5a2a', egida: '#9fd0ff', marca: '#ff4a3a', provocacion: '#ff6a4a', brecha: '#c9a070', aturdimiento: '#ffe27a' };
@@ -78,24 +60,24 @@ export class Aeronave extends Combatiente {
   /** Lo que lleva en la mano en tierra quien pilota sentado: en vuelo no se ve. */
   private arma?: THREE.Object3D;
 
-  constructor(u: Unidad, puesto: number, [nave, piloto]: Modelo[]) {
+  constructor(u: Unidad, puesto: number, nave: Modelo, piloto?: Modelo) {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
-    if (nave) {
-      nave.raiz.position.set(0, MODELOS[u.heroe.id].y, 0);
-      nave.raiz.rotation.set(0, Math.PI / 2, 0); // los modelos avanzan hacia +z
-      nave.raiz.scale.setScalar(MODELOS[u.heroe.id].escala);
-      cuerpo.add(nave.raiz);
+    nave.raiz.position.set(0, MODELOS[u.heroe.id].y, 0);
+    nave.raiz.rotation.set(0, Math.PI / 2, 0); // los modelos avanzan hacia +z
+    nave.raiz.scale.setScalar(MODELOS[u.heroe.id].escala);
+    cuerpo.add(nave.raiz);
+    if (piloto) {
       piloto.raiz.position.set(0, 0, 0);
       piloto.raiz.rotation.set(0, 0, 0);
       piloto.raiz.scale.setScalar(1);
       piloto.raiz.visible = true;
       nave.raiz.getObjectByName('puesto')!.add(piloto.raiz);
-    } else cuerpo.add(...FORMAS[u.heroe.id]());
+    }
     super(u, raiz.add(cuerpo), [0, 0]);
     this.cuerpo = cuerpo;
-    nave?.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); if (o.name.startsWith('helice')) this.helices.push(o); });
-    this.canon = nave?.raiz.getObjectByName('boca') ?? nave?.raiz.getObjectByName('punta_r');
-    for (const { raiz: r, clips } of nave ? [nave, piloto] : []) {
+    nave.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); if (o.name.startsWith('helice')) this.helices.push(o); });
+    this.canon = nave.raiz.getObjectByName('boca') ?? nave.raiz.getObjectByName('punta_r');
+    for (const { raiz: r, clips } of piloto ? [nave, piloto] : [nave]) {
       const clip = (n: string) => clips.find((c) => c.name === n), gesto = clip('galope') ?? clip('aleteo') ?? clip('monta') ?? clip('pilota') ?? clip('reposo'); // quien no tiene postura a bordo va de pie
       if (!gesto) continue;
       const vivo = new THREE.AnimationMixer(r), accion = vivo.clipAction(gesto).play();
@@ -117,7 +99,7 @@ export class Aeronave extends Combatiente {
   /** Su sitio a una altura. */
   private puesto(a: Altura) {
     if (!this.u.parte) return v3(this.sitio[0], (a - 1) * 2.7 - 0.2, this.sitio[1]);
-    const [x, y, z] = PARTES[this.u.heroe.id].p;
+    const [x, y, z] = PARTES[this.u.heroe.id];
     // Baja menos que los demás en cada altura: es enorme y tiene que caber entero.
     return v3(x, y, -z).applyAxisAngle(v3(0, 1, 0), RUMBO_ZEPELIN).add(CENTRO).add(v3(0, (a - 1) * 2, 0));
   }
@@ -153,8 +135,8 @@ export class Aeronave extends Combatiente {
     this.maniobra = true;
     await durante(causa === 'barrena' ? 0.8 : 0.6, (k) => {
       this.raiz.position.lerpVectors(de, hasta, suave(k));
-      if (!this.u.parte) this.cuerpo.rotation.z = (baja ? -0.45 : 0.55) * (this.modelo?.cuelga ? 0.3 : 1) * Math.sin(k * Math.PI);
-      if (causa === 'barrena') this.cuerpo.rotation[this.modelo?.cuelga ? 'y' : 'x'] = k * Math.PI * 4;
+      if (!this.u.parte) this.cuerpo.rotation.z = (baja ? -0.45 : 0.55) * (this.modelo.cuelga ? 0.3 : 1) * Math.sin(k * Math.PI);
+      if (causa === 'barrena') this.cuerpo.rotation[this.modelo.cuelga ? 'y' : 'x'] = k * Math.PI * 4;
       if (causa === 'barrena') soltar(this.raiz.position, { color: '#4a4a52', n: 1, fuerza: 0.4, vida: 1, tam: 0.3, hasta: 1, alfa: 0.5, humo: true });
     });
     this.enderezar();
@@ -196,7 +178,7 @@ export class Aeronave extends Combatiente {
     const de = this.raiz.position.clone();
     await durante(enorme ? 1.8 : 1, (k) => {
       this.raiz.position.y = de.y - 14 * k * k;
-      if (this.modelo?.cuelga) this.cuerpo.rotation.set(0, k * 5, k * 0.6);
+      if (this.modelo.cuelga) this.cuerpo.rotation.set(0, k * 5, k * 0.6);
       else this.cuerpo.rotation.set(enorme ? 0 : k * 9, 0, enorme ? k * 0.5 : -k);
       soltar(this.raiz.position, { color: '#33333a', n: 1, fuerza: 0.4, vida: 1.4, tam: 0.35, hasta: 1.2, alfa: 0.5, humo: true });
     });
@@ -215,16 +197,13 @@ export class Aeronave extends Combatiente {
     for (const h of this.helices) h.rotateY(dt * 38);
     for (const v of this.vivos) v.update(dt);
     this.arma?.scale.setScalar(0.001);
-    for (const p of this.cuerpo.children) {
-      if (p.name === 'helice') p.rotation.x += dt * 25;
-    }
-    this.llevarBarras(this.raiz.position.y + (PARTES[this.u.heroe.id]?.barras ?? (this.modelo?.barras ?? 1.45)), activo);
+    this.llevarBarras(this.raiz.position.y + this.modelo.barras, activo);
     if (this.caido || (this.rastro -= dt) > 0) return;
     this.rastro = 0.13;
     if (this.estelas.length) soltar(this.estelas[Math.floor(Math.random() * this.estelas.length)].getWorldPosition(v3()), { color: '#e6f1ff', n: 2, fuerza: 0.2, vida: 0.9, tam: 0.16, hasta: 0.6, alfa: 0.4, humo: true, radio: 0.05 });
-    const parte = this.vida / this.u.vidaMax, ancho = this.u.parte === 'globo' ? 3.5 : 0.3, en = () => this.pecho().add(v3(azar(-ancho, ancho), 0, 0.2));
-    if (parte < 0.55) soltar(en(), { color: '#2f2a28', n: 1, fuerza: 0.15, sube: 1.1, vida: 2, tam: 0.3, hasta: 1.2, alfa: 0.45 * (1.2 - parte), humo: true, freno: 0.3, radio: 0.25 });
-    if (parte < 0.3 || this.ardiendo) soltar(en(), { color: '#ff7a1f', n: 4, fuerza: 0.2, sube: 1.1, vida: 0.55, tam: 0.35, hasta: 0.04, radio: 0.4 });
+    const parte = this.vida / this.u.vidaMax, globo = this.u.parte === 'globo', k = globo ? 2.2 : 1, en = () => this.pecho().add(globo ? v3(azar(-3.5, 3.5), azar(-0.8, 0.8), 1.9) : v3(azar(-0.3, 0.3), 0, 0.2)); // las llamas del globo, por fuera de la lona
+    if (parte < 0.55) soltar(en(), { color: '#2f2a28', n: 1, fuerza: 0.15, sube: 1.1, vida: 2, tam: 0.3 * k, hasta: 1.2 * k, alfa: 0.45 * (1.2 - parte), humo: true, freno: 0.3, radio: 0.25 });
+    if (parte < 0.3 || this.ardiendo) soltar(en(), { color: '#ff7a1f', n: 4 * k, fuerza: 0.2 * k, sube: 1.1, vida: 0.55 * k, tam: 0.35 * k, hasta: 0.04, radio: 0.4 });
     for (const [e, color] of Object.entries(ESTELAS)) if (this.efectos[e as Efecto]) soltar(this.pecho(), { color, n: 1, fuerza: 0.2, sube: 0.5, vida: 0.8, tam: 0.16, radio: 1 });
   }
   quitar() {
