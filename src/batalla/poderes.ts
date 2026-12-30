@@ -1,6 +1,6 @@
 // Lo que se ve en cada acción. Las reglas la resuelven de golpe y devuelven sucesos; aquí se reparten sobre la animación.
 import * as THREE from 'three';
-import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/combate.ts';
+import { NEGATIVOS, porAtaque, separar, type Efecto, type Evento, type Unidad } from '../reglas/combate.ts';
 import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
@@ -211,17 +211,6 @@ export function porObjetivo(evs: Evento[]) {
   }
   return grupos;
 }
-/** Aparta los contragolpes: van desde que otro anuncia su habilidad hasta el siguiente golpe de quien actúa. */
-export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
-  const suyos: Evento[] = [], contras: Evento[][] = [];
-  let contra: Evento[] | null = null;
-  for (const e of evs) {
-    if (e.tipo === 'habilidad' && e.u !== quien) contras.push((contra = []));
-    else if (e.tipo === 'golpe' && e.de === quien) contra = null;
-    if (e.tipo !== 'fin') (contra ?? suyos).push(e);
-  }
-  return [suyos, contras];
-}
 
 /** Si es el bando rival el que responde, y no un compañero que asiste: entonces quien atacó acaba antes su gesto y vuelve a su sitio. */
 export const responde = ([anuncio]: Evento[], a: Unidad) => anuncio.tipo === 'habilidad' && unidades()[anuncio.u].bando !== a.bando;
@@ -257,7 +246,8 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1, des
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   const { alcance } = l.ficha, id = l.u.heroe.id;
-  if (id === 'tercio') { // cala la pica y echa a andar poco a poco, que pesa
+  if (alcance && l.raiz.position.distanceTo(a.raiz.position) <= alcance + 0.05) { /* repite el ataque: ya está a su lado */ }
+  else if (id === 'tercio') { // cala la pica y echa a andar poco a poco, que pesa
     l.animar('cala');
     void l.mirar(a.raiz.position);
     await espera(QUIETO);
@@ -276,17 +266,17 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     await aplicar(evs, l, true);
     if (a.caido) return hasta(inicio, 1.2); // ya no queda a quien dar el segundo bocado
   } else if (alcance) {
-    const [mano, parte] = arma(l);
+    const [suya, parte] = arma(l), mano = id === 'musashi' && (evs[0] as Golpe).otra ? 'l' : suya; // la otra espada de Musashi
     void espera(IMPACTO - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
     await hasta(inicio, IMPACTO, evs);
     const otra = segundo(evs, l);
-    if (otra > 0) { // el segundo bastonazo de Wukong o la otra espada de Musashi
+    if (otra > 0) { // un ataque de varios golpes, como el de Tomoe
       await aplicar(evs.slice(0, otra), l);
       evs = evs.slice(otra);
       soltar(l.pecho(), { color: color(l), n: 20, fuerza: 2, vida: 0.6, tam: 0.14, radio: 0.5 });
       inicio = mundo.t - 0.3;
       l.animar('ataque', 0.3);
-      void l.blandir(id === 'musashi' ? 'l' : mano, color(l), 0.5, parte);
+      void l.blandir(mano, color(l), 0.5, parte);
       await hasta(inicio, IMPACTO, evs);
     }
   } else if (id === 'dama') {
@@ -324,7 +314,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     else if (POLVORA[id]) {
       const mano = id === 'lezo' ? 'l' : 'r'; // su brazo derecho no se mueve
       await disparar(l, mano, a.pecho(), POLVORA[id]);
-      if (otra > 0) { // Patton con Celeridad: vuelve a disparar sin bajar el brazo
+      if (otra > 0) { // otro golpe del mismo ataque: vuelve a disparar sin bajar el brazo
         await aplicar(evs.slice(0, otra), l);
         evs = evs.slice(otra);
         const antes = (l.ficha.impacto ?? IMPACTO) - 0.3;
@@ -487,13 +477,16 @@ async function lanzarVibora(l: Luchador, a: Luchador, evs: Evento[], inicio: num
   await efectos;
 }
 
-/** El que contragolpea devuelve su básico: en el sitio si le tiene al lado, o corriendo hasta él. */
-async function contragolpear([anuncio, ...evs]: Evento[]) {
-  const l = de((anuncio as Extract<Evento, { tipo: 'habilidad' }>).u), a = de((evs[0] as Golpe).a);
-  sonar(anuncio, unidades());
-  l.flotar((anuncio as Extract<Evento, { tipo: 'habilidad' }>).nombre, '#ff9a7a', 'nota');
+/** El que contragolpea devuelve su básico, una vez por ataque: en el sitio si le tiene al lado, o corriendo hasta él. */
+async function contragolpear(grupo: Evento[][]) {
+  const { u } = grupo[0][0] as Extract<Evento, { tipo: 'habilidad' }>, l = de(u), a = de((grupo[0][1] as Golpe).a);
   await l.mirar(a.raiz.position);
-  await basico(l, a, evs);
+  for (const [anuncio, ...evs] of grupo) {
+    await l.acabar();
+    sonar(anuncio, unidades());
+    l.flotar((anuncio as Extract<Evento, { tipo: 'habilidad' }>).nombre, '#ff9a7a', 'nota');
+    await basico(l, a, evs);
+  }
   await l.volver();
 }
 
@@ -1687,10 +1680,13 @@ export function anunciar(evs: Evento[], u: Unidad, habilidad: number) {
 export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
   const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = anunciar(suyos, u, habilidad);
   l.habilidad = habilidad;
-  await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
+  for (const ataque of porAtaque(suyos)) { // si ataca otra vez, repite la animación sin volver a su sitio
+    await l.acabar();
+    await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), ataque);
+  }
   avisarTurnos();
   for (const c of contras) {
-    if (responde(c, u)) { await l.acabar(); await l.volver(); }
+    if (responde(c[0], u)) { await l.acabar(); await l.volver(); }
     await contragolpear(c);
   }
   await l.volver();
