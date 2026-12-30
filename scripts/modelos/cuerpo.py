@@ -155,8 +155,6 @@ FICHAS['tercio'] = gente(YC, None, .57, .95, .52, .63, .95, nariz=.45, cejas=.8,
 FICHAS['tercio']['cejas'] = 'eyebrow012'; FICHAS['tercio']['rasgos'].update({'head/head-oval': .2, 'head/head-fat-decr': .4, 'chin/chin-bones-incr': .4, 'eyebrows/eyebrows-angle-down': .35, **{f'cheek/{l}-cheek-volume-decr': .3 for l in 'lr'}})
 # El arcabucero de Ceriñola: otro soldado del tercio, más enjuto y con sombra de barba.
 FICHAS['arcabucero'] = {**FICHAS['tercio'], 'rasgos': {**FICHAS['tercio']['rasgos'], 'head/head-oval': .45, 'nose/nose-hump-incr': .4, 'chin/chin-width-decr': .25, 'head/head-fat-decr': .5}}
-# El soldado que desembarca de la lancha de Eisenhower.
-FICHAS['infante'] = {**gente(YC, 'short01', .34, .85, .50, .62, cuadrada=.3, menton=.2), 'cejas': 'eyebrow012'}
 # El espartano de su muro: el mismo soldado, más joven y con otra cara.
 # Gran Capitán: caballero maduro y fornido, de nariz recta y mirada severa. La melena va en su armadura.
 FICHAS['capitan'] = gente(MC, None, .58, .95, .58, .66, .95, nariz=.35, cejas=.9, pomulos=.5, menton=.35, cuadrada=.25, cuello=.3)
