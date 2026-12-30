@@ -9,7 +9,7 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { acero, alAire, atardecer, bala, balazo, barra, bomba, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
+import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
@@ -266,18 +266,26 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     await aplicar(evs, l, true);
     if (a.caido) return hasta(inicio, 1.2); // ya no queda a quien dar el segundo bocado
   } else if (alcance) {
-    const [suya, parte] = arma(l), mano = id === 'musashi' && (evs[0] as Golpe).otra ? 'l' : suya; // la otra espada de Musashi
-    void espera(IMPACTO - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
-    await hasta(inicio, IMPACTO, evs);
+    const [suya, parte] = arma(l), mano = id === 'musashi' && (evs[0] as Golpe).otra ? 'l' : suya, impacto = l.ficha.impacto ?? IMPACTO; // la otra espada de Musashi
+    void espera(impacto - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
+    await hasta(inicio, impacto, evs);
     const otra = segundo(evs, l);
-    if (otra > 0) { // un ataque de varios golpes, como el de Tomoe
+    if (otra > 0) { // un ataque de varios golpes, como el de Tomoe, o los dos de Hércules
+      const enlaza = id === 'hercules' && espera(inicio + REMATE.sale - mundo.t).then(() => { // sin esperar a los efectos del primero, o se perdería la inercia
+        inicio = mundo.t - impacto + REMATE.da;
+        l.animar('remate');
+        void espera(REMATE.da - 0.25).then(() => l.blandir(mano, color(l), 0.45, parte));
+      });
       await aplicar(evs.slice(0, otra), l);
       evs = evs.slice(otra);
       soltar(l.pecho(), { color: color(l), n: 20, fuerza: 2, vida: 0.6, tam: 0.14, radio: 0.5 });
-      inicio = mundo.t - 0.3;
-      l.animar('ataque', 0.3);
-      void l.blandir(mano, color(l), 0.5, parte);
-      await hasta(inicio, IMPACTO, evs);
+      if (enlaza) await enlaza;
+      else {
+        inicio = mundo.t - 0.3;
+        l.animar('ataque', 0.3);
+        void l.blandir(mano, color(l), 0.5, parte);
+      }
+      await hasta(inicio, impacto, evs);
     }
   } else if (id === 'dama') {
     return estrellar(l, a, evs, inicio);
@@ -331,6 +339,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   await espera(inicio + (l.recula ? 0.86 : l.duracion('ataque') * 0.82) - mundo.t); // el que recula sale de la estocada antes de que «ataque» empiece a levantar la pica
 }
 
+const REMATE = { sale: 1.34, da: 1.21 }; // el segundo clavazo de Hércules: el segundo de «ataque» en que empieza y el de «remate» en que da, los de animar.py
 const OTRO_BOCADO = 1.5; // cuándo vuelve a morder la momia: el mismo segundo que en animar.py
 /** Mordisco de la momia: estalla en verde al cerrar la boca, el vapor se le pega mientras aguanta y salpica al arrancar. El segundo bocado solo se ve: el daño ya está hecho. */
 async function morder(l: Luchador, a: Luchador, inicio: number) {
@@ -1384,6 +1393,50 @@ const grito: Poder = async (l, _a, evs) => {
   await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
   await hasta(t, 1.7);
 };
+/** Hércules deja la clava hincada en el suelo, arroja las cadenas a los rivales, como a Cerbero, y los arrastra de un solo tirón que los provoca. Los tiempos son los de «hercules» en animar.py. */
+const duodecimo: Poder = async (l, _a, evs) => {
+  const t = mundo.t, c = color(l), rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido).slice(0, 5);
+  const HINCA = 0.74, SALE = 1.12, SUELTA = 1.68, LLEGA = 2.06, CEDEN = 3.24, AFLOJA = 4.4, COGE = 4.82;
+  const sube = THREE.MathUtils.smoothstep;
+  l.animar(cual(l));
+  await hasta(t, HINCA);
+  const p = l.hueso('punta_r').setY(0.02), hincada = l.hueso('arma'), giroHincada = l.giroHueso('arma');
+  l.vuelo = (sitio, giro) => { const k = sube(mundo.t - t, COGE, COGE + 0.12); sitio.lerpVectors(hincada, sitio, k); giro.slerpQuaternions(giroHincada, giro, k); if (k === 1) l.vuelo = null; };
+  abrirGrietas(p, c, 2.8);
+  void enSuelo('ONDA', p, c, 0.4, 6, 0.7);
+  void fogonazo(p, c, 25, 0.4);
+  polvo(p, 18, 2.8);
+  soltar(p, { color: '#8a7a66', n: 22, fuerza: 3, sube: 2.4, peso: 9, vida: 0.8, tam: 0.09 });
+  await hasta(t, SALE);
+  suena('cadenas');
+  const mano = () => l.hueso('hand_l').lerp(l.hueso('hand_r'), 0.3), m = mano(), cabos = rivales.map(() => mano().setY(0.05)), salen: THREE.Vector3[] = [], casas = rivales.map((x) => x.raiz.position.clone());
+  void cadaCuadro((dt) => { // arrastran por el suelo, vuelan, se enroscan, caen a plomo, se levantan poco a poco al tensarse y vuelven a caer
+    const s = mundo.t - t, tensa = sube(s, 2.4, 2.86) * (1 - sube(s, AFLOJA, AFLOJA + 0.2)), cae = Math.max(0, (s - AFLOJA - 0.15) / 0.35), cede = 0.95 * (sube(s, CEDEN - 0.05, 4.2) - sube(s, AFLOJA, AFLOJA + 0.4));
+    if (cae) m.y = Math.max(0.05, m.y - 5 * dt); else m.copy(mano()); // al soltarlas, caen donde estaban
+    rivales.forEach((x, i) => {
+      if (!x.petrificado && !x.caido) x.raiz.position.copy(casas[i]).addScaledVector(suelo(l).clone().sub(casas[i]).normalize(), cede);
+      const cabo = cabos[i], k = THREE.MathUtils.clamp((s - SUELTA - 0.02 * i) / (LLEGA - SUELTA - 0.08), 0, 1), pecho = x.pecho(1.1);
+      if (!k) cabo.lerp(v3(m.x + 0.14 * (i - 2), 0.05, m.z + 0.14 * (i - 2)), 1 - Math.exp(-7 * dt)); // el cabo va a rastras de la mano
+      else { salen[i] ??= cabo.clone(); cabo.lerpVectors(salen[i], pecho, k).y += 1.3 * Math.sin(Math.PI * k); }
+      if (cae) cabo.lerp(m, cae * cae).y = Math.max(0.05, cabo.y * (1 - 3 * cae));
+      const plomo = sube(s, LLEGA - 0.1, LLEGA + 0.2) * (1 - tensa);
+      tender(i, m, cabo, k < 1 ? 0.3 * k : 0.06 + 1.9 * plomo, k < 1 ? 0.16 * k : 0.012 * tensa, cae ? 0 : sube(s, LLEGA - 0.08, LLEGA + 0.16));
+    });
+    cadenas.count = ESLABONES * rivales.length;
+    return !(cadenas.visible = cae < 1);
+  });
+  await hasta(t, LLEGA + 0.14);
+  suena('cadenas');
+  for (const x of rivales) for (const k of [0.35, 0.6]) polvo(suelo(l).clone().lerp(suelo(x), k), 3, 0.8); // las cadenas dan en el suelo
+  await hasta(t, CEDEN, evs);
+  suena('cadenas');
+  void enSuelo('ONDA', suelo(l), c, 0.6, 5, 0.6);
+  void columna(suelo(l), c, 0.5, 6, 0.9);
+  for (const x of rivales) if (!x.petrificado && !x.caido) x.animar('golpe');
+  for (const d of [0, 0.2, 0.4, 0.6, 0.8]) void espera(d).then(() => { for (const x of [l, ...rivales]) polvo(x.raiz.position, 3, 0.9); });
+  await repartir(l, evs, () => {});
+  await hasta(t, COGE + 0.2);
+};
 /** Alza el arma y la luz cae sobre cada afectado; si las reglas no mandan sucesos, sobre sus compañeros. */
 const alza = (luz?: (x: Luchador, c: string, l: Luchador) => void): Poder => async (l, _a, evs) => {
   const t = mundo.t, c = color(l), cae = luz ?? ((x: Luchador) => { void columna(suelo(x), c, 0.5, 7, 1.1); });
@@ -1484,7 +1537,7 @@ Object.assign(PODERES, {
   templario: melé(SALTO, true, (l) => { void columna(suelo(l), '#ffffff', 0.6, 8, 1); }), ragnar: melé(SALTO, true), cuauhtemoc: melé(SALTO, true, brasas), gilgamesh: melé(SALTO, true, brasas),
   cid: melé(COMBO, false), loki: melé(COMBO, false, brasas), musashi: melé(COMBO, false, brasas), viriato: melé(COMBO, false), mulan: melé(COMBO, false), bonny: melé(COMBO, false, (l, a) => { void disparar(l, 'l', a.pecho()); }),
   tomoe1: melé(ESTOCADA, false), quijote: melé(ESTOCADA, true), boudica: melé(ESTOCADA, true, brasas), tomoe: melé(GIRO, false), guanyu: melé(GIRO, true, brasas),
-  hercules: grito, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
+  hercules: duodecimo, legionario: grito, momia: grito, escudera: grito, inmortal: grito, terracota: grito,
   isis1: alza(), adriano: alza(), odin1: alza(), quetzalcoatl1: alza(),
   ragnar1: alza((x) => { for (let i = 0; i < 6; i++) void espera(i * 0.06).then(() => soltar(suelo(x), { color: '#7dff4a', n: 8, fuerza: 1.2, sube: 1.4, vida: 0.8, tam: 0.14, radio: 0.6 })); }),
   amaterasu1: alza((x, c) => { void haz(() => v3(suelo(x).x - 1, 9, suelo(x).z - 2), () => x.pecho(), c, 0.7, 0.03, 0.4); }),
@@ -1637,7 +1690,7 @@ Object.assign(PODERES, {
       await a.mirar(suelo(de(golpe.a)));
       const g = mundo.t;
       a.animar('ataque');
-      await hasta(g, IMPACTO, evs);
+      await hasta(g, a.ficha.impacto ?? IMPACTO, evs);
       await aplicar(evs, l);
       await hasta(g, 1.4);
       await a.volver();
@@ -1707,7 +1760,7 @@ export function anunciar(evs: Evento[], u: Unidad, habilidad: number) {
 export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
   const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = anunciar(suyos, u, habilidad);
   l.habilidad = habilidad;
-  for (const ataque of porAtaque(suyos)) { // si ataca otra vez, repite la animación sin volver a su sitio
+  for (const ataque of !especial && u.heroe.id === 'hercules' ? [suyos] : porAtaque(suyos)) { // Hércules enlaza los dos clavazos en basico(); los demás, si atacan otra vez, repiten la animación sin volver a su sitio
     await l.acabar();
     await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), ataque);
   }
