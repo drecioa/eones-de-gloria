@@ -1435,10 +1435,10 @@ Object.assign(PODERES, {
   macarthur: tiros(1), jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
   // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
   async agustina(l, a, evs) {
-    const t = mundo.t, CEBA = 2.06, FUEGO = 2.28; // el oído prende y el cañón dispara, en animar.py
+    const t = mundo.t, CEBA = 2.42, FUEGO = 2.64; // el oído prende y el cañón dispara, en animar.py
     void l.mirar(suelo(a));
     l.animar('agustina');
-    await hasta(t, 0.5); // ya de cara al rival
+    await hasta(t, 0.9); // ya de cara al rival
     const canon = emplazar(l);
     void hasta(t, CEBA).then(() => cadaCuadro(() => { soltar(canon.oido(), { color: '#ffd890', n: 3, fuerza: 1.1, sube: 2.4, vida: 0.25, tam: 0.06, radio: 0.01 }); return mundo.t > t + FUEGO; }));
     await hasta(t, FUEGO, evs);
@@ -1455,9 +1455,9 @@ Object.assign(PODERES, {
     polvo(suelo(a), 18, 3);
     avisarTurnos();
     await repartir(l, evs, (x) => { if (x !== a) brasas(l, x, color(l)); }); // la metralla
-    await hasta(t, 3.1);
+    await hasta(t, 3.45);
     await canon.retirar();
-    await hasta(t, 4);
+    await hasta(t, 4.75);
   },
   // Ceriñola: alza la bengala, dos arcabuceros llegan al paso a sus lados y encaran, y al bajarla disparan los dos a la vez.
   async capitan(l, a, evs) {

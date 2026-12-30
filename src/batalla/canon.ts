@@ -6,9 +6,9 @@ import { camera, renderer, scene } from './escenario.ts';
 import type { Luchador } from './luchador.ts';
 import { cadaCuadro, durante, mundo } from './tiempo.ts';
 
-const SITIO = [0.25, 1.13] as const; // el eje, a su izquierda y delante, en metros de ella: el oído le queda donde su gesto baja la mecha
+const SITIO = [0.13, 1.23] as const; // el eje, delante y algo a su izquierda, en metros de ella: el oído le queda donde su gesto baja la mecha
 const PUNO = 0.655; // del puño a punta_r, como en animar.py
-const RADIO = 0.35, RECULA = 0.34; // de la rueda, y metros que recula
+const RADIO = 0.35, RECULA = 0.24; // de la rueda, y metros que recula
 
 let raiz: THREE.Object3D, telas: THREE.Material[] = [];
 const hueso: Record<string, THREE.Object3D> = {}, reposo: Record<string, { sitio: THREE.Vector3; giro: THREE.Quaternion }> = {};
@@ -41,7 +41,7 @@ export function emplazar(l: Luchador) {
   const sitio = l.raiz.localToWorld(v3(SITIO[0], 0, SITIO[1])).setY(0), atras = v3(0, 0, -1).applyQuaternion(l.raiz.quaternion);
   const punta = l.raiz.getObjectByName('punta_r')!, asa = new THREE.Matrix4().makeTranslation(0, -PUNO, 0);
   const en = (n: string) => hueso[n].getWorldPosition(v3());
-  const saca = mundo.t + 0.46; // cuando la mano deja el sable y coge la mecha
+  const saca = mundo.t + 0.42; // cuando la mano deja el sable y coge la mecha
   let mecha = true, brasa = 0;
   for (const [n, r] of Object.entries(reposo)) { hueso[n].position.copy(r.sitio); hueso[n].quaternion.copy(r.giro); hueso[n].scale.setScalar(1); }
   hueso.bola.scale.setScalar(0.001);

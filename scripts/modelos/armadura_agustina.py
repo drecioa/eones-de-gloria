@@ -122,7 +122,7 @@ PA = [[panu(i, j) for j in range(41)] for i in range(NI + 1)]; LO = largos([f[40
 # cada punto del pañuelo sigue al brazo tanto como la manga que tiene debajo: si no, al bajarlo la manga lo atraviesa por la espalda
 def sigue(p):
     s = 'l' if p.x > 0 else 'r'; x = H['upperarm_l'].x; S = H['upperarm_' + s]; dd = (H['lowerarm_' + s] - S).normalized(); dist = superficies[s].find_nearest(p)[3]
-    return max(.75 * paso(x * .80, x * 1.35, abs(p.x)), (1 - .5 * paso(.03, -.03, (p - S).dot(dd))) * paso(.075, .030, dist) * paso(-.01, .05, p.y - S.y))
+    return max(.75 * paso(x * .80, x * 1.35, abs(p.x)), (1 - .5 * paso(.03, -.03, (p - S).dot(dd))) * paso(.075, .030, dist) * (.8 + .2 * paso(-.01, .05, p.y - S.y)))
 superficies = dict(zip('lr', superficie('manga_l', 'manga_r'))); KB = [[sigue(p) for p in f] for f in PA]
 for _ in range(6): KB = [[(KB[max(0, i - 1)][j] + KB[min(NI, i + 1)][j] + KB[i][max(0, j - 1)] + KB[i][min(40, j + 1)] + KB[i][j]) / 5 for j in range(41)] for i in range(NI + 1)]
 PB = [(p, KB[i][j]) for i, f in enumerate(PA) for j, p in enumerate(f)]; KDP = KDTree(len(PB)); [KDP.insert(p, i) for i, (p, _) in enumerate(PB)]; KDP.balance()
@@ -197,7 +197,9 @@ def hoja_f(u, v):
 LS = suave([LOMO(i / 40) for i in range(41)], 12); suave_l = lambda v: tramo(LS, v)
 pesar(rejilla('hoja', hoja_f, 14, 40, 'hoja_s', True), m)
 # al ir a por el cañón se lo mete en la faja, a la izquierda: `envaina` es el paso de la mano a ese sitio y `vaina`, por dónde entra la hoja
-c0, c1 = falda(math.radians(80), 640, .020, True), falda(math.radians(104), 1010, .036, True); ab = (c1 - c0).normalized(); xv = V((0, -1, 0)); xv = (xv - ab * xv.dot(ab)).normalized(); BOCA = .100; F = Matrix.Translation(c0 + V((0, 0, .105)) - ab * BOCA) @ Matrix((xv, ab.cross(xv), ab)).transposed().to_4x4()
+BOCA = .100; c0, c1 = falda(math.radians(38), 625, .030, True), falda(math.radians(112), 850, .034, True)
+ab = (c1 - c0).normalized(); fu = V((ab.y, -ab.x, 0)).normalized(); fu = fu if fu.x > 0 else -fu; hondo = max((falda(math.atan2(p.x, -(p.y - cen(0, 0, 0).y)), 625 + (850 - 625) * t, .012, True) - p).dot(fu) for t in [i / 20 for i in range(24)] for p in [c0.lerp(c1, t)]); c0 = c0 + fu * max(0, hondo)  # recta y por fuera de la falda
+xv = V((0, 0, -1)); xv = (xv - ab * xv.dot(ab)).normalized(); F = Matrix.Translation(c0 - ab * BOCA) @ Matrix((xv, ab.cross(xv), ab)).transposed().to_4x4()
 sc['envaina'] = [x for f in F @ Q.inverted() for x in f]; sc['vaina'] = [*(F @ V((0, 0, BOCA))), *ab]
 
 # lo que el pañuelo tapa sobra: al bajar los brazos, las mangas y el corpiño lo atravesarían
