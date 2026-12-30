@@ -10,7 +10,7 @@ import { cadaCuadro, durante } from './tiempo.ts';
 const HOMBRO = 1, DETRAS = 0.6; // a qué distancia del jefe se planta cada uno, hacia el lado y hacia atrás
 
 /**
- * `gesto`: la animación con la que se plantan, la misma que hace el jefe, y `desde`, los segundos de ella que se saltan al llegar.
+ * `gesto`: la animación con la que se plantan, casi siempre la misma que hace el jefe, y `desde`, los segundos de ella que se saltan al llegar.
  * Vienen con la animación `anda` durante `dura` segundos, a `paso` metros por segundo: la RAPIDEZ de animar.py, para que los pies no patinen.
  */
 function escolta(gesto: string, anda: string, paso: number, dura: number, desde: number) {
@@ -74,3 +74,5 @@ function escolta(gesto: string, anda: string, paso: number, dura: number, desde:
 export const espartanos = escolta('leonidas', 'carrera', 5.2, 0.36, 0.36);
 /** Los dos que cierran el cuadro con el Piquero de Tercio: llegan al paso, con la pica al hombro, y él los espera. */
 export const piqueros = escolta('tercio', 'marcha', 2, 0.6, 0);
+/** Los dos de Ceriñola: llegan al paso con el arcabuz cruzado, lo encaran y disparan cuando el Gran Capitán baja la bengala. */
+export const arcabuceros = escolta('arcabucero', 'marcha', 2, 0.6, 0);
