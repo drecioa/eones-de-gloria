@@ -12,6 +12,9 @@ const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
 const IMPULSO = 0.16, CAIDA = 0.66; // segundos de la animación «salto» en que los pies dejan el suelo y vuelven a pisarlo
 
+const ENDEREZA = 0.35; // segundos que tarda el piquero en coger el paso hacia atrás
+export const QUIETO = 0.45, PRIMERO = 0.484; // segundos de «cala»: los que baja la pica con los pies quietos y los del primer paso, los de animar.py
+
 const OCULTO = { opacidad: 0.6, luz: 0.15, tarda: 0.5 }; // en Sigilo: lo que se ve del modelo, la luz que conserva y los segundos que tarda en ocultarse
 
 export interface Ficha {
@@ -69,12 +72,12 @@ export class Luchador extends Combatiente {
 
   // ---- Movimiento ----
 
-  /** `desde` son los segundos de la animación que se salta. */
-  animar(nombre: string, desde = 0) {
+  /** `desde` son los segundos de la animación que se salta y `fundido`, los de mezcla con la anterior. */
+  animar(nombre: string, desde = 0, fundido = FUNDIDO) {
     const nueva = this.acciones[nombre], anterior = this.actual;
     if (nueva === anterior && nueva.loop === THREE.LoopRepeat) return;
     nueva.reset().play().time = desde;
-    if (nueva !== anterior) anterior.crossFadeTo(nueva, FUNDIDO, false);
+    if (nueva !== anterior) anterior.crossFadeTo(nueva, fundido, false);
     this.actual = nueva;
   }
   /** Vuelve a la postura que le toca según su estado. */
@@ -86,8 +89,10 @@ export class Luchador extends Combatiente {
     const a = this.actual, otros = ['golpe', 'salto', 'derrota'].map((n) => this.acciones[n]);
     return a.loop === THREE.LoopOnce && !otros.includes(a) && a.isRunning() ? a.getClip().duration - a.time : 0;
   }
-  /** Espera a que acabe su gesto. */
-  acabar() { return espera(this.gesto); }
+  /** Si ha salido de su sitio y va a volver andando de espaldas: solo el piquero, que es quien tiene «cala». */
+  get recula() { return !!this.acciones.cala && this.raiz.position.distanceTo(this.casa) > 0.05; }
+  /** Espera a que acabe su gesto. El que recula no lo acaba, que levantaría la pica. */
+  acabar() { return espera(this.recula ? 0 : this.gesto); }
   duracion(nombre: string) { return this.acciones[nombre].getClip().duration; }
   /** Sitio de un hueso en el mundo. `punta_r` y `punta_l` son las puntas de lo que lleva en cada mano. */
   hueso(nombre: string) { return this.huesos[nombre].getWorldPosition(v3()); }
@@ -121,7 +126,8 @@ export class Luchador extends Combatiente {
   async volver() {
     if (this.caido) return;
     const de = this.raiz.position.clone(), lejos = de.distanceTo(this.casa), salto: THREE.AnimationAction | undefined = this.acciones.salto;
-    if (lejos > 0.05 && salto) { // de un salto hacia atrás y sin dar la espalda al rival; solo lo tienen los modelos rehechos desde que existe
+    if (this.recula) await this.recular(de, lejos);
+    else if (lejos > 0.05 && salto) { // de un salto hacia atrás y sin dar la espalda al rival; solo lo tienen los modelos rehechos desde que existe
       this.animar('salto');
       await espera(IMPULSO);
       polvo(de, 4, 1.2);
@@ -136,6 +142,42 @@ export class Luchador extends Combatiente {
       this.descansar();
     }
     await cadaCuadro((dt) => { this.girar(this.giro, dt); return Math.abs(Math.sin((this.raiz.rotation.y - this.giro) / 2)) < 0.02; });
+  }
+  /** Deshace el camino andando de espaldas, con la pica calada y al paso al que vino: «carrera» y «cala» al revés. */
+  private async recular(de: THREE.Vector3, lejos: number) {
+    const { ataque, cala, carrera } = this.acciones, ritmo = this.ficha.paso ?? VELOCIDAD, ciclo = carrera.getClip().duration;
+    const anda = Math.max(0, lejos / ritmo - (ENDEREZA + PRIMERO) / 2), entero = ENDEREZA / 2 + anda, total = entero + PRIMERO / 2; // segundos a paso entero
+    const rumbo = Math.atan2(de.x - this.casa.x, de.z - this.casa.z);
+    const pisadas = (k: number) => Math.floor((k / ciclo - 0.1) * 2); // hacia atrás, cada pie cae donde al avanzar despega
+    if (this.actual === ataque) { // recoge la estocada tal como la dio, que fundida con el paso levantaría la pica
+      ataque.timeScale = 0;
+      // [segundo de «ataque» al que retrocede, lo que tarda]: a su ritmo, el tirón del cuerpo parece un salto
+      for (const [hasta, dura] of [[0.7, 0.08], [0.5, 0.26], [0.44, 0.1], [0, 0.3]]) {
+        const desde = ataque.time;
+        await durante(dura, (k) => { ataque.time = desde + (hasta - desde) * k; });
+      }
+    }
+    let t = 0, resta = entero;
+    this.animar('carrera', resta % ciclo, ENDEREZA);
+    carrera.timeScale = 0; // la zancada la marca lo que falta, para que los pies no patinen
+    const mover = (hecho: number, dt: number) => { this.girar(rumbo, dt); this.raiz.position.lerpVectors(de, this.casa, hecho / total); };
+    await cadaCuadro((dt) => {
+      t = Math.min(t + dt, ENDEREZA + anda);
+      const hecho = t < ENDEREZA ? t * t / 2 / ENDEREZA : t - ENDEREZA / 2, antes = pisadas(resta);
+      resta = entero - hecho;
+      carrera.time = resta % ciclo;
+      if (pisadas(resta) < antes) { polvo(this.raiz.position, 2, 0.6); suena('pasos'); }
+      mover(hecho, dt);
+      return t === ENDEREZA + anda;
+    });
+    this.animar('cala', QUIETO + PRIMERO);
+    cala.timeScale = -1;
+    let q = PRIMERO;
+    await cadaCuadro((dt) => { q = Math.max(0, q - dt); mover(total - q * q / 2 / PRIMERO, dt); return !q; });
+    polvo(this.casa, 2, 0.6);
+    suena('pasos');
+    await espera(QUIETO + 0.05); // levanta la pica; el pico es para que «cala» llegue a su fin
+    ataque.timeScale = cala.timeScale = 1;
   }
   /** Estela del arma durante unos segundos. `parte` es lo que ocupa la hoja desde la punta hacia la mano. */
   blandir(mano: 'r' | 'l', color: string, dura: number, parte = 0.6) {
