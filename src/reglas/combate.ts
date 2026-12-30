@@ -778,6 +778,24 @@ export function reforzar(b: Batalla, a: Unidad): Evento[] {
   return ev;
 }
 
+/**
+ * Aparta los contragolpes: van desde que otro anuncia su habilidad hasta el siguiente golpe de quien actúa.
+ * Si después vuelve a atacar, empieza otro tramo: así se ve que cada contragolpe responde a un ataque.
+ */
+export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]][] {
+  const tramos: [Evento[], Evento[][]][] = [[[], []]];
+  let contra: Evento[] | null = null;
+  for (const e of evs) {
+    if (e.tipo === 'habilidad' && e.u !== quien) tramos.at(-1)![1].push((contra = []));
+    else if (e.tipo === 'golpe' && e.de === quien) {
+      contra = null;
+      if (!e.reflejo && tramos.at(-1)![1].length) tramos.push([[], []]);
+    }
+    if (e.tipo !== 'fin') (contra ?? tramos.at(-1)![0]).push(e);
+  }
+  return tramos;
+}
+
 /** Juega la batalla entera en automático. Para pruebas y para la simulación de equilibrio. */
 export function batallaAutomatica(b: Batalla): Batalla {
   for (empezarTurno(b); b.activa; empezarTurno(b)) {

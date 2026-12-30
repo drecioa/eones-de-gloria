@@ -1,6 +1,6 @@
 // Lo que se ve en cada acción. Las reglas la resuelven de golpe y devuelven sucesos; aquí se reparten sobre la animación.
 import * as THREE from 'three';
-import { NEGATIVOS, type Efecto, type Evento, type Unidad } from '../reglas/combate.ts';
+import { NEGATIVOS, separar, type Efecto, type Evento, type Unidad } from '../reglas/combate.ts';
 import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
@@ -209,17 +209,6 @@ export function porObjetivo(evs: Evento[]) {
     ultimo = a;
   }
   return grupos;
-}
-/** Aparta los contragolpes: van desde que otro anuncia su habilidad hasta el siguiente golpe de quien actúa. */
-export function separar(evs: Evento[], quien: number): [Evento[], Evento[][]] {
-  const suyos: Evento[] = [], contras: Evento[][] = [];
-  let contra: Evento[] | null = null;
-  for (const e of evs) {
-    if (e.tipo === 'habilidad' && e.u !== quien) contras.push((contra = []));
-    else if (e.tipo === 'golpe' && e.de === quien) contra = null;
-    if (e.tipo !== 'fin') (contra ?? suyos).push(e);
-  }
-  return [suyos, contras];
 }
 
 /** Si es el bando rival el que responde, y no un compañero que asiste: entonces quien atacó acaba antes su gesto y vuelve a su sitio. */
@@ -1658,13 +1647,19 @@ export function anunciar(evs: Evento[], u: Unidad, habilidad: number) {
 }
 /** Representa una acción completa: el ataque o la habilidad, los contragolpes y la vuelta a su sitio. */
 export async function jugar(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
-  const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = anunciar(suyos, u, habilidad);
+  const l = de(u.n);
   l.habilidad = habilidad;
-  await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
-  avisarTurnos();
-  for (const c of contras) {
-    if (responde(c, u)) { await l.acabar(); await l.volver(); }
-    await contragolpear(c);
+  for (const [i, [suyos, contras]] of separar(evs, u.n).entries()) {
+    if (i) await basico(l, de((suyos[0] as Golpe).a), suyos); // vuelve a atacar, ya contestado el ataque anterior
+    else {
+      const especial = anunciar(suyos, u, habilidad);
+      await (especial ? PODERES[especial.id] : u.heroe.cura ? sanar : basico)(l, de(objetivo.n), suyos);
+      avisarTurnos();
+    }
+    for (const c of contras) {
+      if (responde(c, u)) { await l.acabar(); await l.volver(); }
+      await contragolpear(c);
+    }
   }
   await l.volver();
   sincronizar();
