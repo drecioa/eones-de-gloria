@@ -73,7 +73,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   'Tributo de sangre': { suena: ['silbato-muerte', 'sangre'] }, 'Águila que desciende': { suena: ['aguila', 'marco'] }, Rugido: { suena: ['rugido'] }, 'Serpiente de fuego': { suena: ['serpiente', 'marco'], arma: 'fuego' }, 'Sangre que da vida': { suena: ['sangre', 'marco'] },
   'Viento del este': { suena: ['viento'] }, 'Espejo humeante': { suena: ['silbato-muerte', 'humo'], arma: 'oscuro' },
   // Edad Media: cruzados, bizantinos y rusos.
-  'Voces del cielo': { suena: ['coro'] }, Estandarte: { suena: ['campana', 'grito'] }, Excalibur: { suena: ['desenvainar', 'coro'] }, 'Deus vult': { suena: ['campana', 'grito'] }, Montgisard: { suena: ['trompetas', 'galope'] },
+  'Voces del cielo': { suena: ['coro'] }, Estandarte: { suena: ['campana', 'grito'] }, Excalibur: { suena: ['desenvainar', 'coro'] }, 'Deus vult': { suena: ['campana', 'grito'] }, Montgisard: { suena: ['campana', 'coro'] },
   'Asalto a Jerusalén': { suena: ['piedra', 'tropa'] }, 'La hoguera': { suena: ['fuego'] }, 'Carga de Arsuf': { suena: ['galope', 'trompetas'] }, 'Hospital de San Juan': { suena: ['campana'] }, 'Cuña de hierro': { suena: ['galope', 'relincho'] },
   Physica: { suena: ['coro'] }, Azincourt: { suena: ['flechas'], arma: 'arco' }, Joyeuse: { suena: ['desenvainar', 'campana'] },
   'In hoc signo vinces': { suena: ['coro', 'trompetas'] }, Reconquista: { suena: ['galope', 'relincho'] }, 'Santa Sofía': { suena: ['campana', 'coro'] }, 'Intriga palaciega': { suena: ['susurro'] }, 'La Alexiada': { suena: ['pergamino', 'arpa'] },

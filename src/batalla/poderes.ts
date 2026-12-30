@@ -255,6 +255,13 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, destello = tru
   polvora(boca, a, destello);
   return vuela(boca, a, rapidez);
 }
+/** Tajo solar: mientras Balduino apunta, la luz se recoge a lo largo de la hoja, y en el golpe salta en chispas de sol. */
+async function encender(l: Luchador, da: number) {
+  const hoja = () => l.hueso('punta_r').lerp(l.hueso('hand_r'), Math.random() * 0.85);
+  await hasta(da, -0.6);
+  await cadaCuadro(() => { soltar(hoja(), { color: '#ffd06a', n: 3, fuerza: 0.35, sube: 0.3, vida: 0.5, tam: 0.1, radio: 0.08 }); return mundo.t > da; });
+  for (let i = 0; i < 6; i++) soltar(hoja(), { color: i % 2 ? '#fff0b0' : '#ffb84a', n: 14, fuerza: 3, sube: 0.6, vida: 0.7, tam: 0.09, peso: 4, radio: 0.1 });
+}
 /** Dónde empieza el segundo golpe del que ataca, si lo hay. */
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
 async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
@@ -281,6 +288,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   } else if (alcance) {
     const [suya, parte] = arma(l), mano = id === 'musashi' && (evs[0] as Golpe).otra ? 'l' : suya, impacto = l.ficha.impacto ?? IMPACTO; // la otra espada de Musashi
     void espera(impacto - 0.3).then(() => l.blandir(mano, color(l), 0.5, parte));
+    if (id === 'balduino') void encender(l, inicio + impacto);
     await hasta(inicio, impacto, evs);
     const otra = segundo(evs, l);
     if (otra > 0) { // un ataque de varios golpes, como el de Tomoe, o los dos de Hércules
@@ -1725,7 +1733,7 @@ Object.assign(PODERES, {
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, wellington: grito, tariq: grito,
-  trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
+  trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
@@ -1786,6 +1794,33 @@ Object.assign(PODERES, {
     await aplicar(evs, l);
     await hasta(t, 2.75);
     await arcabuceros.retirar('#ffd98a');
+  },
+  // Montgisard: reza rodilla en tierra ante la cruz de su espada, que se enciende, y al alzarla cae sobre cada uno de los suyos la luz de la cruz de Jerusalén.
+  async balduino(l, _a, evs) {
+    const t = mundo.t, c = color(l), ORO = '#ffc85a', ALZA = 2.2; // los tiempos, en animar.py
+    const cae = (x: Luchador) => {
+      void columna(suelo(x), c, 0.55, 7, 1.2);
+      void enSuelo('JERUSALEN', suelo(x), ORO, 0.9, 2.2, 1.8);
+      soltar(x.pecho(2.4), { color: ORO, n: 26, fuerza: 0.5, vida: 1.3, tam: 0.09, peso: 1.6, radio: 0.7 });
+    };
+    l.animar('balduino');
+    await hasta(t, 0.55);
+    const cruz = l.hueso('punta_r').setY(0);
+    void atardecer(2, 0.6);
+    void enSuelo('JERUSALEN', cruz, ORO, 1.4, 2.6, 2.1);
+    await cadaCuadro(() => {
+      subir(cruz, ORO, 1, 0.75, 1.3);
+      soltar(l.hueso('punta_r').lerp(l.hueso('hand_r'), Math.random()), { color: c, n: 1, fuerza: 0.25, sube: 0.5, vida: 0.7, tam: 0.11, radio: 0.06 });
+      return mundo.t > t + ALZA;
+    });
+    const p = l.hueso('punta_r');
+    void fogonazo(p, c, 35, 0.8);
+    void alAire('DESTELLO', p, c, 0.5, 2.6, 0.6);
+    void enSuelo('ONDA', suelo(l), ORO, 0.5, 9, 0.9);
+    if (!evs.length) for (const x of companeros(l)) { cae(x); x.bañar(c); }
+    avisarTurnos();
+    await repartir(l, evs, cae);
+    await hasta(t, 3.6);
   },
   // Orden oblicuo: planta el bastón y señala al rival. Cuatro granaderos forman al sesgo en el centro, apuntan al frente y, cuando baja el brazo, el fuego recorre la línea. Las balas van rectas: solo acusan el golpe los que dicen las reglas.
   async federico(l, a, evs) {

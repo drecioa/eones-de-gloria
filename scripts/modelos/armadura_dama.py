@@ -1,12 +1,11 @@
 # Viste a la Dama de Elche según sus vistas: túnica de lino plisado con grecas rojas, cinturón y collares de oro, manto verde bordado con cabras y palmetas, velo, mitra pintada, rodetes de oro y el cuenco de las ofrendas.
 from ropero import *
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import ImageFilter
 PX = ZO / 1340  # metros por píxel de las vistas: la altura de los ojos manda
 alt = lambda y: ZO - (y - 161) * PX  # altura de una fila de la vista de frente
 perfil_ = lambda t: lambda y: interpola(t, y)
 
 # --- dibujos en blanco y negro que hornear.py tiñe sobre cada tela o metal
-def lienzo_(n, w, h): im = Image.new('L', (w * 2, h * 2)); return im, ImageDraw.Draw(im), lambda *p: [(x * 2, y * 2) for x, y in p], lambda: im.resize((w, h), Image.LANCZOS).convert('RGB').save(f'{OBRA}/{n}.png')
 im, d, e, fin_d = lienzo_('cenefa', 256, 256)  # greca entre dos filetes; se repite a lo largo
 for y0, y1 in ((22, 40), (216, 234)): d.rectangle(e((0, y0), (256, y1)), fill=255)
 for x0, y0, x1, y1 in ((0, 62, 104, 88), (78, 62, 104, 140), (30, 114, 104, 140), (30, 114, 56, 194), (30, 168, 150, 194), (124, 114, 150, 194), (124, 62, 226, 88), (200, 62, 226, 194), (200, 168, 256, 194), (124, 114, 176, 140)): d.rectangle(e((x0, y0), (x1, y1)), fill=255)
