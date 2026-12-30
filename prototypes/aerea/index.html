@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Batalla aérea (prototipo)</title>
+<meta name="claude:search" content="Prototipo jugable de una batalla aérea por turnos de cuatro contra cuatro, con figuras hechas de esferas y prismas. Se juega por la altura: atacar, picar y remontar entre rasante, cielo y nubes.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Con `npm run dev` manda la versión de node_modules; este mapa es para la página publicada. -->
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js" } }</script>
+<style>
+:root { --noche: #101426; --panel: #1a2140; --oro: #e2b23c; --claro: #f1ead8; --tenue: #c4c0d2; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; overflow: hidden; background: #7fb2dc; color: var(--claro); font-family: system-ui, sans-serif; }
+body { font-size: clamp(11px, min(1.2vw, 2.3vh), 18px); touch-action: manipulation; user-select: none; }
+canvas, #capa { position: fixed; inset: 0; width: 100%; height: 100%; }
+#capa { overflow: hidden; pointer-events: none; }
+button { font: inherit; color: var(--claro); background: var(--panel); border: 2px solid #3a4580; border-radius: .6em; cursor: pointer; }
+button:hover:not(:disabled) { border-color: var(--oro); }
+button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+.nivel { position: absolute; left: 0; width: 100%; border-top: 1px dashed #ffffff70; }
+.nivel span { position: absolute; left: .8em; bottom: .2em; font-weight: 700; color: #10203a; background: #ffffffa8; border-radius: .4em; padding: 0 .5em; }
+.ficha { position: absolute; left: 0; top: 0; width: var(--ficha); margin-left: calc(var(--ficha) / -2); padding: .25em .35em .35em; background: #0a1020cc; color: var(--claro); border: 2px solid transparent; border-radius: .5em; text-align: left; pointer-events: auto; }
+.ficha.suyo { cursor: default; }
+.ficha.activa { border-color: var(--oro); }
+.ficha.blanco { border-color: #ff5a4a; }
+.ficha.prohibida { opacity: .45; }
+.ficha b { display: flex; justify-content: space-between; font-size: .9em; white-space: nowrap; }
+.barra { display: block; height: .5em; margin-top: .2em; background: #0008; border-radius: .2em; overflow: hidden; }
+.barra i { display: block; height: 100%; background: #56c96a; transition: width .25s; }
+.enemigo .barra i { background: #e4574a; }
+.barra.prot i, .enemigo .barra.prot i { background: #dfe9f5; }
+.barra.turno { height: .25em; } .barra.turno i, .enemigo .barra.turno i { background: #5ab4ff; }
+.ficha b span:first-child { overflow: hidden; text-overflow: ellipsis; }
+.mult { position: absolute; right: -2px; bottom: 100%; border-radius: .3em; padding: 0 .3em; color: #10131f; background: #cfd3dd; }
+.mult.mas { background: #7be08a; } .mult.menos { background: #ff9a8a; }
+.num { position: absolute; font-weight: 800; font-size: 1.7em; text-shadow: 0 0 4px #000, 0 2px 2px #000; animation: sube 1.1s ease-out forwards; white-space: nowrap; }
+.num.texto { font-size: 1.15em; }
+@keyframes sube { from { transform: translate(-50%, 0); } 70% { opacity: 1; } to { transform: translate(-50%, -3em); opacity: 0; } }
+
+header { position: fixed; inset: .6em .8em auto; display: flex; gap: .6em; align-items: flex-start; justify-content: space-between; pointer-events: none; }
+header > * { pointer-events: auto; }
+#cielo { background: #0a1020d8; border-radius: .6em; padding: .4em .9em; text-align: center; max-width: 32em; }
+#cielo.activo { background: #7a2a1ee8; }
+#cielo small { display: block; color: var(--claro); }
+.mandos { display: flex; gap: .4em; }
+.mandos button { min-width: 44px; min-height: 44px; padding: 0 .8em; }
+[aria-pressed=true] { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; }
+#orden { position: fixed; left: .8em; bottom: .8em; display: flex; gap: .3em; background: #0a1020cc; border-radius: .6em; padding: .4em .6em; align-items: center; flex-wrap: wrap; width: 17em; font-size: .85em; }
+#orden span { border-radius: .3em; padding: .1em .4em; background: #2b5fae; } #orden .e { background: #a13a30; }
+#acciones { position: fixed; right: .8em; bottom: .8em; display: grid; grid-template-columns: repeat(4, 11.5em); gap: .5em; transition: opacity .15s; }
+#acciones.espera { opacity: .35; pointer-events: none; }
+#acciones button { min-height: 6.6em; padding: .4em .6em; display: flex; flex-direction: column; justify-content: flex-start; gap: .15em; text-align: left; line-height: 1.2; }
+#acciones button:disabled { opacity: .6; cursor: default; }
+#acciones small { color: var(--tenue); }
+#acciones em { font-style: normal; color: #ffd98a; margin-top: auto; }
+dialog { font: inherit; font-size: 1.15em; color: var(--claro); background: var(--panel); border: 2px solid var(--oro); border-radius: .8em; padding: 1.2em 1.6em; max-width: min(36em, 94vw); max-height: 94vh; overflow: auto; line-height: 1.4; }
+dialog::backdrop { background: #06080f90; }
+dialog h1 { font: 700 1.9em Georgia, serif; color: var(--oro); margin: 0 0 .3em; }
+dialog ul { padding-left: 1.2em; margin: .5em 0 1em; } dialog li { margin: .3em 0; }
+dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; padding: .6em 1.6em; min-height: 44px; }
+@media (orientation: portrait) { #acciones { left: .8em; grid-template-columns: repeat(2, 1fr); } #orden { bottom: auto; top: 11em; } body { font-size: 11px; } .ficha { font-size: .75em; } header { flex-wrap: wrap; } }
+</style>
+</head>
+<body>
+<div id="capa"></div>
+<header>
+  <div id="cielo" role="status"></div>
+  <div class="mandos"><button id="auto" aria-pressed="false">Auto</button><button id="rapido" aria-pressed="false">×2</button><button id="ayuda" aria-label="Cómo se juega">?</button></div>
+</header>
+<div id="orden" aria-label="Próximos turnos"></div>
+<div id="acciones" class="espera"></div>
+<dialog id="intro">
+  <h1>Batalla aérea</h1>
+  <ul>
+    <li>Desde más altura haces más daño; desde más abajo, menos.</li>
+    <li><b>Picar</b> pega muy fuerte y te baja una altura. <b>Remontar</b> te la devuelve, y conservas medio turno.</li>
+    <li>Quien pierde toda su protección entra en barrena y cae una altura.</li>
+    <li>El cielo cambia: mira el aviso de arriba.</li>
+  </ul>
+  <p>Toca a un enemigo para apuntarle y elige una acción.</p>
+  <form method="dialog"><button class="ir">Volar</button></form>
+</dialog>
+<dialog id="fin"><h1></h1><p></p><ul></ul><form method="dialog"><button class="ir">Otra batalla</button></form></dialog>
+<script type="module" src="./batalla.js"></script>
+</body>
+</html>
