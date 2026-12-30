@@ -21,15 +21,15 @@ export async function prepararTanque({ scene: s, animations }: GLTF) {
     if (r) giran.push({ hueso: o, radio: r[1] });
     if (o instanceof THREE.Mesh) { o.castShadow = o.receiveShadow = true; o.frustumCulled = false; }
   });
-  for (const n of ['casco', 'torreta', 'canon', 'boca', 'puesto']) {
+  for (const n of ['casco', 'torreta', 'canon', 'tubo', 'boca', 'puesto']) {
     hueso[n] = s.getObjectByName(n)!;
     reposo[n] = { sitio: hueso[n].position.clone(), giro: hueso[n].quaternion.clone() };
   }
   await renderer.compileAsync(s, camera, scene);
 }
 
-/** Pone el tanque en `p` mirando a `rumbo`. `torre` es cuánto gira la torreta, `cabeceo` cuánto se hunde de popa y `atras` cuánto recula el cañón. Devuelve dónde pisa quien va en la escotilla. */
-export function llevarTanque(p: THREE.Vector3, rumbo: number, torre: number, cabeceo: number, atras: number) {
+/** Pone el tanque en `p` mirando a `rumbo`. `torre` es cuánto gira la torreta, `baja` cuánto se inclina el cañón, `cabeceo` cuánto se hunde de popa y `atras` cuánto recula el tubo. Devuelve dónde pisa quien va en la escotilla. */
+export function llevarTanque(p: THREE.Vector3, rumbo: number, torre: number, baja: number, cabeceo: number, atras: number) {
   const adelante = v3(Math.sin(rumbo), 0, Math.cos(rumbo)), avance = raiz.parent ? p.clone().sub(raiz.position).dot(adelante) : 0;
   scene.add(raiz);
   raiz.position.copy(p);
@@ -40,8 +40,10 @@ export function llevarTanque(p: THREE.Vector3, rumbo: number, torre: number, cab
   hueso.casco.rotateY(-cabeceo);
   hueso.torreta.quaternion.copy(reposo.torreta.giro);
   hueso.torreta.rotateY(torre);
-  hueso.canon.position.copy(reposo.canon.sitio);
-  hueso.canon.translateY(-atras);
+  hueso.canon.quaternion.copy(reposo.canon.giro);
+  hueso.canon.rotateX(-baja);
+  hueso.tubo.position.copy(reposo.tubo.sitio);
+  hueso.tubo.translateY(-atras);
   raiz.updateMatrixWorld(true);
   const atrasado = adelante.clone().multiplyScalar(-Math.sign(avance)).setY(0.4);
   for (rodada += Math.abs(avance); rodada > 0.3; rodada -= 0.3) for (const x of [-1, 1]) {

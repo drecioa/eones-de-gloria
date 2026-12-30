@@ -4,6 +4,7 @@ import { NEGATIVOS, porAtaque, separar, type Efecto, type Evento, type Unidad } 
 import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
+import { emplazarBateria } from './bateria.ts';
 import { emplazar } from './canon.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
@@ -264,7 +265,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     void l.mirar(a.raiz.position);
     await espera(QUIETO);
     await l.correr(a.raiz.position, alcance!, 1, PRIMERO);
-  } else if (id === 'capitan') { // guarda la bengala y desenvaina antes de echar a correr
+  } else if (id === 'capitan' || id === 'guillermo') { // desenvainan antes de echar a correr
     l.animar('desenvaina');
     void l.mirar(a.raiz.position);
     await espera(0.85);
@@ -684,13 +685,13 @@ const PODERES: Record<string, Poder> = {
     if (!l.caido) { subir(casa, '#ffe6b0', 26, 0.5); await l.desvanecer(false); }
     await Promise.all([golpes, caida]);
   },
-  // Tercer Ejército: manda avanzar y se desvanece; llega su Sherman con él asomado a la escotilla, apunta la torreta, dispara y se retira marcha atrás.
+  // Tercer Ejército: manda avanzar y se desvanece; llega su Sherman con él asomado a la escotilla y, ya parado, señala al rival; la torreta gira hacia él, baja el cañón, dispara y se retira marcha atrás.
   async patton(l, a, evs) {
     const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, rumbo = (s * Math.PI) / 2, meta = suelo(a), alto = v3(-4.9 * s, 0, l.u.bando ? -5.2 : -4.3);
-    const LLEGA = 0.9, PARA = 3.2, FUEGO = 4.3, VUELVE = 5.7, FIN = 7.7, LEJOS = 8.2; // los mismos tiempos que su gesto en animar.py
-    const giro = Math.atan2(meta.x - alto.x, meta.z - alto.z) - rumbo;
+    const LLEGA = 0.9, PARA = 3.2, FUEGO = 5.05, VUELVE = 6.4, FIN = 8.4, LEJOS = 8.2; // los mismos tiempos que su gesto en animar.py
+    const giro = Math.atan2(meta.x - alto.x, meta.z - alto.z) - rumbo, baja = Math.atan2(1.92 - a.pecho(1).y, meta.distanceTo(alto)); // el cañón cuelga a 1,92 m
     // El peso: casco y torreta van colgados de un muelle, así que cabecean al frenar, al arrancar y con el culatazo, y tardan en asentarse.
-    const casco = { x: 0, v: 0 }, torre = { x: 0, v: 0 };
+    const casco = { x: 0, v: 0 }, torre = { x: 0, v: 0 }, canon = { x: 0, v: 0 };
     const muelle = (m: { x: number; v: number }, meta: number, w: number, freno: number, dt: number) => { m.v += (w * w * (meta - m.x) - 2 * freno * w * m.v) * dt; m.x += m.v * dt; };
     let antes = LLEGA, disparado = false;
     const llevar = (t: number) => {
@@ -700,11 +701,12 @@ const PODERES: Record<string, Poder> = {
       const baches = llega < 1 || sale > 0 ? 0.012 * Math.sin(lejos * 2.6) : 0;
       for (; antes < t; antes += 0.01) {
         muelle(casco, 0.013 * empuje + baches, 5.5, 0.2, 0.01);
-        muelle(torre, giro * (THREE.MathUtils.clamp((antes - 2.5) / 1.2, 0, 1) - THREE.MathUtils.clamp((antes - VUELVE - 0.3) / 1.5, 0, 1)), 11, 0.35, 0.01); // gira a velocidad fija: arranca tarde y se pasa un poco al parar
+        muelle(torre, giro * (THREE.MathUtils.clamp((antes - 3.3) / 0.9, 0, 1) - THREE.MathUtils.clamp((antes - VUELVE - 0.3) / 1.5, 0, 1)), 11, 0.35, 0.01); // gira a velocidad fija: arranca tarde y se pasa un poco al parar
+        muelle(canon, antes > 4.3 && antes < VUELVE ? baja : 0, 9, 0.7, 0.01); // con la torreta ya quieta
       }
-      const p = llevarTanque(v3(alto.x - s * lejos, 0, alto.z), rumbo, torre.x, casco.x, 0.34 * Math.min(1, tras * 14) * Math.exp(-tras * 3));
+      const p = llevarTanque(v3(alto.x - s * lejos, 0, alto.z), rumbo, torre.x, canon.x, casco.x, 0.34 * Math.min(1, tras * 14) * Math.exp(-tras * 3));
       l.raiz.position.copy(p);
-      l.raiz.rotation.y = rumbo + torre.x;
+      l.raiz.rotation.y = rumbo + (t < VUELVE ? giro * THREE.MathUtils.smoothstep(t, 2.9, 3.5) : torre.x); // se vuelve hacia el rival antes que la torreta
     };
     l.animar('patton');
     l.barras.visible = false;
@@ -826,6 +828,36 @@ const PODERES: Record<string, Poder> = {
     const dichos = new Set(metas.flatMap(suyos));
     await repartir(l, evs.filter((e) => !dichos.has(e)), () => {});
     await hasta(t, Math.max(4.1, FIN + 0.9));
+  },
+  // Los cañones de agosto: sin moverse del sitio señala a los rivales, y la batería que tiene a la espalda les tira una bala a cada uno.
+  async guillermo(l, _a, evs) {
+    const t = mundo.t, metas = rivalesDe(l, evs), FUEGO = 1.35, CADA = 0.34; // «FUEGO», con el brazo ya en alto en animar.py
+    l.animar('guillermo');
+    const barras = [l, ...companeros(l)].map((x) => x.barras).filter((b) => b.visible);
+    for (const b of barras) b.visible = false; // taparían el brazo con el que señala
+    const centro = metas.reduce((s, x) => s.add(suelo(x)), v3()).divideScalar(metas.length || 1);
+    await hasta(t, 0.2);
+    const bateria = emplazarBateria(l.u.bando, centro);
+    const caen = new Map(metas.map((x, i) => [x, hasta(t, FUEGO + i * CADA).then(() => {
+      const boca = bateria.boca(i), b = x.pecho(0.6);
+      polvora(boca, b, !i); // un solo fogonazo, por la fotosensibilidad
+      soltar(boca, { color: '#b8b0a8', n: 26, fuerza: 3.4, sube: 0.3, vida: 1.5, tam: 0.35, hasta: 1.5, alfa: 0.4, humo: true, hacia: b.clone().sub(boca).normalize() });
+      void bateria.recular(i).then(() => bateria.humear(i));
+      return bala(boca, b, 19, 1.1, undefined, 2.4);
+    })]));
+    await hasta(t, FUEGO + 0.4, evs);
+    avisarTurnos();
+    await repartir(l, evs, async (x) => {
+      if (!caen.has(x)) return;
+      await caen.get(x);
+      explotar(l, x, '#ffb35a');
+      polvo(suelo(x), 14, 2.8);
+      soltar(suelo(x), { color: '#6e655b', n: 24, fuerza: 2.6, sube: 3.6, vida: 0.9, tam: 0.11, hasta: 0.06, peso: 11, freno: 0.5, humo: true, alfa: 1 });
+    });
+    await hasta(t, 3.8);
+    void bateria.retirar();
+    for (const b of barras) b.visible = true;
+    await hasta(t, 4.5);
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
   async lezo(l, _a, evs) {
@@ -1697,7 +1729,7 @@ Object.assign(PODERES, {
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
-  drake: canones, guillermo: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
+  drake: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   jenizaro: tiros((_l, a) => polvo(suelo(a), 14, 2.6)),
   // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
