@@ -9,7 +9,7 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { carro, recorrido, rocinante } from './carro.ts';
-import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
+import { ESLABONES, acero, alAire, atardecer, bala, balazo, bolaDePlomo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { levantarMolino } from './molino.ts';
@@ -225,8 +225,13 @@ for (const id of ['rostam', 'ilia', 'enkidu', 'ricardo', 'marduk', 'varego', 'li
 const arma = (l: Luchador) => ARMA[l.u.heroe.id] ?? ['r', 0.85];
 const ARCO = ['gengis', 'ramses', 'jinete', 'arquero', 'subotai', 'ishtar'], BACULO = ['merlin', 'isis', 'isabel', 'moctezuma', 'quetzalcoatl', 'amaterasu',
   'huitzilopochtli', 'tezcatlipoca', 'jerjes', 'hammurabi', 'enheduanna', 'justiniano', 'teodora', 'ivan', 'catalina', 'tudor', 'abderraman', 'soliman', 'ana', 'wallada'];
-/** Los que disparan pólvora, y cuántas balas salen en cada ataque. */
-const POLVORA: Record<string, number> = { lezo: 1, drake: 1, sherman: 1, eisenhower: 1, patton: 1, macarthur: 1, rosie: 2, baronrojo: 4 };
+/** Metros por segundo de cada proyectil: más cuanto más moderna es el arma y más pequeña la bala. Los de verdad no se verían. */
+const RAPIDEZ = { arcabuz: 26, chispa: 30, mosquete: 34, granadero: 38, remache: 40, tanque: 42, percusion: 46, revolver: 50, pistola: 58, ametralladora: 72, garand: 80 };
+/** Los que disparan: qué sale del cañón, a qué velocidad y cuántas balas en cada ataque (una, si no se dice). */
+const POLVORA: Record<string, [vuela: (a: THREE.Vector3, b: THREE.Vector3, rapidez: number) => Promise<void>, rapidez: number, balas?: number]> = {
+  drake: [bolaDePlomo, RAPIDEZ.chispa], lezo: [bolaDePlomo, RAPIDEZ.chispa], jenizaro: [bolaDePlomo, RAPIDEZ.mosquete], sherman: [balazo, RAPIDEZ.percusion], patton: [balazo, RAPIDEZ.revolver],
+  eisenhower: [balazo, RAPIDEZ.pistola], macarthur: [balazo, RAPIDEZ.pistola], rosie: [balazo, RAPIDEZ.remache, 2], baronrojo: [trazadora, RAPIDEZ.ametralladora, 4], marine: [trazadora, RAPIDEZ.garand],
+};
 /** Segundos en los que dispara el Marine, uno por golpe: los mismos que en animar.py. */
 const RAFAGA = [1.05, 1.4, 1.75];
 /** Fogonazo y humo de la pólvora en la boca del cañón. */
@@ -236,12 +241,12 @@ function polvora(boca: THREE.Vector3, a: THREE.Vector3, destello = true) {
   soltar(boca, { color: '#ffb35a', n: 16, fuerza: 5, vida: 0.25, tam: 0.09, hacia: a.clone().sub(boca).normalize() });
   soltar(boca, { color: '#b8b0a8', n: 14, fuerza: 1.2, sube: 0.4, vida: 1.2, tam: 0.2, hasta: 0.9, alfa: 0.4, humo: true });
 }
-/** Disparo de pólvora: fogonazo, humo y una bala que apenas se ve. */
-function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1, destello = true) {
-  const boca = l.hueso(`punta_${mano}`);
-  for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => flecha(l.hueso(`punta_${mano}`), a, 45)); // un solo fogonazo por ráfaga, por la fotosensibilidad
+/** Disparo de pólvora: fogonazo, humo y la bala de su arma. */
+function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, destello = true) {
+  const boca = l.hueso(`punta_${mano}`), [vuela, rapidez, balas = 1] = POLVORA[l.u.heroe.id];
+  for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => vuela(l.hueso(`punta_${mano}`), a, rapidez)); // un solo fogonazo por ráfaga, por la fotosensibilidad
   polvora(boca, a, destello);
-  return l.u.heroe.id === 'patton' ? balazo(boca, a) : l.u.heroe.id === 'eisenhower' || l.u.heroe.id === 'macarthur' ? balazo(boca, a, 1.1) : l.u.heroe.id === 'lezo' ? bala(boca, a, 24, 0, undefined, 0.8) : flecha(boca, a, 45);
+  return vuela(boca, a, rapidez);
 }
 /** Dónde empieza el segundo golpe del que ataca, si lo hay. */
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
@@ -306,7 +311,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
       const tanda = evs.slice(n ? i : 0, golpes[n + 1]);
       await espera(inicio + (RAFAGA[n] ?? RAFAGA[2]) - mundo.t);
       adelantar(tanda);
-      const bala = disparar(l, 'r', a.pecho(), 1, !n); // un solo fogonazo por ráfaga, por la fotosensibilidad
+      const bala = disparar(l, 'r', a.pecho(), !n); // un solo fogonazo por ráfaga, por la fotosensibilidad
       dichos = Promise.all([dichos, bala]).then(() => aplicar(tanda, l));
     }
     await dichos;
@@ -322,7 +327,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
     else if (POLVORA[id]) {
       const mano = id === 'lezo' ? 'l' : 'r'; // su brazo derecho no se mueve
-      await disparar(l, mano, a.pecho(), POLVORA[id]);
+      await disparar(l, mano, a.pecho());
       if (otra > 0) { // otro golpe del mismo ataque: vuelve a disparar sin bajar el brazo
         await aplicar(evs.slice(0, otra), l);
         evs = evs.slice(otra);
@@ -331,7 +336,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
         l.animar('ataque', antes);
         await espera(0.3);
         adelantar(evs);
-        await disparar(l, mano, a.pecho(), POLVORA[id]);
+        await disparar(l, mano, a.pecho());
       }
     }
     else await orbe(sale, a.pecho(), color(l), BACULO.includes(id) ? 0.9 : 0.6);
@@ -635,7 +640,7 @@ const PODERES: Record<string, Poder> = {
       soltar(boca, { color: '#ffb35a', n: 34, fuerza: 8, vida: 0.28, tam: 0.18, hacia });
       soltar(boca, { color: '#b8b0a8', n: 34, fuerza: 3, sube: 0.5, vida: 1.6, tam: 0.35, hasta: 1.6, alfa: 0.4, humo: true, hacia });
       polvo(v3(boca.x, 0, boca.z), 14, 2.6);
-      await balazo(boca, blanco, 2.2, 24);
+      await balazo(boca, blanco, RAPIDEZ.tanque, 2.2);
       explotar(l, a, color(l));
       polvo(meta, 20, 3.4);
       soltar(v3(meta.x, 0.15, meta.z), { color: '#6e655b', n: 26, fuerza: 3.4, sube: 3.4, vida: 0.9, tam: 0.12, hasta: 0.08, peso: 11, freno: 0.5, humo: true, alfa: 1 });
@@ -678,7 +683,7 @@ const PODERES: Record<string, Poder> = {
       const x = metas[tiros % metas.length], p = x.pecho(0.7).add(v3(0, 0.3 * Math.random() - 0.15, 0.3 * Math.random() - 0.15));
       if (tiros++ % 3) soltar(boca, { color: '#ffb35a', n: 5, fuerza: 3, vida: 0.12, tam: 0.06, hacia: p.clone().sub(boca).normalize() }); // un fogonazo de cada tres, por la fotosensibilidad
       else polvora(boca, p);
-      void trazadora(boca, p).then(() => soltar(p, { color: '#ffd08a', n: 6, fuerza: 2.4, vida: 0.25, tam: 0.06 }));
+      void trazadora(boca, p, RAPIDEZ.garand).then(() => soltar(p, { color: '#ffd08a', n: 6, fuerza: 2.4, vida: 0.25, tam: 0.06 }));
     });
     await hasta(t, LLEGA + FUEGO + 0.1, evs);
     avisarTurnos();
@@ -1527,12 +1532,12 @@ const explotar: Adorno = (_l, x) => {
   abrirGrietas(p, '#ff8a2a', 2);
 };
 /** Dispara pólvora contra quien digan las reglas, que no siempre es el elegido. */
-const tiros = (balas: number, adorno?: Adorno): Poder => async (l, a, evs) => {
+const tiros = (adorno?: Adorno): Poder => async (l, a, evs) => {
   const golpe = evs.find((e) => e.tipo === 'golpe' && e.de === l.u.n) as Golpe | undefined, x = golpe ? de(golpe.a) : a, t = mundo.t;
   void l.mirar(suelo(x));
   l.animar(cual(l));
   await hasta(t, 0.95, evs);
-  await disparar(l, 'r', x.pecho(), balas);
+  await disparar(l, 'r', x.pecho());
   adorno?.(l, x, color(l));
   avisarTurnos();
   await repartir(l, evs, () => {});
@@ -1584,7 +1589,7 @@ Object.assign(PODERES, {
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
   drake: canones, guillermo: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
-  jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
+  jenizaro: tiros((_l, a) => polvo(suelo(a), 14, 2.6)),
   // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
   async agustina(l, a, evs) {
     const t = mundo.t, CEBA = 2.42, FUEGO = 2.64; // el oído prende y el cañón dispara, en animar.py
@@ -1619,35 +1624,32 @@ Object.assign(PODERES, {
     await hasta(t, 0.3); // ya de cara al rival, para que ellos también lo encaren
     await arcabuceros.llegar(l.raiz);
     await hasta(t, FUEGO, evs);
-    const p = a.pecho(), balas = arcabuceros.huesos('punta_r').map((boca) => { polvora(boca, p); return flecha(boca, p, 45); });
+    const p = a.pecho(), balas = arcabuceros.huesos('punta_r').map((boca) => { polvora(boca, p); return bolaDePlomo(boca, p, RAPIDEZ.arcabuz); });
     await Promise.all(balas);
     polvo(suelo(a), 10, 2);
     await aplicar(evs, l);
     await hasta(t, 2.75);
     await arcabuceros.retirar('#ffd98a');
   },
-  // Orden oblicuo: planta el bastón y señala al rival. Cuatro granaderos forman al sesgo en el centro, encaran y, cuando baja el brazo, el fuego recorre la línea: la mitad al rival y la otra mitad al segundo blanco.
+  // Orden oblicuo: planta el bastón y señala al rival. Cuatro granaderos forman al sesgo en el centro, apuntan al frente y, cuando baja el brazo, el fuego recorre la línea. Las balas van rectas: solo acusan el golpe los que dicen las reglas.
   async federico(l, a, evs) {
     const t = mundo.t, FUEGO = 2.72, CADA = 0.08, bando = l.u.bando; // el brazo que cae y el retroceso, en animar.py; CADA es el escalón de `granaderos`
-    const otro = rivalesDe(l, evs).find((x) => x !== a) ?? a, blancos = [otro, otro, a, a];
     const centro = new THREE.Object3D();
-    centro.position.set(bando ? -0.1 : -0.5, 0, bando ? -0.35 : -1); // entre los puestos de los suyos, para no atravesarlos al llegar
+    centro.position.set(bando ? 0.7 : -1.2, 0, bando ? -0.35 : -1); // entre los puestos de los suyos, para no atravesarlos al llegar
     centro.rotation.y = bando ? -Math.PI / 2 : Math.PI / 2;
     void l.mirar(suelo(a));
     l.animar('federico');
-    await hasta(t, FUEGO - 1.96);
+    await hasta(t, FUEGO - 1.66);
     await granaderos.llegar(centro);
-    void granaderos.encarar(blancos.map(suelo), 0.5);
     await hasta(t, FUEGO, evs);
-    const balas = blancos.map(async (x, i) => {
+    const frente = v3(bando ? -1 : 1, 0, 0), balas = [0, 1, 2, 3].map(async (i) => {
       await hasta(t, FUEGO + (3 - i) * CADA);
-      const boca = granaderos.huesos('punta_r')[i], p = x.pecho();
+      const boca = granaderos.huesos('punta_r')[i], p = boca.clone().addScaledVector(frente, 9);
       polvora(boca, p, i === 3); // un solo fogonazo por descarga, por la fotosensibilidad
-      soltar(boca, { color: '#e8e4dc', n: 34, fuerza: 1.7, sube: 0.35, vida: 1.7, tam: 0.22, hasta: 1.15, alfa: 0.5, humo: true, hacia: p.clone().sub(boca).normalize() }); // la humareda de la pólvora negra
-      await flecha(boca, p, 45);
-      polvo(suelo(x), 6, 1.6);
+      soltar(boca, { color: '#e8e4dc', n: 34, fuerza: 1.7, sube: 0.35, vida: 1.7, tam: 0.22, hasta: 1.15, alfa: 0.5, humo: true, hacia: frente }); // la humareda de la pólvora negra
+      await bolaDePlomo(boca, p, RAPIDEZ.granadero);
     });
-    await balas[3];
+    await hasta(t, FUEGO + 0.2); // a mitad de la descarga
     await aplicar(evs, l);
     await Promise.all(balas);
     await hasta(t, 3.7);
@@ -1710,7 +1712,7 @@ Object.assign(PODERES, {
       // La ráfaga levanta el suelo en una línea que acaba en el rival.
       const av = (k - DISPARA) / (LLEGA - DISPARA), cae = v3(p.x - lado * 3.5 * (1 - av), av > 0.8 ? 1.2 : 0.05, p.z), sale = morro();
       soltar(sale, { color: '#ffb35a', n: 6, fuerza: 4, vida: 0.2, tam: 0.1, hacia: cae.clone().sub(sale).normalize() });
-      void flecha(sale, cae, 45).then(() => { polvo(cae, 5, 2); soltar(cae, { color: '#ffd08a', n: 6, fuerza: 3, sube: 2, vida: 0.3, tam: 0.07, peso: 8 }); });
+      void trazadora(sale, cae, RAPIDEZ.ametralladora).then(() => { polvo(cae, 5, 2); soltar(cae, { color: '#ffd08a', n: 6, fuerza: 3, sube: 2, vida: 0.3, tam: 0.07, peso: 8 }); });
     });
     triplano.visible = false;
     await efectos;

@@ -65,11 +65,6 @@ function escolta(gestos: string[], sitios: Sitio[], anda: string | null, paso: n
         corre.crossFadeTo(planta, desde ? 0.12 : 0.3, false);
       }
     },
-    /** Cada uno se gira hacia su blanco. */
-    async encarar(blancos: THREE.Vector3[], dura: number) {
-      const giros = soldados.map(({ raiz }, i) => { const d = blancos[i].clone().sub(raiz.position), de = raiz.rotation.y, x = Math.atan2(d.x, d.z) - de; return [de, Math.atan2(Math.sin(x), Math.cos(x))]; });
-      await durante(dura, (k) => soldados.forEach(({ raiz }, i) => { raiz.rotation.y = giros[i][0] + giros[i][1] * k * k * (3 - 2 * k); }));
-    },
     /** Dónde tiene cada uno ese hueso. */
     huesos: (nombre: string) => soldados.map(({ raiz }) => raiz.getObjectByName(nombre)!.getWorldPosition(v3())),
     async retirar(motas: string) {
@@ -89,4 +84,4 @@ export const marines = escolta(['iwo1', 'iwo2', 'iwo3', 'iwo4', 'iwo5'], [[0.54,
 /** Los dos de Ceriñola: llegan al paso con el arcabuz cruzado, lo encaran y disparan cuando el Gran Capitán baja la bengala. */
 export const arcabuceros = escolta(['arcabucero', 'arcabucero'], A_LOS_LADOS, 'marcha', 2, 0.6, 0);
 /** Los cuatro del orden oblicuo de Federico: forman una línea al sesgo, para que la cámara los vea a los cuatro, y el fuego la recorre de un ala a la otra. */
-export const granaderos = escolta(Array(4).fill('granadero'), [[-1.65, 0.9], [-0.55, 0.3], [0.55, -0.3], [1.65, -0.9]], 'marcha', 2, 0.9, 0, 0.08);
+export const granaderos = escolta(Array(4).fill('granadero'), [[-1.65, 0.9], [-0.55, 0.3], [0.55, -0.3], [1.65, -0.9]], 'marcha', 2, 0.6, 0, 0.08);

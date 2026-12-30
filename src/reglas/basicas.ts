@@ -111,7 +111,7 @@ export const BASICAS: Record<string, string> = {
   // Alemania: hierro contra la defensa.
   guillermo: '§ y le inflige Brecha durante {obj.brecha:1>2@4} turnos.[7 Además, los demás aliados de Alemania ganan un {otros/Alemania.barra:8}% de medidor de turno.]',
   bismarck: '§. Si ya tenía Brecha, le inflige Silencio durante {obj.silencio?brecha:1} turno.[3 Si no, le inflige Brecha durante {obj.brecha?!brecha:1} turno.][7 Además, le quita{obj.disipauno} un efecto positivo.]',
-  federico: '§ y {otrodebil.dano:15>28} al que menos vida tenga de los demás.[7 Si derrota al primero, gana Acierto durante {yo.acierto?derrota:3} turnos.]',
+  federico: 'Hace {obj.dano:103>128} de daño a un enemigo.[7 Si lo derrota, gana Acierto durante {yo.acierto?derrota:3} turnos.]',
   baronrojo: 'Golpea tres veces a un enemigo con {obj.triple:28>34} de daño por golpe.[7 Si algún golpe es crítico, gana Celeridad durante {yo.celeridad?critico:2} turnos.]',
   hildegarda: 'El aliado más herido recupera un {her.cura:8>12}% de su vida y gana Regeneración durante {her.regeneracion:1>2@4} turnos.[7 Además, los demás aliados de Alemania recuperan un {noher/Alemania.cura:5}% de la suya.]',
   // Bizantinos: la intriga y el fuego griego.
