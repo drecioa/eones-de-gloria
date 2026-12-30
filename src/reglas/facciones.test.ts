@@ -459,7 +459,11 @@ test('Alemania: abren Brecha y castigan a quien la lleva', () => {
   assert.equal(b.unidades[1].efectos.aturdimiento, 1);
   cerca(golpe('hercules', 'bismarck', 0, (us) => { us[0].efectos.brecha = 2; }), golpe('hercules', 'bismarck') * 0.7, 'Canciller de Hierro');
 
-  // Federico: el segundo golpe va al que menos vida tenga de los demás, y gana barra.
+  // El bastonazo de Federico da todo su daño al mismo enemigo.
+  b = bat('federico', 'hercules medusa');
+  assert.deepEqual(usa(b, b.unidades[0], 0, b.unidades[1]).flatMap((e) => (e.tipo === 'golpe' && e.de === 0 ? [e.a] : [])), [1]);
+
+  // Federico: en la especial, el segundo golpe va al que menos vida tenga de los demás, y gana barra.
   b = bat('federico', 'hercules medusa isis');
   b.unidades[3].vida = 300;
   const ev = usa(b, b.unidades[0], 1, b.unidades[1]).filter((e) => e.tipo === 'golpe');
