@@ -1417,6 +1417,11 @@ if PERSONAJE == 'rostam':  # sobre el Simurgh, con la maza en alto y la izquierd
                   manoD=en_m(-.52, -.26, 1.98), codoD=V((-.9, .5, -.2)), lanza=V((-.16, -.45, .88)), manoI=en_m(.13, -.46, 1.74), codoI=V((.8, .5, -.4)), asta=V((-.8, -.3, .4)))
     def vuela(p, u): s = math.sin(2 * math.pi * u); p['pit'] += 3 * s; p['hpit'] -= 3 * s; p['pel'] = p['pel'] + V((0, 0, .012 * s)); p['manoD'] = p['manoD'] + V((0, 0, .035 * math.sin(2 * math.pi * u - .8)))
     hacer('monta', 1.6, [(0, EN_AVE), (1.6, EN_AVE)], vuela, True)
+if PERSONAJE == 'abderraman':  # sentado en el planeador de Ibn Firnás, con la palanca en la izquierda y el cetro señalando a su presa. El asiento está donde lo pone planeador.py
+    EN_ALAS = pose(calza=1, pel=en_m(0, .10, -.46), pyaw=0, ppit=-4, yaw=-6, pit=4, hyaw=4, hpit=2, pieI=en_m(.12, -.52, .06), pieIy=6, pieD=en_m(-.12, -.52, .06), pieDy=-6,
+                   manoD=en_m(-.40, -.34, 1.16), codoD=V((-.9, .4, -.4)), lanza=V((-.14, -.55, .82)), manoI=en_m(.16, -.42, .80), codoI=V((.9, .3, -.3)), asta=V((-.2, -.3, 1)))
+    def planea(p, u): s, c = math.sin(2 * math.pi * u), math.cos(2 * math.pi * u); p['rol'] += 3 * s; p['hyaw'] += 9 * c; p['pit'] += 1.5 * c; p['manoD'] = p['manoD'] + V((0, 0, .025 * s))
+    hacer('monta', 3.2, [(0, EN_ALAS), (3.2, EN_ALAS)], planea, True)
 if PERSONAJE == 'baronrojo': hacer('baronrojo', 1.25, gafas(0)); hacer('pilota', 2.5, pilota()); hacer('aterriza', 1.25, gafas(1))
 
 if SOLDADO or PERSONAJE in ('arcabucero', 'granadero'):
