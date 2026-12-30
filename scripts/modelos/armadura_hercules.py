@@ -96,6 +96,7 @@ for g, h, r, L in ((0, 578, 17, 24), (178, 588, 18, 26), (200, 482, 14, 18), (33
 
 # --- piel del león. La cabeza se saca de sus volúmenes en la vista (x de perfil, y): cráneo, hocico, cejas, carrillos y melena, fundidos y vistos desde dentro
 import numpy as np
+from escultura import pelaje, siembra
 yn = min(v.co.y for v in base.vertices if abs(v.co.x) < .012 and -.06 < v.co.z - ZO < 0); PH = .68 * PX; Y = lambda x: yn + (x - 1562) * PH; Z = lambda y: zv(y * .68)
 material('leon_c', 'pelo', (.23, .108, .032), (.40, .205, .068), manchas=[((s * .034, Y(1580), Z(125)), .026, .066, (.44, .29, .155)) for s in (1, -1)] + [((s * .064, Y(1650), Z(89)), .017, .032, (.10, .045, .018)) for s in (1, -1)] + [((0, Y(1650), Z(70)), .01, .05, (.36, .180, .055))]); material('leon_i', 'pelo', (.14, .065, .021), (.31, .155, .052)); material('forro_l', 'cuero', (.030, .012, .008), (.075, .030, .020)); material('labio', 'cuero', (.36, .24, .16), (.60, .43, .30)); material('trufa', 'cuero', (.022, .012, .010), (.062, .033, .027)); material('ambar', 'laca', (.50, .26, .03), (.80, .48, .08)); material('garra', 'laca', (.008, .007, .007), (.03, .026, .024)); material('rizo', 'pelo', (.007, .005, .005), (.022, .016, .014)); material('hueso_l', 'laca', (.50, .38, .22), (.82, .72, .52))
 VOL = [((0, 1712, 122), (.110, .13, .076), .03), ((0, 1640, 112), (.066, .085, .044), .02), ((0, 1615, 86), (.032, .075, .022), .012), *[((s * .038, 1580, 124), (.045, .036, .031), .008) for s in (1, -1)], *[((s * .052, 1652, 74), (.036, .036, .016), .010) for s in (1, -1)], *[((s * .080, 1690, 150), (.050, .075, .055), .03) for s in (1, -1)],
@@ -130,26 +131,6 @@ for s in (1, -1):
     for x in (.006, .016, .026): pesar(tubo('incisivo', [V((s * x, Y(1572), Z(138))), V((s * x, Y(1571), Z(153)))], .005, 'hueso_l', False, 6, [.0050, .0022]), cabeza)
     o_ = V((s * .140, Y(1772), Z(106))); n = V((s * .55, -1, .12)).normalized(); q_ = Matrix.Translation(o_) @ n.to_track_quat('Z', 'Y').to_matrix().to_4x4()
     pesar(rejilla('oreja', lambda u, v: q_ @ V((.037 * v * math.cos(2 * math.pi * u), .042 * v * math.sin(2 * math.pi * u) , -.030 * (1 - v ** 2.2))), 24, 8, 'leon_c', True), cabeza); pesar(tubo('oreja_b', [q_ @ V((.037 * math.cos(a), .042 * math.sin(a), 0)) for a in [2 * math.pi * i / 24 for i in range(24)]], .0065, 'leon_c', True, 6), cabeza)
-def pelaje_(nombre, matas, peso, sobre):
-    """Mechones de pelo tumbados sobre la piel, ondulados y en punta, que siguen la malla sobre la que nacen: [(raíz, normal, caída, largo, ancho, color)]."""
-    bm = bmesh.new(); cs = []; T = superficie(sobre)[0]
-    def pegado(m_): c_, n_ = T.find_nearest(m_)[:2]; return m_ - n_ * (m_ - c_).dot(n_)
-    for p, n, d, L, w, col in matas:
-        d = (d - n * d.dot(n)).normalized(); la = d.cross(n); L *= random.uniform(.75, 1.25); f, on, k = random.uniform(0, 6.28), random.uniform(.05, .11) * L, random.uniform(.72, 1.15); fs = []; alza = random.uniform(.6, 1.5)
-        for t, an, h in ((0, .55, .001), (.25, 1, .007), (.52, .80, .011), (.78, .42, .009)): m_ = p + d * L * t + la * on * (math.sin(f + 5.2 * t) - math.sin(f)); m_ = pegado(m_); fs.append([bm.verts.new(m_ + la * w * an * x + n * (h * alza + (.45 * w * an if x == 0 else -.001))) for x in (-1, 0, 1)]); g = k * (.30 + .85 * t); cs += [tuple(c_ * g * y for c_ in col) + (1,) for y in (.70, 1.12, .82)]
-        pu = bm.verts.new(pegado(p + d * L + la * on * (math.sin(f + 5.2) - math.sin(f))) + n * .003); cs.append(tuple(c_ * k * 1.25 for c_ in col) + (1,))
-        for a, b in zip(fs, fs[1:]):
-            for i in (0, 1): bm.faces.new((a[i], a[i + 1], b[i + 1], b[i]))
-        for i in (0, 1): bm.faces.new((fs[3][i], fs[3][i + 1], pu))
-    o = objeto('crin_' + nombre, bm, 'crin'); ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
-    for i, c_ in enumerate(cs): ca.data[i].color = c_
-    pesar(o, peso); return o
-def siembra(o, sep):
-    """Raíces repartidas por la malla a una distancia mínima que depende del sitio (0: sin pelo)."""
-    cs = [(p.center.copy(), p.normal.copy()) for p in o.data.polygons]; random.shuffle(cs); r_ = []
-    for c_, n in cs:
-        if (e := sep(c_)) and all((c_ - q_).length > e for q_, _ in r_): r_.append((c_, n))
-    return r_
 CLARO, MEDIO, OSCURO = (.50, .245, .070), (.36, .160, .042), (.215, .082, .020)
 tono = lambda t: [mezcla(a, b, t) for a, b in zip(CLARO, OSCURO)]
 def melena(c_):  # 0 en la cara, 1 en la melena
@@ -157,7 +138,7 @@ def melena(c_):  # 0 en la cara, 1 en la melena
 R_ = siembra(o, lambda c_: mezcla(.0125, .0245, melena(c_)) if melena(c_) > .01 and (V((abs(c_.x), c_.y, c_.z)) - V((.128, Y(1772), Z(106)))).length > .034 else 0); ma = []
 for p, n in R_:
     n = (p - V(CL)).normalized() if n.dot(p - V(CL)) < 0 else n; k = melena(p); yp = (1430 - p.z / PX) / .68; d = V((p.x * 1.5, .9 * (1 - paso(100, 240, yp)) + .12, -.25 - 1.6 * paso(60, 200, yp))) + V((random.uniform(-.25, .25), 0, 0)); ma.append((p, n, d, mezcla(.026, .165, k), mezcla(.0042, .0125, k), tono(k * random.uniform(.45, 1))))
-pelaje_('melena', ma, peso_l, 'cabeza_leon')
+pesar(pelaje('melena', ma, superficie('cabeza_leon')[0]), peso_l)
 
 # --- la piel por la espalda, con huesos de capa, y las patas delanteras por encima de los hombros
 AT = [arbol, *superficie('faldellin', 'orla', 'cinto'), AL]
@@ -185,7 +166,7 @@ for p, n in siembra(ca_, lambda c_: .024 if larga(c_) > .3 else .028):
     n = -n if n.y < 0 and p.z < ZH - .05 or n.z < 0 and p.z > ZH - .05 else n; c0 = mezcla(0, 1, paso(.16, .05, abs(p.x)) * .6 + .3 * noise.noise(p * 9)) if abs(p.x) < .16 else .3 * noise.noise(p * 9); ma.append((p, n, V((p.x * .25 + random.uniform(-.15, .15), .1, -1)), .150 + .05 * larga(p), .0145, tono(max(0, c0, larga(p) * random.uniform(.6, 1)))))
 for i in range(84):  # el borde deshilachado
     u = (i + .5) / 84; p, p0 = piel(u, .985), piel(u, .93); ma.append((p, V((0, 1, 0)), p - p0 + V((random.uniform(-.01, .01), 0, 0)), .085 + .025 * (i % 3), .013, MEDIO if i % 2 else CLARO))
-pelaje_('piel', ma, pc, 'capa')
+pesar(pelaje('piel', ma, superficie('capa')[0]), pc)
 def peso_p(p):  # sigue al hombro sin que el brazo alzado la descosa
     w = dict(pesos_cuerpo(p)); r_ = {}
     for n, x in w.items(): m_ = n.replace('upperarm', 'clavicle') if 'upperarm' in n else n; r_[n] = r_.get(n, 0) + x * (.35 if 'upperarm' in n else 1); r_[m_] = r_.get(m_, 0) + (x * .65 if 'upperarm' in n else 0)
@@ -200,7 +181,7 @@ for s in (1, -1):
     for p, nn in siembra(pt, lambda c_: .018):
         i = min(range(21), key=lambda j: (l[j] - p).length); nn = (p - l[i]).normalized()
         if i < 19 and nn.dot(arbol.find_nearest(p)[1]) > -.2: ma.append((p, nn, (l[i + 1] - l[max(0, i - 1)]) + V((s * .02, 0, -.01)) * random.uniform(-.3, 1), .060, .0085, CLARO if random.random() < .7 else MEDIO))
-    pelaje_('pata', ma, peso_p, pt.name)
+    pesar(pelaje('pata', ma, superficie(pt.name)[0]), peso_p)
 
 # --- rizos negros que asoman por la boca del león, y barba corta
 ce = concha('casquete', 'rizo', lambda a: ZO + (.066 if abs(a) < 42 else mezcla(.066, .015, paso(42, 62, abs(a))) if abs(a) < 80 else mezcla(.015, -.09, paso(95, 125, abs(a)))), .006)

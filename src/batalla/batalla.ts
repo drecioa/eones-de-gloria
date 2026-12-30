@@ -20,6 +20,7 @@ import { prepararCarro } from './carro.ts';
 import { prepararBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
+import { prepararLeon } from './leon.ts';
 import { prepararTanque } from './tanque.ts';
 import { prepararTrirreme } from './trirreme.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
@@ -123,6 +124,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
   if (ids.has('artemisia')) ids.add('trirreme');
+  if (ids.has('ishtar')) ids.add('leon');
   // Cada modelo ocupa hasta 24 MB de memoria gráfica: los que no van a pelear se sueltan, o un móvil no aguantaría toda la colección.
   for (const [id, m] of modelos) {
     if (ids.has(id)) continue;
@@ -165,6 +167,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
   if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
+  if (faltan.includes('ishtar')) await prepararLeon(modelos.get('leon')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
   await (compilados ??= calentar());
 }
