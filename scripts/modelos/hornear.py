@@ -107,6 +107,9 @@ def receta(nombre, s):
         me = s.op('SUBTRACT', 1., s.op('MULTIPLY', suc, .45))
         golpes = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=42., feature='SMOOTH_F1')
         al = s.op('ADD', s.op('MULTIPLY', golpes, .55), s.op('ADD', s.op('MULTIPLY', raya, -.25), s.op('MULTIPLY', fino, .25)))
+        if propio and 'oxido' in propio:  # hierro viejo: el óxido entra por las juntas y en picaduras sueltas, mate y sin brillo
+            ox = s.rampa(s.op('ADD', s.op('MULTIPLY', hueco, .10), s.op('ADD', s.op('MULTIPLY', fino, .60), s.op('MULTIPLY', man, .40))), .50, .60)
+            c = s.mez(s.op('MULTIPLY', ox, .8), c, C(*propio['oxido'])); ru = s.op('ADD', ru, s.op('ADD', .10, s.op('MULTIPLY', ox, .28))); me = s.op('SUBTRACT', me, s.op('MULTIPLY', ox, .45))
         if propio: c, al = motivo(s, propio, c, al, sucio)
         return ao, c, ru, me, al, .0012
     if nombre == 'cuero':
@@ -133,7 +136,11 @@ def receta(nombre, s):
         return ao, c, .88, 0., s.op('ADD', s.op('ADD', hilo, s.op('MULTIPLY', fino, .8)), dib if propio and 'dibujo' in propio else 0.), .0007
     if nombre == 'madera':
         v = s.n('TexNoise', 0, i_Vector=s.n('Mapping', 0, i_Vector=s.obj, i_Scale=(60, 60, 5)), i_Scale=2.5, i_Detail=6)
-        return ao, s.mez(s.rampa(v, .3, .7), *((osc, cla) if propio else (C(.10, .045, .018), C(.30, .165, .075)))), .58, 0., v, .002
+        c = s.mez(s.rampa(v, .3, .7), *((osc, cla) if propio else (C(.10, .045, .018), C(.30, .165, .075))))
+        if propio and 'pintura' in propio:  # tabla pintada: la pintura salta en tiras a lo largo de la veta, más en los cantos y cerca del suelo
+            q = s.op('ADD', s.op('ADD', s.op('MULTIPLY', v, .55), s.op('MULTIPLY', man, .45)), s.op('ADD', s.op('MULTIPLY', canto, .10), s.rampa(s.n('SeparateXYZ', 2, i_0=s.obj), 0., .9, .07, 0.))); salta = s.rampa(q, .575, .60)
+            pin = s.mez(s.rampa(fino, .3, .7), C(*(x * .72 for x in propio['pintura'])), C(*propio['pintura'])); c = s.mez(salta, s.mez(s.op('MULTIPLY', hueco, .6), pin, osc), c); v = s.op('SUBTRACT', s.op('MULTIPLY', v, .5), s.op('MULTIPLY', salta, .5))
+        return ao, c, .58, 0., v, .002
     # esmalte del escudo: pintura roja saltada que deja ver bronce
     salta = s.op('GREATER_THAN', s.op('ADD', man, s.op('MULTIPLY', fino, .25)), .735)
     c = s.mez(s.rampa(gr, .3, .7), C(.17, .010, .010), C(.31, .022, .018)); c = s.mez(s.op('MULTIPLY', hueco, .8), c, C(.03, .006, .005))
