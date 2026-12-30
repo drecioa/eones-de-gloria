@@ -932,7 +932,7 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 2.1);
     await piqueros.retirar('#ffd98a');
   },
-  // Iwo Jima: corre hasta la bandera, tirada en el suelo, y prueba a alzarla solo; otros cinco marines la cogen y la levantan con él en tres tirones, como en el monumento.
+  // Iwo Jima: corre hasta la bandera, tirada en el suelo, y prueba a alzarla solo; otros cinco marines la cogen y la levantan con él en dos tirones, como en el monumento.
   async marine(l, _a, evs) {
     const s = l.u.bando ? -1 : 1, c = color(l), FRENA = 0.45, LEJOS = 0.95; // los metros de la frenada y los que avanza al alzarla, como en animar.py
     const sitio = l.u.bando ? v3(1.1, 0, 0.55) : v3(-0.2, 0, 1.3); // por delante de los suyos: el asta mide cuatro metros y ahí no toca a nadie
@@ -948,21 +948,21 @@ const PODERES: Record<string, Poder> = {
     await hasta(t, 1.7);
     void marines.llegar(l.raiz);
     await hasta(t, 2.35);
-    void lleva(LEJOS, 1.85);
-    for (const paso of [2.65, 3.38, 4.16]) { // clavan los pies en cada tirón
+    void lleva(LEJOS, 1.4);
+    for (const paso of [2.65, 3.48]) { // clavan los pies en cada tirón
       await hasta(t, paso);
       for (const p of [suelo(l).clone(), ...marines.huesos('foot_l')]) polvo(p.setY(0), 4, 1.2);
     }
-    await hasta(t, 4.3, evs); // el pie del asta entra en su hoyo
+    await hasta(t, 3.8, evs); // el pie del asta entra en su hoyo
     const pie = l.raiz.getObjectByName('mastil')!.getWorldPosition(v3()).setY(0);
     polvo(pie, 16, 2.4);
     void enSuelo('ONDA', pie, c, 0.5, 7, 0.8);
     if (!evs.length) for (const x of companeros(l)) x.bañar(c);
     avisarTurnos();
     await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
-    await hasta(t, 5.35);
+    await hasta(t, 4.85);
     await Promise.all([marines.retirar(c), retirarBandera(0.35)]);
-    await hasta(t, 6.1);
+    await hasta(t, 5.4); // salta con el fusil aún a la espalda: se lo descuelga en «salto»
   },
   // Tormenta: carga el martillo con el cielo y lo descarga sobre todos.
   async thor1(l, _a, evs) {
