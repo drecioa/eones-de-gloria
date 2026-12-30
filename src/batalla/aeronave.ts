@@ -31,11 +31,11 @@ export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; esca
   simurgh: { glb: ['simurgh', 'rostam'], escala: 0.64, y: -0.15, barras: 1.8 },
   planeador: { glb: ['planeador', 'abderraman'], escala: 0.7, y: -0.5, barras: 1.75 },
   carro: { glb: ['cabras', 'thor'], escala: 0.66, y: -1, barras: 1.8 },
+  b17: { glb: ['b17', 'eisenhower'], escala: 0.46, y: 0, barras: 1.6 },
 };
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
 // shortcut: figuras provisionales, hasta que cada aeronave tenga su modelo en MODELOS. Todas miran hacia +x.
 const FORMAS: Record<string, () => THREE.Mesh[]> = {
-  b17: () => [caja('#6a7248', [2.4, 0.42, 0.42], [0, 0, 0]), caja('#6a7248', [0.5, 0.09, 3.2], [0.25, 0.08, 0]), caja('#59613c', [0.35, 0.75, 0.07], [-1.05, 0.4, 0]), caja('#59613c', [0.35, 0.06, 1.2], [-1.05, 0.12, 0]), bola('#bcd8e8', 0.22, [1.2, 0, 0]), ...[-1.1, -0.55, 0.55, 1.1].flatMap((z) => [caja('#4a5030', [0.45, 0.2, 0.2], [0.5, 0.05, z]), helice(caja('#22241c', [0.04, 0.6, 0.07], [0.76, 0.05, z]))])],
   zepelin: () => [pieza(ESFERA, '#b9b2a0', [5.1, 1.65, 1.65], [0, 0, 0]), ...[-3, -1.5, 0, 1.5, 3].map((x) => { const r = 2.36 * Math.sqrt(1 - (x / 5.1) ** 2); return caja('#8f8876', [0.12, r, r], [x, 0, 0]); }),
     ...[1.1, -1.1].flatMap((d) => [caja('#3a3d44', [1.3, 1.4, 0.1], [-4.3, d, 0]), caja('#3a3d44', [1.3, 0.1, 1.4], [-4.3, 0, d])]), caja('#f4f1e8', [1.5, 0.9, 0.06], [1.5, 0.35, 1.62]), caja('#17181c', [1.1, 0.16, 0.07], [1.5, 0.35, 1.65]), caja('#17181c', [0.16, 0.7, 0.07], [1.5, 0.35, 1.65])],
   gondola: () => [caja('#4a4d55', [1.8, 0.65, 0.8], [0, 0, 0]), caja('#9ec4d8', [0.5, 0.3, 0.84], [0.62, 0.08, 0]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, 0.2]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, -0.2]), bola('#e7c3a0', 0.2, [0.1, 0.1, 0.55]), caja('#17181c', [0.34, 0.14, 0.34], [0.1, 0.3, 0.55]), caja('#d9b24a', [0.06, 0.24, 0.06], [0.1, 0.45, 0.55])],
@@ -68,7 +68,7 @@ export class Aeronave extends Combatiente {
   ardiendo = false;
 
   private modelo = MODELOS[this.u.heroe.id];
-  private helice?: THREE.Object3D;
+  private helices: THREE.Object3D[] = [];
   /** Por donde dispara: sus ametralladoras o la punta de la lanza. */
   private canon?: THREE.Object3D;
   /** Lo que mueve a quien la pilota y, si es una montura, su galope o su aleteo. */
@@ -93,8 +93,7 @@ export class Aeronave extends Combatiente {
     } else cuerpo.add(...FORMAS[u.heroe.id]());
     super(u, raiz.add(cuerpo), [0, 0]);
     this.cuerpo = cuerpo;
-    this.helice = nave?.raiz.getObjectByName('helice');
-    nave?.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); });
+    nave?.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); if (o.name.startsWith('helice')) this.helices.push(o); });
     this.canon = nave?.raiz.getObjectByName('boca') ?? nave?.raiz.getObjectByName('punta_r');
     for (const { raiz: r, clips } of nave ? [nave, piloto] : []) {
       const clip = (n: string) => clips.find((c) => c.name === n), gesto = clip('galope') ?? clip('aleteo') ?? clip('monta') ?? clip('pilota') ?? clip('reposo'); // quien no tiene postura a bordo va de pie
@@ -213,7 +212,7 @@ export class Aeronave extends Combatiente {
       this.cuerpo.position.y = Math.sin(t * 1.7 + this.fase) * 0.09;
       if (!this.u.parte) this.cuerpo.rotation.z = Math.sin(t * 1.1 + this.fase) * 0.04;
     }
-    this.helice?.rotateY(dt * 38);
+    for (const h of this.helices) h.rotateY(dt * 38);
     for (const v of this.vivos) v.update(dt);
     this.arma?.scale.setScalar(0.001);
     for (const p of this.cuerpo.children) {

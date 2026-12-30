@@ -1408,6 +1408,11 @@ if PERSONAJE == 'odin':  # sobre Sleipnir, con las riendas en la izquierda y Gun
                    manoD=en_m(-.52, -.20, 1.98), codoD=V((-.8, .7, -.3)), lanza=V((-.26, -.95, .16)), manoI=en_m(.11, -.47, 1.97), codoI=V((.8, .5, -.5)), asta=V((-.8, -.3, .5)))
     def bota(p, u): s, c = math.sin(4 * math.pi * u), math.cos(4 * math.pi * u); p['pit'] -= 5 * s; p['ppit'] -= 2 * s; p['hpit'] += 4 * s; p['pel'] = p['pel'] + V((0, 0, .012 + .012 * c)); p['manoD'] = p['manoD'] + V((0, 0, .02 * c)); p['lanza'] = p['lanza'] + V((0, 0, .04 * s))
     hacer('monta', 32 / 30, [(0, AL_PASO), (32 / 30, AL_PASO)], bota, True)
+if PERSONAJE == 'eisenhower':  # asomado por la escotilla del B-17, con la derecha en el brocal y la izquierda señalando el blanco. La escotilla está donde la pone b17.py
+    AL_MANDO = pose(pel=en_m(0, -.02, 0), pyaw=0, yaw=-10, pit=5, hyaw=8, hpit=4, senala=1, espalda=0, garraI=.9, garraD=.5, manoI=en_m(.22, -.62, 1.47), codoI=V((.8, .3, -.5)), asta=V((-1, -.1, .1)), dedosI=V((-.05, -1, -.06)),
+                    manoD=en_m(-.31, -.24, 1.17), codoD=V((-.9, .4, -.2)), lanza=V((1, -.3, .1)), dedosD=V((-.3, -1, -.3)), pieI=en_m(.11, -.02, 0), pieD=en_m(-.11, .06, 0))
+    def manda(p, u): s, c = math.sin(2 * math.pi * u), math.cos(2 * math.pi * u); p['pit'] += 2 * s; p['yaw'] += 5 * c; p['hyaw'] += 7 * s; p['manoI'] = p['manoI'] + V((.05 * c, 0, .03 * s))
+    hacer('monta', 3.6, [(0, AL_MANDO), (3.6, AL_MANDO)], manda, True)
 if PERSONAJE == 'thor':  # de pie en su carro, con las riendas en la izquierda y Mjölnir en alto. El piso y las riendas están donde los pone cabras.py, y el vaivén va con las dos zancadas de galope.py
     AL_TRUENO = pose(boca=.5, pel=en_m(0, .06, -.09), pyaw=-16, ppit=2, yaw=-14, pit=6, hyaw=22, hpit=-4, pieI=en_m(.15, -.20, .03), pieIy=6, pieD=en_m(-.17, .24, .03), pieDy=-40,
                      manoD=en_m(-.50, .02, 1.84), codoD=V((-.8, .5, -.3)), lanza=V((-.22, .30, .93)), manoI=en_m(.17, -.56, 1.09), codoI=V((.8, .4, -.5)), asta=V((-.8, -.3, .5)))
