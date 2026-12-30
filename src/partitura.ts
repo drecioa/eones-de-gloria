@@ -90,7 +90,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   Kanun: { suena: ['davul', 'laud'] }, 'Gran bombarda': { suena: ['davul'], arma: 'canon' }, 'Descarga cerrada': { suena: ['davul'], arma: 'mosquete' }, Preveza: { suena: ['contramaestre'], arma: 'canon' }, Sema: { suena: ['duduk', 'marco'] },
   // Edad Contemporánea.
   Austerlitz: { suena: ['redoble'], arma: 'canon' }, 'El toque de Nelson': { suena: ['contramaestre'], arma: 'canon' }, Waterloo: { suena: ['gaita', 'redoble'] }, 'La dama de la lámpara': { suena: ['luz'] },
-  'Los cañones de agosto': { suena: ['silbato'], arma: 'canon' }, 'Hierro y sangre': { suena: ['martillo', 'redoble'] }, Picado: { suena: [], arma: 'rafaga' }, // el triplano ya se oye: sonarAvion
+  'Los cañones de agosto': { suena: ['silbato'], arma: 'canon' }, 'Hierro y sangre': { suena: ['pergamino', 'redoble'] }, Picado: { suena: [], arma: 'rafaga' }, // el triplano ya se oye: sonarAvion
   'Discurso de Gettysburg': { suena: ['corneta', 'tropa'] }, 'Rendición incondicional': { suena: ['corneta', 'redoble'] }, 'Marcha hacia el mar': { suena: ['fuego', 'marcha'], arma: 'canon' }, 'Ferrocarril Subterráneo': { suena: ['cadenas', 'coro'] }, 'Sombreros negros': { suena: ['redoble', 'tropa'] },
   'Día D': { suena: ['pergamino'], arma: 'rafaga' }, 'Tercer Ejército': { suena: ['tanque'], arma: 'canon' }, 'Salto de isla en isla': { suena: ['corneta'], arma: 'canon' }, 'Iwo Jima': { suena: ['corneta', 'grito'] }, '¡Podemos hacerlo!': { suena: ['esfuerzo'] },
   // Barcos.
