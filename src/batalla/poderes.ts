@@ -573,10 +573,10 @@ const PODERES: Record<string, Poder> = {
     if (!l.caido) { subir(casa, '#ffd98a', 26, 0.5); await l.desvanecer(false); }
     await golpes;
   },
-  // Contra los gigantes: toma por uno al molino que brota tras el rival, lo reta y se desvanece; vuelve sobre Rocinante lanza en ristre, alancea al rival al pasar y el encontronazo lo echa a él hacia atrás.
+  // Contra los gigantes: toma por uno al molino que se levanta tras el rival, lo reta y se desvanece; vuelve sobre Rocinante lanza en ristre, alancea al rival al pasar y el encontronazo lo echa a él hacia atrás.
   async quijote(l, a, evs) {
     const t0 = mundo.t, s = l.u.bando ? -1 : 1, { casa } = l, calle = l.u.bando ? -4.8 : -4, meta = a.casa; // la calle pasa por el fondo, detrás de su equipo
-    const SALE = 1.35, MONTA = 1.7, HIERE = 3.44, FIN = 4.75; // los mismos tiempos que su gesto en animar.py
+    const SALE = 1.35, MONTA = 1.7, HIERE = 3.44, CAE = 4.35, FIN = 4.75; // los mismos tiempos que su gesto en animar.py
     const fondo = Math.min(...campo.luchadores.filter((x) => x.u.bando !== l.u.bando).map((x) => x.casa.z)); // el molino sale detrás de todos, para no tapar a nadie
     const lado = meta.z - 0.85 * s; // la lanza va a su derecha, así que deja al rival a ese lado
     const via = recorrido([[MONTA, -14 * s, calle], [2.6, -5.4 * s, calle + (lado - calle) * 0.3], [HIERE, meta.x - 2 * s, lado], [HIERE + 0.2, meta.x, lado], [FIN, 14 * s, lado]]);
@@ -585,13 +585,13 @@ const PODERES: Record<string, Poder> = {
     l.barras.visible = false; // taparía la lanza en alto
     const golpes = hasta(t0, HIERE, evs).then(() => aplicar(evs, l));
     await hasta(t0, 0.1);
-    const hundir = levantarMolino(v3(meta.x + 0.6 * s, 0, fondo - 2), -0.3 * s);
+    const derribar = levantarMolino(v3(meta.x + 0.6 * s, 0, fondo - 2), -0.3 * s);
     await hasta(t0, SALE);
     subir(casa, '#ffe6b0', 26, 0.5);
     await l.desvanecer(true);
     await hasta(t0, MONTA + 0.04);
     void l.desvanecer(false, 0.05).then(() => { l.barras.visible = false; });
-    void hasta(t0, HIERE + 0.7).then(hundir);
+    const caida = hasta(t0, CAE).then(derribar); // cuando él ya ha salido de la pantalla
     await cadaCuadro(() => {
       const t = mundo.t - t0, silla = rocinante.llevar(via.en(t), via.rumbo(t));
       silla.getWorldPosition(l.raiz.position);
@@ -602,7 +602,7 @@ const PODERES: Record<string, Poder> = {
     l.raiz.position.copy(casa);
     l.raiz.rotation.set(0, l.giro, 0);
     if (!l.caido) { subir(casa, '#ffe6b0', 26, 0.5); await l.desvanecer(false); }
-    await golpes;
+    await Promise.all([golpes, caida]);
   },
   // Tercer Ejército: manda avanzar y se desvanece; llega su Sherman con él asomado a la escotilla, apunta la torreta, dispara y se retira marcha atrás.
   async patton(l, a, evs) {
