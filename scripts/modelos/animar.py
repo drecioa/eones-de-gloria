@@ -596,7 +596,7 @@ ARRANCA = .5 if PERSONAJE == 'tercio' else 0  # parte del ciclo en la que empiez
 hacer('carrera', CICLO, [(0, BAJA), (CICLO, BAJA)], lambda p, u: corre(p, u + ARRANCA), True)
 if PERSONAJE == 'tercio':
     corre(p0 := pose(), 0); corre(p1 := pose(), ARRANCA); calada, paso = ({k: p[k] for k in BASE} for p in (p0, p1))
-    QUIETO = .45; PRIMERO = 2 * (paso['pieI'].y - BASE['pieI'].y) * TALLA / RAPIDEZ; print('primer paso', PRIMERO)  # segundos: los mismos de basico, en poderes.ts
+    QUIETO = .45; PRIMERO = 2 * (paso['pieI'].y - BASE['pieI'].y) * TALLA / RAPIDEZ; print('primer paso', PRIMERO)  # segundos: los mismos de luchador.ts
     def cala(p, u):  # baja la pica con los pies quietos y da el primer paso mientras el juego lo lleva de 0 a RAPIDEZ: el izquierdo no se mueve del suelo y el derecho pasa por el aire
         t = u * 1.2 - QUIETO
         if t >= PRIMERO: return corre(p, ARRANCA + (t - PRIMERO) / CICLO)
