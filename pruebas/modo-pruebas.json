@@ -3,9 +3,9 @@
   "steps": [
     {"expectText": [".bolsa.energia", "Energía 120/120"]},
     {"click": "[data-a=ajustes].redondo"},
-    {"expectText": ["[data-a=pruebas]", "desactivado"]},
+    {"expectText": ["[data-a=pruebas]", "Modo de pruebas (energía infinita): desactivado"]},
     {"click": "[data-a=pruebas]"},
-    {"expectText": ["dialog[open] [data-a=pruebas]", ": activado"]},
+    {"expectText": ["dialog[open] [data-a=pruebas]", "Modo de pruebas (energía infinita): activado"]},
     {"capture": "ajustes"},
     {"click": "[data-a=cerrar]"},
     {"expectText": [".bolsa.energia", "Energía infinita"]},
