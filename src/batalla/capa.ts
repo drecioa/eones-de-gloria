@@ -10,6 +10,7 @@ const ARRASTRE = 0.8; // parte del movimiento del cuerpo que la tela sigue sin r
 const CUERPO: [string, string, number][] = [
   ['thigh_l', 'calf_l', 0.1], ['thigh_r', 'calf_r', 0.1], ['calf_l', 'foot_l', 0.075], ['calf_r', 'foot_r', 0.075], ['upperarm_l', 'lowerarm_l', 0.06], ['upperarm_r', 'lowerarm_r', 0.06],
 ];
+const PIERNAS = 4; // las primeras de la lista
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
 const base = new THREE.Matrix4(), m = new THREE.Matrix4(), q = new THREE.Quaternion(), qPadre = new THREE.Quaternion();
@@ -40,6 +41,8 @@ export class Capa {
   private anchos: number[] = [];
   /** Una piel gruesa no se levanta cuando el pecho se inclina: solo lo sigue al andar y al girarse. */
   pesada = false;
+  /** Lo que una falda ancha añade al grosor de las piernas, en metros. */
+  falda = 0;
   private resto = 0;
   private antes = new THREE.Matrix4(); // cómo estaba el pecho en el cuadro anterior
   private t = Math.random() * 10;
@@ -155,7 +158,8 @@ export class Capa {
           const dentro = a.copy(pecho ? enPecho : enCadera).applyMatrix4(hueso.matrixWorld).sub(p).dot(dir) + 0.012; // el margen salva el cinturón, que se mueve entre los dos huesos
           if (dentro > 0) p.addScaledVector(dir, dentro);
         }
-        for (const [x, y, r] of this.tramos) {
+        for (const [i, [x, y, fino]] of this.tramos.entries()) {
+          const r = fino + (i < PIERNAS ? this.falda : 0);
           a.setFromMatrixPosition(x.matrixWorld);
           b.setFromMatrixPosition(y.matrixWorld).sub(a);
           a.addScaledVector(b, Math.min(1, Math.max(0, d.copy(p).sub(a).dot(b) / b.lengthSq())));

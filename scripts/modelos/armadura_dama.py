@@ -61,18 +61,6 @@ for n in ('roseta', 'espiral'): material(n + '_o', 'metal', *FONDO_O, dibujo=n, 
 material('cuenco_o', 'metal', (.15, .075, .020), (.36, .19, .052), dibujo='cuenco', tinta=(1, .70, .26), realce=2.5); material('uva', 'laca', (.10, .004, .012), (.26, .016, .030), rugosidad=.28); material('hoja_v', 'tela', (.030, .075, .012), (.095, .19, .035)); material('petalo', 'tela', (.66, .62, .52), (.92, .89, .80)); material('esmalte_v', 'laca', (.004, .10, .080), (.012, .21, .165)); material('sandalia', 'cuero', (.13, .050, .018), (.34, .15, .060))
 ACABADO['detalle'] = (1.45, ['greca_l', 'greca_o', 'bordado', 'mitra_p', 'roseta_o', 'cuenco_o', 'espiral_o'])
 ACABADO['piel'] = dict(valor=.94, sat=1.16, tinte=(1., .84, .70), labios=(.42, .115, .080), cubre=.6); ACABADO['cejas'] = (.05, .035, .028); ACABADO['ojos'] = (.75, .55, .42)
-def pano(nombre, P, celda, peso, k=0):
-    """Tela o chapa por una malla de puntos P[u][v]. celda(i, j) da el material y, si lleva dibujo, la función que dice su sitio en él: (columna, fila) -> (x, y)."""
-    nu, nv = len(P) - 1, len(P[0]) - 1; o = rejilla(nombre, lambda u, v: P[round(u * nu)][round(v * nv)], nu, nv, 'lino_c'); assert len(o.data.polygons) == nu * nv
-    nombres = []; ca = o.data.color_attributes.new('dibujo', 'FLOAT_COLOR', 'CORNER'); o.data.materials.clear()
-    for c in o.data.polygons:
-        i, j = divmod(c.index, nv); mat, f = celda(i, j)
-        if mat not in nombres: nombres.append(mat); o.data.materials.append(sastre.MATS[mat])
-        c.material_index = nombres.index(mat)
-        for q in c.loop_indices if f else ():
-            p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); x, y = f(a, b); ca.data[q].color = (x, 1 - y, 0, 1)
-    if k: grosor(o, k)
-    pesar(o, peso); return o
 def roseta(p, d_, r, peso, canto=.35, alto=.16):
     """Disco de oro con su roseta, el botón del centro y el canto."""
     q = mira(p, d_); R = lambda t: [(0, alto), (.35, alto * .92), (.70, alto * .62), (1, .10)][t]; pano('roseta', [[q @ V((R(j)[0] * r * math.cos(a), R(j)[0] * r * math.sin(a), R(j)[1] * r)) for j in range(4)] for a in [2 * math.pi * i / 28 for i in range(29)]], lambda i, j: ('roseta_o', lambda a, b: (.5 + .5 * R(b)[0] * math.cos(2 * math.pi * a / 28), .5 + .5 * R(b)[0] * math.sin(2 * math.pi * a / 28))), peso)
