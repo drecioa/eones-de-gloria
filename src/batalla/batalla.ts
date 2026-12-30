@@ -21,6 +21,7 @@ import { prepararBandera } from './bandera.ts';
 import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { prepararTanque } from './tanque.ts';
+import { prepararTriplano } from './triplano.ts';
 import { prepararTrirreme } from './trirreme.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
@@ -124,6 +125,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('druida')) ids.add('muerdago');
   if (ids.has('quijote')) ids.add('rocinante').add('molino');
   if (ids.has('patton')) ids.add('tanque');
+  if (ids.has('baronrojo')) ids.add('triplano');
   if (ids.has('eisenhower')) ids.add('lancha').add('marine');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
@@ -171,6 +173,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('muerdago')) await prepararMuerdago(modelos.get('muerdago')!);
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
+  if (faltan.includes('triplano')) await prepararTriplano(modelos.get('triplano')!);
   if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
@@ -305,7 +308,7 @@ function cuadro(real: number) {
   for (const l of campo.luchadores) l.actualizar(dt, l.u === activa);
   for (const [aro, u] of [[aroActivo, activa], [aroObjetivo, decision ? objetivo : null]] as const) {
     const l = u && campo.luchadores[u.n];
-    aro.visible = !!l;
+    aro.visible = !!l && l.raiz.position.y < 2; // no sigue por el suelo a quien va volando
     if (l) aro.position.copy(l.raiz.position).setY(piso.y + 0.01);
   }
   aroActivo.scale.setScalar((datos.naval ? 5 : 1.5) + 0.1 * Math.sin(mundo.t * 5));
