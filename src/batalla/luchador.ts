@@ -12,6 +12,8 @@ const FUNDIDO = 0.15; // segundos de mezcla entre animaciones
 const VELOCIDAD = 5.2; // metros por segundo al correr: la misma RAPIDEZ de animar.py, para que los pies no patinen
 const IMPULSO = 0.16, CAIDA = 0.66; // segundos de la animación «salto» en que los pies dejan el suelo y vuelven a pisarlo
 
+const OCULTO = { opacidad: 0.6, luz: 0.15, tarda: 0.5 }; // en Sigilo: lo que se ve del modelo, la luz que conserva y los segundos que tarda en ocultarse
+
 export interface Ficha {
   /** Sitio en el suelo [x, z]; están escalonados para que nadie tape a nadie desde la cámara. */
   puesto: [number, number];
@@ -33,6 +35,10 @@ export class Luchador extends Combatiente {
   habilidad = 0;
   /** La baja que lo está deshaciendo o ya lo ha deshecho. Al revivir se olvida, y la que estuviera a medias se corta. */
   private baja: object | null = null;
+  /** De 1, entero, a 0, desvanecido. */
+  private presencia = 1;
+  /** De 0, a la vista, a 1, oculto por el Sigilo. */
+  private velo = 0;
   private mezclador: THREE.AnimationMixer;
   private acciones: Record<string, THREE.AnimationAction>;
   private actual: THREE.AnimationAction;
@@ -170,21 +176,21 @@ export class Luchador extends Combatiente {
     await this.desplomarse();
     await espera(0.4);
     if (baja !== this.baja) return;
-    for (const { o, propio } of this.mallas) { propio.alphaHash = propio.needsUpdate = true; o.castShadow = false; }
+    for (const { o } of this.mallas) o.castShadow = false;
     let motas = 0;
     await durante(1.3, (k) => {
       if (baja !== this.baja) return;
-      for (const { propio } of this.mallas) propio.opacity = 1 - k;
+      this.presencia = 1 - k;
       if (k > motas) { motas += 0.08; subir(this.raiz.position, '#ffd98a', 5, 0.7); }
     });
     if (baja === this.baja) this.raiz.visible = this.barras.visible = false;
   }
   /** Se desvanece, o reaparece, con sus barras. */
   async desvanecer(si: boolean, dura = 0.3) {
-    for (const { o, propio } of this.mallas) { if (!propio.alphaHash) propio.alphaHash = propio.needsUpdate = true; o.castShadow = !si; }
+    for (const { o } of this.mallas) o.castShadow = !si;
     this.raiz.visible = true;
     if (si) this.barras.visible = false;
-    await durante(dura, (k) => { for (const { propio } of this.mallas) propio.opacity = si ? 1 - k : k; });
+    await durante(dura, (k) => { this.presencia = si ? 1 - k : k; });
     this.raiz.visible = this.barras.visible = !si;
   }
   /** Cae, pero va a volver a la vida. */
@@ -210,7 +216,23 @@ export class Luchador extends Combatiente {
 
   // ---- Cada cuadro ----
 
+  /** Pinta lo que se ve del modelo: se desvanece al caer y se oscurece y se transparenta en Sigilo. */
+  private velar(dt: number) {
+    this.velo = THREE.MathUtils.clamp(this.velo + (this.efectos.sigilo ? dt : -dt) / OCULTO.tarda, 0, 1);
+    const opacidad = this.presencia * THREE.MathUtils.lerp(1, OCULTO.opacidad, this.velo), luz = THREE.MathUtils.lerp(1, OCULTO.luz, this.velo);
+    const deshecho = this.presencia < 1, oculto = !deshecho && this.velo > 0; // se deshace en motas, pero el Sigilo se ve liso
+    for (const { propio, piedra, tono, mezcla } of this.mallas) {
+      const transparent = oculto || mezcla;
+      propio.color.copy(tono).multiplyScalar(luz);
+      for (const m of piedra ? [propio, piedra] : [propio]) {
+        if (m.alphaHash !== deshecho || m.transparent !== transparent) Object.assign(m, { alphaHash: deshecho, transparent, needsUpdate: true });
+        m.opacity = opacidad;
+      }
+    }
+  }
+
   actualizar(dt: number, activo: boolean) {
+    this.velar(dt);
     const arma = this.huesos.arma;
     for (const [o, sitio, giro] of this.movidos.splice(0)) { o.position.copy(sitio); o.quaternion.copy(giro); } // el mezclador no repite un valor que no cambia
     this.mezclador.update(dt);
