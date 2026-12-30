@@ -465,15 +465,15 @@ export async function flecha(a: V, b: V, rapidez = 17, clavada = 0, luz = false)
   if (clavada) void espera(clavada).then(() => { f.visible = false; });
   else f.visible = false;
 }
-/** La bala de cobre de Patton, más grande de lo que sería para que se vea volar. Con más talla y más rápida es el proyectil de su Sherman. */
-const plomo = new THREE.Mesh(
+/** La bala de cobre de revólveres y pistolas, más grande de lo que sería para que se vea volar. Con más talla es el proyectil del Sherman de Patton. */
+const plomos = Array.from({ length: 4 }, () => new THREE.Mesh(
   new THREE.LatheGeometry([[0, -0.075], [0.026, -0.075], [0.028, -0.07], [0.028, 0.012], [0.026, 0.034], [0.02, 0.055], [0.011, 0.069], [0, 0.074]].map(([r, z]) => new THREE.Vector2(r, z)), 14).rotateX(Math.PI / 2),
   new THREE.MeshStandardMaterial({ color: '#c4703a', metalness: 0.9, roughness: 0.32 }),
-);
-plomo.visible = false;
-scene.add(plomo);
-export async function balazo(a: V, b: V, talla = 1.5, rapidez = 14) {
-  const dura = a.distanceTo(b) / rapidez;
+));
+for (const p of plomos) { p.visible = false; scene.add(p); }
+let nPlomo = 0;
+export async function balazo(a: V, b: V, rapidez: number, talla = 1.3) {
+  const plomo = plomos[nPlomo++ % plomos.length], dura = a.distanceTo(b) / rapidez;
   plomo.scale.setScalar(talla);
   plomo.position.copy(a);
   plomo.lookAt(b);
@@ -483,7 +483,7 @@ export async function balazo(a: V, b: V, talla = 1.5, rapidez = 14) {
   plomo.visible = false;
 }
 /** Bala de fusil de la que solo se ve el rastro; puede haber varias a la vez. */
-export async function trazadora(a: V, b: V, rapidez = 45) {
+export async function trazadora(a: V, b: V, rapidez: number) {
   const p = a.clone(), dura = a.distanceTo(b) / rapidez;
   void estela(() => [p.clone().add(v3(0, 0.014, 0)), p.clone().sub(v3(0, 0.014, 0))], '#ffe9b0', dura, 0.07);
   await durante(dura, (k) => p.lerpVectors(a, b, k));
@@ -519,6 +519,8 @@ export async function bala(a: V, b: V, rapidez = 16, alza = 0.6, humo = '#b9b2ac
   });
   o.visible = false;
 }
+/** Bola de plomo de arcabuces, mosquetes y pistolas de chispa: va recta y deja un hilo de humo. */
+export const bolaDePlomo = (a: V, b: V, rapidez: number) => bala(a, b, rapidez, 0, undefined, 0.8);
 /** Copia suelta del martillo de Thor, para lanzarlo. */
 export const martillo = new THREE.Group();
 {

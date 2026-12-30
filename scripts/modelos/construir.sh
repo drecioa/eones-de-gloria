@@ -28,7 +28,7 @@ botar() {
 }
 # se ve a distancia de batalla: con un cuarto de los triángulos y texturas de 1024 basta
 aligerar() {
-  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; rocinante|molino) parte=0.3 error=0.0008;; agustina) parte=0.3 error=0.0007;; hercules|ishtar) parte=0.25 error=0.0012;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán, las riendas de Rocinante y las aspas del molino; el pañuelo de Agustina y los rizos de Hércules se romperían
+  local parte=0.2 error=0.002; case "$1" in medusa|artemisia) parte=0.3 error=0.0008;; capitan) error=0.0014;; rocinante|molino) parte=0.3 error=0.0008;; agustina) parte=0.3 error=0.0007;; hercules|ishtar) parte=0.25 error=0.0012;; federico) parte=0.15 error=0.003;; esac  # las serpientes, el grifo y las trenzas son finos y con menos detalle salen angulosos, como los bordados del Gran Capitán, las riendas de Rocinante y las aspas del molino; el pañuelo de Agustina y los rizos de Hércules se romperían
   npx --yes @gltf-transform/cli@4.5.1 optimize "$TALLER/w/$1/crudo.glb" "../../public/modelos/$1.glb" --compress meshopt \
     --simplify true --simplify-ratio "$parte" --simplify-error "$error" \
     --flatten false --join false --instance false --palette false --texture-compress webp --texture-size "${2:-1024}"
@@ -36,7 +36,7 @@ aligerar() {
 construir() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in cuerpo "armadura_$1" hornear animar; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
-  case "$1" in espartano|arcabucero) aligerar "$1" 512;; *) aligerar "$1";; esac # los que solo salen un par de segundos, de escolta
+  case "$1" in espartano|arcabucero|granadero) aligerar "$1" 512;; *) aligerar "$1";; esac # los que solo salen un par de segundos, de escolta
 }
 # El decorado de un campo de batalla (construir.sh campo-desierto): tarda unos cuatro minutos y no entra en la tanda sin nombres.
 campo() {
