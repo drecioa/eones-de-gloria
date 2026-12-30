@@ -10,7 +10,7 @@ import { alLograr, controlesSonido, fanfarria, musica, sonarCartas, suena } from
 import { CAMPANA, CAMPANA_NAVAL, COSTE_BATALLA, ENERGIA_MAX, EQUIPOS_MAX, ESTRELLAS_BATALLA, TAM_EQUIPO, colocar, energia, enemigosDe, esperaEnergia, flotaDe, nivelPedido, puedeLuchar, equipoDe, estrellasPorBajas, ganar, leerProgreso, progresoNuevo, simular } from './reglas/campana.ts';
 import { RAREZAS, SOBRES, SOBRE_GRATIS, abrirSobre, hayGratis, puedeAbrir, type Carta, type Sobre } from './reglas/tienda.ts';
 
-const CLAVE = 'eones-de-gloria', CLAVE_TEMA = 'eones-de-gloria-tema';
+const CLAVE = 'eones-de-gloria', CLAVE_TEMA = 'eones-de-gloria-tema', PENDIENTE = 'eones-de-gloria-pendiente';
 const pantalla = document.querySelector<HTMLElement>('#pantalla')!;
 
 // El guardado puede fallar (modo privado, almacenamiento lleno o desactivado): el juego sigue sin guardar.
@@ -773,12 +773,27 @@ function tienda(volver: () => void, abierto?: { sobre: Sobre; cartas: Carta[] })
   dialogo.querySelector<HTMLElement>('[data-a=cerrar]')!.focus();
 }
 
-async function luchar(i: number, mar = false) {
+/** ¿Se ha publicado otra versión con esta pestaña abierta? El nombre del programa cambia en cada una. */
+async function anticuado() {
+  try {
+    const r = await fetch('./', { cache: 'no-store', signal: AbortSignal.timeout(3000) });
+    return r.ok && !(await r.text()).includes(import.meta.url.split('/').at(-1)!);
+  } catch { return false; } // sin conexión se juega con lo que haya
+}
+
+/** `recargada`: la página ya se ha recargado para esta batalla, y no se vuelve a mirar. */
+async function luchar(i: number, mar = false, recargada = false) {
   const b = (mar ? CAMPANA_NAVAL : CAMPANA)[i];
   musica(b.escenario);
   pantalla.className = 'hud';
   pantalla.onclick = null;
   pantalla.innerHTML = '<p class="hud-carga" role="status">Preparando la batalla…</p>';
+  // El programa viejo pediría los modelos nuevos, y sus gestos y efectos no casarían: se recarga y se vuelve a esta batalla. Si no se puede guardar, recargar borraría el progreso.
+  if (import.meta.env.PROD && seGuarda && !recargada && (await anticuado())) {
+    sessionStorage.setItem(PENDIENTE, JSON.stringify([i, mar]));
+    location.reload();
+    return;
+  }
   try {
     const { combatir } = await import('./batalla/batalla.ts');
     await combatir({
@@ -844,3 +859,9 @@ function resultado(i: number, victoria: boolean, bajas: number, mar = false) {
 }
 
 inicio();
+const pendiente = seGuarda && sessionStorage.getItem(PENDIENTE);
+if (pendiente) {
+  sessionStorage.removeItem(PENDIENTE);
+  const [i, mar] = JSON.parse(pendiente);
+  void luchar(i, mar, true);
+}
