@@ -12,6 +12,7 @@ import { carro, recorrido, rocinante } from './carro.ts';
 import { ESLABONES, acero, alAire, atardecer, bala, balazo, bolaDePlomo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
+import { bajarPanel } from './panel.ts';
 import { levantarMolino } from './molino.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { EFECTOS, type Combatiente } from './combatiente.ts';
@@ -230,8 +231,10 @@ const RAPIDEZ = { arcabuz: 26, chispa: 30, mosquete: 34, granadero: 38, remache:
 /** Los que disparan: qué sale del cañón, a qué velocidad y cuántas balas en cada ataque (una, si no se dice). */
 const POLVORA: Record<string, [vuela: (a: THREE.Vector3, b: THREE.Vector3, rapidez: number) => Promise<void>, rapidez: number, balas?: number]> = {
   drake: [bolaDePlomo, RAPIDEZ.chispa], lezo: [bolaDePlomo, RAPIDEZ.chispa], jenizaro: [bolaDePlomo, RAPIDEZ.mosquete], sherman: [balazo, RAPIDEZ.percusion], patton: [balazo, RAPIDEZ.revolver],
-  eisenhower: [balazo, RAPIDEZ.pistola], macarthur: [balazo, RAPIDEZ.pistola], rosie: [balazo, RAPIDEZ.remache, 2], baronrojo: [trazadora, RAPIDEZ.ametralladora, 4], marine: [trazadora, RAPIDEZ.garand],
+  eisenhower: [balazo, RAPIDEZ.pistola], macarthur: [balazo, RAPIDEZ.pistola], rosie: [balazo, RAPIDEZ.remache, 3], baronrojo: [trazadora, RAPIDEZ.ametralladora, 4], marine: [trazadora, RAPIDEZ.garand],
 };
+/** Segundos entre dos balas de una misma ráfaga: en Rosie, los mismos que en animar.py. */
+const cadencia = (l: Luchador) => (l.u.heroe.id === 'rosie' ? 0.15 : 0.08);
 /** Segundos en los que dispara el Marine, uno por golpe: los mismos que en animar.py. */
 const RAFAGA = [1.05, 1.4, 1.75];
 /** Fogonazo y humo de la pólvora en la boca del cañón. */
@@ -244,7 +247,7 @@ function polvora(boca: THREE.Vector3, a: THREE.Vector3, destello = true) {
 /** Disparo de pólvora: fogonazo, humo y la bala de su arma. */
 function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, destello = true) {
   const boca = l.hueso(`punta_${mano}`), [vuela, rapidez, balas = 1] = POLVORA[l.u.heroe.id];
-  for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => vuela(l.hueso(`punta_${mano}`), a, rapidez)); // un solo fogonazo por ráfaga, por la fotosensibilidad
+  for (let i = 1; i < balas; i++) void espera(i * cadencia(l)).then(() => vuela(l.hueso(`punta_${mano}`), a, rapidez)); // un solo fogonazo por ráfaga, por la fotosensibilidad
   polvora(boca, a, destello);
   return vuela(boca, a, rapidez);
 }
@@ -689,6 +692,28 @@ const PODERES: Record<string, Poder> = {
     avisarTurnos();
     await repartir(l, evs, () => {});
     await lancha;
+  },
+  // ¡Podemos hacerlo!: la grúa le baja un panel de ala, lo remacha, cuelga la remachadora y alza el brazo como en el cartel. Los tiempos, en animar.py
+  async rosie(l, _a, evs) {
+    const t = mundo.t, c = color(l), p = suelo(l).clone();
+    l.animar('rosie');
+    suena('cadenas');
+    const panel = bajarPanel(l, 0.95);
+    for (let i = 0; i < 4; i++) {
+      await hasta(t, 1.31 + 0.32 * i);
+      panel.remachar(l.hueso('punta_r'));
+      suena('remache');
+    }
+    await hasta(t, 2.55);
+    suena('cadenas');
+    void panel.llevar(0.95);
+    await hasta(t, 4.1, evs);
+    void alAire('DESTELLO', l.hueso('hand_r'), c, 0.4, 2.2, 0.5);
+    void enSuelo('ONDA', p, c, 0.5, 8, 0.8);
+    subir(p, '#ffd76a', 24, 0.7);
+    avisarTurnos();
+    await repartir(l, evs, (x) => { void columna(suelo(x), c, 0.5, 7, 1.1); });
+    await hasta(t, 6);
   },
   // Salto de isla en isla: señala el blanco, la sombra del bombardero cruza el campo y cae la bomba.
   async macarthur(l, a, evs) {
@@ -1583,7 +1608,7 @@ Object.assign(PODERES, {
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
   molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, wellington: grito, tariq: grito,
-  trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), rosie: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
+  trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
