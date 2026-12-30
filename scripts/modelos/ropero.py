@@ -232,9 +232,9 @@ def melena_lisa(color, zp, grueso=.008, onda=.0025, puntas=.022, cara=(1.05, 1.4
         if p.z < zf and k < 1: q, n = piel.find_nearest(V((p.x, p.y, zf)))[:2]; p = p.lerp(q + n * frente[1], 1 - k)
         return p
     return pesar(rejilla('melena', pelo, NU, NV, tinte_pelo(color), True), peso)
-def mechon(nombre, l, r, peso, color, veta=.12):
-    """Mechón con cuerpo que sigue la línea l y acaba en punta, con el color en los vértices."""
-    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(.55, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
+def mechon(nombre, l, r, peso, color, veta=.12, afila=.55):
+    """Mechón con cuerpo que sigue la línea l y acaba en punta desde afila, con el color en los vértices."""
+    N = len(l) - 1; o = tubo('crin_' + nombre, l, r, 'crin', False, 6, [r * (.45 + .55 * paso(0, .25, i / N)) * (1 - .92 * paso(afila, 1, i / N)) for i in range(N + 1)]); pesar(o, peso)
     ca = o.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT'); tono = random.uniform(.82, 1.08)
     for i, c in enumerate(ca.data): k = tono * (.62 + .38 * paso(0, .35, i // 6 / N)) * (1 - veta + veta * (i % 2)); c.color = (*(x * k for x in color), 1)
 def fuera_de(p, sep):
