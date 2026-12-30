@@ -813,6 +813,13 @@ def marco_h(p, n, t, w, h, mat, peso, r=.0042, pua=True):
     L = [(-w, -h * .7), (-w, h * .7), (-w * .8, h), (w * .8, h), (w, h * .7), (w, -h * .7), (w * .8, -h), (-w * .8, -h)]
     pesar(tubo('hebilla', [e(a, b) for (a, b), (c, d) in zip(L, L[1:] + L[:1]) for a, b in ((a, b), ((a + c) / 2, (b + d) / 2))], r, mat, True, 8), peso)
     if pua: pesar(tubo('pua', [e(-w * .1, 0, .001), e(w * .5, 0, .004), e(w * 1.05, 0, .003)], r * .55, mat, False, 6), peso)
+tramo2 = lambda P, t: (lambda k, i: (mezcla(P[i][0], P[i + 1][0], k - i), mezcla(P[i][1], P[i + 1][1], k - i)))(k := max(0, min(.99999, t)) * (len(P) - 1), int(k))  # punto de una quebrada
+def estrella(p, n, r, mat, peso, alto=.35, sube=V((0, 0, 1)), k=.42):
+    """Estrella de cinco puntas en relieve, con sus aristas."""
+    n = n.normalized(); s = (sube - n * sube.dot(n)).normalized(); d = s.cross(n); bm = bmesh.new(); c = bm.verts.new(p + n * r * alto)
+    a = [(r if i % 2 == 0 else r * k) for i in range(10)]; B1 = [bm.verts.new(p + (s * math.cos(i * math.pi / 5) + d * math.sin(i * math.pi / 5)) * a[i] + n * r * .10) for i in range(10)]; B0 = [bm.verts.new(v.co - n * r * .22) for v in B1]
+    for i in range(10): j = (i + 1) % 10; bm.faces.new((c, B1[i], B1[j])); bm.faces.new((B1[i], B0[i], B0[j], B1[j]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:]); return pesar(objeto('estrella', bm, mat, False), peso)
 def fin(brazos=.1, piernas=False, torso=True, craneo_=None, tapa=None, extras=('Eyes', 'Eyebrows', 'Eyelashes', 'Hair')):
     """Quita la piel que tapa la ropa (brazos: 1 es el codo y 2 la muñeca; craneo_: altura sobre los ojos), y guarda."""
     hundir()
