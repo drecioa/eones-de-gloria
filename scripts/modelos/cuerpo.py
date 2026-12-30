@@ -93,7 +93,7 @@ FICHAS.update(
     grace=gente(FC, None, .60, .8, .56, .64, .9, .55, cejas=.4, pomulos=.3, menton=.2), matasanos=gente(MC, None, .62, .8, .66, .58, .75, nariz=.4, tripa=.4),
     # cruzados y Alemania
     balduino=gente(YC, None, .54, .6, .38, .60), godofredo=gente(YC, None, .58, 1, .64, .76, cuadrada=.4, menton=.3), molay=gente(OC, 'long01', .88, .75, .54, .68, .8, nariz=.4, pomulos=.5, cejas=.4), ricardo=gente(YC, None, .58, 1, .66, .74, fuerte=1, cuadrada=.4, cejas=.3), hospitalario=gente(YC, 'short04', .54, .85, .54, .62),
-    guillermo=gente(MC, None, .66, .75, .62, .60, cuadrada=.3, cejas=.4), bismarck=gente(OC, None, .80, .85, .92, .74, .7, cuadrada=.7, cuello=.8, tripa=.6), federico=gente(OC, None, .80, .55, .32, .52, .8, nariz=.8, pomulos=.5), baronrojo=gente(YC, None, .53, .75, .50, .58, menton=.2), hildegarda=gente('middleage_caucasian_female', None, .66, .4, .55, .54, .85, .45),
+    guillermo=gente(MC, None, .66, .75, .62, .60, cuadrada=.3, cejas=.4), bismarck=gente(OC, None, .80, .85, .92, .74, .7, cuadrada=.7, cuello=.8, tripa=.6), federico=gente(MC, None, .78, .62, .24, .60, .85, nariz=.8, pomulos=.6), baronrojo=gente(YC, None, .53, .75, .50, .58, menton=.2), hildegarda=gente('middleage_caucasian_female', None, .66, .4, .55, .54, .85, .45),
     teutonico=gente(YC, None, .56, .95, .64, .72),
     # Bizancio y Rusia
     constantino=gente(MC, 'short02', .60, 1, .60, .68, fuerte=1, nariz=.7, menton=.5, cuadrada=.4), belisario=gente(MC, None, .58, .95, .56, .64, nariz=.4, cejas=.4), justiniano=gente(MC, 'short02', .64, .65, .64, .58, nariz=.4), teodora=gente(FC, None, .56, .5, .40, .54, .95, .45, ovalada=.4, ojos=.5, pomulos=.4),
@@ -154,6 +154,10 @@ FICHAS['tercio'] = gente(YC, None, .57, .95, .52, .63, .95, nariz=.45, cejas=.8,
 FICHAS['tercio']['cejas'] = 'eyebrow012'; FICHAS['tercio']['rasgos'].update({'head/head-oval': .2, 'head/head-fat-decr': .4, 'chin/chin-bones-incr': .4, 'eyebrows/eyebrows-angle-down': .35, **{f'cheek/{l}-cheek-volume-decr': .3 for l in 'lr'}})
 # El arcabucero de Ceriñola: otro soldado del tercio, más enjuto y con sombra de barba.
 FICHAS['arcabucero'] = {**FICHAS['tercio'], 'rasgos': {**FICHAS['tercio']['rasgos'], 'head/head-oval': .45, 'nose/nose-hump-incr': .4, 'chin/chin-width-decr': .25, 'head/head-fat-decr': .5}}
+# Federico el Grande ya mayor: enjuto, de nariz grande y corva, boca fina y mejillas hundidas. Y su granadero, un veinteañero alto.
+FICHAS['federico']['cejas'] = 'eyebrow012'; FICHAS['federico']['rasgos'].update({'nose/nose-curve-convex': .7, 'nose/nose-hump-incr': .6, 'nose/nose-scale-depth-incr': .5, 'nose/nose-scale-vert-incr': .5, 'nose/nose-point-down': .3, 'head/head-rectangular': .4, 'head/head-scale-vert-incr': .4, 'head/head-age-incr': .9, 'head/head-fat-decr': .8, 'chin/chin-bones-incr': .4, 'eyebrows/eyebrows-angle-down': .3, 'mouth/mouth-angles-down': .5, 'mouth/mouth-upperlip-volume-decr': .7, 'mouth/mouth-lowerlip-volume-decr': .4, **{f'cheek/{l}-cheek-volume-decr': .5 for l in 'lr'}})
+FICHAS['granadero'] = gente(YC, None, .55, .80, .46, .68, .95, nariz=.4, cejas=.5, menton=.3, pomulos=.3)
+FICHAS['granadero']['cejas'] = 'eyebrow012'
 # El espartano de su muro: el mismo soldado, más joven y con otra cara.
 # Gran Capitán: caballero maduro y fornido, de nariz recta y mirada severa. La melena va en su armadura.
 FICHAS['capitan'] = gente(MC, None, .58, .95, .58, .66, .95, nariz=.35, cejas=.9, pomulos=.5, menton=.35, cuadrada=.25, cuello=.3)

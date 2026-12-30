@@ -7,7 +7,7 @@ import { balanza, corazon, inclinar } from './balanza.ts';
 import { emplazar } from './canon.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
-import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
+import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
 import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
@@ -1544,7 +1544,7 @@ Object.assign(PODERES, {
   amaterasu: conjuro(), druida: conjuro(1, 0.2), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
-  molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), federico: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
+  molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, wellington: grito, tariq: grito,
   trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), rosie: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
@@ -1593,6 +1593,33 @@ Object.assign(PODERES, {
     await aplicar(evs, l);
     await hasta(t, 2.75);
     await arcabuceros.retirar('#ffd98a');
+  },
+  // Orden oblicuo: planta el bastón y señala al rival. Cuatro granaderos forman al sesgo en el centro, encaran y, cuando baja el brazo, el fuego recorre la línea: la mitad al rival y la otra mitad al segundo blanco.
+  async federico(l, a, evs) {
+    const t = mundo.t, FUEGO = 2.72, CADA = 0.08, bando = l.u.bando; // el brazo que cae y el retroceso, en animar.py; CADA es el escalón de `granaderos`
+    const otro = rivalesDe(l, evs).find((x) => x !== a) ?? a, blancos = [otro, otro, a, a];
+    const centro = new THREE.Object3D();
+    centro.position.set(bando ? -0.1 : -0.5, 0, bando ? -0.35 : -1); // entre los puestos de los suyos, para no atravesarlos al llegar
+    centro.rotation.y = bando ? -Math.PI / 2 : Math.PI / 2;
+    void l.mirar(suelo(a));
+    l.animar('federico');
+    await hasta(t, FUEGO - 1.96);
+    await granaderos.llegar(centro);
+    void granaderos.encarar(blancos.map(suelo), 0.5);
+    await hasta(t, FUEGO, evs);
+    const balas = blancos.map(async (x, i) => {
+      await hasta(t, FUEGO + (3 - i) * CADA);
+      const boca = granaderos.huesos('punta_r')[i], p = x.pecho();
+      polvora(boca, p, i === 3); // un solo fogonazo por descarga, por la fotosensibilidad
+      soltar(boca, { color: '#e8e4dc', n: 34, fuerza: 1.7, sube: 0.35, vida: 1.7, tam: 0.22, hasta: 1.15, alfa: 0.5, humo: true, hacia: p.clone().sub(boca).normalize() }); // la humareda de la pólvora negra
+      await flecha(boca, p, 45);
+      polvo(suelo(x), 6, 1.6);
+    });
+    await balas[3];
+    await aplicar(evs, l);
+    await Promise.all(balas);
+    await hasta(t, 3.7);
+    await granaderos.retirar('#7aa0ff');
   },
   // Las cuentas: tiende la bengala a los suyos, de un lado a otro, y sobre cada uno cae un puñado de monedas de oro.
   async capitan1(l, _a, evs) {

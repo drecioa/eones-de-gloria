@@ -14,9 +14,9 @@ const A_LOS_LADOS: Sitio[] = [[1, -0.6], [-1, -0.6]];
 /**
  * `gestos`: la animación con la que se planta cada uno en su sitio, y `desde`, los segundos de ella que se saltan al llegar.
  * Vienen con la animación `anda` durante `dura` segundos, a `paso` metros por segundo: la RAPIDEZ de animar.py, para que los pies no patinen.
- * Sin `anda`, aparecen ya en su sitio y con el gesto empezado.
+ * Sin `anda`, aparecen ya en su sitio y con el gesto empezado. `escalon`: los segundos que cada uno se adelanta en el gesto al anterior.
  */
-function escolta(gestos: string[], sitios: Sitio[], anda: string | null, paso: number, dura: number, desde: number) {
+function escolta(gestos: string[], sitios: Sitio[], anda: string | null, paso: number, dura: number, desde: number, escalon = 0) {
   let soldados: { raiz: THREE.Object3D; mezclador: THREE.AnimationMixer; corre: THREE.AnimationAction | null; planta: THREE.AnimationAction; capa: Capa | null }[] = [];
   let telas: THREE.Material[] = []; // todos comparten materiales, así que se desvanecen a la vez
   const opacidad = (k: number) => { for (const m of telas) m.opacity = k; };
@@ -59,11 +59,16 @@ function escolta(gestos: string[], sitios: Sitio[], anda: string | null, paso: n
         opacidad(Math.min(1, (k * dura) / 0.36));
         soldados.forEach(({ raiz }, i) => raiz.position.copy(meta[i]).addScaledVector(frente, (k - 1) * dura * paso));
       });
-      for (const { corre, planta } of soldados) {
+      for (const [i, { corre, planta }] of soldados.entries()) {
         if (!corre) continue;
-        planta.reset().play().time = desde;
+        planta.reset().play().time = desde + i * escalon;
         corre.crossFadeTo(planta, desde ? 0.12 : 0.3, false);
       }
+    },
+    /** Cada uno se gira hacia su blanco. */
+    async encarar(blancos: THREE.Vector3[], dura: number) {
+      const giros = soldados.map(({ raiz }, i) => { const d = blancos[i].clone().sub(raiz.position), de = raiz.rotation.y, x = Math.atan2(d.x, d.z) - de; return [de, Math.atan2(Math.sin(x), Math.cos(x))]; });
+      await durante(dura, (k) => soldados.forEach(({ raiz }, i) => { raiz.rotation.y = giros[i][0] + giros[i][1] * k * k * (3 - 2 * k); }));
     },
     /** Dónde tiene cada uno ese hueso. */
     huesos: (nombre: string) => soldados.map(({ raiz }) => raiz.getObjectByName(nombre)!.getWorldPosition(v3())),
@@ -83,3 +88,5 @@ export const piqueros = escolta(['tercio', 'tercio'], A_LOS_LADOS, 'marcha', 2, 
 export const marines = escolta(['iwo1', 'iwo2', 'iwo3', 'iwo4', 'iwo5'], [[0.54, 1.31], [0.56, 0.73], [-0.1, 0.45], [0.58, 0.11], [-0.02, -0.21]], null, 0, 0.4, 0);
 /** Los dos de Ceriñola: llegan al paso con el arcabuz cruzado, lo encaran y disparan cuando el Gran Capitán baja la bengala. */
 export const arcabuceros = escolta(['arcabucero', 'arcabucero'], A_LOS_LADOS, 'marcha', 2, 0.6, 0);
+/** Los cuatro del orden oblicuo de Federico: forman una línea al sesgo, para que la cámara los vea a los cuatro, y el fuego la recorre de un ala a la otra. */
+export const granaderos = escolta(Array(4).fill('granadero'), [[-1.65, 0.9], [-0.55, 0.3], [0.55, -0.3], [1.65, -0.9]], 'marcha', 2, 0.9, 0, 0.08);

@@ -86,7 +86,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   'Medina Azahara': { suena: ['laud', 'agua'] }, Aceifa: { suena: ['galope', 'tropa'] }, 'Quemar las naves': { suena: ['fuego', 'madera'] }, 'Versos bordados': { suena: ['laud', 'susurro'] }, 'El Comentador': { suena: ['pergamino', 'laud'] },
   // Edad Moderna.
   'Mechas encendidas': { suena: ['fuego', 'risa'] }, 'A degüello': { suena: ['pistola', 'grito'] }, Brulotes: { suena: ['fuego', 'crujido'], arma: 'canon' }, 'Reina pirata': { suena: ['gaita'] }, 'Ron y sierra': { suena: ['sierra', 'dolor'] },
-  'Orden oblicuo': { suena: ['redoble'], arma: 'mosquete' }, Versalles: { suena: ['trompetas', 'arpa'] }, 'Razón de Estado': { suena: ['pergamino', 'susurro'] }, 'Uno para todos': { suena: ['desenvainar'] }, 'Arenga de Tilbury': { suena: ['trompetas', 'tropa'] },
+  'Orden oblicuo': { suena: ['redoble', 'marcha'], arma: 'mosquete' }, Versalles: { suena: ['trompetas', 'arpa'] }, 'Razón de Estado': { suena: ['pergamino', 'susurro'] }, 'Uno para todos': { suena: ['desenvainar'] }, 'Arenga de Tilbury': { suena: ['trompetas', 'tropa'] },
   Kanun: { suena: ['davul', 'laud'] }, 'Gran bombarda': { suena: ['davul'], arma: 'canon' }, 'Descarga cerrada': { suena: ['davul'], arma: 'mosquete' }, Preveza: { suena: ['contramaestre'], arma: 'canon' }, Sema: { suena: ['duduk', 'marco'] },
   // Edad Contemporánea.
   Austerlitz: { suena: ['redoble'], arma: 'canon' }, 'El toque de Nelson': { suena: ['contramaestre'], arma: 'canon' }, Waterloo: { suena: ['gaita', 'redoble'] }, 'La dama de la lámpara': { suena: ['luz'] },
