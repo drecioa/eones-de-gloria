@@ -21,7 +21,7 @@ LANA, VERDE, HILO = ((.34, .275, .205), (.64, .555, .450)), ((.034, .045, .009),
 material('lana_c', 'tela', *LANA); material('verde_c', 'tela', *VERDE); material('nudo_t', 'tela', *VERDE, dibujo='nudo', tinta=HILO, realce=1.8); material('cenefa_t', 'tela', *VERDE, dibujo='cenefa', tinta=HILO, realce=1.8)
 material('oro_c', 'metal', (.36, .19, .045), (.84, .54, .15)); material('oro_h', 'metal', (.070, .040, .014), (.17, .098, .032)); material('hoz_n', 'metal', (.075, .036, .010), (.16, .080, .022), dibujo='nudo', tinta=(.95, .64, .21), realce=2.5); material('puno_n', 'metal', (.075, .036, .010), (.16, .080, .022), dibujo='cenefa', tinta=(.88, .57, .17), realce=3.)
 material('hoja_v', 'laca', (.050, .105, .012), (.155, .275, .030), rugosidad=.42); material('baya', 'laca', (.66, .60, .48), (.92, .88, .76), rugosidad=.24); material('mimbre', 'madera', (.090, .048, .018), (.27, .155, .062)); material('zapato', 'cuero', (.060, .028, .015), (.185, .092, .052)); material('suela_t', 'cuero', (.020, .011, .008), (.065, .036, .023))
-ACABADO['costuras'] = (1.5, .004)
+ACABADO['maciza'] = True; ACABADO['costuras'] = (1.5, .004)
 ACABADO['detalle'] = (1.6, ['nudo_t', 'cenefa_t', 'hoz_n', 'puno_n'])
 ACABADO['piel'] = dict(valor=.98, sat=1.14, tinte=(1., .88, .76), labios=(.52, .19, .145), cubre=.45); ACABADO['cejas'] = (1., .70, .42); ACABADO['ojos'] = (.72, .78, .64)
 arbol_de = lambda P: BVHTree.FromPolygons([p for f in P for p in f], [(i * len(P[0]) + j, (i + 1) * len(P[0]) + j, (i + 1) * len(P[0]) + j + 1, i * len(P[0]) + j + 1) for i in range(len(P) - 1) for j in range(len(P[0]) - 1)])

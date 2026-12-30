@@ -177,6 +177,7 @@ def piel(s, img, labios):
 REDUCIDO = {'armadura': (1024, 512), 'cuerpo': (512, 256)}
 import time; t = time.time()
 hornear(arm, 'armadura', TAM, receta, REDUCIDO['armadura']); print('armadura', time.time() - t)
+arm.data.materials[0].use_backface_culling = bool(ACABADO.get('maciza'))  # si toda la tela tiene grosor sobra pintarla por dentro: el revés oscuro asomaría como puntitos en el filo de cada pliegue
 if cuerpo: hornear(cuerpo, 'cuerpo', TAM, lambda n, s: piel(s, s.img, n.endswith('lips')), REDUCIDO['cuerpo']); print('cuerpo', time.time() - t)
 # materiales sencillos para lo pequeño
 def simple(o, rug, alfa, tinte=None, lado=256, iris=None):
