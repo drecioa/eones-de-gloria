@@ -136,7 +136,7 @@ EFECTOS = {
 # Ambiente de cada campo: un trozo que se repite sin costura.
 AMBIENTES = {
     'amb-templo': '539790@12', 'amb-castillo': '690228@24', 'amb-desierto': '645305@12', 'amb-estepa': '620099@24',
-    'amb-nieve': '608281@24', 'amb-selva': '68065@12', 'amb-jardin': '333986@10', 'amb-frente': '320788@24', 'amb-mar': '93678@24',
+    'amb-nieve': '608281@24', 'amb-selva': '68065@12', 'amb-jardin': '333986@10', 'amb-frente': '320788@24', 'amb-mar': '93678@24', 'amb-cielo': '117611@6',
 }
 # Música: hasta cien segundos de cada pieza.
 MUSICA = {

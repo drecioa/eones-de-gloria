@@ -5,6 +5,7 @@ import tomas from './tomas.json' with { type: 'json' };
 import { ARMAS, ARMA_DE, EFECTOS_DE, FILOS, HABILIDADES, MALES, MUJERES, MUSICA, VOZ_DE, type Arma, type Grabacion, type Sonido } from './partitura.ts';
 import type { Evento } from './reglas/combate.ts';
 import { BARCOS } from './reglas/barcos.ts';
+import { HEROES } from './reglas/heroes.ts';
 
 const CLAVE = 'eones-de-gloria-sonido';
 const CANALES = ['musica', 'efectos'] as const;
@@ -105,7 +106,7 @@ const ladoDe = (q: Quien) => (q.bando ? 0.35 : -0.35);
 function deQuien(q: Quien, s: Sonido, a: Ajustes = {}) {
   const { id } = q.heroe, todo = { lado: ladoDe(q), ...a };
   if (s !== 'grito' && s !== 'esfuerzo' && s !== 'dolor' && s !== 'muerte') return suena(s, todo);
-  if (BARCOS[id]) return;
+  if (!HEROES[id]) return; // ni los barcos ni las aeronaves gritan
   suena(VOZ_DE[id] ?? `${s}-${MUJERES.has(id) ? 'm' : 'h'}`, { ...todo, ritmo: (a.ritmo ?? 1) * (0.92 + (huella(id) % 17) / 100) });
 }
 
@@ -145,14 +146,17 @@ export function sonar(e: Evento, unidades: Quien[]) {
     case 'refuerzo': deQuien(unidades[e.a], 'contramaestre'); deQuien(unidades[e.a], 'remos', { tras: 0.4 }); break;
     case 'derrota': {
       const q = unidades[e.a];
-      if (!BARCOS[q.heroe.id]) { deQuien(q, 'muerte', { hueco: 0.3 }); break; }
-      // Un barco no grita: revienta, cruje y se hunde.
+      if (HEROES[q.heroe.id]) { deQuien(q, 'muerte', { hueco: 0.3 }); break; }
       deQuien(q, 'explosion');
+      if (!BARCOS[q.heroe.id]) { deQuien(q, 'silbido', { tras: 0.4, ritmo: 0.7 }); break; }
+      // Un barco, además, cruje y se hunde.
       deQuien(q, 'madera', { tras: 0.3 });
       deQuien(q, 'crujido', { tras: 0.8 });
       deQuien(q, 'chapoteo', { tras: 1.6, ritmo: 0.7 });
       break;
     }
+    case 'altura': deQuien(unidades[e.a], e.causa === 'pica' || e.causa === 'barrena' ? 'silbido' : 'viento', { hueco: 0.5, vol: 0.8, ritmo: e.causa === 'sube' ? 1.25 : 0.8 }); break;
+    case 'marca': if (e.altura !== null) suena('silbato', { lado: 0.35 }); break; // el zepelín siempre es del rival
     case 'revive': deQuien(unidades[e.a], 'revive'); break;
   }
 }

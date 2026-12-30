@@ -5,15 +5,18 @@ import { GLTFLoader, type GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import {
-  actuar, crearBatalla, decidir, empezarTurno, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos,
+  PICADO, REMONTAR, actuar, crearBatalla, decidir, empezarTurno, factorAltura, impide, objetivoInicial, objetivos, ordenDeTurnos, reforzar, refuerzos,
   type Batalla, type Efecto, type Miembro, type Unidad,
 } from '../reglas/combate.ts';
 import { recargaReal, textoDe } from '../reglas/habilidades.ts';
+import { ALTURAS, AL_REMONTAR, PICADO_DANO, PICADO_RECARGA, cielo } from '../reglas/aeronaves.ts';
 import { EN_LINEA } from '../reglas/barcos.ts';
 import { aroUrl, medallonUrl } from '../arte/medallon.ts';
-import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
+import { iconoBasico, iconoHabilidad, iconoManiobra, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido } from '../sonido.ts';
-import type { Campo } from '../reglas/campana.ts';
+import type { Campo, Frente } from '../reglas/campana.ts';
+import { jugarAereo, mostrar } from './aereo.ts';
+import { Aeronave } from './aeronave.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararBateria } from './bateria.ts';
 import { prepararCanon } from './canon.ts';
@@ -26,7 +29,7 @@ import { prepararTriplano } from './triplano.ts';
 import { prepararTrirreme } from './trirreme.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
-import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
+import { ajustar, cambiarTiempo, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
 import { FICHAS, FONDEOS, PUESTOS } from './fichas.ts';
 import { prepararLancha } from './lancha.ts';
 import { Luchador } from './luchador.ts';
@@ -42,8 +45,8 @@ export interface DatosBatalla {
   nombre: string;
   aliados: Miembro[];
   enemigos: Miembro[];
-  /** En el mar pelean dos flotas; en tierra, dos equipos. */
-  naval: boolean;
+  /** En tierra pelean dos equipos; en el mar, dos flotas, y en el aire, dos escuadrillas o una escuadrilla y el zepelín. */
+  frente: Frente;
   /** Dónde se pelea: decide el decorado. */
   campo: Campo;
   hud: HTMLElement;
@@ -117,7 +120,7 @@ const modelos = new Map<string, GLTF>(), cargador = new GLTFLoader().setMeshoptD
 
 /** Carga los modelos que falten y coloca a todos en el campo. */
 async function formar(avance: HTMLElement) {
-  const ids = new Set([...datos.aliados, ...datos.enemigos].map((m) => m.id));
+  const enElAire = datos.frente === 'aire', ids = new Set(enElAire ? [] : [...datos.aliados, ...datos.enemigos].map((m) => m.id)); // las aeronaves aún no tienen modelo: aeronave.ts las hace con formas simples
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
@@ -149,7 +152,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.length) contar();
   await Promise.all(faltan.map(async (id) => {
     const m = await cargador.loadAsync(`modelos/${id}.glb`);
-    if (datos.naval) aparejar(m.scene);
+    if (datos.frente === 'mar') aparejar(m.scene);
     modelos.set(id, m);
     listos++;
     contar();
@@ -164,9 +167,10 @@ async function formar(avance: HTMLElement) {
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
   const usados = new Set<string>();
   campo.luchadores = batalla.unidades.map((u) => {
+    if (enElAire) return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0));
     const { id } = u.heroe, { scene: raiz, animations } = modelos.get(id)!, repetido = usados.has(id);
     usados.add(id);
-    if (datos.naval) return new Nave(u, raiz, FONDEOS[u.bando][u.n - (u.bando ? datos.aliados.length : 0)]);
+    if (datos.frente === 'mar') return new Nave(u, raiz, FONDEOS[u.bando][u.n - (u.bando ? datos.aliados.length : 0)]);
     return new Luchador(u, repetido ? gemelo(raiz) : raiz, animations, { ...FICHAS[id], puesto: PUESTOS[u.bando][sitios[u.bando].indexOf(u)] });
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
@@ -203,10 +207,10 @@ export async function combatir(d: DatosBatalla) {
   campo.luchadores = [];
   for (const o of [...scene.children]) if (fijos.has(o)) o.visible = fijos.get(o)!; else scene.remove(o);
   document.querySelector('#numeros')!.replaceChildren();
-  Object.assign(piso, d.naval ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : { y: 0.02, k: 1 });
+  Object.assign(piso, { y: 0.02, k: 1, aire: false }, d.frente === 'mar' ? { y: 0.2, polvo: '#dfe9ec', k: 1.7 } : d.frente === 'aire' ? { k: 1.7, aire: true } : {});
   empezarCampo();
   ponerCampo(d.campo);
-  lienzo.setAttribute('aria-label', d.naval ? 'Batalla naval entre dos escuadras' : 'Campo de batalla');
+  lienzo.setAttribute('aria-label', { tierra: 'Campo de batalla', mar: 'Batalla naval entre dos escuadras', aire: 'Batalla aérea' }[d.frente]);
   d.hud.innerHTML = '<p class="hud-carga" role="status"></p>';
   renderer.setAnimationLoop(latido);
   try {
@@ -220,9 +224,10 @@ export async function combatir(d: DatosBatalla) {
 }
 
 async function bucle() {
+  const representar = { tierra: jugar, mar: jugarNaval, aire: jugarAereo }[datos.frente], contar = datos.frente === 'aire' ? mostrar : aplicar;
   await espera(0.6);
   while (batalla.ganador === null) {
-    await aplicar(empezarTurno(batalla));
+    await contar(empezarTurno(batalla));
     const u = batalla.activa as Unidad | null;
     sincronizar();
     if (!u) break; // alguien ha caído por el veneno y se ha acabado
@@ -230,7 +235,7 @@ async function bucle() {
     decir(`Turno de ${u.heroe.nombre}.`);
     const d = u.bando === 1 || auto ? (await espera(0.35), decidir(batalla, u)) : await pedirDecision(u);
     if (d.refuerzo) await entrarDeRefuerzo(reforzar(batalla, d.refuerzo), u, huecoEnLinea(u.bando, d.refuerzo));
-    else await (datos.naval ? jugarNaval : jugar)(actuar(batalla, d.habilidad, d.objetivo), u, d.habilidad, d.objetivo);
+    else await representar(actuar(batalla, d.habilidad, d.objetivo), u, d.habilidad, d.objetivo);
     comprobar();
     pintarHud();
     await espera(0.12);
@@ -274,10 +279,10 @@ function pedirDecision(u: Unidad) {
   });
 }
 
-/** 0 es el básico y 1 la primera especial, como en `actuar`. */
+/** 0 es el básico y 1 la primera especial; las maniobras de las aeronaves, `PICADO` y `REMONTAR`: como en `actuar`. */
 function elegir(habilidad: number) {
   const u = batalla.activa;
-  if (!decision || !u || !objetivo || (habilidad && (u.efectos.silencio || u.recargas[habilidad - 1] !== 0))) return;
+  if (!decision || !u || !objetivo || (habilidad < 0 ? u.altura === undefined || impide(u, habilidad) : habilidad && (u.efectos.silencio || u.recargas[habilidad - 1] !== 0))) return;
   decision({ habilidad, objetivo });
 }
 
@@ -293,8 +298,9 @@ function apuntar(o: Unidad) {
 function tecla(e: KeyboardEvent) {
   const u = batalla.activa;
   if (!decision || !u || enPausa) return;
-  // 1 es el básico y del 2 en adelante, las especiales.
-  if (e.key >= '1' && e.key <= '9') elegir(Number(e.key) - 1);
+  // 1 es el básico; del 2 en adelante, las especiales, y después, las maniobras.
+  const n = Number(e.key) - 1, sobra = n - u.heroe.especiales.length;
+  if (e.key >= '1' && e.key <= '9') { if (sobra <= 2) elegir(sobra > 0 ? -sobra : n); }
   else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
     const validos = objetivos(batalla, u);
     const i = validos.indexOf(objetivo!) + (e.key === 'ArrowRight' ? 1 : validos.length - 1);
@@ -311,12 +317,15 @@ function cuadro(real: number) {
   for (const l of campo.luchadores) l.actualizar(dt, l.u === activa);
   for (const [aro, u] of [[aroActivo, activa], [aroObjetivo, decision ? objetivo : null]] as const) {
     const l = u && campo.luchadores[u.n];
-    aro.visible = !!l && l.raiz.position.y < 2; // no sigue por el suelo a quien va volando
-    if (l) aro.position.copy(l.raiz.position).setY(piso.y + 0.01);
+    aro.visible = !!l && (piso.aire || l.raiz.position.y < 2); // no sigue por el suelo a quien va volando
+    if (l) aro.position.copy(l.raiz.position).setY((piso.aire ? l.raiz.position.y - 1 : piso.y) + 0.01);
   }
-  aroActivo.scale.setScalar((datos.naval ? 5 : 1.5) + 0.1 * Math.sin(mundo.t * 5));
-  aroObjetivo.scale.setScalar(datos.naval ? 5 : 1.7);
-  if (datos.naval) {
+  aroActivo.scale.setScalar((datos.frente === 'tierra' ? 1.5 : piso.aire ? 3 : 5) + 0.1 * Math.sin(mundo.t * 5));
+  aroObjetivo.scale.setScalar(datos.frente === 'tierra' ? 1.7 : piso.aire ? 3 : 5);
+  if (piso.aire) {
+    const c = cielo(batalla.acciones);
+    cambiarTiempo(c.activo ? c.id : undefined, dt);
+  } else if (datos.frente === 'mar') {
     soplar();
     oleaje();
     actualizarMar(renderer, dt);
@@ -359,15 +368,15 @@ function mantener(texto: () => string, deBoton: boolean) {
 function ayudaDe(u: Unidad) {
   const efectos = (Object.keys(EFECTOS) as Efecto[]).filter((e) => u.efectos[e])
     .map((e) => `${EFECTOS[e]} (${e === 'frenesi' || e === 'sangrado' ? `× ${u.efectos[e]}` : turnos(u.efectos[e]!)}): ${DESCRIPCION_EFECTO[e]}.`);
-  return `${u.heroe.nombre}, nivel ${u.nivel}\n${efectos.join('\n') || 'Sin efectos de estado.'}`;
+  return `${u.heroe.nombre}, nivel ${u.nivel}${u.altura === undefined ? '' : `\nAltura: ${ALTURAS[u.altura]}`}\n${efectos.join('\n') || 'Sin efectos de estado.'}`;
 }
 
 const rayo = new THREE.Raycaster(), caja = new THREE.Box3(), punto = new THREE.Vector2();
 /** Quién hay bajo el puntero, el más cercano a la cámara. */
 function bajoElPuntero(e: PointerEvent) {
-  const r = lienzo.getBoundingClientRect(), talla = datos.naval ? v3(3, 2.6, 1.6) : v3(1, 2.4, 1);
+  const r = lienzo.getBoundingClientRect(), enMar = datos.frente === 'mar', talla = enMar ? v3(3, 2.6, 1.6) : v3(1, 2.4, 1);
   rayo.setFromCamera(punto.set(((e.clientX - r.left) / r.width) * 2 - 1, 1 - ((e.clientY - r.top) / r.height) * 2), camera);
-  return campo.luchadores.filter((l) => !l.caido && rayo.ray.intersectsBox(caja.setFromCenterAndSize(l.pecho(datos.naval ? 1.2 : 1.1), talla)))
+  return campo.luchadores.filter((l) => !l.caido && rayo.ray.intersectsBox(caja.setFromCenterAndSize(l.pecho(enMar ? 1.2 : 1.1), l instanceof Aeronave ? l.talla : talla)))
     .sort((a, b) => a.raiz.position.distanceTo(camera.position) - b.raiz.position.distanceTo(camera.position))[0]?.u;
 }
 function escucharCampo(signal: AbortSignal) {
@@ -405,6 +414,7 @@ function montarHud() {
       </button>
       <button data-a="rapido" aria-pressed="false" aria-label="Doble velocidad" title="Doble velocidad">${icono('M3 5l9 7-9 7zM12 5l9 7-9 7z')}</button>
     </div>
+    ${datos.frente === 'aire' ? '<div class="hud-cielo" role="status"></div>' : ''}
     <section class="hud-objetivo" aria-label="Enemigo elegido" hidden>
       <div><b></b><div class="prot"><i class="extra"></i><i></i></div><div class="vida"><i></i></div><div class="minis"></div></div>
       <figure><span class="medallon"><img alt=""><img class="aro" alt=""></span><figcaption class="nivel"></figcaption></figure>
@@ -458,6 +468,7 @@ function montarHud() {
     switch (boton.dataset.a) {
       case 'basico': elegir(0); break;
       case 'especial': elegir(Number(boton.dataset.n)); break;
+      case 'maniobra': elegir(Number(boton.dataset.n)); break;
       case 'refuerzo': {
         const u = batalla.unidades[Number(boton.dataset.n)];
         if (decision && objetivo && refuerzos(batalla).includes(u)) decision({ habilidad: 0, objetivo, refuerzo: u });
@@ -491,6 +502,7 @@ function montarHud() {
 
 function pintarHud() {
   const hud = datos.hud;
+  pintarCielo();
   const botones = hud.querySelector<HTMLElement>('.hud-botones'), pasivas = hud.querySelector<HTMLElement>('.hud-pasivas'), panelMio = hud.querySelector<HTMLElement>('.hud-mio');
   if (!botones || !pasivas || !panelMio) return;
   const toca = !!decision && !!batalla.activa;
@@ -504,9 +516,31 @@ function pintarHud() {
   panelMio.querySelector('b')!.textContent = m.heroe.nombre;
   ponerHabilidades(m, pasivas, botones);
   // aria-disabled y no disabled: un botón desactivado no recibe la pulsación larga que explica la habilidad.
-  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || (i > 0 && (!!m.efectos.silencio || m.recargas[i - 1] > 0)))));
+  [...botones.children].forEach((boton, i) => boton.setAttribute('aria-disabled', String(!toca || ((boton as HTMLElement).dataset.a === 'maniobra' ? !!impide(m, Number((boton as HTMLElement).dataset.n)) : i > 0 && (!!m.efectos.silencio || m.recargas[i - 1] > 0)))));
   pintarReserva(toca);
   pintarObjetivo();
+}
+
+/** En una batalla aérea: el tiempo que hace o el que viene, la altura que va a bombardear el zepelín y, sobre cada rival, por cuánto multiplica el daño la diferencia de alturas. */
+function pintarCielo() {
+  const caja = datos.hud.querySelector<HTMLElement>('.hud-cielo'), activa = decision && batalla.activa;
+  if (!caja) return;
+  const c = cielo(batalla.acciones), m = batalla.marcada ?? null, cuando = c.faltan === 1 ? 'en el próximo turno' : `en ${turnos(c.faltan)}`;
+  const html = `<p class="${c.activo ? 'activo' : ''}"><b>${c.activo ? c.nombre : `${c.nombre} ${cuando}`}</b><small>${c.texto[0].toUpperCase()}${c.texto.slice(1)}.${c.activo ? ` Acaba ${cuando}.` : ''}</small></p>` +
+    (m === null ? '' : `<p class="bombas"><b>Bombas a: ${ALTURAS[m]}</b><small>Sal de esa altura o rompe la góndola de bombas.</small></p>`);
+  if (caja.dataset.html !== html) caja.innerHTML = caja.dataset.html = html; // solo si cambia, para que un lector de pantalla no lo repita
+  const validos = activa ? objetivos(batalla, activa) : [];
+  for (const l of campo.luchadores) {
+    const f = activa ? factorAltura(batalla, activa, l.u) : 1;
+    l.aviso = l.u.bando === 0 ? (m !== null && l.u.altura === m ? ['¡Bombas!', '#ff6a5a'] : null)
+      : !activa ? null : l.u.puesto === 'cubierto' ? ['Protegido', '#cfd3dd'] : validos.includes(l.u) && f !== 1 ? [`×${f.toLocaleString('es', { maximumFractionDigits: 2 })}`, f > 1 ? '#7be08a' : '#ff9a8a'] : null;
+  }
+}
+/** Qué hace una maniobra, para su botón. */
+function textoManiobra(u: Unidad, cual: number) {
+  const no = impide(u, cual);
+  return (cual === PICADO ? `Picado: un ataque con un ${Math.round(PICADO_DANO * 100)}% del daño básico y una altura menos. Recarga: ${turnos(PICADO_RECARGA)}.` : `Remontar: sube una altura sin atacar y conserva un ${AL_REMONTAR}% de medidor de turno.`)
+    + (no ? ` ${no}.` : ` Pasaría a volar en: ${ALTURAS[u.altura! + (cual === PICADO ? -1 : 1)]}.`);
 }
 
 /** Los barcos del jugador que esperan en la reserva. Se pueden llamar en el turno del buque insignia, con un hueco en la línea. */
@@ -532,8 +566,8 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
   // Los botones solo se rehacen al cambiar de héroe, para no quitarle el foco ni la explicación al que se está usando.
   if (botones.dataset.heroe !== h.id) {
     botones.dataset.heroe = h.id;
-    const boton = (a: string) => `<button ${mini ? 'class="mini"' : `data-a="${a}"`}><img alt=""><span class="cuenta"></span>${datos.naval && !mini ? '<small></small>' : ''}</button>`; // los barcos aún comparten icono: sus botones llevan el nombre
-    botones.innerHTML = boton('basico') + h.especiales.map((_, i) => boton(`especial" data-n="${i + 1}`)).join('');
+    const boton = (a: string) => `<button ${mini ? 'class="mini"' : `data-a="${a}"`}><img alt=""><span class="cuenta"></span>${datos.frente !== 'tierra' && !mini ? '<small></small>' : ''}</button>`; // los barcos y las aeronaves aún comparten icono: sus botones llevan el nombre
+    botones.innerHTML = boton('basico') + h.especiales.map((_, i) => boton(`especial" data-n="${i + 1}`)).join('') + (u.altura === undefined || mini ? '' : [PICADO, REMONTAR].map((m) => boton(`maniobra" data-n="${m}`)).join(''));
     pasivas.innerHTML = '<button class="mini" data-a="pasiva"><img alt=""></button>'.repeat(h.talentos.length);
   }
   const poner = (boton: Element, src: string, texto: string) => {
@@ -542,7 +576,12 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
     boton.setAttribute('aria-label', texto);
   };
   poner(botones.children[0], iconoBasico(h.id), `${h.basica.nombre} (básico): ${textoDe(h.basica, u.habilidades[0])}`);
-  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1].nombre : h.basica.nombre; });
+  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1]?.nombre ?? (i === botones.children.length - 1 ? 'Remontar' : 'Picado') : h.basica.nombre; });
+  for (const x of botones.querySelectorAll<HTMLElement>('[data-a=maniobra]')) {
+    const cual = Number(x.dataset.n);
+    poner(x, iconoManiobra(cual === PICADO), textoManiobra(u, cual));
+    x.querySelector('.cuenta')!.textContent = cual === PICADO && u.picado ? String(u.picado) : '';
+  }
   h.especiales.forEach((e, i) => {
     const boton = botones.children[i + 1], r = u.recargas[i];
     poner(boton, iconoHabilidad(e.id), `${e.nombre}${e.definitiva ? ' (definitiva)' : ''}: ${textoDe(e, u.habilidades[i + 1])}` + (e.definitiva ? (r > 0 ? ` Se carga con los turnos de sus barcos: faltan ${r}.` : ' Cargada.') : r > 0 ? ` En recarga: ${turnos(r)}.` : ` Recarga: ${turnos(recargaReal(e, u.habilidades[i + 1] ?? 0))}.`) + (u.efectos.silencio ? ' Bloqueada por el Silencio.' : ''));

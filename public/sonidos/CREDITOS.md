@@ -21,6 +21,7 @@ Grabaciones y músicas de [Freesound](https://freesound.org/). Todas están modi
 | amb-mar | [Pirate Ship at Bay.wav](https://freesound.org/people/CGEffex/sounds/93678/) | CGEffex | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
 | dados | [Dice Roll.mp3](https://freesound.org/people/LoafDV/sounds/94031/) | LoafDV | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | desenvainar | [unsheath_sword.wav](https://freesound.org/people/Qat/sounds/107589/) | Qat | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
+| amb-cielo | [wind_howl2_stereo.wav](https://freesound.org/people/swiftoid/sounds/117611/) | swiftoid | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | remache | [Estlack_pneumatic_rattly_1.aif](https://freesound.org/people/estlacksensory/sounds/118726/) | estlacksensory | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
 | campana | [enkhuizen catholic church.wav](https://freesound.org/people/odilonmarcenaro/sounds/120833/) | odilonmarcenaro | [CC0](https://creativecommons.org/publicdomain/zero/1.0/) |
 | lentitud | [Slowdown_Short_Down.wav](https://freesound.org/people/anomalous_underdog/sounds/123437/) | anomalous_underdog | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |

@@ -142,7 +142,7 @@ for (const nivel of [1, 13, NIVEL_MAX]) {
 }
 
 // Batallas aéreas: la campaña con la escuadrilla de salida, y cuánto gana la escuadrilla que lleva a cada aeronave. Menos batallas, porque el automático prueba cada jugada.
-const VUELOS = 1000, SALEN = progresoNuevo().escuadrilla;
+const VUELOS = 300, SALEN = progresoNuevo().escuadrilla;
 console.log(`\nCampaña aérea: la escuadrilla de salida en automático, al nivel de la batalla, ${VUELOS} batallas. Sin mejoras y con las mismas que el enemigo`);
 for (const b of CAMPANA_AEREA) {
   medir(b.nombre, SALEN.map((id) => ({ id, nivel: b.nivel })), enemigosDe(b), VUELOS);

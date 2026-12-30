@@ -28,12 +28,12 @@ const QUIEN_LLEVA: Partial<Record<Arma, string>> = {
     'bismarck constantino belisario nevski pedro grant napoleon carlomagno dartagnan enrique nelson wellington mehmed jenizaro barbarroja almanzor clewbay',
   daga: 'cleopatra loki teodora ana',
   lanza: 'atenea leonidas mirmidon odin valquiria tomoe almogavar quijote tercio ciro inmortal guanyu terracota boudica cuchulainn teutonico brigada tariq',
-  maza: 'hercules anubis thor khutulun enkidu rostam marduk hospitalario ilia',
-  palo: 'jerjes hammurabi wukong federico justiniano ivan luis soliman abderraman tudor',
+  maza: 'sleipnir hercules anubis thor khutulun enkidu rostam marduk hospitalario ilia',
+  palo: 'nube jerjes hammurabi wukong federico justiniano ivan luis soliman abderraman tudor',
   martillo: 'hefesto', hacha: 'cuauhtemoc ragnar escudera druida gilgamesh ricardo varego lincoln drakkar', sierra: 'matasanos', mordisco: 'momia', zarpa: 'jaguar', cuervo: 'morrigan', serpiente: 'medusa',
-  arco: 'gengis ramses arquero jinete subotai ishtar dromon', kunai: 'ninja', remache: 'rosie',
-  mosquete: 'marine', pistola: 'lezo drake sherman eisenhower patton macarthur', rafaga: 'baronrojo', canon: 'galicia venganza goldenhind shtandart',
-  rayo: 'zeus', fuego: 'huitzilopochtli', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama isabel', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
+  arco: 'gengis ramses arquero jinete subotai ishtar dromon simurgh', kunai: 'ninja planeador', remache: 'rosie',
+  mosquete: 'marine globo', pistola: 'lezo drake sherman eisenhower patton macarthur', rafaga: 'baronrojo triplano b17 gondola', canon: 'galicia venganza goldenhind shtandart bombas',
+  rayo: 'zeus carro', fuego: 'huitzilopochtli zepelin', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama isabel', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
   papel: 'catalina richelieu averroes', verso: 'wallada derviche', himno: 'enheduanna', canto: 'hildegarda tubman', tambor: 'chamana',
   espolon: 'argo', jabalinas: 'trirreme', garfios: 'naglfar', cohetes: 'juncorojo',
 };
@@ -97,6 +97,9 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   'Cerrar la bocana': { suena: ['cadenas', 'redoble'] }, 'Andanada de Cartagena': { suena: ['corneta'], arma: 'canon' }, 'Código de la flota': { suena: ['gong'] }, 'Abordaje general': { suena: ['gong', 'tropa'] }, 'Falsa bandera': { suena: ['humo', 'crujido'] },
   'Espolón de bronce': { suena: ['shofar', 'remos'], arma: 'espolon' }, 'Fuego a discreción': { suena: ['contramaestre'], arma: 'canon' }, 'Golpe de mano': { suena: ['contramaestre'], arma: 'mosquete' }, 'Muro de remos': { suena: ['remos', 'gaita'] }, 'Al abordaje': { suena: ['cuerno', 'tropa'] },
   'Niebla de Hel': { suena: ['lobo', 'crujido'], arma: 'oscuro' }, 'Remeros de leyenda': { suena: ['remos', 'arpa'] }, 'Fuego griego': { suena: ['fuego'], arma: 'fuego' }, Zafarrancho: { suena: ['contramaestre', 'redoble'] },
+  // Aeronaves.
+  'Giro Immelmann': { suena: ['avion'] }, 'Galope de Sleipnir': { suena: ['galope', 'relincho'] }, 'Soltar lastre': { suena: ['corneta', 'viento'] }, 'Bastón de los mares': { suena: ['gong'] }, 'Truenos del carro': { suena: ['trueno'] },
+  'Pluma del Simurgh': { suena: ['alas', 'aguila'] }, Bombardeo: { suena: ['silbato'], arma: 'canon' }, 'Viento de la sierra': { suena: ['viento', 'laud'] }, 'Cortina de fuego': { suena: ['silbato'] },
 };
 
 /** Lo que se oye al ganar cada efecto, y a qué ritmo: por debajo de 1, más grave. */
@@ -105,10 +108,10 @@ export const EFECTOS_DE: Record<Efecto, [Sonido, number?]> = {
   aturdimiento: ['mareo'], veneno: ['veneno'], brecha: ['acero', 0.7], marca: ['silbido'], lentitud: ['lentitud'], debilidad: ['perjuicio'], silencio: ['perjuicio', 0.8], herida: ['sangre'], maldicion: ['oscuro'], miedo: ['susurro', 0.8], quemadura: ['fuego'], condena: ['campana', 0.65], sangrado: ['sangre'],
 };
 /** Daño que no viene de un golpe. */
-export const MALES = { veneno: 'veneno', quemadura: 'fuego', sangrado: 'sangre', condena: 'oscuro' } satisfies Record<string, Grabacion>;
+export const MALES = { veneno: 'veneno', quemadura: 'fuego', sangrado: 'sangre', condena: 'oscuro', rayo: 'rayo' } satisfies Record<string, Grabacion>;
 
 /** Música de los menús y de cada campo: suena la primera y siguen las demás, en bucle. */
 export const MUSICA: Record<'menu' | Campo, string[]> = {
   menu: ['menu-1', 'menu-2'], templo: ['epica-2', 'epica-1', 'epica-3'], castillo: ['norte', 'epica-1'], nieve: ['norte', 'epica-3'], desierto: ['desierto', 'epica-2'], estepa: ['estepa', 'epica-3'],
-  selva: ['selva', 'estepa'], jardin: ['oriente-2', 'oriente-1'], frente: ['frente-1', 'frente-2'], mar: ['mar', 'epica-1'],
+  selva: ['selva', 'estepa'], jardin: ['oriente-2', 'oriente-1'], frente: ['frente-1', 'frente-2'], mar: ['mar', 'epica-1'], cielo: ['epica-3', 'epica-2'],
 };

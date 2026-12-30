@@ -576,9 +576,12 @@ const CON_RETRATO = new Set(('aquiles medusa cleopatra anubis odin tomoe ' +
   'lincoln grant sherman tubman brigada eisenhower patton macarthur marine rosie napoleon luis carlomagno richelieu dartagnan tudor enrique nelson wellington nightingale soliman mehmed jenizaro barbarroja derviche abderraman almanzor tariq wallada averroes ' +
   'galicia juncorojo trirreme venganza goldenhind clewbay drakkar naglfar argo dromon barcasolar shtandart').split(' '));
 
-export const medallonUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}-medallon.webp` : url(medallonSvg(h)));
+/** De quién es el retrato: una aeronave que aún no tiene el suyo enseña el de su capitán. */
+const retratado = (h: Heroe) => (CON_RETRATO.has(h.id) ? h.id : 'capitan' in h ? String(h.capitan) : '');
+
+export const medallonUrl = (h: Heroe) => (retratado(h) ? `retratos/${retratado(h)}-medallon.webp` : url(medallonSvg(h)));
 /** El retrato pintado, o el busto dibujado con fondo transparente, para las tarjetas grandes. */
-export const retratoUrl = (h: Heroe) => (CON_RETRATO.has(h.id) ? `retratos/${h.id}.webp` : url(svg(busto(h))));
+export const retratoUrl = (h: Heroe) => (retratado(h) ? `retratos/${retratado(h)}.webp` : url(svg(busto(h))));
 
 /** Grados de equipamiento, del I al X: nombre y color del aro. El adorno cambia cada tres grados, para no depender solo del color. */
 export const GRADOS = [

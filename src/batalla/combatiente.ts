@@ -1,6 +1,7 @@
 // Lo que comparten personajes y barcos: vida, barras, efectos y números que suben.
 import * as THREE from 'three';
 import { iconoEfecto } from '../arte/iconos.ts';
+import type { Altura } from '../reglas/aeronaves.ts';
 import type { Efecto, Unidad } from '../reglas/combate.ts';
 import { v3 } from './efectos.ts';
 import { camera, lejos, renderer, scene } from './escenario.ts';
@@ -38,6 +39,13 @@ export abstract class Combatiente {
   /** El medidor de turno la última vez que se miró, para avisar de lo que gana o pierde. */
   barra = 0;
   protected mallas: { o: THREE.Mesh; propio: THREE.MeshStandardMaterial; /** Color de `propio` y si se mezcla con lo de detrás (el pelo, por ejemplo), como vienen en el modelo. */ tono: THREE.Color; mezcla: boolean; piedra?: THREE.MeshStandardMaterial }[] = [];
+  /** Altura a la que se ve volar a una aeronave: la enseñan tres casillas junto a sus barras. Las góndolas y los motores del zepelín van con la del globo. */
+  altura?: Altura;
+  casillas = false;
+  /** La altura que va a bombardear el zepelín: su casilla sale en rojo. */
+  bombas: Altura | null = null;
+  /** Texto corto sobre las barras y su color: por cuánto multiplica el daño la altura. */
+  aviso: [texto: string, color: string] | null = null;
   private lienzo = document.createElement('canvas');
   private textura = new THREE.CanvasTexture(this.lienzo);
   readonly barras = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textura, depthTest: false, fog: false, toneMapped: false }));
@@ -112,15 +120,15 @@ export abstract class Combatiente {
   private pintarBarras(turno: number) {
     const { u } = this, activos = (Object.keys(EFECTOS) as Efecto[]).filter((e) => this.efectos[e]);
     const parte = this.vida / u.vidaMax, prot = u.proteccionMax ? this.proteccion / u.proteccionMax : 0;
-    const clave = [Math.round(parte * 300), Math.round(prot * 300), u.proteccionMax, Math.round(turno * 100), activos.map((e) => e + this.efectos[e])].join();
+    const clave = [Math.round(parte * 300), Math.round(prot * 300), u.proteccionMax, Math.round(turno * 100), this.casillas && this.altura, this.bombas, this.aviso, activos.map((e) => e + this.efectos[e])].join();
     if (clave === this.pintado) return; // subir la textura cuesta: solo cuando cambia algo
     this.pintado = clave;
     const g = this.lienzo.getContext('2d')!;
     g.clearRect(0, 0, 256, 116);
     // A partir de cinco encogen, para que quepan todos.
-    const lado = Math.min(54, 252 / activos.length - 2);
+    const hueco = this.aviso ? 150 : 252, lado = Math.min(54, hueco / activos.length - 2);
     activos.forEach((e, i) => {
-      const x = 128 + (i - activos.length / 2) * (lado + 4 * (lado / 54)), y = 55 - lado;
+      const x = 254 - hueco / 2 + (i - activos.length / 2) * (lado + 4 * (lado / 54)), y = 55 - lado;
       g.drawImage(iconos[e], x, y, lado, lado);
       g.font = `bold ${Math.max(22, lado * 0.55)}px system-ui, sans-serif`;
       g.lineWidth = 6;
@@ -130,19 +138,37 @@ export abstract class Combatiente {
       g.strokeText(n, x + lado * 0.63, 56);
       g.fillText(n, x + lado * 0.63, 56);
     });
+    if (this.aviso) {
+      g.font = 'bold 33px system-ui, sans-serif';
+      g.lineWidth = 7;
+      g.strokeStyle = '#0c0c12';
+      g.fillStyle = this.aviso[1];
+      g.strokeText(this.aviso[0], 4, 50);
+      g.fillText(this.aviso[0], 4, 50);
+    }
     g.fillStyle = '#0c0c12e6';
     const insignia = u.puesto === 'insignia'; // no se le puede atacar: solo enseña su turno
     const techo = insignia ? 98 : u.proteccionMax ? 64 : 78; // sin protección, su barra sobra
-    g.fillRect(4, techo, 248, 114 - techo);
-    const barra = (y: number, alto: number, k: number, color: string) => { g.fillStyle = color; g.fillRect(8, y, 240 * Math.max(0, Math.min(1, k)), alto); };
+    const izq = this.casillas ? 36 : 4, largo = 244 - izq;
+    if (this.casillas) for (const a of [0, 1, 2]) {
+      const y = 99 - a * 18;
+      g.fillStyle = '#0c0c12e6';
+      g.fillRect(4, y - 2, 30, 17);
+      g.fillStyle = a === this.altura ? '#ffd24a' : a === this.bombas ? '#ff3a2a' : '#5a6480';
+      g.fillRect(7, y, 24, 13);
+      if (a === this.altura && a === this.bombas) { g.fillStyle = '#ff3a2a'; g.fillRect(12, y + 3, 14, 7); }
+    }
+    g.fillStyle = '#0c0c12e6';
+    g.fillRect(izq, techo, 252 - izq, 114 - techo);
+    const barra = (y: number, alto: number, k: number, color: string) => { g.fillStyle = color; g.fillRect(izq + 4, y, largo * Math.max(0, Math.min(1, k)), alto); };
     if (!insignia) {
       // La protección extra, la que pasa de la del nivel, asoma en morado por la derecha.
       barra(68, 11, prot, '#b07cff');
       barra(68, 11, Math.min(prot, u.proteccionBase / (u.proteccionMax || 1)), '#d5e2f2');
       barra(82, 18, parte, colorVida(parte));
       g.fillStyle = '#0c0c12';
-      for (let p = SEGMENTO; p < u.proteccionMax; p += SEGMENTO) g.fillRect(7 + (240 * p) / u.proteccionMax, 68, 2, 11);
-      for (let p = SEGMENTO; p < u.vidaMax; p += SEGMENTO) g.fillRect(7 + (240 * p) / u.vidaMax, 82, 2, 18);
+      for (let p = SEGMENTO; p < u.proteccionMax; p += SEGMENTO) g.fillRect(izq + 3 + (largo * p) / u.proteccionMax, 68, 2, 11);
+      for (let p = SEGMENTO; p < u.vidaMax; p += SEGMENTO) g.fillRect(izq + 3 + (largo * p) / u.vidaMax, 82, 2, 18);
     }
     barra(104, 6, turno, u.bando ? '#ff9a5c' : '#58b4ff');
     this.textura.needsUpdate = true;
