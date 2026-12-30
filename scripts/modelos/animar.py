@@ -1222,7 +1222,7 @@ def pilota():
     """Sentado en la cabina, con la palanca en la derecha y las gafas caladas; mira abajo, a su presa, y luego remonta. Lo sube al triplano poderes.ts."""
     s = lambda **v: pose(**{**dict(calza=1, pel=V((0, .10, -.46)), pyaw=0, yaw=0, pit=4, hyaw=0, hpit=4, garraD=1, manoD=V((-.05, -.32, .98)), codoD=V((-.8, .5, -.4)), lanza=V((0, -.12, 1)), dedosD=V((.5, -1, 0)), manoI=V((.15, -.40, .86)), codoI=V((.7, .6, -.3)), asta=V((-.4, -1, .1)), dedosI=V((-.3, -.6, -.7)),
         pieI=V((.10, -.58, .06)), pieIy=0, pieD=V((-.10, -.58, .06)), pieDy=0), **v})
-    return [(0, s(pit=12, hpit=14)), (.7, s(pit=13, hpit=17, manoD=V((-.05, -.37, .97)))), (1.3, s(pit=-2, hpit=-6, manoD=V((-.05, -.24, .99)))), (1.9, s(pit=-4, hpit=-4, hyaw=8, manoD=V((-.07, -.24, .99)))), (4.5, s(hyaw=0))]
+    return [(0, s(pit=12, hpit=14)), (.4, s(pit=13, hpit=17, manoD=V((-.05, -.37, .97)))), (.75, s(pit=-2, hpit=-6, manoD=V((-.05, -.24, .99)))), (1.1, s(pit=-4, hpit=-4, hyaw=8, manoD=V((-.07, -.24, .99)))), (2.5, s(hyaw=0))]
 def descarga(): return [(0, BAJA), (.40, pose(**APUNTA)), (.93, pose(**APUNTA)), (1.0, pose(**{**APUNTA, 'pit': -3, 'manoD': V((-.10, -.17, 1.44)), 'lanza': V((.02, -1, .08))})), (1.35, pose(**APUNTA)), (1.9, BAJA)]
 GESTOS = {ordena: (2.3, 'batu suntzu chingshih drake guillermo sherman tudor enrique mehmed barbarroja'), triple: (2.2, 'dartagnan'), sema: (2.6, 'derviche'), tamborea: (2.3, 'chamana'), descarga: (1.9, 'jenizaro'),
           salto: (2.2, 'templario ragnar cuauhtemoc gilgamesh rostam godofredo varego ilia carlomagno'), combo: (2.1, 'cid loki musashi viriato mulan bonny molay ricardo bismarck federico belisario pedro almanzor'), estocada: (1.9, 'tomoe1 boudica mirmidon almogavar cuchulainn constantino grant napoleon nelson'), giro: (2., 'tomoe guanyu'), grito: (2.1, 'legionario momia escudera inmortal terracota pelayo khutulun enkidu vercingetorix grace teutonico ivan nevski brigada wellington tariq'),
@@ -1231,7 +1231,7 @@ for ps, (dur, ids) in GESTOS.items():
     for n in ids.split():
         if n.rstrip('1') == PERSONAJE: hacer(n, dur, ps())
 
-if PERSONAJE == 'baronrojo': hacer('baronrojo', 1.25, gafas(0)); hacer('pilota', 4.5, pilota()); hacer('aterriza', 1.25, gafas(1))
+if PERSONAJE == 'baronrojo': hacer('baronrojo', 1.25, gafas(0)); hacer('pilota', 2.5, pilota()); hacer('aterriza', 1.25, gafas(1))
 
 if SOLDADO or PERSONAJE == 'arcabucero':
     for a in [a for a in bpy.data.actions if a.name not in (('reposo', 'carrera', 'leonidas') if SOLDADO else ('reposo', 'marcha', 'arcabucero'))]: bpy.data.actions.remove(a)

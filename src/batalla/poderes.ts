@@ -444,7 +444,7 @@ function ametrallar(cae: THREE.Vector3, lado: number, destello: boolean, tierra 
   const sale = bocaTriplano(lado);
   if (destello) void fogonazo(sale, '#ffa04a', 30, 0.2);
   soltar(sale, { color: '#ffb35a', n: 7, fuerza: 5, vida: 0.16, tam: 0.16, hacia: cae.clone().sub(sale).normalize() });
-  const bala = sale.clone(), dura = sale.distanceTo(cae) / 24, grueso = cae.clone().sub(sale).cross(v3(0, 0.3, 1)).setLength(0.035); // de canto a la vista no se vería
+  const bala = sale.clone(), dura = sale.distanceTo(cae) / 32, grueso = cae.clone().sub(sale).cross(v3(0, 0.3, 1)).setLength(0.035); // de canto a la vista no se vería
   void estela(() => [bala.clone().add(grueso), bala.clone().sub(grueso)], '#ffc860', dura, 0.09);
   return durante(dura, (k) => bala.lerpVectors(sale, cae, k)).then(() => {
     if (tierra) { polvo(cae, 8, 2.4); soltar(cae, { color: '#6e655b', n: 9, fuerza: 1.6, sube: 3, vida: 0.5, tam: 0.13, hasta: 0.05, peso: 11, humo: true, alfa: 1 }); }
@@ -455,7 +455,7 @@ function ametrallar(cae: THREE.Vector3, lado: number, destello: boolean, tierra 
 async function rafaga(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   const s = l.u.bando ? -1 : 1, p = suelo(a).clone(), tapan = [l, ...companeros(l)].filter((x) => x.barras.visible), suave = THREE.MathUtils.smoothstep;
   for (const x of tapan) x.barras.visible = false; // taparían el brazo
-  const senala = (l.senala = { a: a.pecho(l.hueso('upperarm_r').y), k: 0 }), ENTRA = 0.25, SALE = 2.75;
+  const senala = (l.senala = { a: a.pecho(l.hueso('upperarm_r').y), k: 0 }), ENTRA = 0.6, SALE = 2.1;
   suena('avion', { ritmo: mundo.velocidad });
   const sitio = (k: number) => v3(p.x + s * (16 * k - 10.5), 2.8 + 7 * (k - 0.6) ** 2, -4 - 0.8 * k);
   const vuelo = cadaCuadro((dt) => {
@@ -468,9 +468,9 @@ async function rafaga(l: Luchador, a: Luchador, evs: Evento[], t: number) {
   let dichos = Promise.resolve();
   for (const [n, i] of golpes.entries()) {
     const tanda = evs.slice(n ? i : 0, golpes[n + 1]);
-    await espera(t + 0.95 + 0.24 * n - mundo.t);
+    await espera(t + 0.95 + 0.17 * n - mundo.t);
     adelantar(tanda);
-    for (const b of [1, 2]) void espera(b * 0.07).then(() => ametrallar(a.pecho(0.6 + 0.4 * b), b % 2 ? 1 : -1, false));
+    for (const b of [1, 2]) void espera(b * 0.055).then(() => ametrallar(a.pecho(0.6 + 0.4 * b), b % 2 ? 1 : -1, false));
     const bala = ametrallar(a.pecho(), -1, !n);
     dichos = Promise.all([dichos, bala]).then(() => aplicar(tanda, l));
   }
@@ -1736,20 +1736,20 @@ Object.assign(PODERES, {
     humo();
     await l.desvanecer(true);
     // Baja en picado, se endereza sobre el rival y remonta hasta salir por el otro lado.
-    const DURA = 3, DISPARA = 0.2, CALLA = 0.46, LLEGA = 0.6, t1 = mundo.t;
+    const DURA = 1.7, DISPARA = 0.2, CALLA = 0.46, LLEGA = 0.6, t1 = mundo.t;
     const sitio = (k: number) => v3(p.x + s * (17 * k - 10.2), 2.7 + 7 * (k - LLEGA) ** 2, -3.5 + 1.2 * (1 - k));
     let balas = 0, tiros = 0;
     suena('avion', { ritmo: mundo.velocidad });
     l.animar('pilota');
     l.arma(0.001); // el mapa se queda en tierra
     void l.desvanecer(false, 0.03);
-    const efectos = hasta(t1, DURA * CALLA + 0.15, evs).then(() => aplicar(evs, l));
+    const efectos = hasta(t1, DURA * CALLA + 0.12, evs).then(() => aplicar(evs, l));
     await cadaCuadro((dt) => {
       const k = (mundo.t - t1) / DURA;
       l.barras.visible = false;
       volar(sitio(k), sitio(k + 0.02), s * (0.45 - 0.15 * suave(k, 0.3, 0.55) + 0.25 * suave(k, 0.65, 1)), dt, l);
       if (k > DISPARA && k < CALLA && mundo.t > balas) { // la ráfaga levanta el suelo en una línea que acaba en el rival
-        balas = mundo.t + 0.07;
+        balas = mundo.t + 0.05;
         const av = (k - DISPARA) / (CALLA - DISPARA);
         void ametrallar(v3(p.x - s * 3.5 * (1 - av), av > 0.8 ? 1.2 : 0.05, p.z), tiros % 2 ? 1 : -1, !tiros++, av < 0.8);
       }
