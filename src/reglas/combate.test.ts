@@ -746,7 +746,7 @@ test('España: los once personajes hacen lo que dice su texto', () => {
   actuar(b, 1, b.unidades[3]);
   assert.equal(aq.efectos.veneno, 2);
 
-  // El Almogávar abre Brecha con el básico; el Tercio y Blas de Lezo reciben menos daño provocando o malheridos.
+  // El Almogávar abre Brecha con el básico; el Piquero de Tercio y Blas de Lezo reciben menos daño provocando o malheridos.
   b = crearBatalla(eq('almogavar agustina'), eq('hercules'), azar(55));
   b.activa = b.unidades[0];
   actuar(b, 0, b.unidades[2]);
@@ -904,6 +904,16 @@ test('energía: cada victoria o simulación la gasta, vuelve con el tiempo hasta
   assert.deepEqual([energia(p, t), energia(p, t + MS_POR_ENERGIA - 1000)], [0, 1]);
   assert.deepEqual([energia(p, t + 1e12), esperaEnergia(p, t + 1e12)], [ENERGIA_MAX, 0]);
   assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+});
+
+test('modo de pruebas: se lucha y se simula sin energía y sin gastarla, y se guarda', () => {
+  const p = { ...progresoNuevo(), energia: 3, energiaEn: 1e12, pruebas: true };
+  assert.ok(puedeLuchar(p, 1e12) && ganar(p, 0, 0, 1e12) && simular(p, 0, 1e12));
+  assert.deepEqual([p.energia, p.energiaEn], [3, 1e12]);
+  assert.deepEqual(leerProgreso(JSON.stringify(p)), p);
+  assert.equal(puedeLuchar({ ...p, pruebas: false }, 1e12), false);
+  // Los guardados anteriores al modo lo tienen apagado.
+  assert.equal(leerProgreso(JSON.stringify({ ...p, pruebas: undefined }))!.pruebas, false);
 });
 
 test('gemas: cada victoria da unas pocas, y cada estrella de batalla nueva y cada nivel de jugador pagan una sola vez', () => {

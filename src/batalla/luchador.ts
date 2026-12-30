@@ -64,7 +64,7 @@ export class Luchador extends Combatiente {
     for (const [n, a] of Object.entries(this.acciones)) if (!['reposo', 'carrera', 'aturdido', 'victoria'].includes(n)) a.setLoop(THREE.LoopOnce, 1).clampWhenFinished = true;
     this.actual = this.acciones.reposo.play();
     this.actual.time = Math.random() * 4; // que no respiren todos a la vez
-    this.mezclador.addEventListener('finished', () => this.descansar());
+    this.mezclador.addEventListener('finished', (e) => { if (e.action === this.actual) this.descansar(); }); // si ya está con otra cosa, no se la corta
   }
 
   // ---- Movimiento ----
@@ -102,15 +102,16 @@ export class Luchador extends Combatiente {
     let t = 0;
     return cadaCuadro((dt) => { this.girar(Math.atan2(p.x - this.raiz.position.x, p.z - this.raiz.position.z), dt); return (t += dt) > 0.3; });
   }
-  /** Corre hacia un punto hasta quedarse a `distancia` metros. */
-  async correr(meta: THREE.Vector3, distancia: number, prisa = 1) {
+  /** Corre hacia un punto hasta quedarse a `distancia` metros. Si arranca de parado, `acelera` son los segundos que tarda en coger velocidad, con el gesto que ya esté haciendo. */
+  async correr(meta: THREE.Vector3, distancia: number, prisa = 1, acelera = 0) {
     if (this.raiz.position.distanceTo(meta) <= distancia + 0.05) return;
-    this.animar('carrera');
+    if (!acelera) this.animar('carrera');
     this.acciones.carrera.timeScale = prisa; // las zancadas van al paso, para que los pies no patinen
     const media = this.acciones.carrera.getClip().duration / 2 / prisa; // lo que tarda en volver a pisar
-    let pisada = media; // el primer paso, nada más arrancar
+    let pisada = media - acelera, t = 0; // el primer paso, nada más arrancar
     await cadaCuadro((dt) => {
-      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = (this.ficha.paso ?? VELOCIDAD) * prisa * dt;
+      if (t < acelera && (t += dt) >= acelera) this.animar('carrera');
+      const hacia = meta.clone().sub(this.raiz.position), falta = hacia.length() - distancia, paso = (this.ficha.paso ?? VELOCIDAD) * prisa * dt * (acelera ? Math.min(1, t / acelera) : 1);
       this.girar(Math.atan2(hacia.x, hacia.z), dt);
       this.raiz.position.addScaledVector(hacia.normalize(), Math.min(falta, paso));
       if ((pisada += dt) > media) { pisada = 0; polvo(this.raiz.position, 2, 0.6); suena('pasos'); }
