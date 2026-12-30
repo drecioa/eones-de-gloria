@@ -5,6 +5,7 @@ import { K, actuar, cielo, decidir, factor, ganador, jugadas, nueva, siguiente }
 // ---- Comprobaciones ----
 {
   const b = nueva(1), [baron, , , wukong, thor] = b.unidades;
+  for (const u of b.unidades) u.alt = 1;
   b.activa = 0; thor.alt = 0;
   assert.equal(factor(b, baron, thor), 1.15);
   thor.prot = 10; thor.alt = 1;

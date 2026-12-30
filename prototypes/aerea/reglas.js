@@ -10,6 +10,8 @@ export const K = {
   calma: 6, dura: 5,   // turnos de calma y de cada cambio del cielo
   maxTurnos: 200,
 };
+/** Altura de salida de cada puesto: el primero en el centro, uno por arriba, otro por abajo y el último detrás. */
+const SALIDA = [1, 2, 0, 1];
 export const ALTURAS = ['Rasante', 'Cielo', 'Nubes'];
 export const CIELOS = [
   { id: 'tormenta', nombre: 'Tormenta', texto: `Quien empiece su turno en las nubes pierde un ${K.rayo * 100}% de su vida` },
@@ -26,16 +28,16 @@ const FICHAS = [
     u('wukong', 'Sun Wukong', 'Nube voladora', 950, 450, 230, 121, 'Bastón', { tipo: 'baston', nombre: 'Bastón de los mares', recarga: 3, texto: 'Ataca y hace caer una altura al enemigo' }),
   ],
   [
-    u('thor', 'Thor', 'Carro de machos cabríos', 950, 450, 281, 118, 'Mjölnir', { tipo: 'trueno', nombre: 'Trueno', recarga: 3, texto: 'Ataca con un 120% de daño y quita un 40% de medidor de turno' }),
-    u('rostam', 'Rostam', 'Simurgh', 1000, 450, 228, 119, 'Flecha', { tipo: 'cura', nombre: 'Pluma del Simurgh', recarga: 3, texto: 'Cura un 35% de vida al aliado más herido' }),
-    u('eisenhower', 'Eisenhower', 'Bombardero B-17', 1400, 700, 196, 100, 'Torretas', { tipo: 'bombardeo', nombre: 'Bombardeo', recarga: 3, texto: 'Ataca a todos los enemigos que vuelen más bajo que él' }, true),
-    u('abderraman', 'Abderramán III', 'Planeador de Ibn Firnás', 950, 450, 238, 122, 'Dardos', { tipo: 'viento', nombre: 'Viento de la sierra', recarga: 4, texto: 'Todos los enemigos que estén en las nubes caen una altura' }),
+    u('thor', 'Thor', 'Carro de machos cabríos', 950, 450, 265, 118, 'Mjölnir', { tipo: 'trueno', nombre: 'Trueno', recarga: 3, texto: 'Ataca con un 120% de daño y quita un 40% de medidor de turno' }),
+    u('rostam', 'Rostam', 'Simurgh', 1000, 450, 215, 119, 'Flecha', { tipo: 'cura', nombre: 'Pluma del Simurgh', recarga: 3, texto: 'Cura un 35% de vida al aliado más herido' }),
+    u('eisenhower', 'Eisenhower', 'Bombardero B-17', 1400, 700, 185, 100, 'Torretas', { tipo: 'bombardeo', nombre: 'Bombardeo', recarga: 3, texto: 'Ataca a todos los enemigos que vuelen más bajo que él' }, true),
+    u('abderraman', 'Abderramán III', 'Planeador de Ibn Firnás', 950, 450, 225, 122, 'Dardos', { tipo: 'viento', nombre: 'Viento de la sierra', recarga: 4, texto: 'Todos los enemigos que estén en las nubes caen una altura' }),
   ],
 ];
 
 export const nueva = (semilla) => ({
   semilla, turno: 0, activa: null, extra: 0,
-  unidades: FICHAS.flatMap((lado, bando) => lado.map((f, puesto) => ({ ...f, bando, puesto, n: bando * 4 + puesto, vidaMax: f.vida, protMax: f.prot, alt: 1, barra: 0, recEspecial: 0, recPicado: 0, provoca: 0 }))),
+  unidades: FICHAS.flatMap((lado, bando) => lado.map((f, puesto) => ({ ...f, bando, puesto, n: bando * 4 + puesto, vidaMax: f.vida, protMax: f.prot, alt: SALIDA[puesto], barra: 0, recEspecial: 0, recPicado: 0, provoca: 0 }))),
 });
 const azar = (b) => (b.semilla = (b.semilla * 48271) % 2147483647) / 2147483647;
 export const vivos = (b, bando) => b.unidades.filter((x) => x.vida > 0 && x.bando === bando);

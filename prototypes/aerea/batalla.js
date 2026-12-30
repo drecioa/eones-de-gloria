@@ -1,10 +1,9 @@
-// Lo que se ve de la batalla aérea. Todo son esferas y prismas cuadrangulares, y la cámara no se mueve: se mueve el mundo.
+// Lo que se ve de la batalla aérea. Todo son esferas y prismas cuadrangulares, y ni la cámara ni el escenario se mueven.
 import * as THREE from 'three';
 import { ACCIONES, ALTURAS, K, actuar, apunta, cielo, decidir, estima, factor, ganador, impide, nueva, objetivos, siguiente } from './reglas.js';
 
 const $ = (id) => document.getElementById(id);
 const v3 = (x, y, z) => new THREE.Vector3(x, y, z);
-const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---- Escena ----
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -37,35 +36,32 @@ const FORMAS = {
   abderraman: () => [...[1, -1].map((z) => caja('#f2ead2', [0.7, 0.06, 1.4], [0, 0.35, z * 0.72])), caja('#8a6238', [0.08, 0.1, 2.9], [0.36, 0.35, 0]), caja('#8a6238', [1.3, 0.07, 0.07], [-0.3, 0.3, 0]), caja('#2f7a52', [0.85, 0.28, 0.32], [-0.1, 0, 0]), bola('#d8a880', 0.18, [0.5, 0.08, 0]), caja('#f8f4e8', [0.26, 0.14, 0.3], [0.48, 0.25, 0])],
 };
 
-// El mundo y las nubes se alejan de la cámara, porque los dos bandos vuelan hacia ella. Todo va a la misma velocidad; el viento, más deprisa.
-const mundo = [];
+// El escenario, quieto: un río separa el territorio de cada bando, verde el del jugador y ocre el del rival.
 const azar = (a, b) => a + Math.random() * (b - a);
-const LARGO = 190, CERCA = 25;
-scene.add(caja('#6f9a58', [400, 1, 400], [0, -15, -90]));
 {
-  const colores = ['#5c8a4c', '#7a8a5a', '#8f8a78', '#a8886a', '#c0a884'];
-  for (let i = 0; i < 90; i++) {
-    const monte = Math.random() < 0.25, alto = monte ? azar(2, 6) : azar(0.5, 2.4), ancho = monte ? azar(5, 11) : azar(1.2, 4), x = monte ? azar(16, 75) * (i % 2 ? 1 : -1) : azar(-75, 75);
-    const m = caja(monte ? colores[i % 2] : colores[2 + (i % 3)], [ancho, alto, ancho], [x, -14.5 + alto / 2, 0]);
-    m.position.z = azar(CERCA - LARGO, CERCA); m.rotation.y = azar(0, 1.5); m.userData.ritmo = 13; mundo.push(m);
+  const SUELO = -14, TIERRAS = [{ lado: -1, suelo: '#6f9a58', monte: ['#4f7d4a', '#5f8c55'], casa: ['#b8b2a2', '#9aa3ad'] }, { lado: 1, suelo: '#c2a468', monte: ['#a87c4a', '#b98d58'], casa: ['#d8c090', '#a8583c'] }];
+  scene.add(caja('#3f7fb0', [16, 1, 400], [0, SUELO - 0.8, -90]));
+  for (const { lado, suelo, monte, casa } of TIERRAS) {
+    scene.add(caja(suelo, [200, 1, 400], [lado * 106, SUELO - 0.5, -90]));
+    // Montañas escalonadas a los lados y al fondo, y pueblos junto al río.
+    for (let i = 0; i < 13; i++) {
+      const x = lado * azar(26, 80), z = azar(-120, -25), alto = azar(4, 13), ancho = azar(9, 16);
+      for (let k = 0; k < 3; k++) scene.add(caja(k === 2 && alto > 9 ? '#f2f4f8' : monte[i % 2], [ancho * (1 - k * 0.3), alto / 3, ancho * (1 - k * 0.3)], [x, SUELO + (alto * (k + 0.5)) / 3, z]));
+    }
+    for (let i = 0; i < 26; i++) { const alto = azar(0.7, 2.6), ancho = azar(1, 2.2); scene.add(caja(casa[i % 2], [ancho, alto, ancho], [lado * azar(10, 30), SUELO + alto / 2, azar(-70, 4)])); }
   }
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 12; i++) {
     const g = new THREE.Group();
     for (let k = 0; k < 5; k++) g.add(bola('#ffffff', azar(1.2, 2.6), [k * 1.9 - 4, azar(-0.4, 0.5), azar(-1, 1)]));
-    g.scale.y = 0.6; g.position.set(azar(-45, 45), azar(7, 14), azar(CERCA - LARGO, CERCA)); g.userData.ritmo = 13; mundo.push(g);
+    g.scale.y = 0.6; g.position.set((i % 2 ? 1 : -1) * azar(6, 50), azar(5, 13), azar(-90, -14)); scene.add(g);
   }
-  for (let i = 0; i < 40; i++) {
-    const m = caja('#ffffff', [0.05, 0.05, azar(2, 5)], [azar(3, 28) * (i % 2 ? 1 : -1), azar(-7, 8), azar(CERCA - LARGO, CERCA)]);
-    m.material.transparent = true; m.material.opacity = 0.45; m.userData.ritmo = 60; mundo.push(m);
-  }
-  scene.add(...mundo);
 }
 
 // ---- Unidades ----
-const X = (u) => (u.bando ? 1 : -1) * (PRIMERA + u.puesto * PASO), Y = (alt) => (alt - 1) * 3.25 + 0.6, Z = (u) => (u.puesto % 2 ? -0.2 : 0.2), PRIMERA = 1.9, PASO = 3.15;
-const sitio = (u, alt) => v3(X(u), Y(alt), Z(u));
-/** Hacia dónde mira cada bando: en vuelo, hacia la cámara y algo hacia el rival; al atacar, de lleno al rival. */
-const rumbo = (u, ataca) => { const giro = ataca ? 0 : 0.95; return u.bando ? Math.PI + giro : -giro; };
+// Cada bando forma en cuña hacia el centro: el primero en punta, dos a los lados, uno al fondo y otro cerca, y el último detrás.
+const CUNA = [[3.3, 0], [6.5, -2.4], [8.2, 1.8], [11.6, -0.6]], ANCHO_FICHA = 2.65;
+const Y = (alt) => (alt - 1) * 3.25 + 0.6;
+const sitio = (u, alt) => { const [x, z] = CUNA[u.puesto]; return v3(u.bando ? x : -x, Y(alt), z); };
 let b, naves = [], objetivo = null, datos, ocupado = true, velocidad = 1, auto = false;
 const indicador = caja('#ffd24a', [0.26, 0.26, 0.26], [0, 0, 0]); scene.add(indicador);
 
@@ -74,14 +70,15 @@ function crear() {
   naves = b.unidades.map((u) => {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
     cuerpo.add(...FORMAS[u.id]()); raiz.add(cuerpo); raiz.scale.setScalar(u.id === 'lincoln' ? 0.8 : 0.92);
-    raiz.rotation.y = rumbo(u);
+    // Encarados, con el morro apenas girado hacia la cámara para que se les vea la cara.
+    raiz.rotation.y = u.bando ? Math.PI + 0.25 : -0.25;
     raiz.position.copy(sitio(u, u.alt)); scene.add(raiz);
     const el = document.createElement('button');
     el.className = 'ficha ' + (u.bando ? 'enemigo' : 'suyo'); el.title = u.montura;
     el.innerHTML = `<b><span>${u.nombre}</span><span class="mult" hidden></span></b><span class="barra prot"><i></i></span><span class="barra vida"><i></i></span><span class="barra turno"><i></i></span>`;
     el.onclick = () => elegir(u.n);
     $('capa').append(el);
-    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: Math.random() * 6, maniobra: false, ataca: false };
+    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: Math.random() * 6, maniobra: false };
   });
 }
 function elegir(n) {
@@ -170,8 +167,6 @@ function mostrar(ev) {
 const COLOR = { baron: '#ffe08a', odin: '#9ad0ff', lincoln: '#ffe08a', wukong: '#ffd040', thor: '#a0d8ff', rostam: '#ffb050', eisenhower: '#ffe08a', abderraman: '#c0ffd0' };
 async function representar(x, accion, y, ev) {
   const n = naves[x.n], p = n.raiz.position, color = COLOR[x.id], mia = ev.find((e) => e.t === 'altura' && e.a === x.n && e.causa !== 'empuja');
-  n.ataca = apunta(x, accion);
-  if (n.ataca) await durante(0.18);
   numero(p, accion === 'especial' ? x.especial.nombre : accion === 'basica' ? x.basica : accion === 'picado' ? 'Picado' : 'Remontar', '#fff', true);
   if (accion === 'picado') {
     let despues;
@@ -244,7 +239,6 @@ async function partida() {
     if (mio) { datos[jugada[0]]++; if (auto) datos.auto++; for (const e of ev) if (e.t === 'golpe') { datos.golpes++; if (e.f > 1) datos.arriba++; } }
     pintar();
     await representar(x, ...jugada, ev);
-    naves[x.n].ataca = false;
     await durante(0.25);
   }
   const gana = ganador(b) === 0, total = datos.basica + datos.picado + datos.especial + datos.remontar, s = Math.round((Date.now() - datos.empieza) / 1000);
@@ -262,9 +256,9 @@ function encuadrar() {
   camera.aspect = innerWidth / innerHeight;
   // Caben las cuatro columnas de cada lado y, en alto, las tres alturas con sitio para los botones.
   const t = Math.tan((camera.fov * Math.PI) / 360), d = Math.max(8.2 / t, 13.2 / (t * camera.aspect));
-  camera.position.set(0, 2.2, d); camera.lookAt(0, -0.25, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  const paso = enPantalla(v3(PASO, 0, 0))[0] - enPantalla(v3(0, 0, 0))[0];
-  $('capa').style.setProperty('--ficha', `${paso - 5}px`);
+  camera.position.set(0, 5.5, d); camera.lookAt(0, 0.05, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  const paso = enPantalla(v3(ANCHO_FICHA, 0, 0))[0] - enPantalla(v3(0, 0, 0))[0];
+  $('capa').style.setProperty('--ficha', `${paso - 4}px`);
   niveles.forEach((el, alt) => { el.style.top = `${enPantalla(v3(0, Y(alt) - 1.15, 0))[1]}px`; });
 }
 addEventListener('resize', encuadrar);
@@ -273,13 +267,11 @@ const fondo = new THREE.Color();
 renderer.setAnimationLoop((ahora) => {
   const dt = Math.min(0.05, (ahora - antes) / 1000); antes = ahora; reloj += dt;
   for (const t of [...tareas]) t(dt * velocidad);
-  if (!quieto) for (const m of mundo) { m.position.z -= m.userData.ritmo * dt; if (m.position.z < CERCA - LARGO) m.position.z += LARGO; }
   const c = b ? cielo(b.turno) : null;
   fondo.copy(!c?.activo || c.id === 'termica' ? AZUL : c.id === 'tormenta' ? GRIS : DORADO);
   scene.background.lerp(fondo, dt * 2); scene.fog.color.copy(scene.background);
   sol.intensity += ((c?.activo && c.id === 'tormenta' ? 1.1 : 2.6) - sol.intensity) * dt * 2;
   for (const n of naves) {
-    n.raiz.rotation.y += (rumbo(n.u, n.ataca) - n.raiz.rotation.y) * Math.min(1, dt * velocidad * 9);
     if (!n.maniobra) { n.cuerpo.position.y = Math.sin(reloj * 1.7 + n.fase) * 0.09; n.cuerpo.rotation.z = Math.sin(reloj * 1.1 + n.fase) * 0.04; }
     for (const p of n.cuerpo.children) { const q = p.userData.que; if (q === 'helice') p.rotation.x += dt * 25; else if (q === 'alaA' || q === 'alaB') p.rotation.x = Math.sin(reloj * 6 + n.fase) * (q === 'alaA' ? -0.35 : 0.35); else if (q === 'pata') p.rotation.z = Math.sin(reloj * 9 + p.position.x * 5) * 0.5; }
     const [x, y] = enPantalla(v3(n.raiz.position.x, n.raiz.position.y + 1.35, n.raiz.position.z));
