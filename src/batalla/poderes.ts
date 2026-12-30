@@ -11,7 +11,6 @@ import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { carro, recorrido, rocinante } from './carro.ts';
 import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
-import { llevarLeon, retirarLeon } from './leon.ts';
 import { abrirMapa } from './mapa.ts';
 import { bajarPanel } from './panel.ts';
 import { levantarMolino } from './molino.ts';
@@ -1734,32 +1733,15 @@ Object.assign(PODERES, {
     }
     await hasta(t, 1.85);
   },
-  // Hechizo de Ishtar: el arco se le deshace en luz y levanta al león que duerme a sus pies. Le manda al rival un beso con la mano abierta mientras el león ruge, y él, embrujado, golpea a su compañero. Si está solo, solo le hiere.
+  // Hechizo de Ishtar: el arco se le deshace en luz, se lleva los dedos a los labios y le manda un beso al rival, que embrujado golpea a su compañero. Si está solo, solo le hiere.
   async ishtar(l, a, evs) {
-    const t = mundo.t, c = color(l), golpe = evs.find((e) => e.tipo === 'golpe') as Golpe | undefined, ORO = '#ffd27a', RUGE = 2.14, FIN = 4;
-    const p = suelo(l).clone(), frente = suelo(a).sub(p).setY(0).normalize(), rumbo = Math.atan2(frente.x, frente.z);
-    // A su derecha y algo por delante; si ahí no cabe entre los suyos, a su izquierda.
-    const [derecha, izquierda] = [1, -1].map((s) => p.clone().addScaledVector(frente, 1.25).addScaledVector(v3(-frente.z, 0, frente.x), 0.85 * s));
-    const hueco = (q: THREE.Vector3) => Math.min(...(campo.luchadores as Luchador[]).filter((x) => x !== l && !x.caido).flatMap((x) => [-0.8, 0, 0.8].map((d) => suelo(x).distanceTo(q.clone().addScaledVector(frente, d)))));
-    const sitio = hueco(derecha) > 0.75 || hueco(derecha) > hueco(izquierda) ? derecha : izquierda;
-    let boca = sitio, seVa = Infinity;
+    const t = mundo.t, c = color(l), golpe = evs.find((e) => e.tipo === 'golpe') as Golpe | undefined, BESO = 1.74;
     void l.mirar(suelo(a));
     l.animar('ishtar');
-    const leon = cadaCuadro(() => {
-      const u = mundo.t - t, cuerpo = Math.min(1, Math.max(0, (u - 0.1) / 0.45), Math.max(0, (seVa - mundo.t) / 0.5));
-      boca = llevarLeon(sitio, rumbo, u, cuerpo);
-      if (cuerpo < 1) soltar(v3(sitio.x, seVa < Infinity ? 0.8 : 0.35, sitio.z), { color: ORO, n: 3, fuerza: 0.5, vida: 0.6, tam: 0.1, radio: 0.9, sube: 0.6 });
-      return mundo.t >= seVa;
-    }).then(retirarLeon);
-    void enSuelo('HALO', sitio, ORO, 1, 3, 0.8);
-    await hasta(t, 0.26);
-    soltar(l.hueso('hand_l'), { color: ORO, n: 26, fuerza: 0.9, vida: 0.7, tam: 0.1, radio: 0.4, sube: 0.5 });
-    await hasta(t, 1.5);
-    const labios = cadaCuadro(() => { soltar(l.hueso('punta_l'), { color: c, n: 2, fuerza: 0.35, vida: 0.4, tam: 0.09 }); return mundo.t > t + RUGE; });
-    await hasta(t, RUGE - 0.1);
-    suena('rugido');
-    await labios;
-    void alAire('ONDA', boca, ORO, 0.3, 2.4, 0.5);
+    await hasta(t, 0.3);
+    soltar(l.hueso('hand_l'), { color: '#ffd27a', n: 26, fuerza: 0.9, vida: 0.7, tam: 0.1, radio: 0.4, sube: 0.5 });
+    await hasta(t, 1);
+    await cadaCuadro(() => { soltar(l.hueso('punta_l'), { color: c, n: 2, fuerza: 0.35, vida: 0.4, tam: 0.09 }); return mundo.t > t + BESO; });
     void alAire('HALO', l.hueso('punta_l'), c, 0.3, 1.1, 0.4, 0.7);
     await orbe(l.hueso('punta_l'), a.pecho(), c, 0.6, 13, 0.3);
     void enSuelo('RUNAS', suelo(a), c, 0.6, 2.4, 1.4, 0.1);
@@ -1770,15 +1752,10 @@ Object.assign(PODERES, {
       a.animar('ataque');
       await hasta(g, a.ficha.impacto ?? IMPACTO, evs);
       await aplicar(evs, l);
-      seVa = Math.max(mundo.t, t + 3.3) + 0.5;
       await hasta(g, 1.4);
       await a.volver();
-    } else {
-      await aplicar(evs, l);
-      seVa = t + 3.8;
-    }
-    await leon;
-    await hasta(t, FIN);
+    } else await aplicar(evs, l);
+    await hasta(t, 3.5);
   },
   // Sema: gira con una mano al cielo y otra a la tierra, y la calma llega a todos.
   async derviche(l, _a, evs) {

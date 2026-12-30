@@ -1,4 +1,4 @@
-# Viste a Ishtar según las vistas de Diego: vestido carmesí de un solo hombro con cenefa de estrellas, cinturón, brazaletes y brazales de oro, sandalias de tiras, corona de cuatro cuernos, melena ondulada, alas pardas que se abren en abanico y arco. El león es de leon.py.
+# Viste a Ishtar según las vistas de Diego: vestido carmesí de un solo hombro con cenefa de estrellas, cinturón, brazaletes y brazales de oro, sandalias de tiras, corona de cuatro cuernos, melena ondulada, alas pardas que se abren en abanico y arco.
 from ropero import *
 from PIL import Image, ImageDraw
 PX = ZO / 643; YC = -.030  # metros por píxel de las vistas: los ojos en y=89, el suelo en 732 y el centro en x=258
