@@ -254,12 +254,12 @@ function revivir(b: Batalla, ev: Evento[], a: Unidad, por: Unidad, parte: number
   avisar(b, ev, 'resucita', a.bando, a);
 }
 
-/** El daño de su ataque básico, en partes de su ataque: quien asiste o contraataca da de un golpe lo que suele dar en varios. */
+/** El daño de su ataque básico, en partes de su ataque: quien asiste o contraataca da de un golpe lo que suele dar en varios. 0 en quien no hace daño: los que curan e Isabel. */
 const GOLPES: Record<string, number> = { dano: 1, puro: 1, doble: 2, triple: 3 };
 const basico = (u: Unidad) => { const n = u.reglas[0].cuando['']?.find((x) => GOLPES[x.que]); return n ? (GOLPES[n.que] * n.valores[u.habilidades[0] ?? 0]) / 100 : 0; };
 const alAzar = (b: Batalla, us: Unidad[]) => us[Math.floor(b.rnd() * us.length)];
 /** Compañeros que pueden asistir a la unidad: los que siguen en pie, no están aturdidos y atacan con su básica. */
-const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x !== u && !x.efectos.aturdimiento && !x.heroe.cura);
+const asistentes = (b: Batalla, u: Unidad) => vivos(b, u.bando).filter((x) => x !== u && !x.efectos.aturdimiento && basico(x));
 /** Asistencia: `quien` acompaña con su básico el ataque de `para`. El golpeado no puede devolverlo. */
 function asistir(b: Batalla, ev: Evento[], quien: Unidad, objetivo: Unidad, para: Unidad) {
   if (quien.vida <= 0 || objetivo.vida <= 0) return;
@@ -592,7 +592,7 @@ function avisar(b: Batalla, ev: Evento[], cuando: string, quien: Unidad | 0 | 1,
 
 /** Devuelve el daño hecho. Un golpe `puro` no se esquiva y no cuenta con la defensa. Sin `atacados`, como en las asistencias y los contragolpes, nadie lo devuelve. */
 function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, atacados?: Atacados, puro = false): number {
-  if (de.vida <= 0 || a.vida <= 0) return 0;
+  if (de.vida <= 0 || a.vida <= 0 || !mult) return 0;
   if (a.efectos.presagio && !puro && de.bando !== a.bando) {
     delete a.efectos.presagio;
     ev.push({ tipo: 'golpe', de: de.n, a: a.n, cantidad: 0, critico: false, vida: a.vida, proteccion: a.proteccion, esquiva: true });
@@ -633,7 +633,7 @@ function responder(b: Batalla, ev: Evento[], de: Unidad, atacados: Atacados) {
       const suyos = asistentes(b, a).filter((x) => es(x, 'China'));
       if (suyos.length) { const quien = alAzar(b, suyos); asistir(b, ev, quien, contra(quien), a); }
     }
-    if (a.vida > 0 && de.vida > 0 && !a.efectos.aturdimiento && (represalia || (prob && b.rnd() * 100 < prob))) {
+    if (a.vida > 0 && de.vida > 0 && !a.efectos.aturdimiento && basico(a) && (represalia || (prob && b.rnd() * 100 < prob))) {
       ev.push({ tipo: 'habilidad', u: a.n, nombre: represalia ? 'Represalia' : a.heroe.talentos[0].nombre });
       golpear(b, ev, a, contra(a), basico(a) * (represalia ? 0.5 : 1));
     }
@@ -653,7 +653,7 @@ function comprobarFin(b: Batalla, ev: Evento[]) {
   for (const bando of [0, 1] as const) {
     // Quien no ataca abandona la batalla cuando no le queda ningún aliado que luche: así siempre acaba.
     const quedan = vivos(b, bando);
-    if (quedan.every((u) => u.heroe.cura)) for (const u of quedan) { u.vida = 0; ev.push({ tipo: 'derrota', a: u.n }); }
+    if (quedan.every((u) => !basico(u))) for (const u of quedan) { u.vida = 0; ev.push({ tipo: 'derrota', a: u.n }); }
     if (!vivos(b, bando).length) {
       b.ganador = (1 - bando) as 0 | 1;
       b.activa = null;

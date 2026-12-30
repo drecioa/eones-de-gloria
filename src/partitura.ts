@@ -33,8 +33,8 @@ const QUIEN_LLEVA: Partial<Record<Arma, string>> = {
   martillo: 'hefesto', hacha: 'cuauhtemoc ragnar escudera druida gilgamesh ricardo varego lincoln drakkar', sierra: 'matasanos', mordisco: 'momia', zarpa: 'jaguar', cuervo: 'morrigan', serpiente: 'medusa',
   arco: 'gengis ramses arquero jinete subotai ishtar dromon', kunai: 'ninja', remache: 'rosie',
   mosquete: 'lezo', pistola: 'drake sherman eisenhower patton macarthur', rafaga: 'baronrojo marine', canon: 'galicia venganza goldenhind shtandart',
-  rayo: 'zeus', fuego: 'huitzilopochtli', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
-  papel: 'isabel catalina richelieu averroes', verso: 'wallada derviche', himno: 'enheduanna', canto: 'hildegarda tubman', tambor: 'chamana',
+  rayo: 'zeus', fuego: 'huitzilopochtli', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama isabel', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
+  papel: 'catalina richelieu averroes', verso: 'wallada derviche', himno: 'enheduanna', canto: 'hildegarda tubman', tambor: 'chamana',
   espolon: 'argo', jabalinas: 'trirreme', garfios: 'naglfar', cohetes: 'juncorojo',
 };
 /** Arma del ataque básico, por el id del personaje o del barco. Quien no esté suena por su papel. */
@@ -80,7 +80,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   Opríchnina: { suena: ['lobo', 'galope'] }, 'Batalla sobre el hielo': { suena: ['hielo'] }, Poltava: { suena: ['redoble'], arma: 'canon' }, 'Déspota ilustrada': { suena: ['pergamino', 'trompetas'] }, 'Imposición de manos': { suena: ['susurro', 'coro'] },
   'Maza de cuarenta puds': { suena: ['grito'] },
   // España y Al-Ándalus.
-  Tizona: { suena: ['desenvainar', 'esfuerzo'] }, Emboscada: { suena: ['silbido', 'grito'] }, Ofrenda: { suena: ['arpa', 'luz'] }, Covadonga: { suena: ['campana', 'tropa'] }, 'Tanto monta': { suena: ['trompetas'] }, 'Santa Hermandad': { suena: ['marcha'] },
+  Tizona: { suena: ['desenvainar', 'esfuerzo'] }, Emboscada: { suena: ['silbido', 'grito'] }, Ofrenda: { suena: ['arpa', 'luz'] }, Covadonga: { suena: ['campana', 'tropa'] }, 'Tanto monta': { suena: ['trompetas', 'luz'] }, 'Santa Hermandad': { suena: ['campana', 'marcha'] },
   'Desperta ferro': { suena: ['acero', 'grito'] }, Ceriñola: { suena: ['redoble'], arma: 'mosquete' }, 'Las cuentas del Gran Capitán': { suena: ['monedas', 'pergamino'] }, 'Contra los gigantes': { suena: ['galope', 'relincho'] }, Andanada: { suena: ['redoble'], arma: 'canon' },
   'Cuadro de picas': { suena: ['redoble', 'marcha'] }, Cañonazo: { suena: ['fuego'], arma: 'canon' },
   'Medina Azahara': { suena: ['laud', 'agua'] }, Aceifa: { suena: ['galope', 'tropa'] }, 'Quemar las naves': { suena: ['fuego', 'madera'] }, 'Versos bordados': { suena: ['laud', 'susurro'] }, 'El Comentador': { suena: ['pergamino', 'laud'] },
