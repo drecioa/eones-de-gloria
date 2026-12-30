@@ -196,6 +196,9 @@ def resolver(p):
         elif n.startswith('spine'):
             gira(n, qp.slerp(qc, int(n[-1]) / 3).to_matrix())
             if n == 'spine_03' and 'cuenco' in p: acunar(M, p)
+            if n == 'spine_01' and p.get('espalda') and p.get('asta'):  # 1 con el dorso de la izquierda apoyado en los riñones: gira y se inclina con ellos
+                P = M[n] @ REST[n].inverted(); p['manoI'] = p['manoI'].lerp(P @ (BASE['manoI'] * TALLA), p['espalda'])
+                for k in ('codoI', 'asta', 'dedosI'): p[k] = p[k].normalized().lerp(P.to_3x3() @ BASE[k].normalized(), p['espalda'])
         elif n in ('neck_01', 'head'):
             R = rot('Z', p['hyaw']) @ rot('X', p['hpit']) @ rot('Y', p['hrol']); gira(n, qc.slerp(R.to_quaternion(), .5 if n == 'neck_01' else 1).to_matrix())
         elif n == 'mandibula': gira(n, M['head'].to_3x3() @ REST['head'].to_3x3().transposed() @ rot('X', 27 * (p['boca'] - 1)))
@@ -512,8 +515,8 @@ ESTILOS['patton'] = dict(base=dict(pel=V((0, .01, -.02)), pyaw=-5, yaw=2, ppit=0
                              manoI=V((.255, -.20, 1.13)), codoI=V((1, .55, -.05)), asta=V((.10, -.35, 1)), dedosI=V((-1, -.45, -.30)), pieI=V((.19, -.09, 0)), pieIy=14, pieD=V((-.19, .08, 0)), pieDy=-30),
                          alza={}, golpe={}, hunde={}, carrera={})
 # con la mano izquierda a la espalda, como en las vistas, y la derecha caída y vacía: carga saca la Colt del bolsillo (1) o la esconde (0)
-ESTILOS['eisenhower'] = dict(base=dict(pel=V((0, .01, -.012)), pyaw=-8, yaw=3, ppit=0, pit=-2, hyaw=5, hpit=1, escudo=None, carga=0, garraD=.35, garraI=.55, manoD=V((-.345, -.05, .86)), codoD=V((-.6, .85, -.1)), lanza=V((.15, -1, .05)), dedosD=V((.04, -.10, -1)),
-                                     manoI=V((.02, .20, 1.03)), codoI=V((1, .55, -.1)), asta=V((-.1, .15, 1)), dedosI=V((-1, .1, -.15)), pieI=V((.15, -.10, 0)), pieIy=12, pieD=V((-.155, .07, 0)), pieDy=-28),
+ESTILOS['eisenhower'] = dict(base=dict(pel=V((0, .01, -.012)), pyaw=-8, yaw=3, ppit=0, pit=-2, hyaw=5, hpit=1, escudo=None, carga=0, garraD=.35, garraI=.25, manoD=V((-.345, -.05, .86)), codoD=V((-.6, .85, -.1)), lanza=V((.15, -1, .05)), dedosD=V((.04, -.10, -1)),
+                                     espalda=1, manoI=V((-.02, .145, 1.13)), codoI=V((1, .75, -.1)), asta=V((-.05, -.10, 1)), dedosI=V((-1, -.40, .05)), pieI=V((.15, -.10, 0)), pieIy=12, pieD=V((-.155, .07, 0)), pieDy=-28),
                              alza={}, golpe={}, hunde={}, carrera=dict(lanza=None, asta=None))
 # Blas de Lezo tenía el brazo derecho inmóvil: descansa siempre en el pomo de la espada, y todo lo hace con el izquierdo, que cuelga con la pistola
 ESTILOS['lezo'] = dict(base=dict(pel=V((0, .01, -.012)), pyaw=-6, yaw=2, ppit=0, pit=-2, hyaw=4, hpit=0, escudo=None, garraD=.42, garraI=1, pomo=1, ase=0, saca=0, guarda=0, blande=0, apunta=0, pistola=1, ladea=0, abre=0,
@@ -783,7 +786,7 @@ def aturde(p, u):
     for k, x in (('manoD', -.36), ('manoI', .34)):
         if not (k == 'manoI' and (p['escudo'] or p.get('asta')) or k == 'manoD' and PERSONAJE in HUMANOS): p[k] = V((x, -.16 + .03 * c, 1.0 + .015 * d))
 hacer('aturdido', 2., [(0, BAJA), (2., BAJA)], aturde, True)
-ROD = dict(pel=V((0, -.02, -.46)), pit=14, hpit=20, pieD=V((-.15, .42, .02)), pieI=V((.15, .40, .02)), pieDy=-6, pieIy=6, talD=72, talI=72, manoD=V((-.40, -.18, .72)), manoI=V((.38, -.18, .72)))
+ROD = dict(espalda=0, pel=V((0, -.02, -.46)), pit=14, hpit=20, pieD=V((-.15, .42, .02)), pieI=V((.15, .40, .02)), pieDy=-6, pieIy=6, talD=72, talI=72, manoD=V((-.40, -.18, .72)), manoI=V((.38, -.18, .72)))
 PLANO = dict(escudo=V((.3, -.1, 1)) if BASE['escudo'] else None, lanza=V((.35, -.94, .02)) if BASE['lanza'] else None, **({'asta': V((-.10, -.98, .10))} if BASE.get('asta') else {}))
 SUELO = {**ROD, **PLANO, **dict(pel=V((0, 0, -.83)), pyaw=0, yaw=0, ppit=84, pit=2, hyaw=-34, hpit=78, tumba=1.4, pieD=V((-.16, .84, .02)), pieI=V((.17, .84, .02)), pieDy=-14, pieIy=14, talD=82, talI=82,
                                 manoD=V((-.46, -.62, .055)), manoI=V((.44, -.56, .055)), codoD=V((-1, .2, .3)), codoI=V((1, .2, .3)))}
@@ -857,7 +860,7 @@ def monumento(sitio, porD, porI, bajo, alto_, pierna, r):
 ORDENA = dict(apunta=1, resbala_b=.30, pel=V((0, -.18, -.08)), pyaw=2, yaw=22, pit=4, hyaw=0, hpit=-4, codoD=V((-1, .2, -.3)), lanza=V((.10, -1, .16)), manoI=V((.36, .02, .86)), codoI=V((.6, .9, 0)), asta=V((.05, -1, .15)), pieI=V((.15, -.42, 0)), pieIy=6, talD=14)
 ENCARA = dict(pel=V((0, .0, -.05)), pyaw=-36, yaw=-22, pit=2, rol=0, hyaw=0, hpit=6, hrol=-8, sep=.52, manoD=V((-.075, -.18, 1.50)), codoD=V((-1, .1, -.15)), lanza=V((0, -1, .01)), codoI=V((.5, .1, -1)), pieI=V((.11, -.30, 0)), pieIy=0, pieD=V((-.15, .20, 0)), pieDy=-60)
 def dia_d():
-    lee = lambda y, h, **k: pose(**{**dict(pel=V((0, .02, -.015)), pyaw=-4, yaw=y, pit=5, hyaw=h, hpit=22, garraD=.75, garraI=.75, manoD=V((-.235, -.43, 1.20)), codoD=V((-.7, .5, -.7)), lanza=V((.25, -.45, .85)), dedosD=V((.25, -.85, -.45)),
+    lee = lambda y, h, **k: pose(**{**dict(espalda=0, pel=V((0, .02, -.015)), pyaw=-4, yaw=y, pit=5, hyaw=h, hpit=22, garraD=.75, garraI=.75, manoD=V((-.235, -.43, 1.20)), codoD=V((-.7, .5, -.7)), lanza=V((.25, -.45, .85)), dedosD=V((.25, -.85, -.45)),
         manoI=V((.235, -.43, 1.20)), codoI=V((.7, .5, -.7)), asta=V((-.25, -.45, .85)), dedosI=V((-.25, -.85, -.45))), **k})
     junta = lee(0, 0, hpit=16, manoD=V((-.10, -.40, 1.20)), manoI=V((.10, -.40, 1.20)))
     baja_ = lee(0, 4, pit=0, hpit=2, manoD=V((-.30, -.24, 1.10)), manoI=V((.22, -.24, 1.02)), garraD=1)
