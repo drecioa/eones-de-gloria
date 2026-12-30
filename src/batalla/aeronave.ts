@@ -20,23 +20,22 @@ function pieza(geo: THREE.BufferGeometry, color: string, talla: Trio, sitio: Tri
 const caja = (color: string, talla: Trio, sitio: Trio, giro?: number) => pieza(CUBO, color, talla, sitio, giro);
 const bola = (color: string, r: number, sitio: Trio) => pieza(ESFERA, color, [r, r, r], sitio);
 const jinete = (ropa: string, piel: string, x: number, y: number) => [caja(ropa, [0.34, 0.5, 0.34], [x, y + 0.25, 0]), bola(piel, 0.19, [x, y + 0.68, 0])];
-/** Pieza que se mueve sola: una hélice o un ala. */
-const movil = (m: THREE.Mesh, que: 'helice' | 'ala') => { m.name = que; return m; };
+const helice = (m: THREE.Mesh) => { m.name = 'helice'; return m; };
 
-const motor = () => [caja('#5b5f68', [0.95, 0.45, 0.45], [0, 0, 0]), caja('#3a3d44', [0.1, 0.1, 0.9], [0, 0.1, -0.5]), movil(caja('#5b3a20', [0.06, 1.4, 0.13], [0.52, 0, 0]), 'helice')];
+const motor = () => [caja('#5b5f68', [0.95, 0.45, 0.45], [0, 0, 0]), caja('#3a3d44', [0.1, 0.1, 0.9], [0, 0.1, -0.5]), helice(caja('#5b3a20', [0.06, 1.4, 0.13], [0.52, 0, 0]))];
 /** Las que ya tienen modelo en public/modelos/: el suyo y el de quien la pilota, que va en su hueso «puesto»; el tamaño, porque están en metros; a qué altura quedan su origen y sus barras, y si cuelga de un globo, que gira sobre sí en vez de dar volteretas. */
 export const MODELOS: Record<string, { glb: [nave: string, piloto: string]; escala: number; y: number; barras: number; cuelga?: boolean }> = {
   triplano: { glb: ['triplano', 'baronrojo'], escala: 0.5, y: 0, barras: 1.9 },
   globo: { glb: ['globo', 'lincoln'], escala: 0.49, y: -1.6, barras: 2.1, cuelga: true },
   sleipnir: { glb: ['sleipnir', 'odin'], escala: 0.78, y: -1.25, barras: 2.05 },
   nube: { glb: ['nube', 'wukong'], escala: 0.78, y: -0.4, barras: 1.85 },
+  simurgh: { glb: ['simurgh', 'rostam'], escala: 0.64, y: -0.15, barras: 1.8 },
 };
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
 // shortcut: figuras provisionales, hasta que cada aeronave tenga su modelo en MODELOS. Todas miran hacia +x.
 const FORMAS: Record<string, () => THREE.Mesh[]> = {
   carro: () => [caja('#6a4a2a', [0.8, 0.45, 0.8], [-0.45, 0, 0]), bola('#d9b24a', 0.3, [-0.45, -0.2, 0.48]), bola('#d9b24a', 0.3, [-0.45, -0.2, -0.48]), ...[0.25, -0.25].flatMap((z) => [caja('#e8e0d0', [0.7, 0.34, 0.26], [0.7, 0, z]), bola('#e8e0d0', 0.18, [1.15, 0.2, z]), caja('#7a6a50', [0.06, 0.35, 0.06], [1.1, 0.45, z], 0.5)]), ...jinete('#8a2a2a', '#e7c3a0', -0.45, 0.2), caja('#aab4c0', [0.4, 0.25, 0.25], [-0.1, 0.95, 0.3])],
-  simurgh: () => [caja('#c86a2a', [1.2, 0.42, 0.42], [0, 0, 0]), bola('#e89a3a', 0.27, [0.8, 0.28, 0]), caja('#f0d060', [0.3, 0.1, 0.1], [1.1, 0.25, 0]), ...[1, -1].map((z) => movil(caja('#e0a030', [0.7, 0.07, 1.3], [0, 0.12, z * 0.8]), 'ala')), ...['#2a8a7a', '#c03a5a', '#e0a030'].map((c, i) => caja(c, [1, 0.06, 0.16], [-1, 0, (i - 1) * 0.2])), ...jinete('#3a5a8a', '#d8a880', -0.1, 0.2)],
-  b17: () => [caja('#6a7248', [2.4, 0.42, 0.42], [0, 0, 0]), caja('#6a7248', [0.5, 0.09, 3.2], [0.25, 0.08, 0]), caja('#59613c', [0.35, 0.75, 0.07], [-1.05, 0.4, 0]), caja('#59613c', [0.35, 0.06, 1.2], [-1.05, 0.12, 0]), bola('#bcd8e8', 0.22, [1.2, 0, 0]), ...[-1.1, -0.55, 0.55, 1.1].flatMap((z) => [caja('#4a5030', [0.45, 0.2, 0.2], [0.5, 0.05, z]), movil(caja('#22241c', [0.04, 0.6, 0.07], [0.76, 0.05, z]), 'helice')])],
+  b17: () => [caja('#6a7248', [2.4, 0.42, 0.42], [0, 0, 0]), caja('#6a7248', [0.5, 0.09, 3.2], [0.25, 0.08, 0]), caja('#59613c', [0.35, 0.75, 0.07], [-1.05, 0.4, 0]), caja('#59613c', [0.35, 0.06, 1.2], [-1.05, 0.12, 0]), bola('#bcd8e8', 0.22, [1.2, 0, 0]), ...[-1.1, -0.55, 0.55, 1.1].flatMap((z) => [caja('#4a5030', [0.45, 0.2, 0.2], [0.5, 0.05, z]), helice(caja('#22241c', [0.04, 0.6, 0.07], [0.76, 0.05, z]))])],
   planeador: () => [...[1, -1].map((z) => caja('#f2ead2', [0.7, 0.06, 1.4], [0, 0.35, z * 0.72])), caja('#8a6238', [0.08, 0.1, 2.9], [0.36, 0.35, 0]), caja('#8a6238', [1.3, 0.07, 0.07], [-0.3, 0.3, 0]), caja('#2f7a52', [0.85, 0.28, 0.32], [-0.1, 0, 0]), bola('#d8a880', 0.18, [0.5, 0.08, 0]), caja('#f8f4e8', [0.26, 0.14, 0.3], [0.48, 0.25, 0])],
   zepelin: () => [pieza(ESFERA, '#b9b2a0', [5.1, 1.65, 1.65], [0, 0, 0]), ...[-3, -1.5, 0, 1.5, 3].map((x) => { const r = 2.36 * Math.sqrt(1 - (x / 5.1) ** 2); return caja('#8f8876', [0.12, r, r], [x, 0, 0]); }),
     ...[1.1, -1.1].flatMap((d) => [caja('#3a3d44', [1.3, 1.4, 0.1], [-4.3, d, 0]), caja('#3a3d44', [1.3, 0.1, 1.4], [-4.3, 0, d])]), caja('#f4f1e8', [1.5, 0.9, 0.06], [1.5, 0.35, 1.62]), caja('#17181c', [1.1, 0.16, 0.07], [1.5, 0.35, 1.65]), caja('#17181c', [0.16, 0.7, 0.07], [1.5, 0.35, 1.65])],
@@ -73,7 +72,7 @@ export class Aeronave extends Combatiente {
   private helice?: THREE.Object3D;
   /** Por donde dispara: sus ametralladoras o la punta de la lanza. */
   private canon?: THREE.Object3D;
-  /** Lo que mueve a quien la pilota y, si es una montura, su galope. */
+  /** Lo que mueve a quien la pilota y, si es una montura, su galope o su aleteo. */
   private vivos: THREE.AnimationMixer[] = [];
   /** De dónde salen nubes: los cascos de una montura o los jirones de la nube voladora. */
   private estelas: THREE.Object3D[] = [];
@@ -99,7 +98,7 @@ export class Aeronave extends Combatiente {
     nave?.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); });
     this.canon = nave?.raiz.getObjectByName('boca') ?? nave?.raiz.getObjectByName('punta_r');
     for (const { raiz: r, clips } of nave ? [nave, piloto] : []) {
-      const clip = (n: string) => clips.find((c) => c.name === n), gesto = clip('galope') ?? clip('monta') ?? clip('pilota') ?? clip('reposo'); // quien no tiene postura a bordo va de pie
+      const clip = (n: string) => clips.find((c) => c.name === n), gesto = clip('galope') ?? clip('aleteo') ?? clip('monta') ?? clip('pilota') ?? clip('reposo'); // quien no tiene postura a bordo va de pie
       if (!gesto) continue;
       const vivo = new THREE.AnimationMixer(r), accion = vivo.clipAction(gesto).play();
       this.vivos.push(vivo);
@@ -220,7 +219,6 @@ export class Aeronave extends Combatiente {
     this.arma?.scale.setScalar(0.001);
     for (const p of this.cuerpo.children) {
       if (p.name === 'helice') p.rotation.x += dt * 25;
-      else if (p.name === 'ala') p.rotation.x = Math.sin(t * 6 + this.fase) * -0.35 * Math.sign(p.position.z);
     }
     this.llevarBarras(this.raiz.position.y + (PARTES[this.u.heroe.id]?.barras ?? (this.modelo?.barras ?? 1.45)), activo);
     if (this.caido || (this.rastro -= dt) > 0) return;
