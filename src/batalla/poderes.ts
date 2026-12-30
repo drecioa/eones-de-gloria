@@ -4,6 +4,7 @@ import { NEGATIVOS, porAtaque, separar, type Efecto, type Evento, type Unidad } 
 import { sonar, sonarImpacto, suena } from '../sonido.ts';
 import { aguila, posarAguila } from './aguila.ts';
 import { balanza, corazon, inclinar } from './balanza.ts';
+import { emplazarBateria } from './bateria.ts';
 import { emplazar } from './canon.ts';
 import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
@@ -256,7 +257,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     void l.mirar(a.raiz.position);
     await espera(QUIETO);
     await l.correr(a.raiz.position, alcance!, 1, PRIMERO);
-  } else if (id === 'capitan') { // guarda la bengala y desenvaina antes de echar a correr
+  } else if (id === 'capitan' || id === 'guillermo') { // desenvainan antes de echar a correr
     l.animar('desenvaina');
     void l.mirar(a.raiz.position);
     await espera(0.85);
@@ -736,6 +737,33 @@ const PODERES: Record<string, Poder> = {
       abrirGrietas(p, '#ff8a2a', 2);
     });
     await hasta(t, 4.1);
+  },
+  // Los cañones de agosto: sin moverse del sitio señala a los rivales, y la batería que tiene a la espalda les tira una bala a cada uno.
+  async guillermo(l, _a, evs) {
+    const t = mundo.t, metas = rivalesDe(l, evs), FUEGO = 1.35, CADA = 0.34; // «FUEGO», con el brazo ya en alto en animar.py
+    l.animar('guillermo');
+    const centro = metas.reduce((s, x) => s.add(suelo(x)), v3()).divideScalar(metas.length || 1);
+    await hasta(t, 0.2);
+    const bateria = emplazarBateria(l.u.bando, centro);
+    const caen = new Map(metas.map((x, i) => [x, hasta(t, FUEGO + i * CADA).then(() => {
+      const boca = bateria.boca(i), b = x.pecho(0.6);
+      polvora(boca, b, !i); // un solo fogonazo, por la fotosensibilidad
+      soltar(boca, { color: '#b8b0a8', n: 26, fuerza: 3.4, sube: 0.3, vida: 1.5, tam: 0.35, hasta: 1.5, alfa: 0.4, humo: true, hacia: b.clone().sub(boca).normalize() });
+      void bateria.recular(i).then(() => bateria.humear(i));
+      return bala(boca, b, 19, 1.1, undefined, 2.4);
+    })]));
+    await hasta(t, FUEGO + 0.4, evs);
+    avisarTurnos();
+    await repartir(l, evs, async (x) => {
+      if (!caen.has(x)) return;
+      await caen.get(x);
+      explotar(l, x, '#ffb35a');
+      polvo(suelo(x), 14, 2.8);
+      soltar(suelo(x), { color: '#6e655b', n: 24, fuerza: 2.6, sube: 3.6, vida: 0.9, tam: 0.11, hasta: 0.06, peso: 11, freno: 0.5, humo: true, alfa: 1 });
+    });
+    await hasta(t, 3.8);
+    void bateria.retirar();
+    await hasta(t, 4.5);
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
   async lezo(l, _a, evs) {
@@ -1607,7 +1635,7 @@ Object.assign(PODERES, {
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
   huitzilopochtli: conjuro(2, 0.4, brasas), tezcatlipoca: conjuro(1, 0.5), jerjes: conjuro(), anahita1: conjuro(3, 0.3), nuwa: conjuro(1, 0.3), enheduanna: conjuro(), matasanos: conjuro(), hospitalario: conjuro(), hildegarda: conjuro(1, 0.2), teodora: conjuro(1, 0.6), ana: conjuro(), rasputin: conjuro(1, 0.4),
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
-  drake: canones, guillermo: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
+  drake: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
   // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.

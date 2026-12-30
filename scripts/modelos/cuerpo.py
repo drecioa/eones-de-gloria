@@ -92,7 +92,7 @@ FICHAS.update(
     grace=gente(FC, None, .60, .8, .56, .64, .9, .55, cejas=.4, pomulos=.3, menton=.2), matasanos=gente(MC, None, .62, .8, .66, .58, .75, nariz=.4, tripa=.4),
     # cruzados y Alemania
     balduino=gente(YC, None, .54, .6, .38, .60), godofredo=gente(YC, None, .58, 1, .64, .76, cuadrada=.4, menton=.3), molay=gente(OC, 'long01', .88, .75, .54, .68, .8, nariz=.4, pomulos=.5, cejas=.4), ricardo=gente(YC, None, .58, 1, .66, .74, fuerte=1, cuadrada=.4, cejas=.3), hospitalario=gente(YC, 'short04', .54, .85, .54, .62),
-    guillermo=gente(MC, None, .66, .75, .62, .60, cuadrada=.3, cejas=.4), bismarck=gente(OC, None, .80, .85, .92, .74, .7, cuadrada=.7, cuello=.8, tripa=.6), federico=gente(OC, None, .80, .55, .32, .52, .8, nariz=.8, pomulos=.5), baronrojo=gente(YC, None, .53, .75, .50, .58, menton=.2), hildegarda=gente('middleage_caucasian_female', None, .66, .4, .55, .54, .85, .45),
+    bismarck=gente(OC, None, .80, .85, .92, .74, .7, cuadrada=.7, cuello=.8, tripa=.6), federico=gente(OC, None, .80, .55, .32, .52, .8, nariz=.8, pomulos=.5), baronrojo=gente(YC, None, .53, .75, .50, .58, menton=.2), hildegarda=gente('middleage_caucasian_female', None, .66, .4, .55, .54, .85, .45),
     teutonico=gente(YC, None, .56, .95, .64, .72),
     # Bizancio y Rusia
     constantino=gente(MC, 'short02', .60, 1, .60, .68, fuerte=1, nariz=.7, menton=.5, cuadrada=.4), belisario=gente(MC, None, .58, .95, .56, .64, nariz=.4, cejas=.4), justiniano=gente(MC, 'short02', .64, .65, .64, .58, nariz=.4), teodora=gente(FC, None, .56, .5, .40, .54, .95, .45, ovalada=.4, ojos=.5, pomulos=.4),
@@ -125,6 +125,9 @@ FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labi
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
     'eyebrows/eyebrows-trans-down': .5, 'neck/measure-neck-circ-decr': .5, 'stomach/stomach-tone-incr': .4, 'mouth/mouth-scale-horiz-incr': .3, 'mouth/mouth-angles-up': .25, 'eyebrows/eyebrows-angle-up': .2,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{f'{x}': w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .5), (f'eyes/{l}-eye-scale-incr', .25))}})
+# El káiser: hombre maduro y erguido, de mandíbula cuadrada, nariz recta y ceño fruncido. El bigote de guías vueltas va en su armadura.
+FICHAS['guillermo'] = gente(MC, None, .64, .66, .50, .62, 1, cuadrada=.45, menton=.35, nariz=.35, cejas=.7, pomulos=.35)
+FICHAS['guillermo']['cejas'] = 'eyebrow012'; FICHAS['guillermo']['rasgos'].update({'eyebrows/eyebrows-angle-down': .45, 'chin/chin-bones-incr': .4, 'head/head-fat-decr': .15, 'nose/nose-scale-vert-incr': .2, 'mouth/mouth-angles-down': .3, 'mouth/mouth-upperlip-volume-decr': .3, 'torso/torso-vshape-incr': .3, 'stomach/stomach-tone-incr': .4})
 # Marine: joven, de mandíbula cuadrada, cejas espesas, cuello fuerte y hombros anchos.
 FICHAS['marine'] = gente(YC, None, .53, 1, .52, .64, 1, fuerte=1, nariz=.25, cejas=.6, cuadrada=.6, menton=.45, cuello=.5, pomulos=.25)
 FICHAS['marine']['cejas'] = 'eyebrow012'; FICHAS['marine']['rasgos'].update({'chin/chin-bones-incr': .4, 'chin/chin-width-incr': .25, 'head/head-fat-decr': .25, 'stomach/stomach-tone-incr': .5, 'eyebrows/eyebrows-angle-down': .35})
