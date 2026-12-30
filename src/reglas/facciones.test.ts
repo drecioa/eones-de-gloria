@@ -1,7 +1,7 @@
 // Persia, China, Mesopotamia, Celtas y Piratas: cada personaje hace lo que dice su texto.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { FRENESI_MAX, actuar, crearBatalla, empezarTurno, separar, type Batalla, type Evento, type Miembro, type Unidad } from './combate.ts';
+import { FRENESI_MAX, actuar, crearBatalla, empezarTurno, porAtaque, separar, type Batalla, type Evento, type Miembro, type Unidad } from './combate.ts';
 import { CAMPANA } from './campana.ts';
 import { HEROES } from './heroes.ts';
 import { estadisticas } from './progresion.ts';
@@ -956,14 +956,18 @@ test('una represalia por ataque, no por golpe', () => {
   assert.equal(represalias('medusa', 1).veces, 0);
 });
 
-test('cada contragolpe se representa tras el ataque al que responde', () => {
-  const tramos = (a: string, habilidad = 0) => {
-    const b = bat(a, 'leonidas'), [u, leonidas] = b.unidades;
+test('quien ataca dos veces repite su animación, y después le contraatacan dos veces', () => {
+  const vista = (a: string, habilidad = 0, vida?: number) => {
+    const b = bat(a, 'leonidas cesar'), u = b.unidades[0], leonidas = b.unidades.find((x) => x.heroe.id === 'leonidas')!;
     leonidas.efectos.represalia = 2;
-    return separar(usa(b, u, habilidad, leonidas), u.n).map(([suyos, contras]) => [golpes(suyos, u).length, contras.length]);
+    if (vida) Object.assign(leonidas, { vida, proteccion: 0 });
+    const [suyos, contras] = separar(usa(b, u, habilidad, leonidas), u.n);
+    return [porAtaque(suyos).map((x) => golpes(x, u).length), contras.map((x) => x.length)];
   };
-  assert.deepEqual(tramos('hercules'), [[1, 1]]);
-  assert.deepEqual(tramos('dartagnan', 1), [[3, 1]]);
-  // Musashi ataca dos veces: ataque, respuesta, ataque, respuesta.
-  assert.deepEqual(tramos('musashi'), [[1, 1], [1, 1]]);
+  assert.deepEqual(vista('hercules'), [[1], [1]]);
+  assert.deepEqual(vista('dartagnan', 1), [[3], [1]]); // un ataque de tres golpes
+  // Dos ataques, y luego dos contragolpes sin volver a su sitio entre uno y otro.
+  assert.deepEqual(vista('musashi'), [[1, 1], [2]]);
+  // Si cae con el segundo ataque, ya no contraataca.
+  assert.deepEqual(vista('musashi', 0, golpe('musashi', 'leonidas') + 1), [[1, 1], []]);
 });

@@ -1,6 +1,6 @@
 // Lo que se ve en cada acción de una batalla naval. Como en poderes.ts: las reglas la resuelven y aquí se reparten sus sucesos.
 import * as THREE from 'three';
-import { separar, type Evento, type Unidad } from '../reglas/combate.ts';
+import { porAtaque, separar, type Evento, type Unidad } from '../reglas/combate.ts';
 import { sonar } from '../sonido.ts';
 import { alAire, atardecer, bala, columna, enSuelo, flecha, fogonazo, haz, orbe, polvo, soltar, subir, v3 } from './efectos.ts';
 import { scene } from './escenario.ts';
@@ -405,23 +405,19 @@ export async function entrarDeRefuerzo(evs: Evento[], insignia: Unidad, sitio: V
 }
 /** Representa una acción completa: el ataque o la habilidad y la vuelta a su sitio. */
 export async function jugarNaval(evs: Evento[], u: Unidad, habilidad: number, objetivo: Unidad) {
-  const l = de(u.n);
-  for (const [i, [suyos, contras]] of separar(evs, u.n).entries()) {
-    if (i) await BASICOS[u.heroe.id](l, de((suyos[0] as { a: number }).a), suyos); // vuelve a atacar, ya contestado el ataque anterior
-    else {
-      const especial = anunciar(suyos, u, habilidad);
-      await (especial ? PODERES[especial.id] : BASICOS[u.heroe.id])(l, de(objetivo.n), suyos);
-      avisarTurnos();
-    }
-    // Los barcos que asisten o devuelven el golpe, con su básico.
-    for (const c of contras) {
-      if (responde(c, u)) await l.volver();
-      const [anuncio, ...suyo] = c as [Extract<Evento, { tipo: 'habilidad' }>, ...Evento[]], x = de(anuncio.u);
+  const l = de(u.n), [suyos, contras] = separar(evs, u.n), especial = anunciar(suyos, u, habilidad);
+  for (const ataque of porAtaque(suyos)) await (especial ? PODERES[especial.id] : BASICOS[u.heroe.id])(l, de(objetivo.n), ataque);
+  avisarTurnos();
+  // Los barcos que asisten o devuelven el golpe, con su básico.
+  for (const c of contras) {
+    if (responde(c[0], u)) await l.volver();
+    const x = de((c[0][0] as { u: number }).u);
+    for (const [anuncio, ...suyo] of c as [Extract<Evento, { tipo: 'habilidad' }>, ...Evento[]][]) {
       sonar(anuncio, campo.luchadores.map((y) => y.u));
       x.flotar(anuncio.nombre, '#ff9a7a', 'nota');
       await BASICOS[x.u.heroe.id](x, de((suyo[0] as { a: number }).a), suyo);
-      await x.volver();
     }
+    await x.volver();
   }
   await l.volver();
   sincronizar();

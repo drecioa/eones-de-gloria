@@ -153,7 +153,7 @@ test('lo que hace cada efecto', () => {
 // Bandas de equilibrio de la propuesta, con los dos equipos en automático.
 test('equilibrio: equipos equivalentes cerca del 50 % y batallas de 30 a 100 acciones de media', () => {
   const seis = (ids: string[]): Miembro[] => ids.map((id) => ({ id, nivel: 1, habilidades: Array<number>(6).fill(6) }));
-  const medir = (a: string[], c: string[], n = 1500) => {
+  const medir = (a: string[], c: string[], n = 4000) => { // con menos, el azar mueve el resultado más de un punto
     let gana = 0, acciones = 0;
     const rnd = azar(7);
     for (let i = 0; i < n; i++) {
