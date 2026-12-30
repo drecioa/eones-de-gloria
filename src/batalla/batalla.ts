@@ -119,7 +119,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('agustina')) ids.add('canon');
   if (ids.has('patton')) ids.add('tanque');
-  if (ids.has('eisenhower')) ids.add('lancha').add('infante');
+  if (ids.has('eisenhower')) ids.add('lancha').add('marine');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
   if (ids.has('artemisia')) ids.add('trirreme');
@@ -163,7 +163,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
-  if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('infante')!);
+  if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
   await (compilados ??= calentar());
