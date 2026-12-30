@@ -1,9 +1,9 @@
-# Mueve el carro de Ramsés, a Rocinante y a Sleipnir: un galope que se repite, con las ruedas a la misma velocidad, y lo exporta.
+# Mueve los carros de Ramsés y Thor, a Rocinante y a Sleipnir: un galope que se repite, con las ruedas a la misma velocidad, y lo exporta.
 from taller import OBRA, PERSONAJE
 import bpy, math
 from mathutils import Vector as V, Quaternion as Q
 bpy.ops.wm.open_mainfile(filepath=OBRA + '/horneado.blend'); sc = bpy.context.scene; sc.render.fps = 30
-rig = bpy.data.objects['Esqueleto']; CARRO = PERSONAJE == 'carro'; N = 16; PASOS = 9; VECES = 2  # cuadros de una zancada, sextos de vuelta que da la rueda en ella (4,5 m) y zancadas antes de repetirse
+rig = bpy.data.objects['Esqueleto']; CARRO = PERSONAJE in ('carro', 'cabras'); N = 16; PASOS = 9; VECES = 2  # cuadros de una zancada, sextos de vuelta que da la rueda en ella (4,5 m) y zancadas antes de repetirse
 def curva(ps, f):
     """Valor en la fase f (0 a 1) de una curva cerrada y suave por los puntos (fase, valor)."""
     n = len(ps); i = max(k for k in range(n) if ps[k][0] <= f); g = lambda k: (ps[k % n][0] + k // n, ps[k % n][1]); (x0, a), (x1, b), (x2, c), (x3, d) = [g(i + k) for k in (-1, 0, 1, 2)]

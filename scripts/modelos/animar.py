@@ -1408,6 +1408,11 @@ if PERSONAJE == 'odin':  # sobre Sleipnir, con las riendas en la izquierda y Gun
                    manoD=en_m(-.52, -.20, 1.98), codoD=V((-.8, .7, -.3)), lanza=V((-.26, -.95, .16)), manoI=en_m(.11, -.47, 1.97), codoI=V((.8, .5, -.5)), asta=V((-.8, -.3, .5)))
     def bota(p, u): s, c = math.sin(4 * math.pi * u), math.cos(4 * math.pi * u); p['pit'] -= 5 * s; p['ppit'] -= 2 * s; p['hpit'] += 4 * s; p['pel'] = p['pel'] + V((0, 0, .012 + .012 * c)); p['manoD'] = p['manoD'] + V((0, 0, .02 * c)); p['lanza'] = p['lanza'] + V((0, 0, .04 * s))
     hacer('monta', 32 / 30, [(0, AL_PASO), (32 / 30, AL_PASO)], bota, True)
+if PERSONAJE == 'thor':  # de pie en su carro, con las riendas en la izquierda y Mjölnir en alto. El piso y las riendas están donde los pone cabras.py, y el vaivén va con las dos zancadas de galope.py
+    AL_TRUENO = pose(boca=.5, pel=en_m(0, .06, -.09), pyaw=-16, ppit=2, yaw=-14, pit=6, hyaw=22, hpit=-4, pieI=en_m(.15, -.20, .03), pieIy=6, pieD=en_m(-.17, .24, .03), pieDy=-40,
+                     manoD=en_m(-.50, .02, 1.84), codoD=V((-.8, .5, -.3)), lanza=V((-.22, .30, .93)), manoI=en_m(.17, -.56, 1.09), codoI=V((.8, .4, -.5)), asta=V((-.8, -.3, .5)))
+    def rueda(p, u): s, c = math.sin(4 * math.pi * u), math.cos(4 * math.pi * u); p['pit'] += 3 * s; p['pel'] = p['pel'] + V((0, 0, .014 * c)); p['manoD'] = p['manoD'] + V((0, .03 * math.sin(2 * math.pi * u), .03 * c)); p['hpit'] -= 3 * s
+    hacer('monta', 32 / 30, [(0, AL_TRUENO), (32 / 30, AL_TRUENO)], rueda, True)
 if PERSONAJE == 'wukong':  # de pie en su nube, agachado contra el viento, con el bastón a un lado y la izquierda de visera, oteando
     OTEA = pose(pel=V((0, .03, -.17)), pyaw=-34, ppit=4, yaw=8, pit=10, hyaw=22, hpit=-4, pieI=V((.20, -.34, 0)), pieIy=-4, pieD=V((-.22, .30, 0)), pieDy=-52, manoD=V((-.50, .02, 1.06)), codoD=V((-.8, .6, -.2)), lanza=V((-.30, -.62, .72)), manoI=V((.10, -.315, 1.62)), codoI=V((.95, -.1, -.1)), asta=V((.10, -1, .10)), garra=.08)
     def mece(p, u): s, c = math.sin(2 * math.pi * u), math.cos(2 * math.pi * u); p['pel'] = p['pel'] + V((.015 * c, 0, .022 * s)); p['rol'] += 2.5 * c; p['pit'] += 1.5 * s; p['hyaw'] += 7 * c; p['manoI'] = p['manoI'] + V((0, 0, .018 * s)); p['manoD'] = p['manoD'] + V((0, 0, .03 * s))
