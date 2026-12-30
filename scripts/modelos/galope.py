@@ -1,9 +1,9 @@
-# Mueve el carro de Ramsés: un galope que se repite, con las ruedas a la misma velocidad, y lo exporta.
-from taller import OBRA
+# Mueve el carro de Ramsés y a Rocinante: un galope que se repite, con las ruedas a la misma velocidad, y lo exporta.
+from taller import OBRA, PERSONAJE
 import bpy, math
 from mathutils import Vector as V, Quaternion as Q
 bpy.ops.wm.open_mainfile(filepath=OBRA + '/horneado.blend'); sc = bpy.context.scene; sc.render.fps = 30
-rig = bpy.data.objects['Esqueleto']; N = 16; PASOS = 9; VECES = 2  # cuadros de una zancada, sextos de vuelta que da la rueda en ella (4,5 m) y zancadas antes de repetirse
+rig = bpy.data.objects['Esqueleto']; CARRO = PERSONAJE == 'carro'; N = 16; PASOS = 9; VECES = 2  # cuadros de una zancada, sextos de vuelta que da la rueda en ella (4,5 m) y zancadas antes de repetirse
 def curva(ps, f):
     """Valor en la fase f (0 a 1) de una curva cerrada y suave por los puntos (fase, valor)."""
     n = len(ps); i = max(k for k in range(n) if ps[k][0] <= f); g = lambda k: (ps[k % n][0] + k // n, ps[k % n][1]); (x0, a), (x1, b), (x2, c), (x3, d) = [g(i + k) for k in (-1, 0, 1, 2)]
@@ -21,7 +21,7 @@ S = lambda f, d=0: math.sin(2 * math.pi * (f + d))
 donde = lambda n: rig.pose.bones[n].matrix.translation - rig.data.bones[n].matrix_local.translation
 for i in range(N * VECES + 1):
     u = (i % (N * VECES)) / N; f0 = u % 1; lento = u / VECES  # lento: una sola onda en todo el ciclo, para que las zancadas no sean iguales
-    for n, d, g in (('a', 0, 1), ('b', .84, -1)):  # el segundo va adelantado y se mece al revés, para que no parezcan una copia
+    for n, d, g in (('a', 0, 1), ('b', .84, -1)) if CARRO else (('r', 0, 1),):  # el segundo va adelantado y se mece al revés, para que no parezcan una copia
         f = (f0 + d) % 1; F_ = 1 + .14 * g * S(lento)
         gira(n + '_cuerpo', 6.5 * F_ * S(f, -.02), 2.2 * S(f, .2) * g, 1.6 * S(lento, .1) * g); gira(n + '_pecho', 5 * S(f, .10)); gira(n + '_grupa', 11 * F_ * S(f, .55), 2 * S(f, .4) * g)  # el lomo se encoge y se estira
         gira(n + '_cuello', -2 + 11 * F_ * S(f, .45), 3 * S(lento, .3) * g, 4 * S(lento, .2) * g); gira(n + '_nuca', 1 + 8 * S(f, .40), 0, 5 * S(lento, .15) * g); gira(n + '_cabeza', 4 + 10 * F_ * S(f, .92), 4 * S(lento, .6) * g)
@@ -33,10 +33,11 @@ for i in range(N * VECES + 1):
         mueve(n + '_cuerpo', (0, 0, 0)); bpy.context.view_layer.update()
         suelo = min(rig.pose.bones[f'{n}_casco{"m" if p[0] == "m" else "p"}_{p[1]}'].matrix.translation.z for p in FASE) - .185; bote = -.02 + .085 * F_ * S(f, .02)
         mueve(n + '_cuerpo', (0, .05 * S(f, .3), max(bote, -suelo)))
-    for l in 'lr': gira('rueda_' + l, i * PASOS * 60 / N)
-    gira('carro', 1.6 * S(f0 * 2 % 1) + .8 * S(f0, .3), 2.2 * S(lento, .4) + 1.1 * S(f0 * 2 % 1, .3)); mueve('carro', (0, 0, .035 * abs(S(f0)) + .02 * abs(S(f0 * 2 % 1, .2))))
-    bpy.context.view_layer.update(); a, b = donde('a_pecho').z, donde('b_pecho').z  # el yugo descansa en las dos cruces
-    c = donde('yugo').z; gira('yugo', 0, -math.degrees(math.atan2(b - a, 1.12))); mueve('yugo', (0, 0, (a + b) / 2 - c + .01))
+    if CARRO:
+        for l in 'lr': gira('rueda_' + l, i * PASOS * 60 / N)
+        gira('carro', 1.6 * S(f0 * 2 % 1) + .8 * S(f0, .3), 2.2 * S(lento, .4) + 1.1 * S(f0 * 2 % 1, .3)); mueve('carro', (0, 0, .035 * abs(S(f0)) + .02 * abs(S(f0 * 2 % 1, .2))))
+        bpy.context.view_layer.update(); a, b = donde('a_pecho').z, donde('b_pecho').z  # el yugo descansa en las dos cruces
+        c = donde('yugo').z; gira('yugo', 0, -math.degrees(math.atan2(b - a, 1.12))); mueve('yugo', (0, 0, (a + b) / 2 - c + .01))
     for b in rig.pose.bones:
         b.keyframe_insert('rotation_quaternion', frame=i); b.keyframe_insert('location', frame=i)
 bpy.ops.export_scene.gltf(filepath=OBRA + '/crudo.glb', export_format='GLB', export_image_format='WEBP', export_image_quality=82, export_animation_mode='ACTIONS', export_yup=True, export_skins=True, export_morph=False, export_all_influences=False, export_optimize_animation_size=True, export_vertex_color='NONE')

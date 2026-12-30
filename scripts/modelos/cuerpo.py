@@ -65,7 +65,6 @@ def gente(piel, pelo=None, edad=.58, musculo=.85, peso=.5, alto=.62, prop=.85, b
     return dict(macro=dict(gender=float(not mujer), age=edad, muscle=musculo, weight=peso, proportions=prop, height=alto, **({'cupsize': busto} if mujer else {})), raza=raza, pelo=pelo, rasgos={**r, **(MUSCULO if rasgos.get('fuerte') else {})}, piel=f'{e}_{raza}_{sexo}/{piel}')
 YC, MC, OC, FC = 'young_caucasian_male', 'middleage_caucasian_male', 'old_caucasian_male', 'young_caucasian_female'
 FICHAS.update(
-    hercules=gente(YC, 'short02', .60, 1, .85, .78, fuerte=1, menton=.6, cuello=.8, cejas=.3),
     adriano=gente(MC, 'short02', .66, .8, .58, .62, nariz=.5, menton=.2),
     legionario=gente(YC, None, .54, .9, .55, .56, cuadrada=.3),
     cid=gente(MC, None, .64, .9, .66, .66, cuadrada=.3, cejas=.4), templario=gente(YC, None, .56, .9, .60, .68), jinete=gente('young_asian_male', None, .52, .75, .48, .46, .7, cuadrada=.2),
@@ -73,7 +72,6 @@ FICHAS.update(
     escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
     tomoe=gente('young_asian_female', 'ponytail01', .54, .75, .42, .58, .9, .35, pomulos=.3), musashi=gente('middleage_asian_male', None, .62, .9, .52, .60, .8, cejas=.6, cuadrada=.3), ninja=gente('young_asian_male', None, .53, .85, .38, .50, .85),
     viriato=gente(MC, 'short04', .60, .95, .52, .56, cejas=.5, nariz=.3, fuerte=1),
-    quijote=gente(OC, 'short01', .82, .45, .12, .80, .7, pomulos=1, nariz=.8, ovalada=.8),
     cuauhtemoc=gente('young_asian_male', None, .52, 1, .46, .58, .9, fuerte=1, nariz=.7, pomulos=.5), moctezuma=gente('middleage_asian_male', None, .62, .8, .55, .56, nariz=.7, pomulos=.4), quetzalcoatl=gente('young_asian_male', None, .55, .95, .42, .74, 1, fuerte=1, nariz=.8, pomulos=.6),
     inmortal=gente('young_caucasian_male', None, .55, .8, .50, .62, nariz=.4, cejas=.4), guanyu=gente('middleage_asian_male', None, .64, .95, .72, .80, .85, cejas=.5, fuerte=1, cuadrada=.3), mulan=gente('young_asian_female', None, .52, .75, .42, .54, .9, .3, ovalada=.3, pomulos=.2),
     terracota=gente('middleage_asian_male', None, .60, .8, .60, .62, cuadrada=.4, pomulos=.3), gilgamesh=gente(MC, None, .60, 1, .72, .80, .95, fuerte=1, nariz=.6, cejas=.4, cuello=.6), boudica=gente(FC, None, .57, .85, .55, .70, .9, .55, cejas=.4, pomulos=.4, menton=.2),
@@ -102,7 +100,7 @@ FICHAS.update(
     catalina=gente('middleage_caucasian_female', None, .64, .45, .66, .56, .85, .6, ovalada=.2), rasputin=gente(MC, 'long01', .66, .7, .40, .74, .85, nariz=.6, cejas=.7, pomulos=.6, ojos=.5), ilia=gente(MC, None, .64, 1, .92, .82, .75, fuerte=1, cuello=1, cuadrada=.5, tripa=.4),
     # Estados Unidos
     lincoln=gente(MC, 'short01', .72, .65, .28, .96, .75, pomulos=1, nariz=.7, cejas=.5, ovalada=.3), grant=gente(MC, 'short01', .64, .75, .58, .56, cuadrada=.4), sherman=gente(MC, 'short04', .68, .75, .44, .66, pomulos=.6, cejas=.6, nariz=.4), tubman=gente('middleage_african_female', None, .62, .65, .56, .46, .75, .5, cejas=.3),
-    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3), macarthur=gente(OC, 'short01', .74, .7, .48, .68, nariz=.5, pomulos=.3),
+    brigada=gente(YC, 'short01', .56, .85, .54, .64, cejas=.3),
     # Francia e Inglaterra
     napoleon=gente(MC, 'short02', .60, .65, .66, .48, .75, nariz=.5, ovalada=.2), luis=gente(MC, None, .64, .6, .58, .60, nariz=.7), carlomagno=gente(OC, 'long01', .84, .95, .74, .84, .8, nariz=.4, cuadrada=.4, cejas=.4), richelieu=gente(OC, 'short04', .76, .5, .34, .60, .8, pomulos=.7, nariz=.7, ovalada=.4), dartagnan=gente(YC, 'long01', .55, .8, .46, .62, .9, nariz=.5, pomulos=.3),
     tudor=gente('middleage_caucasian_female', None, .64, .4, .34, .58, .9, .35, nariz=.6, pomulos=.6, ovalada=.4), enrique=gente(YC, None, .56, .95, .54, .68, nariz=.5, menton=.2), nelson=gente(MC, 'short04', .68, .6, .40, .52, .8, nariz=.5, pomulos=.3), wellington=gente(MC, 'short04', .62, .75, .46, .64, nariz=.9, pomulos=.4), nightingale=gente(FC, None, .56, .4, .38, .54, .9, .4, ovalada=.4),
@@ -143,7 +141,7 @@ FICHAS['artemisia']['cejas'] = 'eyebrow012'; FICHAS['artemisia']['rasgos'].updat
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .35), ('upperarm-muscle-incr', .35), ('lowerarm-muscle-incr', .4))}, **{x: w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-trans-out', .4), (f'eyes/{l}-eye-scale-incr', .55))}})
 # Dama de Elche: joven ibera de cara ovalada, cejas rectas y pobladas, ojos grandes y labios llenos. El pelo va en su armadura.
 FICHAS['dama'] = gente(FC, None, .53, .45, .40, .62, 1, .50, labios=.6, pomulos=.35)
-FICHAS['dama']['cejas'] = 'eyebrow012'; FICHAS['dama']['rasgos'].update({'head/head-oval': .8, 'head/head-scale-horiz-decr': .6, 'head/head-scale-vert-decr': .6, 'head/head-scale-depth-decr': .4, 'chin/chin-width-decr': .3, 'nose/nose-scale-horiz-decr': .6, 'nose/nose-width1-decr': .3, 'nose/nose-greek-incr': .2, 'eyebrows/eyebrows-trans-up': .5, 'eyebrows/eyebrows-angle-up': .2, 'neck/measure-neck-circ-decr': .5,
+FICHAS['dama']['cejas'] = 'eyebrow012'; FICHAS['dama']['rasgos'].update({'head/head-oval': .8, 'head/head-scale-horiz-decr': .6, 'head/head-scale-vert-decr': .6, 'head/head-scale-depth-decr': .4, 'chin/chin-width-decr': .3, 'nose/nose-scale-horiz-decr': .6, 'nose/nose-width1-decr': .3, 'nose/nose-greek-incr': .2, 'eyebrows/eyebrows-trans-up': .5, 'eyebrows/eyebrows-angle-up': .2, 'neck/measure-neck-circ-decr': .5, 'neck/neck-scale-vert-incr': .6,
     **{x: w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .7), (f'eyes/{l}-eye-corner2-up', .5), (f'cheek/{l}-cheek-volume-incr', .2))}})
 # Leónidas: guerrero maduro, de brazos y hombros poderosos, nariz recta y mandíbula ancha. La melena y la barba van en su armadura.
 FICHAS['leonidas'] = gente(MC, None, .58, 1, .56, .66, 1, fuerte=1, cuello=.7, cuadrada=.45, menton=.5, pomulos=.4, cejas=.9, nariz=.5)
@@ -176,19 +174,31 @@ FICHAS['agustina']['cejas'] = 'eyebrow012'; FICHAS['agustina']['rasgos'].update(
 FICHAS['rosie'] = gente(FC, None, .55, .80, .56, .58, .9, .58, labios=.35, cejas=.5, pomulos=.35)
 FICHAS['rosie']['cejas'] = 'eyebrow012'; FICHAS['rosie']['rasgos'].update({'head/head-oval': .2, 'head/head-square': .35, 'head/head-scale-horiz-decr': .25, 'eyebrows/eyebrows-angle-down': .45, 'nose/nose-scale-horiz-decr': .3, 'chin/chin-bones-incr': .35, 'chin/chin-width-incr': .2, 'chin/chin-prominent-incr': .2, 'torso/measure-waist-circ-decr': .5, 'torso/torso-scale-horiz-incr': .25,
     **{f'eyes/{l}-eye-scale-incr': .35 for l in 'lr'}})
+# Don Quijote: hidalgo viejo, seco y alto, de cara larga y chupada, nariz aguileña y ojos desorbitados. La boca se abre para gritar. Las canas van en su armadura.
+FICHAS['quijote'] = gente(OC, None, .84, .42, .08, .66, .8, pomulos=.9, nariz=.3, cejas=.5)
+FICHAS['quijote'].update(cejas='eyebrow012', boca=1); FICHAS['quijote']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-vert-incr': .4, 'head/head-scale-horiz-incr': .3, 'head/head-scale-depth-incr': .6, 'head/head-fat-decr': 1, 'head/head-age-incr': .8, 'nose/nose-hump-incr': 1, 'nose/nose-scale-depth-incr': .8, 'nose/nose-scale-vert-incr': .6, 'nose/nose-point-down': .3, 'nose/nose-scale-horiz-incr': .3, 'chin/chin-width-decr': .3, 'chin/chin-prominent-incr': .5, 'eyebrows/eyebrows-angle-down': .7, 'neck/measure-neck-circ-decr': .5, 'neck/neck-scale-vert-incr': .6,
+    **{x: w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', 1), (f'cheek/{l}-cheek-inner-decr', .6), (f'eyes/{l}-eye-scale-incr', .7), (f'eyes/{l}-eye-bag-incr', .8))}})
 # Patton: militar maduro de cara cuadrada y ceño fruncido, ancho de hombros y de pecho. Las canas van en su armadura.
 FICHAS['patton'] = gente(OC, None, .78, .85, .64, .68, .9, cuello=.7, cuadrada=.15, menton=.7, cejas=.9, nariz=.2, pomulos=.3)
 FICHAS['patton']['cejas'] = 'eyebrow012'; FICHAS['patton']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-square': .4, 'head/head-scale-horiz-incr': .45, 'head/head-scale-vert-decr': .3, 'head/head-age-incr': 1, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'torso/torso-scale-horiz-incr': .3, 'mouth/mouth-angles-down': .5, 'mouth/mouth-lowerlip-volume-decr': .5, 'mouth/mouth-upperlip-volume-decr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .6), ('upperarm-muscle-incr', .4))}, **{f'eyes/{l}-eye-bag-incr': .9 for l in 'lr'}})
+# Hércules: el más fuerte de los griegos, de cuello, brazos y muslos enormes y cintura firme; joven, de cara cuadrada y cejas rectas. Los rizos y la barba van en su armadura.
+FICHAS['hercules'] = gente(YC, None, .56, 1, .70, .80, 1, fuerte=1, cuello=1, cuadrada=.5, menton=.6, pomulos=.4, cejas=1, nariz=.5)
+FICHAS['hercules']['cejas'] = 'eyebrow012'; FICHAS['hercules']['rasgos'].update({'eyebrows/eyebrows-angle-down': .4, 'head/head-fat-decr': .4, 'chin/chin-bones-incr': .5, 'nose/nose-hump-incr': .3, 'head/head-scale-horiz-incr': .55, 'head/head-scale-vert-incr': .25, 'head/head-scale-depth-incr': .5, 'neck/measure-neck-height-incr': .8, 'stomach/stomach-tone-incr': .8, 'torso/measure-waist-circ-incr': .5, 'torso/measure-frontchest-dist-incr': .4, 'torso/torso-muscle-dorsi-incr': .5, 'torso/torso-muscle-pectoral-incr': .2, 'torso/measure-shoulder-dist-decr': .9, 'arms/measure-upperarm-length-incr': .35, 'arms/measure-lowerarm-length-incr': .35,
+    **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', 1), ('upperarm-muscle-incr', 1), ('lowerarm-muscle-incr', 1))}, **{f'legs/{l}-{x}': w for l in 'lr' for x, w in (('upperleg-muscle-incr', 1), ('lowerleg-muscle-incr', 1))}, **{f'cheek/{l}-cheek-volume-decr': .3 for l in 'lr'}})
 # Eisenhower: general maduro y enjuto, de frente despejada, orejas grandes y media sonrisa. Las canas van en su armadura.
 FICHAS['eisenhower'] = gente(OC, None, .72, .62, .50, .64, .9, pomulos=.35, menton=.3, nariz=.1)
 FICHAS['eisenhower']['cejas'] = 'eyebrow012'; FICHAS['eisenhower']['rasgos'].update({'head/head-round': .3, 'head/head-scale-horiz-incr': .5, 'head/head-age-incr': .5, 'head/head-fat-decr': .2, 'chin/chin-bones-incr': .3, 'mouth/mouth-angles-up': 1, 'mouth/mouth-scale-horiz-incr': .7, 'mouth/mouth-upperlip-volume-decr': .6, 'mouth/mouth-lowerlip-volume-decr': .3, 'nose/nose-volume-incr': .25, 'eyebrows/eyebrows-trans-up': .25, 'torso/torso-vshape-incr': .3,
     **{x: w for l in 'lr' for x, w in ((f'ears/{l}-ear-scale-incr', .35), (f'ears/{l}-ear-wing-incr', .5), (f'cheek/{l}-cheek-volume-decr', .2), (f'eyes/{l}-eye-bag-incr', .5))}})
+# MacArthur: general maduro, alto y seco, de cara larga, nariz fuerte, mejillas hundidas y boca seria. Las canas van en su armadura.
+FICHAS['macarthur'] = gente(OC, None, .76, .66, .46, .68, .9, cuadrada=.2, menton=.35, nariz=.45, pomulos=.45)
+FICHAS['macarthur']['cejas'] = 'eyebrow012'; FICHAS['macarthur']['rasgos'].update({'head/head-age-incr': .8, 'head/head-fat-decr': .6, 'head/head-scale-vert-incr': .3, 'chin/chin-bones-incr': .5, 'mouth/mouth-angles-down': .7, 'mouth/mouth-scale-horiz-incr': .4, 'mouth/mouth-upperlip-volume-decr': .7, 'mouth/mouth-lowerlip-volume-decr': .5, 'torso/torso-vshape-incr': .3,
+    **{x: w for l in 'lr' for x, w in ((f'ears/{l}-ear-scale-incr', .3), (f'cheek/{l}-cheek-volume-decr', .6), (f'cheek/{l}-cheek-inner-decr', .4), (f'eyes/{l}-eye-bag-incr', .6), (f'arms/{l}-lowerarm-muscle-incr', .4))}})
 # Blas de Lezo: marino curtido, de cara angulosa, mandíbula ancha y ceño. El brazo izquierdo, que lleva desnudo, es fuerte. La peluca va en su armadura.
 FICHAS['lezo'] = gente(MC, None, .68, .90, .52, .62, .9, cuadrada=.35, menton=.45, cejas=.8, nariz=.4, pomulos=.6)
 FICHAS['lezo']['cejas'] = 'eyebrow012'; FICHAS['lezo']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-fat-decr': .6, 'head/head-age-incr': .5, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'mouth/mouth-angles-down': .5, 'mouth/mouth-upperlip-volume-decr': .4,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .4), ('upperarm-muscle-incr', .4), ('lowerarm-muscle-incr', .6))}, **{f'cheek/{l}-cheek-volume-decr': .5 for l in 'lr'}})
-ESCULPIDOS = {'zeus': 1.4, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+ESCULPIDOS = {'hercules': 2.2, 'zeus': 1.4, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
@@ -240,8 +250,9 @@ def articular(b, rig, abre):
     """Abre la boca y le pone hueso a la mandíbula: cada punto la sigue tanto como lo mueve el gesto de abrirla."""
     import numpy as np
     from mathutils import Matrix
+    mix = b.shape_key_add(name='mezcla', from_mix=True); C = np.empty(len(b.data.vertices) * 3); mix.data.foreach_get('co', C); C = C.reshape(-1, 3); b.shape_key_remove(mix)  # la cara ya con sus rasgos: la bisagra va en ella. La momia sigue con la del maniquí, que es con la que se ajustó su gesto
     T.load_target(b, f'{tr}/expression/units/caucasian/mouth-open.target.gz', weight=0, name='boca'); k = b.data.shape_keys.key_blocks; k['boca'].slider_max = 2; k['boca'].value = abre; n = len(b.data.vertices)
-    A, B = np.empty(n * 3), np.empty(n * 3); k['boca'].data.foreach_get('co', A); k['boca'].relative_key.data.foreach_get('co', B); D = (A - B).reshape(-1, 3); P = B.reshape(-1, 3); d = np.linalg.norm(D, axis=1)
+    A, B = np.empty(n * 3), np.empty(n * 3); k['boca'].data.foreach_get('co', A); k['boca'].relative_key.data.foreach_get('co', B); D = (A - B).reshape(-1, 3); P = B.reshape(-1, 3) if PERSONAJE == 'momia' else C; d = np.linalg.norm(D, axis=1)
     ojo = P[[v.index for v in b.data.vertices if any(b.vertex_groups[g.group].name == 'helper-l-eye' for g in v.groups)]].mean(0); eje = np.array((0, ojo[1] + .075, ojo[2] - .035))  # la bisagra, delante de la oreja
     r = np.linalg.norm((P - eje)[:, 1:], axis=1); ang = d / np.maximum(r, .02); w = np.clip(ang / np.percentile(ang[d > d.max() * .8], 50), 0, 1); w[d < 1e-5] = 0
     bpy.context.view_layer.objects.active = rig; bpy.ops.object.mode_set(mode='EDIT'); inv = rig.matrix_world.inverted(); e = rig.data.edit_bones.new('mandibula')

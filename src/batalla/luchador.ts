@@ -24,8 +24,10 @@ export interface Ficha {
   alcance?: number;
   /** Metros por segundo al ir hacia el rival, si no son los de todos: la RAPIDEZ que tenga en animar.py. */
   paso?: number;
-  /** Segundo de «ataque» en que suelta el disparo, si no es el de todos. */
+  /** Segundo de «ataque» en que da el golpe o suelta el disparo, si no es el de todos. */
   impacto?: number;
+  /** Lleva por capa una piel gruesa, que pesa más que una tela. */
+  piel?: boolean;
   /** Altura de las barras, para los que llevan sombrero u orejas. */
   alto?: number;
 }
@@ -61,6 +63,7 @@ export class Luchador extends Combatiente {
     this.giro = raiz.rotation.y = u.bando ? -Math.PI / 2 : Math.PI / 2;
     raiz.traverse((o) => { this.huesos[o.name] ??= o; });
     this.capa = Capa.de(raiz);
+    if (this.capa) this.capa.pesada = !!ficha.piel;
     this.serpientes = Serpientes.de(raiz);
     this.mezclador = new THREE.AnimationMixer(raiz);
     this.acciones = Object.fromEntries(clips.map((c) => [c.name, this.mezclador.clipAction(c)]));
@@ -96,6 +99,7 @@ export class Luchador extends Combatiente {
   duracion(nombre: string) { return this.acciones[nombre].getClip().duration; }
   /** Sitio de un hueso en el mundo. `punta_r` y `punta_l` son las puntas de lo que lleva en cada mano. */
   hueso(nombre: string) { return this.huesos[nombre].getWorldPosition(v3()); }
+  giroHueso(nombre: string) { return this.huesos[nombre].getWorldQuaternion(new THREE.Quaternion()); }
   pecho(alto = 1.2) { return v3(this.raiz.position.x, alto, this.raiz.position.z); }
   /** Tamaño del arma: casi 0 cuando vuela lejos de la mano (Thor y Zeus) y más de 1 cuando crece (Wukong). */
   arma(escala: number) { this.huesos.arma?.scale.setScalar(escala); }
