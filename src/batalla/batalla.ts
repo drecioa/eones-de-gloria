@@ -15,6 +15,7 @@ import { iconoBasico, iconoHabilidad, iconoPasiva } from '../arte/iconos.ts';
 import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
+import { prepararBateria } from './bateria.ts';
 import { prepararCanon } from './canon.ts';
 import { carro, rocinante } from './carro.ts';
 import { prepararBandera } from './bandera.ts';
@@ -123,6 +124,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('federico')) ids.add('granadero');
   if (ids.has('agustina')) ids.add('canon');
+  if (ids.has('guillermo')) ids.add('bateria');
   if (ids.has('druida')) ids.add('muerdago');
   if (ids.has('bismarck')) ids.add('tratado');
   if (ids.has('quijote')) ids.add('rocinante').add('molino');
@@ -172,6 +174,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await carro.preparar(modelos.get('carro')!);
   if (faltan.includes('quijote')) { await rocinante.preparar(modelos.get('rocinante')!); await prepararMolino(modelos.get('molino')!); }
+  if (faltan.includes('bateria')) await prepararBateria(modelos.get('bateria')!);
   if (faltan.includes('muerdago')) await prepararMuerdago(modelos.get('muerdago')!);
   if (faltan.includes('tratado')) await prepararTratado(modelos.get('tratado')!);
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);

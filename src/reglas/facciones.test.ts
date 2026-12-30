@@ -698,12 +698,12 @@ test('Guerras Mundiales: la metralla de las especiales salpica a los demás enem
   b = bat('patton', 'hercules', CON_SUERTE);
   cerca(golpes(usa(b, b.unidades[0], 0, b.unidades[1]), b.unidades[0])[0], golpe('patton', 'hercules') * 0.9 * 2, 'Sangre y agallas');
 
-  // MacArthur: salta al de más ataque aunque otro provoque, y una vez vuelve de la media vida.
+  // MacArthur: salta al de más ataque aunque otro provoque, quema a todos los enemigos y una vez vuelve de la media vida.
   b = bat('macarthur', 'hercules aquiles');
   const [mac, h2, a2] = b.unidades;
   h2.efectos.provocacion = 2;
   usa(b, mac, 1, h2);
-  assert.deepEqual([h2.vida === h2.vidaMax, a2.vida < a2.vidaMax, a2.efectos.aturdimiento], [true, true, 1]);
+  assert.deepEqual([h2.vida === h2.vidaMax, a2.vida < a2.vidaMax, a2.efectos.aturdimiento, h2.efectos.aturdimiento, h2.efectos.quemadura, a2.efectos.quemadura], [true, true, 1, undefined, 1, 1]);
   mac.vida = Math.round(mac.vidaMax / 2) + 10;
   delete h2.efectos.provocacion;
   const curas = usa(b, a2, 0, mac).filter((e) => e.tipo === 'cura');
