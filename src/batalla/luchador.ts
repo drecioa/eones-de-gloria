@@ -192,15 +192,12 @@ export class Luchador extends Combatiente {
 
   encajar(critico: boolean, hacia?: THREE.Vector3) {
     this.brillar('#fff', critico ? 0.9 : 0.5, 0.14);
-    this.vacilar(critico ? 0.32 : 0.14, hacia);
-  }
-  /** Pierde el equilibrio y se va unos metros `hacia` donde lo empujan, o tiran de él, y vuelve. */
-  vacilar(metros: number, hacia?: THREE.Vector3) {
     if (this.caido || this.petrificado || this.gesto) return; // un daño devuelto no le corta el ataque
     this.animar('golpe');
     if (!hacia || calma || this.raiz.position.distanceTo(this.casa) > 0.01) return; // solo en su sitio: fuera de él, la vuelta a casa acabaría antes que el retroceso
+    // El golpe lo echa atrás un palmo y vuelve.
     let antes = 0;
-    void durante(0.3, (k) => { const d = metros * Math.sin(Math.PI * Math.sqrt(k)); this.raiz.position.addScaledVector(hacia, d - antes); antes = d; });
+    void durante(0.3, (k) => { const d = (critico ? 0.32 : 0.14) * Math.sin(Math.PI * Math.sqrt(k)); this.raiz.position.addScaledVector(hacia, d - antes); antes = d; });
   }
   petrificar(si: boolean) {
     if (si === this.petrificado) return;

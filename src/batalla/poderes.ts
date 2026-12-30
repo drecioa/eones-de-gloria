@@ -280,15 +280,16 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     await hasta(inicio, impacto, evs);
     const otra = segundo(evs, l);
     if (otra > 0) { // el segundo bastonazo de Wukong o la otra espada de Musashi
-      await aplicar(evs.slice(0, otra), l);
-      evs = evs.slice(otra);
-      soltar(l.pecho(), { color: color(l), n: 20, fuerza: 2, vida: 0.6, tam: 0.14, radio: 0.5 });
-      if (id === 'hercules') { // enlaza el segundo clavazo con la inercia del primero
-        await espera(inicio + REMATE.sale - mundo.t);
+      const enlaza = id === 'hercules' && espera(inicio + REMATE.sale - mundo.t).then(() => { // sin esperar a los efectos del primero, o se perdería la inercia
         inicio = mundo.t - impacto + REMATE.da;
         l.animar('remate');
         void espera(REMATE.da - 0.25).then(() => l.blandir(mano, color(l), 0.45, parte));
-      } else {
+      });
+      await aplicar(evs.slice(0, otra), l);
+      evs = evs.slice(otra);
+      soltar(l.pecho(), { color: color(l), n: 20, fuerza: 2, vida: 0.6, tam: 0.14, radio: 0.5 });
+      if (enlaza) await enlaza;
+      else {
         inicio = mundo.t - 0.3;
         l.animar('ataque', 0.3);
         void l.blandir(id === 'musashi' ? 'l' : mano, color(l), 0.5, parte);
@@ -347,7 +348,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
   await espera(inicio + (l.recula ? 0.86 : l.duracion('ataque') * 0.82) - mundo.t); // el que recula sale de la estocada antes de que «ataque» empiece a levantar la pica
 }
 
-const REMATE = { sale: 1.34, da: 0.84 }; // el segundo clavazo de Hércules: el segundo de «ataque» en que empieza y el de «remate» en que da, los de animar.py
+const REMATE = { sale: 1.34, da: 1.21 }; // el segundo clavazo de Hércules: el segundo de «ataque» en que empieza y el de «remate» en que da, los de animar.py
 const OTRO_BOCADO = 1.5; // cuándo vuelve a morder la momia: el mismo segundo que en animar.py
 /** Mordisco de la momia: estalla en verde al cerrar la boca, el vapor se le pega mientras aguanta y salpica al arrancar. El segundo bocado solo se ve: el daño ya está hecho. */
 async function morder(l: Luchador, a: Luchador, inicio: number) {
@@ -1371,14 +1372,15 @@ const grito: Poder = async (l, _a, evs) => {
   await repartir(l, evs, (x) => { if (x !== l) void enSuelo('ONDA', suelo(x), c, 1.8, 0.5, 0.5); });
   await hasta(t, 1.7);
 };
-/** Hércules deja la clava hincada en el suelo, arroja las cadenas a los rivales, como a Cerbero, y los arrastra de dos tirones que los provocan. Los tiempos son los de «hercules» en animar.py. */
+/** Hércules deja la clava hincada en el suelo, arroja las cadenas a los rivales, como a Cerbero, y los arrastra de un solo tirón que los provoca. Los tiempos son los de «hercules» en animar.py. */
 const duodecimo: Poder = async (l, _a, evs) => {
   const t = mundo.t, c = color(l), rivales = (campo.luchadores as Luchador[]).filter((x) => x.u.bando !== l.u.bando && !x.caido).slice(0, 5);
-  const HINCA = 0.74, SALE = 1.1, SUELTA = 1.34, TIRONES = [1.84, 2.42], COGE = 3.08;
+  const HINCA = 0.74, SALE = 1.12, SUELTA = 1.68, LLEGA = 2.06, CEDEN = 3.24, AFLOJA = 4.4, COGE = 4.82;
+  const sube = THREE.MathUtils.smoothstep;
   l.animar(cual(l));
   await hasta(t, HINCA);
   const p = l.hueso('punta_r').setY(0.02), hincada = l.hueso('arma'), giroHincada = l.giroHueso('arma');
-  l.vuelo = (sitio, giro) => { const k = Math.max(0, (mundo.t - t - COGE) / 0.12); sitio.lerpVectors(hincada, sitio, Math.min(1, k)); giro.slerpQuaternions(giroHincada, giro, Math.min(1, k)); if (k >= 1) l.vuelo = null; };
+  l.vuelo = (sitio, giro) => { const k = sube(mundo.t - t, COGE, COGE + 0.12); sitio.lerpVectors(hincada, sitio, k); giro.slerpQuaternions(giroHincada, giro, k); if (k === 1) l.vuelo = null; };
   abrirGrietas(p, c, 2.8);
   void enSuelo('ONDA', p, c, 0.4, 6, 0.7);
   void fogonazo(p, c, 25, 0.4);
@@ -1386,31 +1388,32 @@ const duodecimo: Poder = async (l, _a, evs) => {
   soltar(p, { color: '#8a7a66', n: 22, fuerza: 3, sube: 2.4, peso: 9, vida: 0.8, tam: 0.09 });
   await hasta(t, SALE);
   suena('cadenas');
-  const mano = () => l.hueso('hand_l').lerp(l.hueso('hand_r'), 0.3), cabos = rivales.map(() => mano()), salen: THREE.Vector3[] = [];
-  void cadaCuadro((dt) => { // cuelgan de las manos, vuelan, se enroscan en cada rival, se tensan con cada tirón y caen
-    const s = mundo.t - t, m = mano(), jala = Math.max(...TIRONES.map((x) => THREE.MathUtils.smoothstep(s, x - 0.1, x + 0.08) * (1 - THREE.MathUtils.smoothstep(s, x + 0.34, x + 0.46)))), cae = Math.max(0, (s - 2.82) / 0.3);
+  const mano = () => l.hueso('hand_l').lerp(l.hueso('hand_r'), 0.3), m = mano(), cabos = rivales.map(() => mano().setY(0.05)), salen: THREE.Vector3[] = [], casas = rivales.map((x) => x.raiz.position.clone());
+  void cadaCuadro((dt) => { // arrastran por el suelo, vuelan, se enroscan, caen a plomo, se levantan poco a poco al tensarse y vuelven a caer
+    const s = mundo.t - t, tensa = sube(s, 2.4, 2.86) * (1 - sube(s, AFLOJA, AFLOJA + 0.2)), cae = Math.max(0, (s - AFLOJA - 0.15) / 0.35), cede = 0.95 * (sube(s, CEDEN - 0.05, 4.2) - sube(s, AFLOJA, AFLOJA + 0.4));
+    if (cae) m.y = Math.max(0.05, m.y - 5 * dt); else m.copy(mano()); // al soltarlas, caen donde estaban
     rivales.forEach((x, i) => {
-      const cabo = cabos[i], k = Math.min(1, Math.max(0, (s - SUELTA - 0.03 * i) / 0.26)), pecho = x.pecho(1.15);
-      if (!k) cabo.lerp(m.clone().add(v3(0.12 * (i - 2), -0.75, 0.1 * (i - 2))), 1 - Math.exp(-11 * dt)); // el cabo va a rastras de la mano
-      else { salen[i] ??= cabo.clone(); cabo.lerpVectors(salen[i], pecho, k).y += 1.1 * Math.sin(Math.PI * k); }
-      if (cae) cabo.lerp(m, cae * cae).y -= 1.2 * cae * (1 - cae);
-      tender(i, m, cabo, k < 1 ? 0.12 * k : 0.75 * (1 - jala) * (1 - cae), k < 1 ? 0.35 * k : 0.35 * Math.max(0, 1 - (s - SUELTA - 0.3) / 0.25), cae ? 0 : Math.min(1, Math.max(0, (s - SUELTA - 0.26 - 0.03 * i) / 0.16)));
+      if (!x.petrificado && !x.caido) x.raiz.position.copy(casas[i]).addScaledVector(suelo(l).clone().sub(casas[i]).normalize(), cede);
+      const cabo = cabos[i], k = THREE.MathUtils.clamp((s - SUELTA - 0.02 * i) / (LLEGA - SUELTA - 0.08), 0, 1), pecho = x.pecho(1.1);
+      if (!k) cabo.lerp(v3(m.x + 0.14 * (i - 2), 0.05, m.z + 0.14 * (i - 2)), 1 - Math.exp(-7 * dt)); // el cabo va a rastras de la mano
+      else { salen[i] ??= cabo.clone(); cabo.lerpVectors(salen[i], pecho, k).y += 1.3 * Math.sin(Math.PI * k); }
+      if (cae) cabo.lerp(m, cae * cae).y = Math.max(0.05, cabo.y * (1 - 3 * cae));
+      const plomo = sube(s, LLEGA - 0.1, LLEGA + 0.2) * (1 - tensa);
+      tender(i, m, cabo, k < 1 ? 0.3 * k : 0.06 + 1.9 * plomo, k < 1 ? 0.16 * k : 0.012 * tensa, cae ? 0 : sube(s, LLEGA - 0.08, LLEGA + 0.16));
     });
     cadenas.count = ESLABONES * rivales.length;
     return !(cadenas.visible = cae < 1);
   });
-  await hasta(t, SUELTA + 0.28);
-  for (const x of rivales) soltar(x.pecho(1.15), { color: c, n: 12, fuerza: 2.4, vida: 0.35, tam: 0.07 });
-  for (const [i, x] of TIRONES.entries()) {
-    await hasta(t, x, i ? [] : evs);
-    suena('cadenas');
-    for (const y of rivales) { y.vacilar(0.45, l.raiz.position.clone().sub(y.raiz.position).normalize()); polvo(y.raiz.position, 4, 1); }
-    polvo(l.raiz.position, 8, 1.6);
-    if (i) continue;
-    void enSuelo('ONDA', suelo(l), c, 0.6, 5, 0.6);
-    void columna(suelo(l), c, 0.5, 6, 0.9);
-    void repartir(l, evs, () => {});
-  }
+  await hasta(t, LLEGA + 0.14);
+  suena('cadenas');
+  for (const x of rivales) for (const k of [0.35, 0.6]) polvo(suelo(l).clone().lerp(suelo(x), k), 3, 0.8); // las cadenas dan en el suelo
+  await hasta(t, CEDEN, evs);
+  suena('cadenas');
+  void enSuelo('ONDA', suelo(l), c, 0.6, 5, 0.6);
+  void columna(suelo(l), c, 0.5, 6, 0.9);
+  for (const x of rivales) if (!x.petrificado && !x.caido) x.animar('golpe');
+  for (const d of [0, 0.2, 0.4, 0.6, 0.8]) void espera(d).then(() => { for (const x of [l, ...rivales]) polvo(x.raiz.position, 3, 0.9); });
+  await repartir(l, evs, () => {});
   await hasta(t, COGE + 0.2);
 };
 /** Alza el arma y la luz cae sobre cada afectado; si las reglas no mandan sucesos, sobre sus compañeros. */
