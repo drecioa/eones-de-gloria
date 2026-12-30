@@ -696,6 +696,19 @@ def interpola(pts, x):  # pts = [(x, y...)], ordenados
     for a, b in zip(pts, pts[1:]):
         if x <= b[0]: t = max(0, (x - a[0]) / (b[0] - a[0])); return [mezcla(p, q, t) for p, q in zip(a[1:], b[1:])]
     return list(pts[-1][1:])
+def pano(nombre, P, celda, peso, k=0):
+    """Tela o chapa por una malla de puntos P[u][v]. celda(i, j) da el material y, si lleva dibujo, la función que dice su sitio en él: (columna, fila) -> (x, y)."""
+    nu, nv = len(P) - 1, len(P[0]) - 1; o = rejilla(nombre, lambda u, v: P[round(u * nu)][round(v * nv)], nu, nv, 'tela'); assert len(o.data.polygons) == nu * nv
+    nombres = []; ca = o.data.color_attributes.new('dibujo', 'FLOAT_COLOR', 'CORNER'); o.data.materials.clear()
+    for c in o.data.polygons:
+        i, j = divmod(c.index, nv); mat, f = celda(i, j)
+        if mat not in nombres: nombres.append(mat); o.data.materials.append(sastre.MATS[mat])
+        c.material_index = nombres.index(mat)
+        for q in c.loop_indices if f else ():
+            p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); x, y = f(a, b); ca.data[q].color = (x, 1 - y, 0, 1)
+    if k: grosor(o, k)
+    pesar(o, peso); return o
+def largos(l): r = [0]; [r.append(r[-1] + (b - a).length) for a, b in zip(l, l[1:])]; return r
 def cresta(lomo, F0, F1, alto_l, ancho_l, largo_c, CARM, B_, O_, n=2300):
     """Cresta de crin de proa a nuca sobre su soporte. lomo(f, h) da el punto del casco a f grados de la coronilla, levantado h, y hacia dónde sale."""
     SEC = [(1, 0), (.62, .35), (.62, .7), (1, 1), (-1, 1), (-.62, .7), (-.62, .35), (-1, 0)]

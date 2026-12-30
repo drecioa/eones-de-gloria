@@ -25,19 +25,6 @@ material('panuelo', 'tela', *ROJO); material('flores_t', 'tela', *ROJO, dibujo='
 material('falda_t', 'tela', (.030, .0036, .0075), (.112, .013, .024)); material('ribete_n', 'tela', (.006, .005, .006), (.022, .019, .021)); material('camisa_t', 'tela', (.42, .35, .26), (.76, .68, .55)); material('pano_n', 'tela', (.012, .0065, .0060), (.046, .026, .023))
 material('cordon', 'cuero', (.13, .062, .018), (.36, .19, .062)); material('bota_t', 'cuero', (.040, .021, .013), (.145, .080, .050)); material('suela_t', 'cuero', (.018, .010, .007), (.060, .034, .022)); material('laton_s', 'metal', (.33, .185, .050), (.76, .50, .17)); material('hoja_s', 'metal', (.26, .25, .24), (.62, .60, .57)); material('puno_s', 'cuero', (.050, .013, .009), (.165, .050, .034))
 ACABADO['detalle'] = (1.7, ['flores_t']); ACABADO['piel'] = dict(valor=.93, sat=1.12, tinte=(1., .86, .74), labios=(.42, .13, .10), cubre=.5); ACABADO['cejas'] = (.030, .018, .013); ACABADO['ojos'] = (.95, .66, .46)
-def pano(nombre, P, celda, peso, k=0):
-    """Tela por una malla de puntos P[u][v]. celda(i, j) da el material y, si lleva dibujo, la función que dice su sitio en él: (columna, fila) -> (x, y)."""
-    nu, nv = len(P) - 1, len(P[0]) - 1; o = rejilla(nombre, lambda u, v: P[round(u * nu)][round(v * nv)], nu, nv, 'panuelo'); assert len(o.data.polygons) == nu * nv
-    nombres = []; ca = o.data.color_attributes.new('dibujo', 'FLOAT_COLOR', 'CORNER'); o.data.materials.clear()
-    for c in o.data.polygons:
-        i, j = divmod(c.index, nv); mat, f = celda(i, j)
-        if mat not in nombres: nombres.append(mat); o.data.materials.append(sastre.MATS[mat])
-        c.material_index = nombres.index(mat)
-        for q in c.loop_indices if f else ():
-            p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); x, y = f(a, b); ca.data[q].color = (x, 1 - y, 0, 1)
-    if k: grosor(o, k)
-    pesar(o, peso); return o
-def largos(l): r = [0]; [r.append(r[-1] + (b - a).length) for a, b in zip(l, l[1:])]; return r
 
 # --- corpiño oscuro de tirantes, abierto por delante sobre los cordones
 ZB = alt(600); BORDE = [(0, alt(428)), (.045, alt(428)), (.070, alt(418)), (.088, alt(395)), (.098, alt(360)), (.106, alt(300)), (.13, alt(230))]; borde = lambda x: interpola(BORDE, abs(x))[0]

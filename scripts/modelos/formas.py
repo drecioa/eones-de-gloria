@@ -115,5 +115,10 @@ def caja(nombre, eje, medidas, mat, w, bisel=.006, tramos=1):
 def extruye(nombre, C, eje, g, mat, w, bisel=.004):
     """Contorno plano [(x, y)] con grueso g, en el plano de eje."""
     n = len(C); return malla(nombre, [eje @ V((x, y, h)) for h in (0, g) for x, y in C], [list(range(n)), list(range(n, 2 * n)), *[(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)]], mat, w, bisel, 1)
+def hoja_paleta(b, d_, n_, L, W_, peso, mat='hoja_v', nu=4, nv=7, vence=0):
+    """Hoja de muérdago: estrecha en el pie, redonda en la punta, con el nervio hundido y algo vencida; `vence` la dobla más hacia su envés."""
+    d_ = d_.normalized(); lat = d_.cross(n_).normalized(); no = lat.cross(d_)
+    f = lambda u, v: b + d_ * L * v + lat * (2 * u - 1) * W_ * (.16 + .84 * math.sin(math.pi * min(1, .08 + .80 * v ** 1.15))) * (1 if v < .93 else .62) + no * (.10 * L * (4 * v * (1 - v)) * .6 + .16 * W_ * abs(2 * u - 1) ** 1.5 * 2 - vence * L * v * v)
+    o = rejilla('hoja', f, nu, nv, mat); grosor(o, .0022); return pesar(o, peso)
 def tapon(p, n, r, h, mat, w, seg=16, canto=.006): return pesar(torno('tapon', [(0, h), (r - canto, h), (r, h - canto), (r, -.01)], seg, mat, mira(p, n)), w)
 def perno(p, n, w, r=.012, mat='oliva_t'): return pesar(torno('perno', [(0, r * .7), (r * .7, r * .55), (r, 0)], 7, mat, mira(p, n)), w)

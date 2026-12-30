@@ -19,9 +19,10 @@ import { prepararBateria } from './bateria.ts';
 import { prepararCanon } from './canon.ts';
 import { carro, rocinante } from './carro.ts';
 import { prepararBandera } from './bandera.ts';
-import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
+import { arcabuceros, espartanos, granaderos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
 import { prepararTanque } from './tanque.ts';
+import { prepararTriplano } from './triplano.ts';
 import { prepararTrirreme } from './trirreme.ts';
 import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
@@ -31,6 +32,7 @@ import { prepararLancha } from './lancha.ts';
 import { Luchador } from './luchador.ts';
 import { actualizarMar } from './mar.ts';
 import { prepararMolino } from './molino.ts';
+import { prepararMuerdago } from './muerdago.ts';
 import { entrarDeRefuerzo, jugarNaval, oleaje } from './naval.ts';
 import { aparejar, Nave, soplar } from './nave.ts';
 import { ambiente, aplicar, campo, empezarCampo, jugar, sincronizar } from './poderes.ts';
@@ -119,10 +121,13 @@ async function formar(avance: HTMLElement) {
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
+  if (ids.has('federico')) ids.add('granadero');
   if (ids.has('agustina')) ids.add('canon');
   if (ids.has('guillermo')) ids.add('bateria');
+  if (ids.has('druida')) ids.add('muerdago');
   if (ids.has('quijote')) ids.add('rocinante').add('molino');
   if (ids.has('patton')) ids.add('tanque');
+  if (ids.has('baronrojo')) ids.add('triplano');
   if (ids.has('eisenhower')) ids.add('lancha').add('marine');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
@@ -151,6 +156,7 @@ async function formar(avance: HTMLElement) {
   }));
   if (faltan.includes('espartano')) await espartanos.preparar(modelos.get('espartano')!);
   if (faltan.includes('arcabucero')) await arcabuceros.preparar(modelos.get('arcabucero')!);
+  if (faltan.includes('granadero')) await granaderos.preparar(modelos.get('granadero')!);
   if (faltan.includes('tercio')) await piqueros.preparar(modelos.get('tercio')!); // antes de que el suyo salga a pelear
   if (faltan.includes('marine')) await Promise.all([marines.preparar(modelos.get('marine')!), prepararBandera()]);
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
@@ -167,8 +173,10 @@ async function formar(avance: HTMLElement) {
   if (faltan.includes('carro')) await carro.preparar(modelos.get('carro')!);
   if (faltan.includes('quijote')) { await rocinante.preparar(modelos.get('rocinante')!); await prepararMolino(modelos.get('molino')!); }
   if (faltan.includes('bateria')) await prepararBateria(modelos.get('bateria')!);
+  if (faltan.includes('muerdago')) await prepararMuerdago(modelos.get('muerdago')!);
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
+  if (faltan.includes('triplano')) await prepararTriplano(modelos.get('triplano')!);
   if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('marine')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
@@ -303,7 +311,7 @@ function cuadro(real: number) {
   for (const l of campo.luchadores) l.actualizar(dt, l.u === activa);
   for (const [aro, u] of [[aroActivo, activa], [aroObjetivo, decision ? objetivo : null]] as const) {
     const l = u && campo.luchadores[u.n];
-    aro.visible = !!l;
+    aro.visible = !!l && l.raiz.position.y < 2; // no sigue por el suelo a quien va volando
     if (l) aro.position.copy(l.raiz.position).setY(piso.y + 0.01);
   }
   aroActivo.scale.setScalar((datos.naval ? 5 : 1.5) + 0.1 * Math.sin(mundo.t * 5));

@@ -432,30 +432,48 @@ function hacerFlecha() {
   for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, -0.32).rotateZ(z), pluma));
   return f;
 }
+/** La flecha de luz de Ishtar, con la cola en el origen y la punta hacia +z. */
+export function hacerFlechaLuz() {
+  const f = new THREE.Group(), luz = (color: string, opacity: number) => new THREE.MeshBasicMaterial({ color, opacity, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false, side: THREE.DoubleSide });
+  const vara = (r: number, m: THREE.Material) => new THREE.Mesh(new THREE.CylinderGeometry(r * 0.7, r, 0.8, 8).rotateX(Math.PI / 2).translate(0, 0, 0.4), m), nucleo = luz('#fff3c4', 1), aura = luz('#ffb52e', 0.35);
+  f.add(vara(0.009, nucleo), vara(0.026, aura), new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.036, 0.012, 0.1).translate(0, 0, 0.84), nucleo), new THREE.Mesh(new THREE.OctahedronGeometry(1).scale(0.065, 0.03, 0.14).translate(0, 0, 0.84), aura));
+  for (const z of [0, Math.PI / 2]) f.add(new THREE.Mesh(new THREE.PlaneGeometry(0.1, 0.16).rotateX(Math.PI / 2).translate(0, 0, 0.1).rotateZ(z), aura));
+  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color: '#ffc65a', opacity: 0.6, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));
+  halo.position.z = 0.84;
+  halo.scale.setScalar(0.42);
+  f.add(halo);
+  return f;
+}
+const flechaLuz = hacerFlechaLuz();
+flechaLuz.visible = false;
+scene.add(flechaLuz);
 const flechas = Array.from({ length: 36 }, () => { const f = hacerFlecha(); f.visible = false; scene.add(f); return f; });
 let nFlecha = 0;
-/** Flecha de `a` a `b`. Con `clavada` se queda en el sitio esos segundos. */
-export async function flecha(a: V, b: V, rapidez = 17, clavada = 0) {
-  const f = flechas[nFlecha++ % flechas.length];
+/** Flecha de `a` a `b`. Con `clavada` se queda en el sitio esos segundos, y con `luz` es la de Ishtar. */
+export async function flecha(a: V, b: V, rapidez = 17, clavada = 0, luz = false) {
+  const f = luz ? flechaLuz : flechas[nFlecha++ % flechas.length];
   f.position.copy(a);
   f.lookAt(b);
   f.visible = true;
   const lados = () => { const o = v3(0, 0.012, 0).add(f.position); return [o, f.position.clone().sub(v3(0, 0.012, 0))] as [V, V]; };
   const dura = a.distanceTo(b) / rapidez;
-  if (!clavada) void estela(lados, '#ffe9b0', dura, 0.12);
-  await durante(dura, (k) => f.position.lerpVectors(a, b, k));
+  if (!clavada) void estela(lados, luz ? '#ffc03a' : '#ffe9b0', dura, luz ? 0.2 : 0.12);
+  await durante(dura, (k) => {
+    f.position.lerpVectors(a, b, k);
+    if (luz) soltar(f.position, { color: '#ffd46a', n: 1, fuerza: 0.3, vida: 0.35, tam: 0.08 });
+  });
   if (clavada) void espera(clavada).then(() => { f.visible = false; });
   else f.visible = false;
 }
-/** La bala de cobre de Patton, más grande de lo que sería para que se vea volar. Con más talla y más rápida es el proyectil de su Sherman. */
-const plomo = new THREE.Mesh(
+/** La bala de cobre de revólveres y pistolas, más grande de lo que sería para que se vea volar. Con más talla es el proyectil del Sherman de Patton. */
+const plomos = Array.from({ length: 4 }, () => new THREE.Mesh(
   new THREE.LatheGeometry([[0, -0.075], [0.026, -0.075], [0.028, -0.07], [0.028, 0.012], [0.026, 0.034], [0.02, 0.055], [0.011, 0.069], [0, 0.074]].map(([r, z]) => new THREE.Vector2(r, z)), 14).rotateX(Math.PI / 2),
   new THREE.MeshStandardMaterial({ color: '#c4703a', metalness: 0.9, roughness: 0.32 }),
-);
-plomo.visible = false;
-scene.add(plomo);
-export async function balazo(a: V, b: V, talla = 1.5, rapidez = 14) {
-  const dura = a.distanceTo(b) / rapidez;
+));
+for (const p of plomos) { p.visible = false; scene.add(p); }
+let nPlomo = 0;
+export async function balazo(a: V, b: V, rapidez: number, talla = 1.3) {
+  const plomo = plomos[nPlomo++ % plomos.length], dura = a.distanceTo(b) / rapidez;
   plomo.scale.setScalar(talla);
   plomo.position.copy(a);
   plomo.lookAt(b);
@@ -465,7 +483,7 @@ export async function balazo(a: V, b: V, talla = 1.5, rapidez = 14) {
   plomo.visible = false;
 }
 /** Bala de fusil de la que solo se ve el rastro; puede haber varias a la vez. */
-export async function trazadora(a: V, b: V, rapidez = 45) {
+export async function trazadora(a: V, b: V, rapidez: number) {
   const p = a.clone(), dura = a.distanceTo(b) / rapidez;
   void estela(() => [p.clone().add(v3(0, 0.014, 0)), p.clone().sub(v3(0, 0.014, 0))], '#ffe9b0', dura, 0.07);
   await durante(dura, (k) => p.lerpVectors(a, b, k));
@@ -501,6 +519,8 @@ export async function bala(a: V, b: V, rapidez = 16, alza = 0.6, humo = '#b9b2ac
   });
   o.visible = false;
 }
+/** Bola de plomo de arcabuces, mosquetes y pistolas de chispa: va recta y deja un hilo de humo. */
+export const bolaDePlomo = (a: V, b: V, rapidez: number) => bala(a, b, rapidez, 0, undefined, 0.8);
 /** Copia suelta del martillo de Thor, para lanzarlo. */
 export const martillo = new THREE.Group();
 {
@@ -574,33 +594,16 @@ export function tender(i: number, a: V, b: V, comba: number, onda = 0, lazo = 0)
   }
   cadenas.instanceMatrix.needsUpdate = true;
 }
-/** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
-export const triplano = new THREE.Group();
-{
-  const rojo = new THREE.MeshStandardMaterial({ color: '#8f120e', roughness: 0.6 }), negro = new THREE.MeshStandardMaterial({ color: '#1c1a18', roughness: 0.6 });
-  const pieza = (g: THREE.BufferGeometry, m: THREE.Material = rojo) => { const o = new THREE.Mesh(g, m); o.castShadow = true; triplano.add(o); };
-  pieza(new THREE.CylinderGeometry(0.26, 0.08, 2.3, 10).rotateX(Math.PI / 2)); // fuselaje, más fino hacia la cola
-  pieza(new THREE.CylinderGeometry(0.28, 0.28, 0.2, 12).rotateX(Math.PI / 2).translate(0, 0, 1.2), negro); // motor
-  for (const [y, z, ancho] of [[-0.32, 0.55, 2.6], [0.08, 0.65, 2.8], [0.5, 0.75, 3.1]]) pieza(new THREE.BoxGeometry(ancho, 0.05, 0.5).translate(0, y, z));
-  for (const x of [-1, 1]) pieza(new THREE.BoxGeometry(0.04, 0.82, 0.06).translate(x, 0.09, 0.65), negro); // montantes
-  pieza(new THREE.BoxGeometry(1.1, 0.04, 0.4).translate(0, 0.04, -1.05));
-  pieza(new THREE.BoxGeometry(0.04, 0.5, 0.42).translate(0, 0.25, -1.08)); // timón
-  for (const x of [-0.4, 0.4]) pieza(new THREE.CylinderGeometry(0.2, 0.2, 0.07, 10).rotateZ(Math.PI / 2).translate(x, -0.72, 0.7), negro);
-  // La hélice gira tan deprisa que solo se ve un disco.
-  triplano.add(new THREE.Mesh(new THREE.CircleGeometry(0.75, 20).translate(0, 0, 1.32), new THREE.MeshBasicMaterial({ color: '#2a2622', transparent: true, opacity: 0.28, side: THREE.DoubleSide, depthWrite: false })));
-  triplano.visible = false;
-  scene.add(triplano);
-}
-/** La bomba de MacArthur. El morro mira hacia +z, como las flechas, para apuntarla con lookAt. */
-export const bomba = new THREE.Group();
-/** La sombra del bombardero que la suelta, que vuela por encima del encuadre. El morro mira hacia +x. */
+/** Las bombas de MacArthur, una por rival. El morro mira hacia +z, como las flechas, para apuntarlas con lookAt. */
+export const bombas = Array.from({ length: 5 }, () => new THREE.Group());
+/** La sombra del bombardero que las suelta, que vuela por encima del encuadre. El morro mira hacia +x. */
 export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0c0f16', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: dibujo(256, (g, r) => {
   g.filter = 'blur(2px)';
   g.fillStyle = '#fff';
   for (const [x, y, a, b] of [[0, 0, 0.8, 0.09], [0.12, 0, 0.15, 0.94], [0.26, 0.3, 0.2, 0.075], [0.26, -0.3, 0.2, 0.075], [-0.68, 0, 0.1, 0.34], [-0.7, 0.32, 0.14, 0.03], [-0.7, -0.32, 0.14, 0.03]]) { g.beginPath(); g.ellipse(x * r, y * r, a * r, b * r, 0, 0, 7); g.fill(); }
 }) }));
 {
-  const verde = new THREE.MeshStandardMaterial({ map: cascarilla('#56553a', '#3f3d28'), roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }), amarillo = new THREE.MeshStandardMaterial({ map: cascarilla('#d3a51e', '#8a702a'), roughness: 0.6, side: THREE.DoubleSide });
+  const [bomba] = bombas, verde = new THREE.MeshStandardMaterial({ map: cascarilla('#56553a', '#3f3d28'), roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }), amarillo = new THREE.MeshStandardMaterial({ map: cascarilla('#d3a51e', '#8a702a'), roughness: 0.6, side: THREE.DoubleSide });
   const pieza = (g: THREE.BufferGeometry, m = verde) => { const o = new THREE.Mesh(g, m); o.castShadow = true; bomba.add(o); };
   // Perfil de las vistas: distancia al morro y radio, en metros. El centro queda en el origen.
   const PERFIL = [[0, 0], [0.024, 0.084], [0.075, 0.15], [0.165, 0.204], [0.3, 0.237], [0.465, 0.246], [0.63, 0.234], [0.795, 0.192], [0.96, 0.129], [1.155, 0.096], [1.155, 0]], MEDIO = 0.6;
@@ -612,10 +615,14 @@ export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(
     pieza(new THREE.BufferGeometry().setFromPoints([[0.12, 0.95], [0.34, 1.17], [0.34, 1.34], [0.09, 1.155]].map(([r, z]) => v3(0, r, MEDIO - z))).setIndex([0, 1, 2, 0, 2, 3]).rotateZ(Math.PI / 4 + (i * Math.PI) / 2)); // aletas
   }
   bomba.children.forEach((o) => { const g = (o as THREE.Mesh<THREE.BufferGeometry>).geometry; if (g.attributes.normal) return; g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); });
-  bomba.scale.setScalar(0.55);
-  bomba.visible = sombraAvion.visible = false;
+  for (const b of bombas) {
+    if (b !== bomba) b.copy(bomba);
+    b.scale.setScalar(0.55);
+    b.visible = false;
+  }
+  sombraAvion.visible = false;
   sombraAvion.renderOrder = 2; // sobre el suelo, como las calcomanías
-  scene.add(bomba, sombraAvion);
+  scene.add(...bombas, sombraAvion);
 }
 
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
@@ -623,11 +630,7 @@ export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = bomba.visible = sombraAvion.visible = true;
-  for (const f of [...flechas, ...balas]) f.visible = true;
-  await renderer.compileAsync(scene, camera);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = bomba.visible = sombraAvion.visible = false;
-  for (const f of [...flechas, ...balas]) f.visible = false;
+  await renderer.compileAsync(scene, camera); // también compila lo que está oculto: mostrarlo mientras tanto lo hacía asomar un instante en el centro del campo
   return nada;
 }
 export function actualizarEfectos() {
