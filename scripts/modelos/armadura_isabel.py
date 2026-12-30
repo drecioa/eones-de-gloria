@@ -1,21 +1,9 @@
 # Viste a Isabel la Católica según sus vistas: vestido de terciopelo carmesí con bordados de acanto, manto con esclavina, velo, corona de lises con rubíes, collar de perlas y cetro.
 from ropero import *
-from PIL import Image, ImageDraw
 PX = ZO / 1331  # metros por píxel de las vistas: la altura de los ojos manda
 alt = lambda y: ZO - (y - 159) * PX  # altura de una fila de la vista de frente
 
 # --- dibujos en blanco y negro que hornear.py tiñe sobre cada tela o metal
-def lienzo_(n, w, h): im = Image.new('L', (w * 2, h * 2)); return im, ImageDraw.Draw(im), lambda *p: [(x * 2, y * 2) for x, y in p], lambda: im.resize((w, h), Image.LANCZOS).convert('RGB').save(f'{OBRA}/{n}.png')
-def lobulo(d, e, x, y, g, L, w):
-    """Hoja en forma de gota: nace en (x, y) hacia g grados (0 = arriba) y acaba redonda."""
-    r = math.radians(g); u, n = (math.sin(r), -math.cos(r)), (math.cos(r), math.sin(r)); P = [(t, w * math.sin(math.pi * min(1, t * .62 + .06)) if t < .86 else w * .95 * math.sqrt(max(0, 1 - ((t - .86) / .14) ** 2))) for t in [i / 14 for i in range(15)]]
-    d.polygon(e(*[(x + u[0] * L * t + n[0] * k, y + u[1] * L * t + n[1] * k) for t, k in P], *[(x + u[0] * L * t - n[0] * k, y + u[1] * L * t - n[1] * k) for t, k in reversed(P)]), fill=255)
-def acanto(d, e, x, y, s, k, g0=4):
-    """Hoja de acanto que sale del tallo en (x, y) hacia el lado s, sube y se vence hacia fuera; k es su largo."""
-    px, py, g, l = x, y, g0, []
-    for i in range(10): l.append((px, py, g)); r = math.radians(g); px += s * math.sin(r) * k / 9; py -= math.cos(r) * k / 9; g += 6.5
-    d.line(e(*[q[:2] for q in l]), fill=255, width=round(.12 * k * 2), joint='curve')
-    for i, giro, L, w in ((2, 62, .42, .115), (4, 58, .44, .125), (6, 54, .38, .115), (3, -34, .36, .10), (6, -44, .40, .115), (8, 40, .30, .10), (8, -8, .34, .11)): lobulo(d, e, l[i][0], l[i][1], s * (l[i][2] + giro), L * k, w * k * .86)
 im, d, e, fin_d = lienzo_('acanto', 256, 512)  # tallo con dos pares de hojas; se repite hacia arriba
 for y in (-512, 0, 512):
     d.line(e((128, y - 10), (128, y + 522)), fill=255, width=22)
@@ -60,20 +48,6 @@ material('vena_t', 'tela', (.56, .50, .44), (.80, .74, .67), dibujo='vena', tint
 material('rubi', 'laca', (.16, .001, .006), (.42, .004, .016), rugosidad=.12); material('perla', 'laca', (.62, .52, .44), (.86, .77, .69), rugosidad=.22); material('zapato', 'cuero', (.05, .006, .010), (.13, .014, .022))
 ACABADO['detalle'] = (1.7, ['acanto_t', 'rama_t', 'cenefa_t', 'galon_o', 'vena_t', 'aro_o'])
 ACABADO['piel'] = dict(valor=.98, sat=1.12, tinte=(1., .87, .75), labios=(.50, .16, .12), cubre=.5); ACABADO['cejas'] = (.16, .09, .055); ACABADO['ojos'] = (.75, .55, .42)
-def pano(nombre, P, celda, peso, k=0):
-    """Tela o chapa por una malla de puntos P[u][v]. celda(i, j) da el material y, si lleva dibujo, la función que dice su sitio en él: (columna, fila) -> (x, y)."""
-    nu, nv = len(P) - 1, len(P[0]) - 1; o = rejilla(nombre, lambda u, v: P[round(u * nu)][round(v * nv)], nu, nv, 'terciopelo'); assert len(o.data.polygons) == nu * nv
-    nombres = []; ca = o.data.color_attributes.new('dibujo', 'FLOAT_COLOR', 'CORNER'); o.data.materials.clear()
-    for c in o.data.polygons:
-        i, j = divmod(c.index, nv); mat, f = celda(i, j)
-        if mat not in nombres: nombres.append(mat); o.data.materials.append(sastre.MATS[mat])
-        c.material_index = nombres.index(mat)
-        for q in c.loop_indices if f else ():
-            p = o.data.vertices[o.data.loops[q].vertex_index].co; a, b = min(((a, b) for a in (i, i + 1) for b in (j, j + 1)), key=lambda t: (P[t[0]][t[1]] - p).length); x, y = f(a, b); ca.data[q].color = (x, 1 - y, 0, 1)
-    if k: grosor(o, k)
-    pesar(o, peso); return o
-arbol_de = lambda P: BVHTree.FromPolygons([p for f in P for p in f], [(i * len(P[0]) + j, (i + 1) * len(P[0]) + j, (i + 1) * len(P[0]) + j + 1, i * len(P[0]) + j + 1) for i in range(len(P) - 1) for j in range(len(P[0]) - 1)])
-def largos(l): r = [0]; [r.append(r[-1] + (b - a).length) for a, b in zip(l, l[1:])]; return r
 def rubi(p, d_, r, peso, alto=1.25):
     """Rubí ovalado en su engaste de oro."""
     q = mira(p, d_) @ Matrix.Diagonal((1, alto, 1, 1)); pesar(torno('engaste', [(r * 1.0, .10 * r), (r * 1.12, .42 * r), (r * 1.34, .34 * r), (r * 1.40, -.3 * r)], 18, 'oro_c', q), peso); pesar(torno('rubi', [(0, .72 * r), (.45 * r, .64 * r), (.82 * r, .40 * r), (1.02 * r, .06 * r)], 14, 'rubi', q), peso)

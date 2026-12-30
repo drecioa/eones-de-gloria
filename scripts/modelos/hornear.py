@@ -14,7 +14,8 @@ activar(*arm); bpy.ops.object.join(); arm = bpy.context.object; arm.name = 'Arma
 while arm.data.uv_layers: arm.data.uv_layers.remove(arm.data.uv_layers[0])
 arm.data.uv_layers.new(name='UVMap')
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
-bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0015, area_weight=.2, scale_to_bounds=False)
+CORTE, HOLGURA = ACABADO.get('costuras', (1.15, .0015))  # ángulo a partir del que se corta la tela y sitio entre recortes
+bpy.ops.uv.smart_project(angle_limit=CORTE, island_margin=HOLGURA, area_weight=.2, scale_to_bounds=False)
 bpy.ops.object.mode_set(mode='OBJECT')
 if 'escama' in arm.data.color_attributes:  # cada serpiente se despliega en una sola tira, abierta por el vientre, para que las escamas no se corten
     m, uv, e = arm.data, arm.data.uv_layers[0].uv, arm.data.color_attributes['escama'].data; tira = [c for c in m.polygons if len(c.vertices) == 4 and all(e[i].color[3] > .5 for i in c.vertices)]; dentro = {c.index for c in tira}; area = lambda P: abs(sum(P[i - 1][0] * P[i][1] - P[i][0] * P[i - 1][1] for i in range(len(P)))) / 2
@@ -22,12 +23,18 @@ if 'escama' in arm.data.color_attributes:  # cada serpiente se despliega en una 
     for c in tira:
         g = [math.atan2(e[i].color[1] - 1, e[i].color[0] - 1) for i in c.vertices]; g = [a + 2 * math.pi if max(g) - min(g) > math.pi and a < 0 else a for a in g]
         for i, v, a in zip(c.loop_indices, c.vertices, g): uv[i].vector = (a * .033 * k, e[v].color[2] * .028 * k)
-if 'detalle' in ACABADO:  # dibujos menudos, como una greca: sus caras se agrandan en la textura y se vuelve a repartir el sitio
-    k, finos = ACABADO['detalle']; finos = {i for i, m in enumerate(arm.data.materials) if m.name in finos}; uv = arm.data.uv_layers[0].uv
+enteros = set()
+if 'pliego' in arm.data.color_attributes:  # paños de una pieza: su sitio viene en metros, con la talla en el tercer canal
+    m, uv, e = arm.data, arm.data.uv_layers[0].uv, arm.data.color_attributes['pliego'].data; enteros = {c.index for c in m.polygons if e[c.loop_start].color[2] > 0}
+    area = lambda P: abs(sum(P[i - 1][0] * P[i][1] - P[i][0] * P[i - 1][1] for i in range(len(P)))) / 2; resto = [c for c in m.polygons if c.index not in enteros]; k = math.sqrt(sum(area([uv[i].vector for i in c.loop_indices]) for c in resto) / sum(c.area for c in resto)) * 1.15
+    for i in enteros:
+        for q in m.polygons[i].loop_indices: x, y, talla = e[q].color[:3]; uv[q].vector = (x * k * talla, y * k * talla)
+if enteros or 'detalle' in ACABADO:  # dibujos menudos, como una greca: sus caras se agrandan en la textura y se vuelve a repartir el sitio
+    k, finos = ACABADO.get('detalle', (1, ())); finos = {i for i, m in enumerate(arm.data.materials) if m.name in finos}; uv = arm.data.uv_layers[0].uv
     for c in arm.data.polygons:
-        if c.material_index in finos:
+        if c.material_index in finos and c.index not in enteros:
             for i in c.loop_indices: uv[i].vector = uv[i].vector * k
-    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=.0015); bpy.ops.object.mode_set(mode='OBJECT')
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin=HOLGURA); bpy.ops.object.mode_set(mode='OBJECT')
 # penacho: color por vértice, oscuro en la raíz y distinto en cada cerda
 if crin and 'Color' not in crin.data.color_attributes:
     random.seed(3); ca = crin.data.color_attributes.new('Color', 'FLOAT_COLOR', 'POINT')
@@ -91,7 +98,7 @@ def receta(nombre, s):
         c, al = motivo(s, propio, c, al, sucio); c = s.mez(s.op('MULTIPLY', hueco, .7), c, sucio)
         return ao, c, propio['rugosidad'] if propio and 'rugosidad' in propio else s.rampa(fino, .3, .7, .26, .42) if nombre == 'laca' else .72, 0., al, .0016
     if nombre == 'malla':
-        aros = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=170.)
+        aros = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=(propio or {}).get('aros', 170.))
         return ao, s.mez(s.rampa(aros, .25, .6), C(.30, .30, .32), C(.03, .03, .035)), .45, .85, s.op('MULTIPLY', aros, -1.), .003
     if nombre in ('bronce', 'acero'):
         br = nombre == 'bronce'
@@ -102,7 +109,7 @@ def receta(nombre, s):
         c = s.mez(suc, c, sucio if propio else C(.075, .045, .022) if br else C(.08, .07, .065))
         if br and not propio: c = s.mez(s.op('MULTIPLY', s.rampa(s.op('MULTIPLY', hueco, gr), .30, .50), T['patina']), c, C(.10, .17, .12))  # pátina
         c = s.mez(s.op('MULTIPLY', canto, .75), c, C(*(min(1, x * 1.3 + .05) for x in cla[:3])) if propio else C(.86, .60, .30) if br else C(.8, .8, .8))
-        ru = s.op('ADD', s.rampa(fino, .3, .7, .22, .38), s.op('ADD', s.op('MULTIPLY', suc, .38), s.op('MULTIPLY', raya, .12)))
+        ru = s.op('ADD', s.rampa(fino, .3, .7, *(propio or {}).get('rug', (.22, .38))), s.op('ADD', s.op('MULTIPLY', suc, .38), s.op('MULTIPLY', raya, .12)))
         ru = s.op('SUBTRACT', ru, s.op('MULTIPLY', canto, .10))
         me = s.op('SUBTRACT', 1., s.op('MULTIPLY', suc, .45))
         golpes = s.n('TexVoronoi', 0, i_Vector=s.obj, i_Scale=42., feature='SMOOTH_F1')

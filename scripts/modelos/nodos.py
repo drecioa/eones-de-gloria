@@ -32,7 +32,7 @@ class N:
     def ao(s, dist, dentro=False): return s.n('AmbientOcclusion', 1, i_Distance=dist, inside=dentro, samples=8)
 def C(r, g, b): return (r, g, b, 1)
 
-sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; sc.render.bake.margin = 6; sc.render.bake.use_selected_to_active = False
+sc.render.engine = 'CYCLES'; sc.cycles.use_denoising = False; sc.render.bake.margin = 64; sc.render.bake.use_selected_to_active = False
 def hornear(o, nombre, tam, f, reducido):
     """Pinta en texturas lo que devuelve f(material, nodos): color, rugosidad, metal y altura. reducido: lado final del color y del resto."""
     imgs = {k: bpy.data.images.new(f'{nombre}_{k}', tam, tam, alpha=False) for k in ('color', 'orm', 'normal')}
