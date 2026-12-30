@@ -673,13 +673,13 @@ def rama(pts, n, L, W, sups, peso, eje, abre=38, r=.0028, t0=.12, alto=.0045, ma
         t = mezcla(t0, .88, i / max(1, n - 1)); k = min(15, int(t * 16)); d = (P[k + 1] - P[k]).normalized(); m = Q[k][1]; e = 1 - .25 * t
         for s in (1, -1): hoja(P[k].lerp(P[k + 1], t * 16 - k), Matrix.Rotation(math.radians(abre * s), 3, m) @ d, L * e, W * e, sups, peso, eje, alto, mat=mat)
     hoja(P[-1], P[-1] - P[-2], L * .85, W * .85, sups, peso, eje, alto, mat=mat)
-def manto_hombros(FILAS, sups):
-    """Tela que rodea los hombros. FILAS = [(canto del cuello, canto de fuera)], de un extremo al otro; se aparta de lo que haya debajo."""
+def manto_hombros(FILAS, sups, tope=.105):
+    """Tela que rodea los hombros. tope es hasta dónde, más allá del hombro, mira qué hay debajo. FILAS = [(canto del cuello, canto de fuera)], de un extremo al otro; se aparta de lo que haya debajo."""
     NU, NV, hx = 40, 120, H['upperarm_l'].x; CE = V((0, .010, ZH - .16))
     def curva(k, t): x = t * (len(FILAS) - 1); i = min(len(FILAS) - 2, int(x)); f = x - i; p = [V(FILAS[max(0, min(len(FILAS) - 1, i + j))][k]) for j in (-1, 0, 1, 2)]; return (p[1] * 2 + (p[2] - p[0]) * f + (p[0] * 2 - p[1] * 5 + p[2] * 4 - p[3]) * f * f + (p[1] * 3 - p[0] - p[2] * 3 + p[3]) * f ** 3) / 2
     DIR = [[curva(0, j / NV).lerp(curva(1, j / NV), i / NU) - CE for j in range(NV + 1)] for i in range(NU + 1)]
     def choca(d):  # lo que sobresale el cuerpo vestido en esa dirección, sin seguir el brazo más allá del hombro
-        n = d.normalized(); L = min(d.length + .10, (hx + .105) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *sups) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
+        n = d.normalized(); L = min(d.length + tope - .005, (hx + tope) / max(.01, abs(n.x))); return max([min(L, d.length) * .85, *[(k[0] - CE).length for t in (arbol, *sups) if (k := t.ray_cast(CE + n * L, -n, L * .5))[0]]]) + .010
     SU = [[choca(d) for d in f] for f in DIR]; blando = lambda R: [[sum(R[max(0, min(NU, i + a))][max(0, min(NV, j + b))] for a, b in ((0, 0), (1, 0), (-1, 0), (0, 1), (0, -1), (0, 2), (0, -2))) / 7 for j in range(NV + 1)] for i in range(NU + 1)]; RR = SU
     for _ in range(14): RR = [[max(a, b) for a, b in zip(*f)] for f in zip(SU, blando(RR))]
     for _ in range(3): RR = blando(RR)
