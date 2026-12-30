@@ -19,6 +19,12 @@ function marco(largo: THREE.Vector3, ancho: THREE.Vector3, salida: THREE.Matrix4
   return salida.makeBasis(x, y, new THREE.Vector3().crossVectors(x, y));
 }
 
+/** El mismo sitio y rumbo que `x`, pero sin inclinarse. */
+function derecho(x: THREE.Matrix4, salida: THREE.Matrix4) {
+  const e = x.elements, largo = Math.hypot(e[8], e[10]) || 1; // hacia dónde queda en el suelo su tercer eje
+  return salida.makeRotationY(Math.atan2(e[8] / largo, e[10] / largo)).setPosition(e[12], e[13], e[14]);
+}
+
 interface Punto { p: THREE.Vector3; antes: THREE.Vector3; /** Sitio en reposo respecto al pecho y a la cadera. */ enPecho: THREE.Vector3; enCadera: THREE.Vector3; /** Y con la capa abierta en dos alas, respecto al pecho. */ enAla: THREE.Vector3 }
 
 export class Capa {
@@ -32,6 +38,8 @@ export class Capa {
   private cantos: THREE.Vector3[] = []; // hacia dónde queda el ancho de cada columna con las alas abiertas, en los ejes del pecho
   private largos: number[][] = [];
   private anchos: number[] = [];
+  /** Una piel gruesa no se levanta cuando el pecho se inclina: solo lo sigue al andar y al girarse. */
+  pesada = false;
   private resto = 0;
   private antes = new THREE.Matrix4(); // cómo estaba el pecho en el cuadro anterior
   private t = Math.random() * 10;
@@ -85,7 +93,8 @@ export class Capa {
       for (const { p, antes, enPecho } of this.red.flat()) antes.copy(p.copy(enPecho).applyMatrix4(this.pecho.matrixWorld));
       this.quieta = false;
     } else {
-      m.copy(this.antes).invert().premultiply(this.pecho.matrixWorld);
+      if (this.pesada) m.copy(derecho(this.antes, base)).invert().premultiply(derecho(this.pecho.matrixWorld, base));
+      else m.copy(this.antes).invert().premultiply(this.pecho.matrixWorld);
       for (const { p, antes } of this.red.flat()) { p.lerp(d.copy(p).applyMatrix4(m), ARRASTRE); antes.lerp(d.copy(antes).applyMatrix4(m), ARRASTRE); }
     }
     this.antes.copy(this.pecho.matrixWorld);

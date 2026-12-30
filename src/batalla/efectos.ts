@@ -485,6 +485,39 @@ export const acero = new THREE.MeshStandardMaterial({ map: cascarilla('#4d4843',
   yunque.visible = false;
   scene.add(yunque);
 }
+/** Cadenas de bronce al rojo: hasta cinco a la vez, una por rival. */
+export const ESLABONES = 84; // por cadena
+const CADENAS = 5, PASO = 0.17;
+export const cadenas = new THREE.InstancedMesh(new THREE.TorusGeometry(0.066, 0.027, 6, 12).scale(1.65, 1, 1), new THREE.MeshStandardMaterial({ map: cascarilla('#8a6a44', '#2a1a10'), metalness: 0.8, roughness: 0.45, emissive: '#ffffff', emissiveMap: cascarilla('#ff6a10', '#140500'), emissiveIntensity: 0.5 }), CADENAS * ESLABONES);
+cadenas.visible = false;
+cadenas.frustumCulled = false;
+scene.add(cadenas);
+/** Tiende la cadena `i` de `a` a `b`. `comba`: lo que cuelga en el centro; `onda`: lo que culebrea; `lazo`: la parte de la vuelta que da alrededor de `b`. */
+export function tender(i: number, a: V, b: V, comba: number, onda = 0, lazo = 0) {
+  const eslabon = new THREE.Object3D(), RADIO = 0.36, lado = v3(a.z - b.z, 0, b.x - a.x).normalize();
+  const recta = (k: number) => {
+    const p = v3().lerpVectors(a, b, k).addScaledVector(lado, onda * Math.sin(Math.PI * k) * Math.sin(9 * k - 13 * mundo.t + i));
+    p.y = Math.max(0.05, p.y - 4 * comba * k * (1 - k) + onda * 0.6 * Math.sin(Math.PI * k) * Math.cos(8 * k - 12 * mundo.t));
+    return p;
+  };
+  const TRAMOS = 48, puntos = Array.from({ length: TRAMOS + 1 }, (_, j) => recta(j / TRAMOS)), hechos = [0]; // metros de cadena hasta cada punto: colgando mide más que en línea recta
+  for (let j = 1; j <= TRAMOS; j++) hechos.push(hechos[j - 1] + puntos[j].distanceTo(puntos[j - 1]));
+  const n = Math.min(ESLABONES, Math.ceil(hechos[TRAMOS] / PASO)), vuelta = Math.min(ESLABONES - n, Math.ceil((2 * Math.PI * RADIO * lazo) / PASO));
+  let tramo = 1;
+  const anillo = (g: number) => v3(b.x + RADIO * Math.cos(g), b.y + 0.1 * Math.sin(g + i), b.z + RADIO * Math.sin(g));
+  for (let j = 0; j < ESLABONES; j++) {
+    while (tramo < TRAMOS && hechos[tramo] < j * PASO) tramo++;
+    const de = puntos[tramo - 1], hacia = puntos[tramo], g = ((j - n) * PASO) / RADIO;
+    eslabon.scale.setScalar(j < n + vuelta ? 1 : 0);
+    eslabon.position.copy(j < n ? v3().lerpVectors(de, hacia, (j * PASO - hechos[tramo - 1]) / (hechos[tramo] - hechos[tramo - 1] || 1)) : anillo(g));
+    eslabon.lookAt(j < n ? eslabon.position.clone().add(hacia).sub(de) : anillo(g + 0.05));
+    eslabon.rotateY(Math.PI / 2);
+    eslabon.rotateX((j % 2) * Math.PI / 2 + 0.6);
+    eslabon.updateMatrix();
+    cadenas.setMatrixAt(i * ESLABONES + j, eslabon.matrix);
+  }
+  cadenas.instanceMatrix.needsUpdate = true;
+}
 /** El triplano rojo del Barón. Mira hacia +z, como las flechas, para apuntarlo con lookAt. */
 export const triplano = new THREE.Group();
 {
