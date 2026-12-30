@@ -209,7 +209,7 @@ const BASICOS: Record<string, string> = {
   constantino: 'Espada del lábaro', belisario: 'Carga de bucelarios', justiniano: 'Cetro de púrpura', teodora: 'Alfiler envenenado', varego: 'Hachazo varego', ana: 'Cálamo afilado',
   ivan: 'Bastón de punta de hierro', nevski: 'Espada de Nóvgorod', pedro: 'Sable de Poltava', catalina: 'Decreto imperial', rasputin: 'Mirada hipnótica', ilia: 'Puñetazo de bogatyr',
   lincoln: 'Hacha de leñador', grant: 'Sable de la Unión', sherman: 'Tiro de revólver', tubman: 'Canto de aviso', brigada: 'Bayoneta calada',
-  eisenhower: 'Tiro de pistola', patton: 'Revólver de nácar', macarthur: 'Disparo de Colt', marine: 'Ráfaga de fusil', rosie: 'Remachadora',
+  eisenhower: 'Colt de bolsillo', patton: 'Revólver de nácar', macarthur: 'Disparo de Colt', marine: 'Ráfaga de fusil', rosie: 'Remachadora',
   napoleon: 'Sable de Marengo', luis: 'Bastón del Rey Sol', carlomagno: 'Tajo de Joyeuse', richelieu: 'Orden sellada', dartagnan: 'Estocada gascona',
   tudor: 'Cetro de Gloriana', enrique: 'Espada de Azincourt', nelson: 'Sable de abordaje', wellington: 'Sable del duque', nightingale: 'Luz de la lámpara',
   soliman: 'Cetro del sultán', mehmed: 'Tajo de cimitarra', jenizaro: 'Tajo de yatagán', barbarroja: 'Alfanje corsario', derviche: 'Giro del sema',

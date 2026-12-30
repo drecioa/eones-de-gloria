@@ -408,6 +408,12 @@ export async function balazo(a: V, b: V, talla = 1.5, rapidez = 14) {
   await durante(dura, (k) => plomo.position.lerpVectors(a, b, k));
   plomo.visible = false;
 }
+/** Bala de fusil de la que solo se ve el rastro; puede haber varias a la vez. */
+export async function trazadora(a: V, b: V, rapidez = 45) {
+  const p = a.clone(), dura = a.distanceTo(b) / rapidez;
+  void estela(() => [p.clone().add(v3(0, 0.014, 0)), p.clone().sub(v3(0, 0.014, 0))], '#ffe9b0', dura, 0.07);
+  await durante(dura, (k) => p.lerpVectors(a, b, k));
+}
 /** Bola de energía con cola de chispas. `ondula` en metros la hace serpentear. */
 export async function orbe(a: V, b: V, color: string, tam: number, rapidez = 13, ondula = 0) {
   const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: HALO, color, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, fog: false }));

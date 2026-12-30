@@ -24,6 +24,7 @@ import { EFECTOS, colorVida } from './combatiente.ts';
 import { actualizarEfectos, calentar, marcaFija, piso, v3 } from './efectos.ts';
 import { ajustar, camera, lienzo, ponerCampo, renderer, scene } from './escenario.ts';
 import { FICHAS, FONDEOS, PUESTOS } from './fichas.ts';
+import { prepararLancha } from './lancha.ts';
 import { Luchador } from './luchador.ts';
 import { actualizarMar } from './mar.ts';
 import { entrarDeRefuerzo, jugarNaval, oleaje } from './naval.ts';
@@ -115,6 +116,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('patton')) ids.add('tanque');
+  if (ids.has('eisenhower')) ids.add('lancha').add('infante');
   if (ids.has('cleopatra')) ids.add('aspid');
   if (ids.has('medusa')) ids.add('vibora');
   if (ids.has('artemisia')) ids.add('trirreme');
@@ -156,6 +158,7 @@ async function formar(avance: HTMLElement) {
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
   if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
+  if (faltan.includes('eisenhower')) await prepararLancha(modelos.get('lancha')!, modelos.get('infante')!);
   if (faltan.includes('artemisia')) await prepararTrirreme(modelos.get('trirreme')!);
   for (const id of ['aspid', 'vibora'] as const) if (faltan.includes(id)) await prepararSuelta(id, modelos.get(id)!);
   await (compilados ??= calentar());

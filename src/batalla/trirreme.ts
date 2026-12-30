@@ -31,7 +31,6 @@ export async function prepararTrirreme({ scene: s }: GLTF) {
     o.frustumCulled = false;
     telas.push(o.material);
   });
-  ola.lamina.scale.setScalar(ESCALA);
   await renderer.compileAsync(new THREE.Group().add(raiz, ola.lamina), camera, scene);
 }
 
@@ -86,6 +85,8 @@ export function travesia(p: THREE.Vector3, s: number) {
     /** Llega en `dura` segundos, empuja con lo que le queda y se deshace. */
     async embestir(dura: number) {
       for (const t of telas) t.opacity = 1;
+      ola.lamina.scale.setScalar(ESCALA);
+      ola.manga.value = 0;
       ola.brio.value = ola.visible.value = 1;
       raiz.position.copy(via.v0);
       antes = mundo.t;
