@@ -1412,6 +1412,11 @@ if PERSONAJE == 'wukong':  # de pie en su nube, agachado contra el viento, con e
     OTEA = pose(pel=V((0, .03, -.17)), pyaw=-34, ppit=4, yaw=8, pit=10, hyaw=22, hpit=-4, pieI=V((.20, -.34, 0)), pieIy=-4, pieD=V((-.22, .30, 0)), pieDy=-52, manoD=V((-.50, .02, 1.06)), codoD=V((-.8, .6, -.2)), lanza=V((-.30, -.62, .72)), manoI=V((.10, -.315, 1.62)), codoI=V((.95, -.1, -.1)), asta=V((.10, -1, .10)), garra=.08)
     def mece(p, u): s, c = math.sin(2 * math.pi * u), math.cos(2 * math.pi * u); p['pel'] = p['pel'] + V((.015 * c, 0, .022 * s)); p['rol'] += 2.5 * c; p['pit'] += 1.5 * s; p['hyaw'] += 7 * c; p['manoI'] = p['manoI'] + V((0, 0, .018 * s)); p['manoD'] = p['manoD'] + V((0, 0, .03 * s))
     hacer('monta', 2.4, [(0, OTEA), (2.4, OTEA)], mece, True)
+if PERSONAJE == 'rostam':  # sobre el Simurgh, con la maza en alto y la izquierda en el collar. El asiento está donde lo pone simurgh.py, y el vaivén va con el aleteo de aleteo.py
+    EN_AVE = pose(boca=.4, pel=en_m(0, .05, .57), pyaw=0, ppit=-2, yaw=-10, pit=12, hyaw=8, hpit=-10, pieI=en_m(.53, .02, .93), pieIy=12, talI=14, pieD=en_m(-.53, .02, .93), pieDy=-12, talD=14,
+                  manoD=en_m(-.52, -.26, 1.98), codoD=V((-.9, .5, -.2)), lanza=V((-.16, -.45, .88)), manoI=en_m(.13, -.46, 1.74), codoI=V((.8, .5, -.4)), asta=V((-.8, -.3, .4)))
+    def vuela(p, u): s = math.sin(2 * math.pi * u); p['pit'] += 3 * s; p['hpit'] -= 3 * s; p['pel'] = p['pel'] + V((0, 0, .012 * s)); p['manoD'] = p['manoD'] + V((0, 0, .035 * math.sin(2 * math.pi * u - .8)))
+    hacer('monta', 1.6, [(0, EN_AVE), (1.6, EN_AVE)], vuela, True)
 if PERSONAJE == 'baronrojo': hacer('baronrojo', 1.25, gafas(0)); hacer('pilota', 2.5, pilota()); hacer('aterriza', 1.25, gafas(1))
 
 if SOLDADO or PERSONAJE in ('arcabucero', 'granadero'):
