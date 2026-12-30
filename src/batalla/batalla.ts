@@ -121,13 +121,13 @@ const modelos = new Map<string, GLTF>(), cargador = new GLTFLoader().setMeshoptD
 
 /** Carga los modelos que falten y coloca a todos en el campo. */
 async function formar(avance: HTMLElement) {
-  const enElAire = datos.frente === 'aire', ids = new Set([...datos.aliados, ...datos.enemigos].flatMap((m) => (enElAire ? MODELOS[m.id]?.glb ?? [] : [m.id]))); // las aeronaves que no tienen modelo las hace aeronave.ts con formas simples
+  const enElAire = datos.frente === 'aire', ids = new Set(batalla.unidades.flatMap(({ heroe: { id } }) => (enElAire ? MODELOS[id].glb : [id])));
   if (ids.has('ramses')) ids.add('carro');
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('federico')) ids.add('granadero');
   if (ids.has('agustina')) ids.add('canon');
-  if (ids.has('guillermo')) ids.add('bateria');
+  if (ids.has('guillermo') && !enElAire) ids.add('bateria');
   if (ids.has('druida')) ids.add('muerdago');
   if (ids.has('bismarck')) ids.add('tratado');
   if (ids.has('quijote')) ids.add('rocinante').add('molino');
@@ -168,9 +168,12 @@ async function formar(avance: HTMLElement) {
   // En tierra se colocan delante el líder, siempre en el centro, y los que pelean cuerpo a cuerpo.
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
-  const usados = new Set<string>();
+  const usados = new Set<string>(), copia = (id: string) => ({ raiz: gemelo(modelos.get(id)!.scene), clips: modelos.get(id)!.animations });
   campo.luchadores = batalla.unidades.map((u) => {
-    if (enElAire) return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), (MODELOS[u.heroe.id]?.glb ?? []).map((id) => ({ raiz: gemelo(modelos.get(id)!.scene), clips: modelos.get(id)!.animations })));
+    if (enElAire) {
+      const [nave, piloto] = MODELOS[u.heroe.id].glb;
+      return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), copia(nave), piloto ? copia(piloto) : undefined);
+    }
     const { id } = u.heroe, { scene: raiz, animations } = modelos.get(id)!, repetido = usados.has(id);
     usados.add(id);
     if (datos.frente === 'mar') return new Nave(u, raiz, FONDEOS[u.bando][u.n - (u.bando ? datos.aliados.length : 0)]);
