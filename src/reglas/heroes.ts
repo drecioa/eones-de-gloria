@@ -694,11 +694,11 @@ export const HEROES: Record<string, Heroe> = Object.fromEntries([
     ['El Comentador', 3, 'El aliado más herido recupera un {her.cura:14>22}% de su vida[1 y los demás aliados de Al-Ándalus recuperan un {noher/Al-Ándalus.cura:3>6}% de la suya].[3 Además, los efectos positivos del aliado más herido duran {her.prolonga:1} turno más.][7 Además, todos los aliados pierden{al.limpia} todos los efectos negativos.]', false],
     ['Colliget', 'Los aliados de Al-Ándalus reciben un {colliget:6>15>25}% más de curación.']),
 ].map((x) => [x.id, x]));
-// Los que nunca empuñaron un arma: su básica cura en vez de golpear, y su pasiva lo avisa.
-for (const id of ['nightingale', 'hildegarda', 'averroes', 'enheduanna']) {
-  HEROES[id].cura = true;
+// Los que nunca empuñaron un arma: su básica cura en vez de golpear.
+for (const id of ['nightingale', 'hildegarda', 'averroes', 'enheduanna']) HEROES[id].cura = true;
+// Quien no hace daño lo avisa en su pasiva. Isabel señala con la suya a un enemigo, así que no cura.
+for (const id of ['nightingale', 'hildegarda', 'averroes', 'enheduanna', 'isabel'])
   HEROES[id].talentos[0].plantilla += ' No ataca: abandona la batalla si no le queda ningún aliado que luche.';
-}
 
 // Aparte de la lista de héroes, para ver de un vistazo quién comparte etiqueta.
 const ETIQUETAS: Record<Etiqueta, string> = {

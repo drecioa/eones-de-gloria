@@ -147,6 +147,18 @@ const MIRA = dibujo(128, (g, r) => {
   g.strokeStyle = '#fff'; g.lineWidth = 8; circulo(g, r * 0.66);
   for (let i = 0; i < 4; i++) { g.rotate(1.5708); g.beginPath(); g.moveTo(r * 0.45, 0); g.lineTo(r * 0.95, 0); g.stroke(); }
 });
+/** Cruz flordelisada dentro de un aro, la señal de Isabel. */
+const CRUZ = dibujo(256, (g, r) => {
+  g.strokeStyle = g.fillStyle = '#fff'; g.shadowColor = '#fff'; g.shadowBlur = 8;
+  g.lineWidth = 6; circulo(g, r * 0.92);
+  for (let i = 0; i < 4; i++) {
+    g.rotate(1.5708);
+    g.fillRect(-r * 0.075, 0, r * 0.15, r * 0.56);
+    g.beginPath(); g.moveTo(0, r * 0.8); g.quadraticCurveTo(r * 0.17, r * 0.62, 0, r * 0.48); g.quadraticCurveTo(-r * 0.17, r * 0.62, 0, r * 0.8); g.fill();
+    g.lineWidth = r * 0.085;
+    for (const x of [-1, 1]) { g.beginPath(); g.moveTo(0, r * 0.46); g.quadraticCurveTo(x * r * 0.12, r * 0.66, x * r * 0.27, r * 0.55); g.stroke(); }
+  }
+});
 /** Perfil de las cintas: centro casi blanco y bordes que se pierden. */
 const FILO = dibujo(64, (g, r) => {
   const d = g.createLinearGradient(0, -r, 0, r);
@@ -164,7 +176,7 @@ const COLUMNA = dibujo(128, (g, r) => {
   g.fillStyle = v;
   g.fillRect(-r, -r, 2 * r, 2 * r);
 });
-const DIBUJOS = { HALO, ONDA, DESTELLO, RUNAS, GRIETAS, MIRA };
+const DIBUJOS = { HALO, ONDA, DESTELLO, RUNAS, GRIETAS, MIRA, CRUZ };
 type Dibujo = keyof typeof DIBUJOS;
 
 // ---- Figuras sueltas: nacen, duran lo suyo y se retiran ----

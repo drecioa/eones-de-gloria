@@ -72,7 +72,7 @@ FICHAS.update(
     odin=gente(OC, 'long01', .84, .95, .62, .74, .8, nariz=.4, cejas=.6, pomulos=.6), loki=gente(YC, 'long01', .54, .65, .32, .66, .95, pomulos=.8, ovalada=.5), ragnar=gente(MC, None, .60, 1, .62, .68, fuerte=1, cejas=.6, pomulos=.4),
     escudera=gente(FC, 'braid01', .55, .85, .50, .62, .9, .4, pomulos=.4, cejas=.3), amaterasu=gente('young_asian_female', None, .53, .5, .38, .60, 1, .4, ovalada=.5, labios=.3, ojos=.2),
     tomoe=gente('young_asian_female', 'ponytail01', .54, .75, .42, .58, .9, .35, pomulos=.3), musashi=gente('middleage_asian_male', None, .62, .9, .52, .60, .8, cejas=.6, cuadrada=.3), ninja=gente('young_asian_male', None, .53, .85, .38, .50, .85),
-    viriato=gente(MC, 'short04', .60, .95, .52, .56, cejas=.5, nariz=.3, fuerte=1), isabel=gente('middleage_caucasian_female', None, .62, .45, .55, .56, .85, .5, ovalada=.3),
+    viriato=gente(MC, 'short04', .60, .95, .52, .56, cejas=.5, nariz=.3, fuerte=1),
     quijote=gente(OC, 'short01', .82, .45, .12, .80, .7, pomulos=1, nariz=.8, ovalada=.8), lezo=gente(MC, None, .62, .7, .55, .54, nariz=.5),
     cuauhtemoc=gente('young_asian_male', None, .52, 1, .46, .58, .9, fuerte=1, nariz=.7, pomulos=.5), moctezuma=gente('middleage_asian_male', None, .62, .8, .55, .56, nariz=.7, pomulos=.4), quetzalcoatl=gente('young_asian_male', None, .55, .95, .42, .74, 1, fuerte=1, nariz=.8, pomulos=.6),
     inmortal=gente('young_caucasian_male', None, .55, .8, .50, .62, nariz=.4, cejas=.4), guanyu=gente('middleage_asian_male', None, .64, .95, .72, .80, .85, cejas=.5, fuerte=1, cuadrada=.3), mulan=gente('young_asian_female', None, .52, .75, .42, .54, .9, .3, ovalada=.3, pomulos=.2),
@@ -119,9 +119,10 @@ FICHAS['arquero']['cejas'] = 'eyebrow012'; FICHAS['arquero']['rasgos'].update({'
 # Momia: guardián enjuto y fibroso con la boca abierta en un rugido. «boca» es cuánto la abre; la mandíbula lleva hueso propio para morder.
 FICHAS['momia'] = gente(MC, None, .58, 1, .46, .64, 1, fuerte=1, pomulos=1, cejas=1, cuadrada=.3, menton=.2)
 FICHAS['momia']['boca'] = 1.45; FICHAS['momia']['rasgos'].update({'head/head-fat-decr': 1., 'torso/torso-vshape-incr': .9, 'torso/torso-muscle-dorsi-incr': .5, 'stomach/stomach-tone-incr': .6, 'eyebrows/eyebrows-angle-down': .6, **{f'expression/units/caucasian/{x}': w for x, w in (('mouth-upward-retraction', .6), ('nose-compression', .8))}, **{f'cheek/{l}-cheek-volume-decr': .8 for l in 'lr'}})
-# Zeus: viejo de cara y hercúleo de cuerpo. La melena y la barba van en su armadura.
-FICHAS['zeus'] = gente(OC, None, .66, 1, .62, .80, 1, fuerte=1, nariz=.5, cejas=.5, menton=.5, cuadrada=.4, cuello=.5, pomulos=.3)
-FICHAS['zeus']['rasgos'].update({'torso/measure-hips-circ-decr': .5, 'stomach/stomach-tone-incr': .6})
+# Zeus: rey maduro y hercúleo, de hombros y brazos poderosos, nariz recta y ceño fruncido. La melena y la barba van en su armadura.
+FICHAS['zeus'] = gente(OC, None, .64, 1, .60, .80, 1, fuerte=1, cuello=.6, cuadrada=.5, menton=.4, pomulos=.5, cejas=1, nariz=.5)
+FICHAS['zeus']['cejas'] = 'eyebrow012'; FICHAS['zeus']['rasgos'].update({'eyebrows/eyebrows-angle-down': .7, 'head/head-age-incr': .3, 'head/head-fat-decr': .4, 'chin/chin-bones-incr': .4, 'nose/nose-hump-incr': .25, 'stomach/stomach-tone-incr': .6, 'torso/torso-vshape-incr': .5, 'torso/torso-muscle-dorsi-incr': .5, 'torso/torso-muscle-pectoral-incr': .5, 'torso/measure-hips-circ-decr': .5,
+    **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .9), ('upperarm-muscle-incr', .9), ('lowerarm-muscle-incr', .9))}, 'neck/measure-neck-height-incr': .5, 'head/head-scale-horiz-incr': .25, 'arms/measure-upperarm-length-incr': .35, 'arms/measure-lowerarm-length-incr': .35, 'torso/measure-shoulder-dist-decr': .4, **{x: w for l in 'lr' for x, w in ((f'cheek/{l}-cheek-volume-decr', .3), (f'eyes/{l}-eye-bag-incr', .4))}})
 # Atenea: atlética, de hombros firmes y cara seria. La melena va en su armadura.
 FICHAS['atenea'] = gente(FC, None, .56, .95, .46, .66, .9, .50, pomulos=.6, labios=.3)
 FICHAS['atenea']['cejas'] = 'eyebrow012'; FICHAS['atenea']['rasgos'].update({'head/head-oval': .5, 'head/head-scale-horiz-decr': .6, 'head/head-fat-decr': .5, 'forehead/forehead-temple-decr': .3, 'chin/chin-width-incr': .15, 'chin/chin-bones-incr': .5, 'chin/chin-prominent-incr': .3, 'nose/nose-scale-vert-incr': .35, 'nose/nose-scale-horiz-decr': .3, 'nose/nose-hump-incr': .15,
@@ -161,11 +162,15 @@ FICHAS['hefesto'] = gente(MC, None, .62, 1, .74, .62, .9, fuerte=1, cuello=1, cu
 FICHAS['hefesto']['cejas'] = 'eyebrow012'; FICHAS['hefesto']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-age-incr': .6, 'head/head-scale-horiz-decr': .3, 'head/head-fat-decr': .4, 'nose/nose-volume-incr': .4, 'nose/nose-hump-incr': .5, 'forehead/forehead-nubian-incr': .4, 'stomach/stomach-tone-incr': .5, 'torso/torso-scale-horiz-incr': .5, 'torso/torso-muscle-dorsi-incr': .7, 'torso/torso-muscle-pectoral-incr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', 1), ('upperarm-muscle-incr', 1), ('lowerarm-muscle-incr', 1), ('upperarm-fat-incr', .3))},
     **{f'{x}': w for l in 'lr' for x, w in ((f'eyes/{l}-eye-scale-incr', .35), (f'eyes/{l}-eye-bag-incr', .5), (f'cheek/{l}-cheek-volume-decr', .5), (f'cheek/{l}-cheek-inner-decr', .4))}})
+# Isabel la Católica: reina madura de porte firme, mandíbula ancha, cejas pobladas y ceño serio; talle estrecho de corpiño. El pelo va en su armadura.
+FICHAS['isabel'] = gente(FC, None, .60, .50, .46, .60, 1, .55, nariz=.25, labios=.15, cejas=.45)
+FICHAS['isabel']['cejas'] = 'eyebrow012'; FICHAS['isabel']['rasgos'].update({'head/head-oval': .5, 'head/head-square': .25, 'head/head-scale-horiz-decr': .45, 'head/head-scale-vert-decr': .4, 'head/head-fat-decr': .2, 'chin/chin-width-incr': .1, 'chin/chin-prominent-incr': .2, 'nose/nose-scale-horiz-decr': .4, 'eyebrows/eyebrows-angle-down': .2, 'neck/measure-neck-circ-decr': .4, 'torso/measure-waist-circ-decr': .8,
+    **{f'eyes/{l}-eye-scale-incr': .45 for l in 'lr'}})
 # Patton: militar maduro de cara cuadrada y ceño fruncido, ancho de hombros y de pecho. Las canas van en su armadura.
 FICHAS['patton'] = gente(OC, None, .78, .85, .64, .68, .9, cuello=.7, cuadrada=.15, menton=.7, cejas=.9, nariz=.2, pomulos=.3)
 FICHAS['patton']['cejas'] = 'eyebrow012'; FICHAS['patton']['rasgos'].update({'eyebrows/eyebrows-angle-down': .5, 'head/head-square': .4, 'head/head-scale-horiz-incr': .45, 'head/head-scale-vert-decr': .3, 'head/head-age-incr': 1, 'chin/chin-bones-incr': .5, 'torso/torso-vshape-incr': .5, 'torso/torso-scale-horiz-incr': .3, 'mouth/mouth-angles-down': .5, 'mouth/mouth-lowerlip-volume-decr': .5, 'mouth/mouth-upperlip-volume-decr': .6,
     **{f'arms/{l}-{x}': w for l in 'lr' for x, w in (('upperarm-shoulder-muscle-incr', .6), ('upperarm-muscle-incr', .4))}, **{f'eyes/{l}-eye-bag-incr': .9 for l in 'lr'}})
-ESCULPIDOS = {'zeus': 1, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
+ESCULPIDOS = {'zeus': 1.4, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
     import numpy as np
