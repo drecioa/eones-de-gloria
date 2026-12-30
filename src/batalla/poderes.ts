@@ -15,6 +15,7 @@ import { abrirMapa } from './mapa.ts';
 import { bajarPanel } from './panel.ts';
 import { levantarMolino } from './molino.ts';
 import { cogerRamo, deshojar, LLUVIA } from './muerdago.ts';
+import { cogerTratado, retirarTratado, tirarTratado } from './tratado.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
 import { bocaTriplano, retirarTriplano, volar } from './triplano.ts';
 import { scene } from './escenario.ts';
@@ -1678,7 +1679,7 @@ Object.assign(PODERES, {
   amaterasu: conjuro(), moctezuma: conjuro(), quetzalcoatl: conjuro(1, 0.35), odin: conjuro(2, 0.5), morrigan: conjuro(3, 0.5, brasas),
   mirmidon: melé(ESTOCADA, false), almogavar: melé(ESTOCADA, true, brasas), cuchulainn: melé(ESTOCADA, true, brasas), constantino: melé(ESTOCADA, false, luces), grant: melé(ESTOCADA, true), napoleon: melé(ESTOCADA, false, brasas), nelson: melé(ESTOCADA, false),
   rostam: melé(SALTO, true, brasas), godofredo: melé(SALTO, true, luces), varego: melé(SALTO, true), ilia: melé(SALTO, true, brasas), carlomagno: melé(SALTO, true, luces),
-  molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), bismarck: melé(COMBO, true), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
+  molay: melé(COMBO, false, (l, a, c) => { brasas(l, a, c); subir(suelo(a), '#ff6a1a', 40, 0.5, 1, 0.14); }), ricardo: melé(COMBO, false), belisario: melé(COMBO, false), pedro: melé(COMBO, true), almanzor: melé(COMBO, false, brasas),
   pelayo: grito, khutulun: grito, enkidu: grito, vercingetorix: grito, grace: grito, teutonico: grito, ivan: grito, nevski: grito, brigada: grito, wellington: grito, tariq: grito,
   trajano: alza(), ciro: alza(), anahita: alza(), hammurabi: alza(), balduino: alza(), justiniano: alza(), catalina: alza(), lincoln: alza(), luis: alza(), nightingale: alza(), soliman: alza(), abderraman: alza(),
   marduk: alza((x, c) => { for (let i = 0; i < 16; i++) void espera(i * 0.035).then(() => { const g = i * 0.9, p = suelo(x); soltar(v3(p.x + Math.cos(g) * 0.7, 0.2 + i * 0.13, p.z + Math.sin(g) * 0.7), { color: i % 2 ? c : '#d8e4f0', n: 5, fuerza: 1.4, sube: 1, vida: 0.7, tam: 0.24, hasta: 0.6, alfa: 0.5, humo: true }); }); }),
@@ -1687,7 +1688,30 @@ Object.assign(PODERES, {
   drake: canones, guillermo: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
   jenizaro: tiros((_l, a) => polvo(suelo(a), 14, 2.6)),
-  // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
+  // Hierro y sangre: le enseña un tratado al rival, lo tira al suelo y carga con el sable, que cae de arriba abajo.
+  async bismarck(l, a, evs) {
+    const t = mundo.t, GOLPE = 0.62, meta = suelo(a), c = color(l), [mano, parte] = arma(l); // los mismos tiempos que sus gestos en animar.py
+    void l.mirar(meta);
+    l.animar('bismarck');
+    await hasta(t, 0.56); // la mano está detrás de la espalda
+    void cogerTratado(l);
+    await hasta(t, 2.02);
+    void tirarTratado(l, meta, 1.7);
+    await hasta(t, 2.62);
+    await l.correr(meta, l.ficha.alcance!);
+    const carga = mundo.t;
+    l.animar('hierro');
+    void hasta(carga, 0.46).then(() => l.blandir(mano, c, 0.4, parte));
+    await hasta(carga, GOLPE, evs);
+    const herida = a.pecho(1);
+    soltar(herida, { color: '#ffb861', n: 34, fuerza: 5.5, vida: 0.45, tam: 0.07, peso: 9 }); // hierro
+    soltar(herida, { color: '#a3121c', n: 22, fuerza: 3.4, vida: 0.6, tam: 0.1, peso: 9 }); // y sangre
+    polvo(suelo(a), 16, 3);
+    await aplicar(evs, l);
+    await hasta(carga, 1.1);
+    void retirarTratado();
+    await hasta(carga, 1.35);
+  },
   // Muérdago: saca el ramo de bajo el manto, lo alza ante los suyos y lo sacude; las hojas y las bayas caen sobre los que cura
   async druida(l, _a, evs) {
     const t = mundo.t, tocados = [...new Set(evs.flatMap((e) => ('a' in e ? [de(e.a)] : [])))].filter((x) => x.u.bando === l.u.bando);
@@ -1702,6 +1726,7 @@ Object.assign(PODERES, {
     await repartir(l, evs, () => {});
     await hasta(t, 3.6);
   },
+  // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
   async agustina(l, a, evs) {
     const t = mundo.t, CEBA = 2.42, FUEGO = 2.64; // el oído prende y el cañón dispara, en animar.py
     void l.mirar(suelo(a));

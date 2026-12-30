@@ -214,6 +214,10 @@ FICHAS['lezo']['cejas'] = 'eyebrow012'; FICHAS['lezo']['rasgos'].update({'eyebro
 # Barón Rojo: aviador joven y atlético, de mandíbula cuadrada, pómulos altos y cejas rectas. El flequillo rubio va en su armadura.
 FICHAS['baronrojo'] = gente(YC, None, .53, .85, .50, .64, .95, cuadrada=.4, menton=.45, cejas=.6, pomulos=.4, nariz=.35)
 FICHAS['baronrojo']['cejas'] = 'eyebrow012'; FICHAS['baronrojo']['rasgos'].update({'eyebrows/eyebrows-angle-down': .35, 'head/head-fat-decr': .3, 'chin/chin-bones-incr': .4, 'torso/torso-vshape-incr': .5, 'mouth/mouth-lowerlip-volume-incr': .15, 'arms/l-upperarm-shoulder-muscle-incr': .5, 'arms/r-upperarm-shoulder-muscle-incr': .5})
+# Bismarck: canciller viejo y corpulento, de cara cuadrada, papada y ceño muy fruncido. El bigote y las canas van en su armadura.
+FICHAS['bismarck'] = gente(OC, None, .76, .78, .80, .70, .85, cuadrada=.45, cuello=.9, menton=.4, cejas=1, nariz=.1)
+FICHAS['bismarck']['cejas'] = 'eyebrow012'; FICHAS['bismarck']['rasgos'].update({'eyebrows/eyebrows-angle-down': .8, 'head/head-square': .4, 'head/head-scale-horiz-incr': .5, 'head/head-age-incr': .7, 'head/head-fat-incr': .3, 'chin/chin-bones-incr': .3, 'mouth/mouth-angles-down': .8, 'nose/nose-volume-incr': .35, 'nose/nose-scale-horiz-incr': .3, 'torso/torso-scale-horiz-incr': .3, 'torso/torso-vshape-incr': .3,
+    **{x: w for l in 'lr' for x, w in ((f'eyes/{l}-eye-bag-incr', .8), (f'cheek/{l}-cheek-volume-incr', .3), (f'arms/{l}-upperarm-shoulder-muscle-incr', .4), (f'arms/{l}-upperarm-muscle-incr', .3))}})
 ESCULPIDOS = {'hercules': 2.2, 'zeus': 1.4, 'anubis': 1.4, 'arquero': 1.3, 'ramses': 1.4, 'hefesto': 1.5, 'momia': 1.3, 'leonidas': 1.4, 'espartano': 1.4}  # los que enseñan el torso desnudo, que MakeHuman deja liso, y cuánto se marca
 def esculpir(b, rig):
     """Marca los músculos del torso y los hombros, y reparte los pesos de la axila para que al levantar el brazo el costado no se abra como un ala."""
