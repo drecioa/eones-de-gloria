@@ -2,12 +2,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { actuar, batallaAutomatica, crearBatalla, decidir, empezarTurno, rapidez, type Batalla, type Evento, type Miembro, type Unidad } from './combate.ts';
+import { NAVES } from './aeronaves.ts';
 import { BARCOS } from './barcos.ts';
 import { HABILIDAD_MAX, mejoraDe, numerosDe, recargaReal, reglasDe, textoDe, tipoMejora, type Habilidad } from './habilidades.ts';
 import { HEROES } from './heroes.ts';
 import { costeHabilidad, habilidadesDe } from './progresion.ts';
 
-const TODOS = [...Object.values(HEROES), ...Object.values(BARCOS)];
+const TODOS = [...Object.values(HEROES), ...Object.values(NAVES)];
 const NIVELES = Array.from({ length: HABILIDAD_MAX + 1 }, (_, n) => n);
 const azar = (semilla: number) => () => {
   let t = (semilla += 0x6d2b79f5);

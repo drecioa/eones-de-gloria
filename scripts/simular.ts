@@ -1,8 +1,9 @@
 // Simulación de equilibrio: `npm run simular`. Usa las reglas reales con los dos equipos en automático.
 import { batallaAutomatica, crearBatalla, type Miembro } from '../src/reglas/combate.ts';
-import { CAMPANA, enemigosDe, progresoNuevo } from '../src/reglas/campana.ts';
+import { CAMPANA, CAMPANA_AEREA, enemigosDe, progresoNuevo } from '../src/reglas/campana.ts';
 import { SOBRES, abrirSobre } from '../src/reglas/tienda.ts';
 import { HEROES, NIVEL_MAX } from '../src/reglas/heroes.ts';
+import { AERONAVES, EN_VUELO } from '../src/reglas/aeronaves.ts';
 import { BARCOS } from '../src/reglas/barcos.ts';
 import { mejorasEnemigo, porNivel } from '../src/reglas/progresion.ts';
 
@@ -12,16 +13,16 @@ const eq = (ids: string, nivel = 1): Miembro[] => ids.split(' ').map((id) => ({ 
 const MITO = 'atenea aquiles hercules medusa isis', HISTORIA = 'cesar gengis leonidas cleopatra juana';
 const MIXTO_A = 'atenea gengis leonidas medusa juana', MIXTO_B = 'cesar aquiles hercules cleopatra isis';
 
-function medir(nombre: string, a: Miembro[], b: Miembro[]) {
+function medir(nombre: string, a: Miembro[], b: Miembro[], n = N) {
   let gana = 0, acciones = 0, min = Infinity, max = 0;
-  for (let i = 0; i < N; i++) {
+  for (let i = 0; i < n; i++) {
     const r = batallaAutomatica(crearBatalla(a, b));
     gana += r.ganador === 0 ? 1 : 0;
     acciones += r.acciones;
     min = Math.min(min, r.acciones);
     max = Math.max(max, r.acciones);
   }
-  console.log(`${nombre.padEnd(34)} gana el primero ${(100 * gana / N).toFixed(1).padStart(5)} %   acciones ${(acciones / N).toFixed(0).padStart(3)} (${min} a ${max})`);
+  console.log(`${nombre.padEnd(34)} gana el primero ${(100 * gana / n).toFixed(1).padStart(5)} %   acciones ${(acciones / n).toFixed(0).padStart(3)} (${min} a ${max})`);
 }
 
 console.log(`Equipos de nivel 1, ${N} batallas por fila`);
@@ -138,4 +139,27 @@ for (const nivel of [1, 13, NIVEL_MAX]) {
   console.log(`Nivel ${nivel}: gana el primero ${(100 * primero / AL_AZAR).toFixed(1)} %, ${(acciones / AL_AZAR).toFixed(0)} acciones y ${(entran / AL_AZAR).toFixed(1)} refuerzos por batalla`);
   console.log('  ' + Object.keys(BARCOS).map((id) => [id, cuenta[id]] as const).sort((a, b) => b[1][0] / b[1][1] - a[1][0] / a[1][1])
     .map(([id, c]) => `${id} ${(100 * c[0] / c[1]).toFixed(0)}${c[3] ? ` (reserva ${(100 * c[2] / c[3]).toFixed(0)})` : ''}`).join(', '));
+}
+
+// Batallas aéreas: la campaña con la escuadrilla de salida, y cuánto gana la escuadrilla que lleva a cada aeronave. Menos batallas, porque el automático prueba cada jugada.
+const VUELOS = 1000, SALEN = progresoNuevo().escuadrilla;
+console.log(`\nCampaña aérea: la escuadrilla de salida en automático, al nivel de la batalla, ${VUELOS} batallas. Sin mejoras y con las mismas que el enemigo`);
+for (const b of CAMPANA_AEREA) {
+  medir(b.nombre, SALEN.map((id) => ({ id, nivel: b.nivel })), enemigosDe(b), VUELOS);
+  medir('   con las mejoras del enemigo', SALEN.map((id) => ({ id, nivel: b.nivel, ...mejorasEnemigo(b.nivel) })), enemigosDe(b), VUELOS);
+}
+console.log('\nBatallas aéreas: victorias de la escuadrilla que lleva a cada aeronave, en escuadrillas al azar');
+const AL_VUELO = Object.keys(AERONAVES);
+for (const nivel of [1, 13, NIVEL_MAX]) {
+  const cuenta = Object.fromEntries(AL_VUELO.map((id) => [id, [0, 0]]));
+  let acciones = 0, primero = 0;
+  for (let i = 0; i < 4 * VUELOS; i++) {
+    const lados = [0, 1].map(() => { const x = [...AL_VUELO]; for (let j = 0; j < EN_VUELO; j++) { const k = j + Math.floor(Math.random() * (x.length - j)); [x[j], x[k]] = [x[k], x[j]]; } return x.slice(0, EN_VUELO); });
+    const r = batallaAutomatica(crearBatalla(eq(lados[0].join(' '), nivel), eq(lados[1].join(' '), nivel)));
+    acciones += r.acciones;
+    primero += r.ganador === 0 ? 1 : 0;
+    lados.forEach((l, bando) => l.forEach((id) => { cuenta[id][1]++; if (bando === r.ganador) cuenta[id][0]++; }));
+  }
+  console.log(`Nivel ${nivel}: gana el primero ${(100 * primero / (4 * VUELOS)).toFixed(1)} %, ${(acciones / (4 * VUELOS)).toFixed(0)} acciones por batalla`);
+  console.log('  ' + AL_VUELO.map((id) => [id, 100 * cuenta[id][0] / cuenta[id][1]] as const).sort((a, b) => b[1] - a[1]).map(([id, t]) => `${id} ${t.toFixed(0)}`).join(', '));
 }

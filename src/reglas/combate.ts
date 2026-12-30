@@ -1,4 +1,5 @@
 // Reglas del combate. Sin dependencia del motor: se prueban con `npm test`.
+import { AERONAVES, AL_REMONTAR, DESLUMBRA, EN_BARRENA, PICADO_DANO, PICADO_RECARGA, RAYO, SALIDA, VENTAJA, ZEPELIN, cielo, type Aeronave, type Altura } from './aeronaves.ts';
 import { BARCOS, EN_LINEA } from './barcos.ts';
 import { recargaReal, reglasDe, type Numero, type Reglas } from './habilidades.ts';
 import { HEROES, afinidad, parteProteccion, type Etiqueta, type Heroe } from './heroes.ts';
@@ -47,9 +48,17 @@ export interface Unidad {
   efectos: Partial<Record<Efecto, number>>;
   /** Talento de un solo uso (Isis, Juana) todavía disponible. */
   unaVez: boolean;
-  /** Solo en las batallas navales. El buque insignia tiene turnos, pero no es blanco de nada; el de la reserva no juega hasta que entra de refuerzo. */
-  puesto?: 'insignia' | 'reserva';
+  /** Solo en las batallas navales. El buque insignia tiene turnos, pero no es blanco de nada; el de la reserva no juega hasta que entra de refuerzo. En el aire, el globo del zepelín está cubierto mientras le quede una góndola: ni actúa ni se le ataca. */
+  puesto?: 'insignia' | 'reserva' | 'cubierto';
+  /** Solo en las batallas aéreas. */
+  altura?: Altura;
+  /** Turnos propios que faltan para volver a lanzarse en picado. No lo tiene quien no puede. */
+  picado?: number;
+  parte?: Aeronave['parte'];
 }
+
+/** Las maniobras de una aeronave, donde `actuar` espera el número de una habilidad. */
+export const PICADO = -1, REMONTAR = -2;
 
 export type Evento =
   | { tipo: 'turno'; u: number }
@@ -57,7 +66,7 @@ export type Evento =
   // `vida` y `proteccion` son las del afectado después del evento, para que la pantalla no tenga que recalcularlas.
   /** `esquiva`: un Presagio lo ha evitado. `reflejo`: daño sin ataque, el devuelto por los de Gilgamesh o la metralla de los de Eisenhower. `de` lo hace y nadie se mueve. */
   | { tipo: 'golpe'; de: number; a: number; cantidad: number; critico: boolean; vida: number; proteccion: number; reflejo?: true; esquiva?: true; /** Empieza otro ataque de la misma acción: se repite la animación. */ otra?: true }
-  | { tipo: 'veneno'; causa: 'veneno' | 'quemadura' | 'sangrado' | 'condena'; a: number; cantidad: number; vida: number; proteccion: number }
+  | { tipo: 'veneno'; causa: 'veneno' | 'quemadura' | 'sangrado' | 'condena' | 'rayo'; a: number; cantidad: number; vida: number; proteccion: number }
   | { tipo: 'cura'; a: number; cantidad: number; vida: number }
   | { tipo: 'sacrificio'; a: number; cantidad: number; vida: number }
   | { tipo: 'proteccion'; a: number; cantidad: number; proteccion: number; proteccionMax: number }
@@ -68,6 +77,10 @@ export type Evento =
   | { tipo: 'derrota'; a: number }
   | { tipo: 'revive'; a: number; por: number; vida: number }
   | { tipo: 'refuerzo'; a: number }
+  /** `barrena`: al romperse su protección. Si ya volaba a ras de suelo, la altura no cambia. */
+  | { tipo: 'altura'; a: number; altura: Altura; causa: 'sube' | 'baja' | 'pica' | 'barrena' }
+  /** La altura que va a bombardear el zepelín, o null cuando ya no hay ninguna. */
+  | { tipo: 'marca'; altura: Altura | null }
   | { tipo: 'fin'; ganador: 0 | 1 };
 
 export interface Batalla {
@@ -78,6 +91,8 @@ export interface Batalla {
   /** Acciones jugadas: marca la fatiga de las curaciones. */
   acciones: number;
   rnd: () => number;
+  /** Solo en las batallas aéreas: la altura que va a bombardear el zepelín, si ha elegido una. */
+  marcada?: Altura | null;
   /** Lo que hacen las pasivas de todos, por el momento en que ocurre. */
   avisos: Record<string, Aviso[]>;
 }
@@ -104,9 +119,9 @@ const FATIGA_MEDIA = 50, FATIGA_TOTAL = 80;
 export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Math.random): Batalla {
   const unidades: Unidad[] = [];
   for (const [bando, equipo] of [a, b].entries()) {
-    equipo.forEach((m, i) => {
+    equipo.flatMap((m) => (m.id === 'zepelin' ? Object.keys(ZEPELIN).map((id) => ({ ...m, id })) : m)).forEach((m, i) => {
       // Una flota: el buque insignia, los barcos en línea y la reserva (barcos.ts).
-      const nave = BARCOS[m.id], heroe = HEROES[m.id] ?? nave;
+      const nave = BARCOS[m.id], aeronave = AERONAVES[m.id] ?? ZEPELIN[m.id], heroe = HEROES[m.id] ?? nave ?? aeronave;
       if (!heroe) throw new Error(`Héroe desconocido: ${m.id}`);
       if (nave && !!nave.insignia !== (i === 0)) throw new Error('El buque insignia va el primero de la flota, y solo él');
       const e = estadisticas(heroe, m), habilidades = m.habilidades ?? [];
@@ -118,10 +133,13 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
         barra: rnd() * 10, recargas: heroe.especiales.map((e) => (e.definitiva ? e.recarga : 0)), critico: 0.1, efectos: {}, unaVez: true, habilidades, reglas,
         pasivas: Object.fromEntries(heroe.talentos.map((t, k) => [t.id, reglas[1 + heroe.especiales.length + k].sueltos])),
         ...(nave && (i === 0 ? { puesto: 'insignia' as const } : i > EN_LINEA && { puesto: 'reserva' as const })),
+        // El zepelín sale en las nubes y tarda en empezar: así da tiempo a ver qué es cada parte.
+        ...(aeronave && { altura: aeronave.parte ? 2 : SALIDA[i], ...(!aeronave.sinPicado && { picado: 0 }) }),
+        ...(aeronave?.parte && { parte: aeronave.parte, barra: -50, proteccion: 0, proteccionMax: 0, proteccionBase: 0, ...(aeronave.parte === 'globo' && { puesto: 'cubierto' as const }) }),
       });
     });
   }
-  const bat: Batalla = { unidades, activa: null, ganador: null, acciones: 0, rnd, avisos: {} };
+  const bat: Batalla = { unidades, activa: null, ganador: null, acciones: 0, rnd, avisos: {}, ...(unidades[0].altura !== undefined && { marcada: null }) };
   for (const u of unidades) {
     u.heroe.talentos.forEach((t, k) => {
       const i = 1 + u.heroe.especiales.length + k, nivel = u.habilidades[i] ?? 0;
@@ -142,8 +160,8 @@ export function crearBatalla(a: Miembro[], b: Miembro[], rnd: () => number = Mat
 const rival = (u: Unidad) => (1 - u.bando) as 0 | 1;
 /** Las unidades en pie a las que se puede atacar, curar o mejorar. En el mar, los barcos en línea: ni el buque insignia ni la reserva. */
 export const vivos = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.vida > 0 && !u.puesto);
-/** Las que tienen turno: las de `vivos` y los buques insignia. */
-const conTurno = (b: Batalla) => b.unidades.filter((u) => u.vida > 0 && u.puesto !== 'reserva');
+/** Las que tienen turno: las de `vivos` y los buques insignia. Los motores del zepelín no actúan. */
+const conTurno = (b: Batalla) => b.unidades.filter((u) => u.vida > 0 && u.puesto !== 'reserva' && u.puesto !== 'cubierto' && u.parte !== 'motor');
 const reserva = (b: Batalla, bando: 0 | 1) => b.unidades.filter((u) => u.bando === bando && u.puesto === 'reserva');
 /** La velocidad que cuenta para los turnos. */
 export const rapidez = (u: Unidad) => u.velocidad * (u.efectos.celeridad ? 1.25 : 1) * (u.efectos.lentitud ? 0.75 : 1);
@@ -178,8 +196,78 @@ export function ordenDeTurnos(b: Batalla): Unidad[] {
     .sort((x, y) => (100 - x.barra) / rapidez(x) - (100 - y.barra) / rapidez(y));
 }
 
-/** Regla del enemigo y del botón Auto: la última especial disponible, o el básico, al rival con menos vida. Con `refuerzo`, lo que toca es `reforzar` con él: un buque insignia cubre antes que nada el hueco de su línea. */
+/** El cielo que hay ahora, si es el que se pregunta. */
+const hayCielo = (b: Batalla, id: string) => { const c = cielo(b.acciones); return b.marcada !== undefined && c.activo && c.id === id; };
+/** Por cuánto multiplica el daño la diferencia de alturas. Las bombas del zepelín no la tienen en cuenta. */
+export const factorAltura = (b: Batalla, de: Unidad, a: Unidad) =>
+  de.altura === undefined || a.altura === undefined || de.parte === 'popa' ? 1 : VENTAJA[de.altura - a.altura + 2] * (de.altura < a.altura && hayCielo(b, 'sol') ? DESLUMBRA : 1);
+/** Por qué no puede hacer ahora esa maniobra, o '' si puede. */
+export const impide = (u: Unidad, maniobra: number) =>
+  maniobra === REMONTAR ? (u.altura === 2 ? 'Ya está en las nubes' : '')
+  : u.picado === undefined ? 'Es demasiado pesado para lanzarse en picado' : u.picado ? `En recarga: ${u.picado}` : u.altura ? '' : 'Necesita altura';
+
+function mover(ev: Evento[], a: Unidad, d: number, causa: Extract<Evento, { tipo: 'altura' }>['causa']) {
+  const altura = Math.max(0, Math.min(2, a.altura! + d)) as Altura;
+  if (a.vida <= 0 || (altura === a.altura && causa !== 'barrena')) return;
+  a.altura = altura;
+  ev.push({ tipo: 'altura', a: a.n, altura, causa });
+}
+/** Al romperse su protección, una aeronave pierde una altura; si vuela a ras de suelo, medidor de turno. */
+function barrena(ev: Evento[], a: Unidad) {
+  if (!a.altura) a.barra -= EN_BARRENA;
+  mover(ev, a, -1, 'barrena');
+}
+function marcar(b: Batalla, ev: Evento[], altura: Altura | null) {
+  b.marcada = altura;
+  ev.push({ tipo: 'marca', altura });
+}
+/** Lo que le pasa al zepelín al perder una parte. */
+function romper(b: Batalla, ev: Evento[], a: Unidad) {
+  const partes = b.unidades.filter((x) => x.parte && x.vida > 0), globo = partes.find((x) => x.parte === 'globo');
+  if (a.parte === 'motor') for (const x of partes) mover(ev, x, -1, 'baja');
+  if (a.parte === 'popa' && b.marcada !== null) marcar(b, ev, null);
+  if (a.parte === 'globo') for (const x of partes) { x.vida = 0; ev.push({ tipo: 'derrota', a: x.n }); }
+  else if (globo && !partes.some((x) => x.parte === 'proa' || x.parte === 'popa')) delete globo.puesto;
+}
+
+/** Copia de la batalla para probar una jugada, sin azar. */
+function copiar(b: Batalla): Batalla {
+  const unidades = b.unidades.map((u) => ({ ...u, efectos: { ...u.efectos }, recargas: [...u.recargas] }));
+  return { ...b, unidades, activa: unidades[b.activa!.n], rnd: () => 0.5, avisos: Object.fromEntries(Object.entries(b.avisos).map(([k, xs]) => [k, xs.map((x) => ({ ...x, u: unidades[x.u.n] }))])) };
+}
+/** Lo buena que es la situación para un bando. Cada unidad en pie suma por estarlo, por su vida, por su altura y por lo cerca que está de actuar. */
+function valorar(b: Batalla, bando: 0 | 1): number {
+  const c = cielo(b.acciones + 1), tormenta = c.id === 'tormenta' && (c.activo || c.faltan <= 2);
+  let total = 0;
+  for (const x of b.unidades) {
+    if (x.vida <= 0) continue;
+    const recarga = (x.picado ?? 0) + x.recargas.reduce((s, r) => s + r, 0), altura = tormenta && x.altura === 2 ? 0 : x.altura!;
+    const v = 0.7 + (x.vida + x.proteccion) / (x.vidaMax + x.proteccionMax) + 0.12 * altura + 0.0012 * x.barra - 0.004 * recarga - (!x.parte && x.altura === b.marcada ? 0.35 : 0);
+    total += x.bando === bando ? v : -v;
+  }
+  return total;
+}
+/** En el aire no basta con pegar: prueba cada jugada en una copia y se queda con la que mejor lo deja. */
+function maniobrar(b: Batalla, u: Unidad) {
+  const blancos = objetivos(b, u), jugadas: { habilidad: number; objetivo: Unidad }[] = [];
+  const probar = (habilidad: number, apunta: boolean) => { for (const objetivo of apunta ? blancos : blancos.slice(0, 1)) jugadas.push({ habilidad, objetivo }); };
+  probar(0, true);
+  if (!u.efectos.silencio) u.recargas.forEach((r, i) => { if (!r) probar(i + 1, u.heroe.especiales[i].aEnemigo); });
+  if (!u.parte) for (const m of [PICADO, REMONTAR]) if (!impide(u, m)) probar(m, m === PICADO);
+  let mejor = jugadas[0], nota = -Infinity;
+  for (const j of jugadas) {
+    const c = copiar(b);
+    c.activa = c.unidades[u.n];
+    actuar(c, j.habilidad, c.unidades[j.objetivo.n]);
+    const v = valorar(c, u.bando);
+    if (v > nota) { nota = v; mejor = j; }
+  }
+  return mejor;
+}
+
+/** Regla del enemigo y del botón Auto: en el aire, la de `maniobrar`; si no, la última especial disponible, o el básico, al rival con menos vida. Con `refuerzo`, lo que toca es `reforzar` con él: un buque insignia cubre antes que nada el hueco de su línea. */
 export function decidir(b: Batalla, u: Unidad): { habilidad: number; objetivo: Unidad; refuerzo?: Unidad } {
+  if (u.altura !== undefined) return maniobrar(b, u);
   return { habilidad: u.efectos.silencio ? 0 : u.recargas.lastIndexOf(0) + 1, objetivo: menosVida(objetivos(b, u)), refuerzo: refuerzos(b)[0] };
 }
 
@@ -294,6 +382,7 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   a.proteccion = e.proteccion = a.proteccion - absorbe;
   a.vida = e.vida = Math.max(0, a.vida - (e.cantidad - absorbe));
   if (a.vida > 0) {
+    if (absorbe && !a.proteccion && a.altura !== undefined && !a.parte) barrena(ev, a);
     if (a.unaVez && a.vida < a.vidaMax / 2 && b.avisos.mitad?.some((x) => x.u === a)) { a.unaVez = false; avisar(b, ev, 'mitad', a); }
     if (sano && a.vida < a.vidaMax / 2) avisar(b, ev, 'cruzaMitad', a);
     return;
@@ -309,6 +398,7 @@ function herir(b: Batalla, ev: Evento[], a: Unidad, e: Extract<Evento, { tipo: '
   }
   a.efectos = {};
   ev.push({ tipo: 'derrota', a: a.n });
+  if (a.parte) romper(b, ev, a);
   // Ha caído aunque vuelva: las pasivas lo cuentan mientras sigue en el suelo, y sus sucesos van detrás del de revivir para que en pantalla se levante enseguida.
   const alCaer: Evento[] = [];
   avisar(b, alCaer, 'alCaer', a);
@@ -384,6 +474,10 @@ function apuntar(j: Jugada, quien: string, de?: string): Unidad[] {
     case 'rapido': return uno(enemigos, masRapido);
     case 'lento': return uno(enemigos, (us) => us.reduce((m, x) => (rapidez(x) < rapidez(m) ? x : m)));
     case 'fuerte': return uno(enemigos, conMasAtaque);
+    case 'bajo': return uno(suyos.filter((x) => x !== u), (us) => us.reduce((m, x) => (x.altura! < m.altura! ? x : m)));
+    case 'abajo': return enemigos.filter((x) => x.altura! < u.altura!);
+    case 'nubes': return enemigos.filter((x) => x.altura === 2);
+    case 'marcados': return enemigos.filter((x) => x.altura === b.marcada);
     case 'fuertes': return [...enemigos].sort((x, y) => y.ataque - x.ataque).slice(0, 2);
   }
   throw new Error(`Objetivo desconocido: ${quien}`);
@@ -428,6 +522,8 @@ function cumple(b: Batalla, condicion: string, yo: Unidad, otro: Unidad, dueno: 
     case 'objotro': return j!.objetivo !== dueno;
     case 'objaliado': return j!.objetivo!.bando === dueno.bando;
     case 'eles': return encaja(j!.el!, dato);
+    case 'nubes': return otro.altura === 2;
+    case 'debajo': return otro.altura! < dueno.altura!;
     case 'elegida': return !!j!.el!.efectos.egida;
   }
   if (POSITIVOS.includes(que as Efecto) || NEGATIVOS.includes(que as Efecto)) return !!suyos[que as Efecto];
@@ -520,6 +616,8 @@ function hacer(j: Jugada, x: Unidad, n: Numero, v: number) {
     case 'barra': x.barra += v; return;
     case 'quita': x.barra -= v; return;
     case 'roba': robarBarra(u, x, v); return;
+    case 'sube': mover(ev, x, 1, 'sube'); return;
+    case 'baja': if (!x.parte) mover(ev, x, -1, 'baja'); return; // al zepelín solo lo bajan sus motores
     case 'actua': x.barra = Math.max(x.barra, 100); return;
     case 'frenesi': frenesi(ev, x, v); return;
     case 'limpia': quitar(ev, x, NEGATIVOS); return;
@@ -601,7 +699,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   const bruto = Math.max(1, Math.round(
     de.ataque * mult * (critico ? (de.pasivas.patton?.critico ?? 150) / 100 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + (puro ? 0 : defensaReal(a)) * (1 - (conLider(b, de, 'soliman')?.ignora ?? 0) / 100))
       * (critico ? 1 + (a.pasivas.aquiles1?.talon ?? 0) / 100 : 1)
-      * (de.efectos.furia ? 1.3 : 1) * (de.efectos.debilidad ? 0.75 : 1) * (a.efectos.marca ? 1.25 : 1) * (1 + 0.06 * (de.efectos.frenesi ?? 0)) * refuerzo(b, de, a),
+      * (de.efectos.furia ? 1.3 : 1) * (de.efectos.debilidad ? 0.75 : 1) * (a.efectos.marca ? 1.25 : 1) * (1 + 0.06 * (de.efectos.frenesi ?? 0)) * refuerzo(b, de, a) * factorAltura(b, de, a),
   ));
   const cantidad = Math.min(bruto, Math.round(a.vidaMax * (a.pasivas.rasputin?.tope ?? Infinity) / 100));
   // Lo que llevaba antes del golpe: si cae, lo pierde.
@@ -666,6 +764,7 @@ function comprobarFin(b: Batalla, ev: Evento[]) {
 function terminarTurno(b: Batalla, ev: Evento[], u: Unidad) {
   const baja = (x: Unidad, definitiva: boolean) => { x.recargas = x.recargas.map((r, i) => (!!x.heroe.especiales[i].definitiva === definitiva ? Math.max(0, r - 1) : r)); };
   baja(u, false);
+  if (u.picado) u.picado--;
   // La definitiva no se carga con los turnos del buque insignia, sino con los de sus barcos.
   const insignia = b.unidades.find((x) => x.puesto === 'insignia' && x.bando === u.bando);
   if (insignia && insignia !== u) baja(insignia, true);
@@ -690,6 +789,7 @@ export function empezarTurno(b: Batalla): Evento[] {
     b.acciones++;
     ev.push({ tipo: 'turno', u: u.n });
     avisar(b, ev, 'turno', u);
+    if (u.altura === 2 && !u.parte && hayCielo(b, 'tormenta')) { herir(b, ev, u, { tipo: 'veneno', causa: 'rayo', a: u.n, cantidad: Math.round(u.vidaMax * RAYO), vida: 0, proteccion: 0 }); comprobarFin(b, ev); }
     if (u.efectos.regeneracion) curar(b, ev, u, 0.06);
     for (const [causa, parte] of [['veneno', 0.05], ['quemadura', 0.03], ['sangrado', 0.015 * (u.efectos.sangrado ?? 0)]] as const) {
       if (!u.efectos[causa]) continue;
@@ -707,6 +807,7 @@ export function empezarTurno(b: Batalla): Evento[] {
 export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[] {
   const u = b.activa;
   if (!u) throw new Error('No hay unidad activa');
+  if (habilidad === PICADO || habilidad === REMONTAR) return maniobra(b, u, habilidad, objetivo);
   const especial = u.heroe.especiales[habilidad - 1];
   if (habilidad && !especial) throw new Error('Habilidad desconocida');
   if (especial && u.efectos.silencio) throw new Error('En Silencio solo puede usar el ataque básico');
@@ -728,6 +829,13 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
     avisar(b, ev, 'especialEnemigo', rival(u), u);
   }
   const desde = ev.length;
+  // La góndola de bombas alterna: un turno elige la altura con más enemigos, la más alta si empatan, y al siguiente la bombardea.
+  if (u.parte === 'popa' && b.marcada === null) {
+    const cuantos = (alt: Altura) => enemigos.filter((x) => x.altura === alt).length;
+    marcar(b, ev, ([2, 1, 0] as const).reduce<Altura>((m, x) => (cuantos(x) > cuantos(m) ? x : m), 2));
+    terminarTurno(b, ev, u);
+    return ev;
+  }
   const atacados = ejecutar(b, ev, u, u.reglas[habilidad].cuando[''] ?? [], nivel, objetivo, u.reglas[habilidad].sueltos);
   if (!especial && !sana) {
     const dado = ev.slice(desde).find((e) => e.tipo === 'golpe' && e.de === u.n && !e.reflejo);
@@ -742,6 +850,7 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
   }
   responder(b, ev, u, atacados);
   if (!especial && !sana) avisar(b, ev, 'basico', u, objetivo);
+  if (u.parte === 'popa') marcar(b, ev, null);
   if (especial) {
     // La metralla de Eisenhower: si la especial golpeó a un solo enemigo, los demás reciben una parte.
     const metralla = conLider(b, u, 'eisenhower')?.metralla;
@@ -762,6 +871,22 @@ export function actuar(b: Batalla, habilidad: number, objetivo: Unidad): Evento[
     });
   }
   terminarTurno(b, ev, u);
+  comprobarFin(b, ev);
+  return ev;
+}
+
+/** Un picado golpea y baja una altura; remontar la gana sin atacar, y deja medio medidor de turno, o entero con una corriente ascendente. */
+function maniobra(b: Batalla, u: Unidad, cual: number, objetivo: Unidad): Evento[] {
+  if (u.altura === undefined || u.parte || impide(u, cual)) throw new Error('Maniobra no válida');
+  const ev: Evento[] = [];
+  if (cual === PICADO) {
+    if (!objetivos(b, u).includes(objetivo)) throw new Error('Objetivo no válido');
+    golpear(b, ev, u, objetivo, PICADO_DANO);
+    mover(ev, u, -1, 'pica');
+    u.picado = PICADO_RECARGA + 1; // +1: se descuenta al acabar este mismo turno
+  } else mover(ev, u, 1, 'sube');
+  terminarTurno(b, ev, u);
+  if (cual === REMONTAR) u.barra = hayCielo(b, 'termica') ? 100.01 : AL_REMONTAR; // un pelo por encima de 100, para actuar antes que quien ya esté lleno
   comprobarFin(b, ev);
   return ev;
 }
