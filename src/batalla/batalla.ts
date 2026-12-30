@@ -16,7 +16,7 @@ import { controlesSonido } from '../sonido.ts';
 import type { Campo } from '../reglas/campana.ts';
 import { ambientar, montarCampo } from './campos.ts';
 import { prepararCanon } from './canon.ts';
-import { prepararCarro } from './carro.ts';
+import { carro, rocinante } from './carro.ts';
 import { prepararBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { prepararSuelta } from './serpientes.ts';
@@ -30,6 +30,7 @@ import { FICHAS, FONDEOS, PUESTOS } from './fichas.ts';
 import { prepararLancha } from './lancha.ts';
 import { Luchador } from './luchador.ts';
 import { actualizarMar } from './mar.ts';
+import { prepararMolino } from './molino.ts';
 import { entrarDeRefuerzo, jugarNaval, oleaje } from './naval.ts';
 import { aparejar, Nave, soplar } from './nave.ts';
 import { ambiente, aplicar, campo, empezarCampo, jugar, sincronizar } from './poderes.ts';
@@ -119,6 +120,7 @@ async function formar(avance: HTMLElement) {
   if (ids.has('leonidas')) ids.add('espartano');
   if (ids.has('capitan')) ids.add('arcabucero');
   if (ids.has('agustina')) ids.add('canon');
+  if (ids.has('quijote')) ids.add('rocinante').add('molino');
   if (ids.has('patton')) ids.add('tanque');
   if (ids.has('baronrojo')) ids.add('triplano');
   if (ids.has('eisenhower')) ids.add('lancha').add('marine');
@@ -162,7 +164,8 @@ async function formar(avance: HTMLElement) {
     return new Luchador(u, repetido ? gemelo(raiz) : raiz, animations, { ...FICHAS[id], puesto: PUESTOS[u.bando][sitios[u.bando].indexOf(u)] });
   });
   if (faltan.length) for (const l of campo.luchadores) await l.calentar();
-  if (faltan.includes('carro')) await prepararCarro(modelos.get('carro')!);
+  if (faltan.includes('carro')) await carro.preparar(modelos.get('carro')!);
+  if (faltan.includes('quijote')) { await rocinante.preparar(modelos.get('rocinante')!); await prepararMolino(modelos.get('molino')!); }
   if (faltan.includes('canon')) await prepararCanon(modelos.get('canon')!);
   if (faltan.includes('tanque')) await prepararTanque(modelos.get('tanque')!);
   if (faltan.includes('triplano')) await prepararTriplano(modelos.get('triplano')!);
