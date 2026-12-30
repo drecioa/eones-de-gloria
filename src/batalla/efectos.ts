@@ -16,18 +16,50 @@ export const piso = { y: 0.02, polvo: '#8f8577', k: 1 };
 // ---- Partículas: la tarjeta gráfica calcula el vuelo a partir de cómo salió cada una, así que aquí solo se escriben al nacer ----
 
 const MAX = 2600;
+/** Ruido sin costuras: los bultos y jirones del fuego y del humo de las explosiones. */
+const NUBES = (() => {
+  const L = 128, datos = new Uint8Array(L * L * 4), capas = [4, 8, 16, 32].map((n) => ({ n, v: Array.from({ length: n * n }, () => Math.random()) }));
+  for (let y = 0; y < L; y++) for (let x = 0; x < L; x++) {
+    let suma = 0;
+    capas.forEach(({ n, v }, i) => {
+      const u = (x / L) * n, w = (y / L) * n, a = Math.floor(u), b = Math.floor(w), p = suave(u - a), q = suave(w - b), en = (c: number, d: number) => v[(d % n) * n + (c % n)];
+      suma += ((en(a, b) * (1 - p) + en(a + 1, b) * p) * (1 - q) + (en(a, b + 1) * (1 - p) + en(a + 1, b + 1) * p) * q) / 2 ** (i + 1);
+    });
+    datos.fill(suma * 272, (y * L + x) * 4, (y * L + x) * 4 + 4);
+  }
+  const t = new THREE.DataTexture(datos, L, L);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.minFilter = t.magFilter = THREE.LinearFilter;
+  t.needsUpdate = true;
+  return t;
+})();
+/** Bocanada con bultos que arde y se vuelve humo. `v`: lo que lleva de vida, lo que lleva de fuego (1 = apagada) y su semilla. */
+const LLAMA = `uniform sampler2D nubes; varying vec4 c; varying vec3 v;
+  void main() {
+    vec2 q = gl_PointCoord - .5;
+    float g = (v.z - .5) * (5. + v.x * 1.6), d = length(q) * 2.;
+    vec2 r = mat2(cos(g), sin(g), -sin(g), cos(g)) * q * .55 + v.z * vec2(7.3, 3.1);
+    float n = texture2D(nubes, r).r, m = texture2D(nubes, r * 2.3 + v.x * .12).r;
+    float a = smoothstep(0., .3, 1. - d - (1. - n) * .55 - (1. - m) * .2 - v.x * .22);
+    float calor = clamp(1.25 - v.y + (n - .5) * 1.5 + (m - .5) * .9 - d * .4, 0., 1.);
+    vec3 humo = c.rgb * (.55 + .75 * m + .5 * (n - .5) - q.y * .7);
+    vec3 fuego = mix(vec3(.5, .05, .01), vec3(1., .3, .03), smoothstep(.1, .45, calor));
+    fuego = mix(fuego, vec3(1., .85, .45), smoothstep(.5, 1., calor));
+    gl_FragColor = vec4(mix(humo, fuego, smoothstep(.03, .3, calor)), a * (1. - v.x * v.x) * .92);
+    #include <colorspace_fragment>
+  }`;
 class Nube {
   puntos: THREE.Points;
   private a: Record<'position' | 'vel' | 'datos' | 'tinte' | 'fuerza', THREE.BufferAttribute>;
   private n = 0;
-  constructor(mezcla: THREE.Blending) {
+  constructor(mezcla: THREE.Blending, arde = false) {
     const atributo = (lado: number) => new THREE.BufferAttribute(new Float32Array(MAX * lado), lado).setUsage(THREE.DynamicDrawUsage);
     this.a = { position: atributo(3), vel: atributo(3), datos: atributo(4), tinte: atributo(4), fuerza: atributo(2) };
     const g = new THREE.BufferGeometry();
     for (const [n, at] of Object.entries(this.a)) g.setAttribute(n, at);
     this.puntos = new THREE.Points(g, new THREE.ShaderMaterial({
-      uniforms: { t: { value: 0 }, alto: { value: 1 } },
-      vertexShader: `uniform float t, alto; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec2 fuerza; varying vec4 c;
+      uniforms: { t: { value: 0 }, alto: { value: 1 }, nubes: { value: arde ? NUBES : null } },
+      vertexShader: `uniform float t, alto; attribute vec3 vel; attribute vec4 datos, tinte; attribute vec2 fuerza; varying vec4 c; varying vec3 v;
         void main() {
           float e = t - datos.x, k = e / max(datos.y, .001);
           if (k < 0. || k >= 1.) { gl_Position = vec4(2., 2., 2., 1.); gl_PointSize = 0.; return; }
@@ -36,9 +68,10 @@ class Nube {
           vec4 m = viewMatrix * vec4(p, 1.);
           gl_Position = projectionMatrix * m;
           gl_PointSize = mix(datos.z, datos.w, k) * alto * projectionMatrix[1][1] / -m.z * .5;
+          v = vec3(k, e / max(tinte.a, .001), fract(dot(position, vec3(127.1, 311.7, 74.7))));
           c = vec4(tinte.rgb, tinte.a * smoothstep(0., .08, k) * (1. - k * k));
         }`,
-      fragmentShader: `varying vec4 c;
+      fragmentShader: arde ? LLAMA : `varying vec4 c;
         void main() {
           float d = length(gl_PointCoord - .5) * 2., a = pow(max(0., 1. - d), 1.6);
           gl_FragColor = vec4(${mezcla === THREE.AdditiveBlending ? 'c.rgb + a * a * a * .8' : 'c.rgb'}, a * c.a);
@@ -61,12 +94,12 @@ class Nube {
     for (const at of Object.values(this.a)) at.needsUpdate = true;
   }
 }
-const luces = new Nube(THREE.AdditiveBlending), humos = new Nube(THREE.NormalBlending);
+const luces = new Nube(THREE.AdditiveBlending), humos = new Nube(THREE.NormalBlending), fuegos = new Nube(THREE.NormalBlending, true);
 const tono = new THREE.Color(), sale = v3(), rumbo = v3();
 
-interface Chorro { color: string; n: number; fuerza?: number; vida?: number; tam?: number; hasta?: number; peso?: number; freno?: number; radio?: number; sube?: number; alfa?: number; humo?: boolean; hacia?: V }
+interface Chorro { color: string; n: number; fuerza?: number; vida?: number; tam?: number; hasta?: number; peso?: number; freno?: number; radio?: number; sube?: number; alfa?: number; humo?: boolean; /** Bocanada que arde `alfa` segundos y luego es humo de su color. */ fuego?: boolean; hacia?: V }
 /** Suelta `n` partículas alrededor de un punto, en todas direcciones o hacia `hacia`. */
-export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hasta = 0, peso = 0, freno = 2, radio = 0.05, sube = 0, alfa = 1, humo = false, hacia }: Chorro) {
+export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hasta = 0, peso = 0, freno = 2, radio = 0.05, sube = 0, alfa = 1, humo = false, fuego = false, hacia }: Chorro) {
   tono.set(color);
   for (let i = 0; i < n; i++) {
     rumbo.randomDirection();
@@ -74,7 +107,7 @@ export function soltar(p: V, { color, n, fuerza = 2, vida = 0.6, tam = 0.1, hast
     rumbo.multiplyScalar(fuerza * azar(0.35, 1));
     if (hacia) rumbo.multiplyScalar(0.5).addScaledVector(hacia, fuerza * azar(0.5, 1));
     rumbo.y += sube * azar(0.6, 1);
-    (humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * piso.k * azar(0.6, 1.2), hasta * piso.k, tono, alfa, peso, freno);
+    (fuego ? fuegos : humo ? humos : luces).nace(sale, rumbo, vida * azar(0.6, 1), tam * piso.k * azar(0.6, 1.2), hasta * piso.k, tono, alfa, peso, freno);
   }
 }
 /** Motas que nacen en un aro del suelo y suben: curas, auras y caídas. */
@@ -85,6 +118,29 @@ export function subir(p: V, color: string, n: number, radio = 0.5, vida = 1.1, t
   }
 }
 export const polvo = (p: V, n = 8, fuerza = 1.6) => soltar(v3(p.x, 0.1, p.z), { color: piso.polvo, n, fuerza, vida: 0.9, tam: 0.25, hasta: 0.8, sube: 0.4, alfa: 0.28, freno: 3, humo: true, radio: 0.2 });
+
+/** Estalla una bomba en el suelo: bola de fuego que se enrolla en humo, polvo a ras de suelo, tierra y brasas que saltan y cascotes que dejan estela. */
+export function estallido(p: V) {
+  const en = (y: number) => v3(p.x, y, p.z), HUMO = '#4d463f';
+  void alAire('HALO', en(0.6), '#ffd9a0', 1.5, 5, 0.16);
+  void fogonazo(en(1), '#ff9a40', 90, 0.55);
+  for (let i = 0; i < 44; i++) { // el polvo que barre la onda
+    const a = azar(0, 6.283), f = azar(3, 8);
+    fuegos.nace(v3(p.x + Math.cos(a) * 0.3, 0.12, p.z + Math.sin(a) * 0.3), v3(Math.cos(a) * f, azar(0.1, 0.7), Math.sin(a) * f), azar(0.9, 1.7), 0.35, azar(0.9, 1.5), tono.set(piso.polvo), 0, 0, 3.6);
+  }
+  soltar(en(0.5), { color: HUMO, n: 46, fuerza: 1.5, sube: 4.6, vida: 2.6, tam: 0.7, hasta: 2.1, alfa: 0.35, peso: -0.5, freno: 2, radio: 0.4, fuego: true }); // la columna
+  soltar(en(0.45), { color: HUMO, n: 95, fuerza: 5.8, sube: 2.4, vida: 1.5, tam: 0.55, hasta: 1.35, alfa: 0.55, peso: -1.2, freno: 4, radio: 0.4, fuego: true }); // la bola de fuego
+  soltar(en(0.2), { color: '#4a3f35', n: 220, fuerza: 4.8, sube: 7.5, vida: 1.5, tam: 0.13, hasta: 0.09, peso: 11, freno: 0.5, humo: true, radio: 0.4 }); // tierra
+  soltar(en(0.4), { color: '#ffa040', n: 120, fuerza: 8, sube: 4, vida: 1.1, tam: 0.07, hasta: 0.02, peso: 7, freno: 1, radio: 0.3 }); // brasas
+  for (let i = 0; i < 6; i++) { // cascotes humeantes
+    const a = (i + azar(0, 0.8)) * 1.047, f = azar(2.4, 4.8), alza = azar(5, 8), dura = azar(0.5, 0.8), va = v3();
+    let cada = 0.2; // ya fuera de la bola de fuego
+    void durante(dura, (k) => {
+      const e = k * dura;
+      for (; cada <= e; cada += 0.01) fuegos.nace(va.set(p.x + Math.cos(a) * f * cada, Math.max(0.05, 0.3 + alza * cada - 5.5 * cada * cada), p.z + Math.sin(a) * f * cada), rumbo.randomDirection().multiplyScalar(0.3), azar(0.4, 1), azar(0.2, 0.36) * (1 - k * 0.4), azar(0.5, 0.85), tono.set(HUMO), 0.04, 0, 2);
+    });
+  }
+}
 
 // ---- Texturas ----
 
@@ -553,21 +609,47 @@ export const triplano = new THREE.Group();
   triplano.visible = false;
   scene.add(triplano);
 }
+/** La bomba de MacArthur. El morro mira hacia +z, como las flechas, para apuntarla con lookAt. */
+export const bomba = new THREE.Group();
+/** La sombra del bombardero que la suelta, que vuela por encima del encuadre. El morro mira hacia +x. */
+export const sombraAvion = new THREE.Mesh(new THREE.PlaneGeometry(5, 5).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#0c0f16', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, map: dibujo(256, (g, r) => {
+  g.filter = 'blur(2px)';
+  g.fillStyle = '#fff';
+  for (const [x, y, a, b] of [[0, 0, 0.8, 0.09], [0.12, 0, 0.15, 0.94], [0.26, 0.3, 0.2, 0.075], [0.26, -0.3, 0.2, 0.075], [-0.68, 0, 0.1, 0.34], [-0.7, 0.32, 0.14, 0.03], [-0.7, -0.32, 0.14, 0.03]]) { g.beginPath(); g.ellipse(x * r, y * r, a * r, b * r, 0, 0, 7); g.fill(); }
+}) }));
+{
+  const verde = new THREE.MeshStandardMaterial({ map: cascarilla('#56553a', '#3f3d28'), roughness: 0.55, metalness: 0.25, side: THREE.DoubleSide }), amarillo = new THREE.MeshStandardMaterial({ map: cascarilla('#d3a51e', '#8a702a'), roughness: 0.6, side: THREE.DoubleSide });
+  const pieza = (g: THREE.BufferGeometry, m = verde) => { const o = new THREE.Mesh(g, m); o.castShadow = true; bomba.add(o); };
+  // Perfil de las vistas: distancia al morro y radio, en metros. El centro queda en el origen.
+  const PERFIL = [[0, 0], [0.024, 0.084], [0.075, 0.15], [0.165, 0.204], [0.3, 0.237], [0.465, 0.246], [0.63, 0.234], [0.795, 0.192], [0.96, 0.129], [1.155, 0.096], [1.155, 0]], MEDIO = 0.6;
+  const torno = (puntos: number[][]) => new THREE.LatheGeometry(puntos.map(([z, r]) => new THREE.Vector2(r, MEDIO - z)), 24).rotateX(Math.PI / 2);
+  pieza(torno(PERFIL));
+  pieza(torno([[0.15, 0.2], [0.152, 0.206], [0.2, 0.22], [0.202, 0.214]]), amarillo);
+  for (let i = 0; i < 4; i++) {
+    pieza(new THREE.BoxGeometry(0.49, 0.014, 0.19).translate(0, 0.245, MEDIO - 1.25).rotateZ((i * Math.PI) / 2)); // cajón de cola
+    pieza(new THREE.BufferGeometry().setFromPoints([[0.12, 0.95], [0.34, 1.17], [0.34, 1.34], [0.09, 1.155]].map(([r, z]) => v3(0, r, MEDIO - z))).setIndex([0, 1, 2, 0, 2, 3]).rotateZ(Math.PI / 4 + (i * Math.PI) / 2)); // aletas
+  }
+  bomba.children.forEach((o) => { const g = (o as THREE.Mesh<THREE.BufferGeometry>).geometry; if (g.attributes.normal) return; g.computeVertexNormals(); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, 1, 1, 0, 1], 2)); });
+  bomba.scale.setScalar(0.55);
+  bomba.visible = sombraAvion.visible = false;
+  sombraAvion.renderOrder = 2; // sobre el suelo, como las calcomanías
+  scene.add(bomba, sombraAvion);
+}
 
 /** Prepara de antemano los programas de la tarjeta gráfica, para que el primer poder no dé un tirón. */
 export async function calentar() {
   const p = v3(0, -5, 0), nada = Promise.all([
     enSuelo('RUNAS', p, '#fff', 1, 1, 0.01), alAire('HALO', p, '#fff', 1, 1, 0.01), columna(p, '#fff', 1, 1, 0.01), burbuja(p, '#fff', 0.01), haz(() => p, () => v3(1, -5, 0), '#fff', 1, 0, 0.01),
   ]);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = true;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = bomba.visible = sombraAvion.visible = true;
   for (const f of [...flechas, ...balas, flechaLuz]) f.visible = true;
   await renderer.compileAsync(scene, camera);
-  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = false;
+  martillo.visible = lanza.visible = yunque.visible = triplano.visible = aguila.visible = balanza.visible = bomba.visible = sombraAvion.visible = false;
   for (const f of [...flechas, ...balas, flechaLuz]) f.visible = false;
   return nada;
 }
 export function actualizarEfectos() {
-  for (const nube of [luces, humos]) {
+  for (const nube of [luces, humos, fuegos]) {
     const { t, alto } = (nube.puntos.material as THREE.ShaderMaterial).uniforms;
     t.value = mundo.t;
     alto.value = renderer.domElement.height;

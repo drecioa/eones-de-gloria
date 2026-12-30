@@ -599,7 +599,7 @@ function golpear(b: Batalla, ev: Evento[], de: Unidad, a: Unidad, mult: number, 
   }
   const critico = b.rnd() < de.critico + (de.efectos.acierto ? 0.25 : 0) + (de.pasivas.aquiles?.griegos ?? 0) / 100 * vivos(b, de.bando).filter((x) => x !== de && es(x, 'Grecia')).length;
   const bruto = Math.max(1, Math.round(
-    de.ataque * mult * (critico ? 1.5 + (de.pasivas.patton?.critico ?? 0) / 200 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + (puro ? 0 : defensaReal(a)) * (1 - (conLider(b, de, 'soliman')?.ignora ?? 0) / 100))
+    de.ataque * mult * (critico ? (de.pasivas.patton?.critico ?? 150) / 100 : 1) * (0.9 + b.rnd() * 0.2) * 100 / (100 + (puro ? 0 : defensaReal(a)) * (1 - (conLider(b, de, 'soliman')?.ignora ?? 0) / 100))
       * (critico ? 1 + (a.pasivas.aquiles1?.talon ?? 0) / 100 : 1)
       * (de.efectos.furia ? 1.3 : 1) * (de.efectos.debilidad ? 0.75 : 1) * (a.efectos.marca ? 1.25 : 1) * (1 + 0.06 * (de.efectos.frenesi ?? 0)) * refuerzo(b, de, a),
   ));
