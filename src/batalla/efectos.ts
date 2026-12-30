@@ -492,15 +492,21 @@ export const cadenas = new THREE.InstancedMesh(new THREE.TorusGeometry(0.05, 0.0
 cadenas.visible = false;
 cadenas.frustumCulled = false;
 scene.add(cadenas);
-/** Tiende la cadena `i` de `a` hacia `b`. `llega` es la parte del camino que cubre y `comba` lo que cuelga en el centro. */
-export function tender(i: number, a: V, b: V, llega: number, comba: number) {
-  const largo = a.distanceTo(b), n = Math.min(ESLABONES, Math.floor((largo * llega) / PASO)), eslabon = new THREE.Object3D();
-  const sitio = (k: number) => { const p = v3().lerpVectors(a, b, k); p.y = Math.max(0.05, p.y - 4 * comba * k * (1 - k)); return p; };
+/** Tiende la cadena `i` de `a` a `b`. `comba`: lo que cuelga en el centro; `onda`: lo que culebrea; `lazo`: la parte de la vuelta que da alrededor de `b`. */
+export function tender(i: number, a: V, b: V, comba: number, onda = 0, lazo = 0) {
+  const largo = a.distanceTo(b), n = Math.min(ESLABONES, Math.ceil(largo / PASO)), eslabon = new THREE.Object3D(), RADIO = 0.36, vuelta = Math.min(ESLABONES - n, Math.ceil((2 * Math.PI * RADIO * lazo) / PASO));
+  const lado = v3(a.z - b.z, 0, b.x - a.x).normalize();
+  const recta = (k: number) => {
+    const p = v3().lerpVectors(a, b, k).addScaledVector(lado, onda * Math.sin(Math.PI * k) * Math.sin(11 * k - 24 * mundo.t + i));
+    p.y = Math.max(0.05, p.y - 4 * comba * k * (1 - k) + onda * 0.6 * Math.sin(Math.PI * k) * Math.cos(9 * k - 21 * mundo.t));
+    return p;
+  };
+  const anillo = (g: number) => v3(b.x + RADIO * Math.cos(g), b.y + 0.1 * Math.sin(g + i), b.z + RADIO * Math.sin(g));
   for (let j = 0; j < ESLABONES; j++) {
-    const k = (j * PASO) / largo;
-    eslabon.scale.setScalar(j < n ? 1 : 0);
-    eslabon.position.copy(sitio(k));
-    eslabon.lookAt(sitio(k + 0.01));
+    const k = (j * PASO) / largo, g = ((j - n) * PASO) / RADIO;
+    eslabon.scale.setScalar(j < n + vuelta ? 1 : 0);
+    eslabon.position.copy(j < n ? recta(k) : anillo(g));
+    eslabon.lookAt(j < n ? recta(k + 0.01) : anillo(g + 0.05));
     eslabon.rotateY(Math.PI / 2);
     eslabon.rotateX((j % 2) * Math.PI / 2 + 0.6);
     eslabon.updateMatrix();

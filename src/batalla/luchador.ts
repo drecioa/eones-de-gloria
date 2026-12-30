@@ -24,7 +24,7 @@ export interface Ficha {
   alcance?: number;
   /** Metros por segundo al ir hacia el rival, si no son los de todos: la RAPIDEZ que tenga en animar.py. */
   paso?: number;
-  /** Segundo de «ataque» en que suelta el disparo, si no es el de todos. */
+  /** Segundo de «ataque» en que da el golpe o suelta el disparo, si no es el de todos. */
   impacto?: number;
   /** Lleva por capa una piel gruesa, que pesa más que una tela. */
   piel?: boolean;
@@ -99,6 +99,7 @@ export class Luchador extends Combatiente {
   duracion(nombre: string) { return this.acciones[nombre].getClip().duration; }
   /** Sitio de un hueso en el mundo. `punta_r` y `punta_l` son las puntas de lo que lleva en cada mano. */
   hueso(nombre: string) { return this.huesos[nombre].getWorldPosition(v3()); }
+  giroHueso(nombre: string) { return this.huesos[nombre].getWorldQuaternion(new THREE.Quaternion()); }
   pecho(alto = 1.2) { return v3(this.raiz.position.x, alto, this.raiz.position.z); }
   /** Tamaño del arma: casi 0 cuando vuela lejos de la mano (Thor y Zeus) y más de 1 cuando crece (Wukong). */
   arma(escala: number) { this.huesos.arma?.scale.setScalar(escala); }
@@ -191,12 +192,15 @@ export class Luchador extends Combatiente {
 
   encajar(critico: boolean, hacia?: THREE.Vector3) {
     this.brillar('#fff', critico ? 0.9 : 0.5, 0.14);
+    this.vacilar(critico ? 0.32 : 0.14, hacia);
+  }
+  /** Pierde el equilibrio y se va unos metros `hacia` donde lo empujan, o tiran de él, y vuelve. */
+  vacilar(metros: number, hacia?: THREE.Vector3) {
     if (this.caido || this.petrificado || this.gesto) return; // un daño devuelto no le corta el ataque
     this.animar('golpe');
     if (!hacia || calma || this.raiz.position.distanceTo(this.casa) > 0.01) return; // solo en su sitio: fuera de él, la vuelta a casa acabaría antes que el retroceso
-    // El golpe lo echa atrás un palmo y vuelve.
     let antes = 0;
-    void durante(0.3, (k) => { const d = (critico ? 0.32 : 0.14) * Math.sin(Math.PI * Math.sqrt(k)); this.raiz.position.addScaledVector(hacia, d - antes); antes = d; });
+    void durante(0.3, (k) => { const d = metros * Math.sin(Math.PI * Math.sqrt(k)); this.raiz.position.addScaledVector(hacia, d - antes); antes = d; });
   }
   petrificar(si: boolean) {
     if (si === this.petrificado) return;
