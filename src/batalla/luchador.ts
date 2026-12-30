@@ -4,7 +4,7 @@ import type { Unidad } from '../reglas/combate.ts';
 import { suena } from '../sonido.ts';
 import { Capa } from './capa.ts';
 import { Combatiente } from './combatiente.ts';
-import { alAire, burbuja, estela, polvo, soltar, subir, v3 } from './efectos.ts';
+import { alAire, burbuja, estela, hacerFlechaLuz, polvo, soltar, subir, v3 } from './efectos.ts';
 import { Serpientes } from './serpientes.ts';
 import { cadaCuadro, calma, durante, espera, mundo } from './tiempo.ts';
 
@@ -64,6 +64,10 @@ export class Luchador extends Combatiente {
     this.ficha = ficha;
     this.giro = raiz.rotation.y = u.bando ? -Math.PI / 2 : Math.PI / 2;
     raiz.traverse((o) => { this.huesos[o.name] ??= o; });
+    if (u.heroe.id === 'ishtar') { // su flecha es de luz y nace entre sus dedos: animar.py lleva el hueso y dice cuándo se ve
+      this.huesos.flecha.clear().add(hacerFlechaLuz());
+      this.huesos.flecha.children[0].rotation.x = Math.PI / 2;
+    }
     this.capa = Capa.de(raiz);
     if (this.capa) { this.capa.pesada = !!ficha.piel; this.capa.falda = ficha.falda ?? 0; }
     this.serpientes = Serpientes.de(raiz);

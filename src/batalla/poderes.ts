@@ -328,7 +328,7 @@ async function basico(l: Luchador, a: Luchador, evs: Evento[]) {
     const otra = segundo(evs, l);
     adelantar(otra > 0 ? evs.slice(0, otra) : evs);
     const sale = ARCO.includes(id) ? l.hueso('punta_l') : BACULO.includes(id) || id === 'ninja' ? l.hueso('punta_r') : l.hueso('head').add(v3(Math.sin(l.raiz.rotation.y) * 0.2, 0.05, 0));
-    if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17);
+    if (ARCO.includes(id) || id === 'ninja') await flecha(sale, a.pecho(), id === 'ninja' ? 24 : 17, 0, id === 'ishtar');
     else if (POLVORA[id]) {
       const mano = id === 'lezo' ? 'l' : 'r'; // su brazo derecho no se mueve
       await disparar(l, mano, a.pecho());
@@ -1777,14 +1777,17 @@ Object.assign(PODERES, {
     }
     await hasta(t, 1.85);
   },
-  // Hechizo de Ishtar: la flecha embruja al rival, que golpea a su compañero. Si está solo, solo le hiere.
+  // Hechizo de Ishtar: el arco se le deshace en luz, se lleva los dedos a los labios y le manda un beso al rival, que embrujado golpea a su compañero. Si está solo, solo le hiere.
   async ishtar(l, a, evs) {
-    const t = mundo.t, c = color(l), golpe = evs.find((e) => e.tipo === 'golpe') as Golpe | undefined;
+    const t = mundo.t, c = color(l), golpe = evs.find((e) => e.tipo === 'golpe') as Golpe | undefined, BESO = 1.74;
     void l.mirar(suelo(a));
     l.animar('ishtar');
-    const carga = cadaCuadro(() => { soltar(l.hueso('punta_l'), { color: c, n: 2, fuerza: 0.6, vida: 0.3, tam: 0.1 }); return mundo.t > t + 0.93; });
-    await carga;
-    await orbe(l.hueso('punta_l'), a.pecho(), c, 0.6, 15, 0.3);
+    await hasta(t, 0.3);
+    soltar(l.hueso('hand_l'), { color: '#ffd27a', n: 26, fuerza: 0.9, vida: 0.7, tam: 0.1, radio: 0.4, sube: 0.5 });
+    await hasta(t, 1);
+    await cadaCuadro(() => { soltar(l.hueso('punta_l'), { color: c, n: 2, fuerza: 0.35, vida: 0.4, tam: 0.09 }); return mundo.t > t + BESO; });
+    void alAire('HALO', l.hueso('punta_l'), c, 0.3, 1.1, 0.4, 0.7);
+    await orbe(l.hueso('punta_l'), a.pecho(), c, 0.6, 13, 0.3);
     void enSuelo('RUNAS', suelo(a), c, 0.6, 2.4, 1.4, 0.1);
     a.bañar(c);
     if (golpe && golpe.de !== l.u.n) {
@@ -1796,7 +1799,7 @@ Object.assign(PODERES, {
       await hasta(g, 1.4);
       await a.volver();
     } else await aplicar(evs, l);
-    await hasta(t, 1.7);
+    await hasta(t, 3.5);
   },
   // Sema: gira con una mano al cielo y otra a la tierra, y la calma llega a todos.
   async derviche(l, _a, evs) {
