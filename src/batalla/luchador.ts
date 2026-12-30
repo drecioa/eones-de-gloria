@@ -83,9 +83,10 @@ export class Luchador extends Combatiente {
     if (nueva !== anterior) anterior.crossFadeTo(nueva, fundido, false);
     this.actual = nueva;
   }
-  /** Vuelve a la postura que le toca según su estado. */
+  /** Vuelve a la postura que le toca según su estado. Si está encajando un golpe, al acabar: si no, quedar aturdido se lo cortaría nada más empezar. */
   descansar() {
-    if (!this.caido) this.animar(this.efectos.aturdimiento && !this.petrificado ? 'aturdido' : 'reposo');
+    const { golpe } = this.acciones;
+    if (!this.caido && (this.petrificado || this.actual !== golpe || !golpe.isRunning())) this.animar(this.efectos.aturdimiento && !this.petrificado ? 'aturdido' : 'reposo');
   }
   /** Lo que le queda del gesto de ataque o de habilidad que está haciendo, en segundos. */
   private get gesto() {
