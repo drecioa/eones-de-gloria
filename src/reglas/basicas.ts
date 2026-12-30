@@ -53,7 +53,7 @@ export const BASICAS: Record<string, string> = {
   viriato: '§§, o {obj.dano|entero:110>130>155} si tiene toda su vida.',
   dama: '§ y el aliado más herido recupera un {her.prot:8>16}% de su protección.[7 Además, ese aliado gana Presagio durante {her.presagio:1} turno.]',
   pelayo: '§, más un {obj.dano+caidos:8>15}% por cada aliado caído.[7 Además, recupera un {yo.prot:10}% de su protección.]',
-  isabel: '§ y le inflige Marca durante {obj.marca:1} turno.[4 Además, el aliado de España con más ataque gana Acierto durante {mejor/España.acierto:1} turno.][7 Además, hay un {prob:40}% de probabilidad de que ese aliado la asista con su ataque básico{yo/España.asistemejor?prob}.]',
+  isabel: 'Inflige Marca a un enemigo durante {obj.marca:1} turno y le quita un {obj.quita:15>25}% de medidor de turno.[4 Además, el aliado de España con más ataque gana Acierto durante {mejor/España.acierto:1} turno.][7 Además, hay un {prob:40}% de probabilidad de que ese aliado la asista con su ataque básico{yo/España.asistemejor?prob}.]',
   almogavar: '§, y hasta un {obj.dano+perdida:20>50}% más cuanta menos vida le quede al Almogávar.[7 Además, gana Celeridad durante {yo.celeridad:1} turno.]',
   capitan: '§ y le inflige Brecha durante {obj.brecha:1} turno.[4 Si ya tenía Brecha, el Gran Capitán reduce en {yo.acorta?objbrecha:1} turno la recarga de sus habilidades especiales.][7 Además, los aliados de España ganan un {al/España.barra:6}% de medidor de turno.]',
   quijote: '§§, o {obj.dano|masvida:98>115>140} si le queda mayor porcentaje de vida que a Don Quijote.',

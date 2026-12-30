@@ -37,7 +37,7 @@ export abstract class Combatiente {
   caido = false;
   /** El medidor de turno la última vez que se miró, para avisar de lo que gana o pierde. */
   barra = 0;
-  protected mallas: { o: THREE.Mesh; propio: THREE.MeshStandardMaterial; piedra?: THREE.MeshStandardMaterial }[] = [];
+  protected mallas: { o: THREE.Mesh; propio: THREE.MeshStandardMaterial; /** Color de `propio` y si se mezcla con lo de detrás (el pelo, por ejemplo), como vienen en el modelo. */ tono: THREE.Color; mezcla: boolean; piedra?: THREE.MeshStandardMaterial }[] = [];
   private lienzo = document.createElement('canvas');
   private textura = new THREE.CanvasTexture(this.lienzo);
   readonly barras = new THREE.Sprite(new THREE.SpriteMaterial({ map: this.textura, depthTest: false, fog: false, toneMapped: false }));
@@ -56,7 +56,7 @@ export abstract class Combatiente {
       if (!(o instanceof THREE.Mesh)) return;
       o.castShadow = o.receiveShadow = true;
       o.frustumCulled = false; // la caja de reposo no cubre la estocada
-      this.mallas.push({ o, propio: o.material });
+      this.mallas.push({ o, propio: o.material, tono: o.material.color.clone(), mezcla: o.material.transparent });
     });
     this.lienzo.width = 256;
     this.lienzo.height = 116;
@@ -147,17 +147,18 @@ export abstract class Combatiente {
     barra(104, 6, turno, u.bando ? '#ff9a5c' : '#58b4ff');
     this.textura.needsUpdate = true;
   }
-  /** Compila las dos versiones de sus materiales, la normal y la que se deshace, para que la primera baja no dé un tirón. */
+  /** Compila las otras versiones de sus materiales, la que se deshace y la del Sigilo, para que la primera vez que salen no dé un tirón. */
   async calentar() {
-    for (const { propio } of this.mallas) propio.alphaHash = propio.needsUpdate = true;
-    await renderer.compileAsync(this.raiz, camera, scene);
-    for (const { propio } of this.mallas) { propio.alphaHash = false; propio.needsUpdate = true; }
+    for (const [alphaHash, oculto] of [[true, false], [false, true], [false, false]]) {
+      for (const { propio, mezcla } of this.mallas) Object.assign(propio, { alphaHash, transparent: oculto || mezcla, needsUpdate: true });
+      if (alphaHash || oculto) await renderer.compileAsync(this.raiz, camera, scene);
+    }
   }
   /** Sale del campo y deja su modelo como nuevo para la batalla siguiente. */
   quitar() {
     this.textura.dispose();
     this.raiz.visible = true;
-    for (const { o, propio } of this.mallas) { Object.assign(propio, { alphaHash: false, opacity: 1, needsUpdate: true }); propio.emissive.set(0); o.castShadow = true; }
+    for (const { o, propio, tono, mezcla } of this.mallas) { Object.assign(propio, { alphaHash: false, transparent: mezcla, opacity: 1, needsUpdate: true }); propio.color.copy(tono); propio.emissive.set(0); o.castShadow = true; }
     scene.remove(this.raiz, this.barras);
   }
 }
