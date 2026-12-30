@@ -32,7 +32,7 @@ const QUIEN_LLEVA: Partial<Record<Arma, string>> = {
   palo: 'jerjes hammurabi wukong federico justiniano ivan luis soliman abderraman tudor',
   martillo: 'hefesto', hacha: 'cuauhtemoc ragnar escudera druida gilgamesh ricardo varego lincoln drakkar', sierra: 'matasanos', mordisco: 'momia', zarpa: 'jaguar', cuervo: 'morrigan', serpiente: 'medusa',
   arco: 'gengis ramses arquero jinete subotai ishtar dromon', kunai: 'ninja', remache: 'rosie',
-  mosquete: 'lezo', pistola: 'drake sherman eisenhower patton macarthur', rafaga: 'baronrojo marine', canon: 'galicia venganza goldenhind shtandart',
+  pistola: 'lezo drake sherman eisenhower patton macarthur', rafaga: 'baronrojo marine', canon: 'galicia venganza goldenhind shtandart',
   rayo: 'zeus', fuego: 'huitzilopochtli', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama isabel', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
   papel: 'catalina richelieu averroes', verso: 'wallada derviche', himno: 'enheduanna', canto: 'hildegarda tubman', tambor: 'chamana',
   espolon: 'argo', jabalinas: 'trirreme', garfios: 'naglfar', cohetes: 'juncorojo',
@@ -81,7 +81,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   'Maza de cuarenta puds': { suena: ['grito'] },
   // España y Al-Ándalus.
   Tizona: { suena: ['desenvainar', 'esfuerzo'] }, Emboscada: { suena: ['silbido', 'grito'] }, Ofrenda: { suena: ['arpa', 'luz'] }, Covadonga: { suena: ['campana', 'tropa'] }, 'Tanto monta': { suena: ['trompetas', 'luz'] }, 'Santa Hermandad': { suena: ['campana', 'marcha'] },
-  'Desperta ferro': { suena: ['acero', 'grito'] }, Ceriñola: { suena: ['redoble'], arma: 'mosquete' }, 'Las cuentas del Gran Capitán': { suena: ['monedas', 'pergamino'] }, 'Contra los gigantes': { suena: ['galope', 'relincho'] }, Andanada: { suena: ['redoble'], arma: 'canon' },
+  'Desperta ferro': { suena: ['acero', 'grito'] }, Ceriñola: { suena: ['redoble'], arma: 'mosquete' }, 'Las cuentas del Gran Capitán': { suena: ['monedas', 'pergamino'] }, 'Contra los gigantes': { suena: ['galope', 'relincho'] }, Andanada: { suena: ['desenvainar', 'redoble'], arma: 'canon' },
   'Cuadro de picas': { suena: ['redoble', 'marcha'] }, Cañonazo: { suena: ['fuego'], arma: 'canon' },
   'Medina Azahara': { suena: ['laud', 'agua'] }, Aceifa: { suena: ['galope', 'tropa'] }, 'Quemar las naves': { suena: ['fuego', 'madera'] }, 'Versos bordados': { suena: ['laud', 'susurro'] }, 'El Comentador': { suena: ['pergamino', 'laud'] },
   // Edad Moderna.
