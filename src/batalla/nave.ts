@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import type { Unidad } from '../reglas/combate.ts';
 import { suena } from '../sonido.ts';
 import { Combatiente } from './combatiente.ts';
-import { alAire, burbuja, fogonazo, soltar, subir, v3 } from './efectos.ts';
+import { alAire, bolaDeFuego, burbuja, detonar, fogonazo, soltar, subir, v3 } from './efectos.ts';
 import { altura, manchar } from './mar.ts';
 import { calma, durante, espera, mundo } from './tiempo.ts';
 
@@ -222,8 +222,7 @@ export class Nave extends Combatiente {
     void alAire('ONDA', p, '#ffd9a0', 0.6, 5.5, 0.5, 0.6);
     void fogonazo(p, '#ff9a40', 90, 0.6);
     astillas(p, 60, 1.7);
-    soltar(p, { color: '#ff8a2a', n: 46, fuerza: 4.5, vida: 0.8, tam: 0.35, hasta: 0.05, radio: 0.7, freno: 3 });
-    soltar(p, { color: '#2a2624', n: 30, fuerza: 2.2, sube: 1.6, vida: 2.4, tam: 0.6, hasta: 2.4, alfa: 0.55, humo: true, radio: 0.9 });
+    bolaDeFuego(p, 0.8);
     this.sacudir(lado * 1.6, 0.8);
     let proxima = 0;
     await durante(3.4, (k) => {
@@ -327,8 +326,7 @@ export const soplar = () => { uniformes.t.value = calma ? mundo.t * 0.4 : mundo.
 export function cañonazo(boca: V, afuera: V, k = 1) {
   if (k === 1) suena('canon', { hueco: 0.12, vol: 0.8 });
   void alAire('DESTELLO', boca, '#ff9a3a', 0.25 * k, 1.2 * k, 0.18);
-  soltar(boca, { color: '#ff7a1a', n: 12, fuerza: 4.6, hacia: afuera, vida: 0.24, tam: 0.24 * k, hasta: 0.05, freno: 4 });
-  soltar(boca, { color: '#c8bcb0', n: 8, fuerza: 2.4, hacia: afuera, sube: 0.2, vida: 2, tam: 0.2 * k, hasta: 0.95 * k, alfa: 0.4, humo: true, freno: 2.2, radio: 0.08 });
+  detonar(boca, boca.clone().add(afuera), { k: 1.1 * k, negra: true, destello: false }); // sin luz: son muchos seguidos
 }
 /** Columna de agua que levanta una bala al caer. */
 export function surtidor(p: V, k = 1) {

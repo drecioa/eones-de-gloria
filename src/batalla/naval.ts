@@ -23,7 +23,7 @@ const blanco = (a: Nave) => a.punto(azar(-1.1, 1.1), azar(0.25, 0.6), 0.2);
 function estalla(b: V, k = 1) {
   astillas(b, 9);
   soltar(b, { color: '#ff8a2a', n: 9, fuerza: 2.4, vida: 0.35, tam: 0.24 * k, hasta: 0.04 });
-  soltar(b, { color: '#3a3430', n: 3, fuerza: 0.7, sube: 0.7, vida: 1.2, tam: 0.2, hasta: 0.7 * k, alfa: 0.4, humo: true });
+  soltar(b, { color: '#3a3430', n: 9, fuerza: 1.8, sube: 1.1, vida: 1.7, tam: 0.34 * k, hasta: 0.95 * k, alfa: 0.4, denso: 0.6, fuego: true });
 }
 type Accion = (l: Nave, a: Nave, evs: Evento[]) => Promise<void>;
 
@@ -136,7 +136,7 @@ const BASICOS: Record<string, Accion> = {
   // Lanzas de fuego: cohetes de pólvora desde la borda.
   async juncorojo(l, a, evs) {
     const t = mundo.t;
-    for (let i = 0; i < 5; i++) { void espera(i * 0.12).then(() => { const s = l.punto(0.9 - i * 0.4, 0.9, 0); cañonazo(s, v3(0, 0.6, 0), 0.6); return orbe(s, blanco(a), '#ff8a3a', 0.34, 15, 0.12); }); }
+    for (let i = 0; i < 5; i++) { void espera(i * 0.12).then(() => { const s = l.punto(0.9 - i * 0.4, 0.9, 0); cañonazo(s, v3(0, 0.6, 0), 0.6); const b = blanco(a); return orbe(s, b, '#ff8a3a', 0.34, 15, 0.12).then(() => estalla(b, 0.8)); }); }
     await hasta(t, l.raiz.position.distanceTo(a.raiz.position) / 15 + 0.05, evs);
     await aplicar(evs, l);
     await hasta(t, 1.5);
@@ -251,7 +251,7 @@ const PODERES: Record<string, Accion> = {
     const t = mundo.t, rivales = enLinea(1 - l.u.bando);
     void atardecer(2.8, 0.8);
     for (const i of [-1.2, 0, 1.2]) void cohete(l, i ? '#ff4a3a' : '#ffd24a', i);
-    for (let i = 0; i < 24; i++) void espera(0.5 + i * 0.06).then(() => { const x = rivales[i % rivales.length], b = blanco(x); return orbe(b.clone().add(v3(l.u.bando ? 5 : -5, 6, -1)), b, i % 2 ? '#ff6a2a' : '#ffc24a', 0.3, 13, 0.1).then(() => soltar(b, { color: '#ff8a3a', n: 9, fuerza: 2.4, vida: 0.4, tam: 0.18 })); });
+    for (let i = 0; i < 24; i++) void espera(0.5 + i * 0.06).then(() => { const x = rivales[i % rivales.length], b = blanco(x); return orbe(b.clone().add(v3(l.u.bando ? 5 : -5, 6, -1)), b, i % 2 ? '#ff6a2a' : '#ffc24a', 0.3, 13, 0.1).then(() => estalla(b)); });
     await hasta(t, 1.3, evs);
     await repartir(l, evs, (x) => { if (x.u.bando === l.u.bando) subir(x.raiz.position, '#7dff9a', 26, 1.5, 1.1, 0.14); else for (const d of [-0.6, 0.6]) void haz(() => x.punto(d, 0.2, 1.4), () => x.punto(d, 0.8, 0), '#d8b890', 0.05, 0.02, 0.7); });
     await hasta(t, 3);
