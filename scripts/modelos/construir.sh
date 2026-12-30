@@ -36,7 +36,7 @@ aligerar() {
 construir() {
   export PERSONAJE="$1" PYTHONDONTWRITEBYTECODE=1; local obra="$TALLER/w/$1"; mkdir -p "$obra"
   for paso in cuerpo "armadura_$1" hornear animar; do echo "== $1: $paso"; "$TALLER/v/bin/python" "$paso.py" > "$obra/$paso.log" 2>&1 || { tail -n 20 "$obra/$paso.log"; exit 1; }; done
-  case "$1" in espartano|arcabucero|infante) aligerar "$1" 512;; *) aligerar "$1";; esac # los que solo salen un par de segundos, de escolta
+  case "$1" in espartano|arcabucero) aligerar "$1" 512;; *) aligerar "$1";; esac # los que solo salen un par de segundos, de escolta
 }
 # El decorado de un campo de batalla (construir.sh campo-desierto): tarda unos cuatro minutos y no entra en la tanda sin nombres.
 campo() {

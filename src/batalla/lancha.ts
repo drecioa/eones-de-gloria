@@ -1,4 +1,4 @@
-// La lancha de desembarco de Eisenhower: llega sobre su propia ola, encalla, deja caer la rampa y tres soldados salen corriendo a disparar. Solo se carga si él pelea.
+// La lancha de desembarco de Eisenhower: llega sobre su propia ola, encalla, deja caer la rampa y tres marines salen agachados y disparando. Solo se carga si él pelea.
 import * as THREE from 'three';
 import type { GLTF } from 'three/addons/loaders/GLTFLoader.js';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -9,40 +9,41 @@ import { cadaCuadro, durante, espera, mundo } from './tiempo.ts';
 
 /** Segundos desde que se la llama: cuándo encalla, suelta la rampa, da en el suelo, y cuándo suena el primer tiro. */
 const ENCALLA = 1.45;
-export const RAMPA = 1.4, GOLPE = RAMPA + 0.47, FUEGO = 3.35;
+export const RAMPA = 1.4, GOLPE = RAMPA + 0.47, FUEGO = 2.3;
 const SALEN = 1.85, SE_VA = 5, FIN = 6.4, LEJOS = 10;
-const PRIMERO = 0.5, CADA = 0.38, TIROS = 4, CORRE = 5.2; // los tiros de su gesto y la RAPIDEZ de su carrera, en animar.py
+const AVANZA = 2.7, CICLO = 22 / 30, TIRO = 8 / 30; // PASO, ASALTO y TIRO de su avance, en animar.py
+const PORTA = 0.3, HINCA = 0.72, RAFAGA = [1.05, 1.4, 1.75], ACABA = 2; // segundos de su «ataque»: con el fusil cruzado, al hincar la rodilla, los tiros y antes de levantarse
 const PISO = 0.38, PROA = 3.04, PIE = 4.5; // altura del suelo de la lancha, y dónde empieza y acaba la rampa, por delante del centro
-/** Sitio de cada soldado a bordo y dónde se planta, desde el pie de la rampa: hacia delante y hacia la cámara. */
-const TROPA = [{ x: 0.1, z: 1.9, va: [1.5, -0.2] }, { x: -0.5, z: 1.1, va: [0.5, -1.5] }, { x: 0.5, z: 0.7, va: [0.5, 1.3] }];
+/** Sitio de cada soldado a bordo y dónde hinca la rodilla, desde el pie de la rampa: hacia delante y hacia su mismo costado, para que no se crucen. Cada uno se para donde puede, sin formar. */
+const TROPA = [{ x: 0.1, z: 1.9, va: [1.6, 0.1] }, { x: -0.5, z: 1.1, va: [1.1, -0.9] }, { x: 0.5, z: 0.7, va: [0.5, 0.6] }];
 const ESCALA_OLA = 1.3;
 
 let raiz: THREE.Object3D, mueve: THREE.AnimationMixer, rampa: THREE.AnimationAction;
 interface Soldado { raiz: THREE.Object3D; mezclador: THREE.AnimationMixer; accion: Record<string, THREE.AnimationAction> }
 let soldados: Soldado[], timonel: Soldado, telas: THREE.Material[]; // los soldados comparten materiales, así que se desvanecen a la vez
 
-export async function prepararLancha(barca: GLTF, infante: GLTF) {
+export async function prepararLancha(barca: GLTF, marine: GLTF) {
   raiz = barca.scene;
   raiz.rotation.order = 'YXZ';
   mueve = new THREE.AnimationMixer(raiz);
   rampa = mueve.clipAction(barca.animations[0]).play();
   rampa.paused = true; // la lleva `inclinar`, que también la iza
   telas = [];
-  for (const o of [raiz, infante.scene]) o.traverse((x) => {
+  const modelo = clone(marine.scene); // es también el de quien pelee como Marine, que ni se desvanece ni se mueve con ellos
+  for (const o of [raiz, modelo]) o.traverse((x) => {
     if (!(x instanceof THREE.Mesh)) return;
     x.castShadow = x.receiveShadow = true;
     x.frustumCulled = false;
     if (o === raiz) return;
+    x.material = x.material.clone();
     x.material.alphaHash = true;
     telas.push(x.material);
   });
   const soldado = (): Soldado => {
-    const r = clone(infante.scene), mezclador = new THREE.AnimationMixer(r);
-    r.scale.setScalar(1.06);
-    return { raiz: r, mezclador, accion: Object.fromEntries(infante.animations.map((c) => [c.name, mezclador.clipAction(c)])) };
+    const r = clone(modelo), mezclador = new THREE.AnimationMixer(r);
+    return { raiz: r, mezclador, accion: Object.fromEntries(marine.animations.map((c) => [c.name, mezclador.clipAction(c)])) };
   };
   soldados = TROPA.map(soldado);
-  for (const { accion } of soldados) { accion.infante.setLoop(THREE.LoopOnce, 1); accion.infante.clampWhenFinished = true; }
   timonel = soldado();
   timonel.raiz.traverse((o) => { if (o instanceof THREE.Mesh) o.material = o.material.clone(); }); // se va con la lancha, así que no se desvanece con ellos
   timonel.raiz.getObjectByName('arma')!.scale.setScalar(0.001); // al timón no lleva el fusil
@@ -81,29 +82,33 @@ export async function desembarcar(s: number, tirar: (boca: THREE.Vector3) => voi
   ola.brio.value = ola.visible.value = 1;
   inclinar(0);
   for (const t of telas) t.opacity = 1;
-  for (const { raiz: r, mezclador, accion } of [...soldados, timonel]) { mezclador.stopAllAction(); accion.reposo.reset().play(); scene.add(r); }
+  for (const { raiz: r, mezclador, accion } of [...soldados, timonel]) { mezclador.stopAllAction(); accion.ataque.reset().play().time = PORTA; accion.ataque.paused = true; scene.add(r); }
   scene.add(raiz, ola.lamina);
 
   const aBordo = new Set(soldados);
   soldados.forEach(async (soldado, i) => {
-    const { raiz: r, accion } = soldado, { x, z, va } = TROPA[i], blanco = v3(3.2 * s, 0, -0.5);
+    const { raiz: r, accion } = soldado, { x, z, va } = TROPA[i], blanco = v3(3.2 * s, 0, -0.5), dispara = () => tirar(r.getObjectByName('punta_r')!.getWorldPosition(v3()));
     await espera(SALEN + i * 0.17);
     aBordo.delete(soldado);
     const pie = alto.x + s * PIE;
-    const via = new THREE.CatmullRomCurve3([r.position.clone().setY(0), v3(alto.x + s * PROA, 0, alto.z + s * x * -0.8), v3(pie, 0, alto.z - s * x * 0.7), v3(pie + s * va[0], 0, alto.z + va[1])]);
-    accion.carrera.reset().play();
-    accion.reposo.crossFadeTo(accion.carrera, 0.12, false);
-    await durante(via.getLength() / CORRE, (k) => {
+    const via = new THREE.CatmullRomCurve3([r.position.clone().setY(0), v3(alto.x + s * PROA, 0, alto.z + s * x * -0.8), v3(pie, 0, alto.z - s * x * 0.7), v3(pie + s * va[0], 0, alto.z - s * va[1])]);
+    accion.asalto.reset().play();
+    accion.ataque.crossFadeTo(accion.asalto, 0.2, false);
+    const dura = via.getLength() / AVANZA;
+    for (let t = TIRO; t < dura - 0.1; t += CICLO) void espera(t).then(dispara);
+    await durante(dura, (k) => {
       const p = via.getPointAt(k), d = via.getTangentAt(k), delante = (p.x - alto.x) * s;
       r.position.set(p.x, PISO * THREE.MathUtils.clamp((PIE - delante) / (PIE - PROA), 0, 1), p.z);
       r.rotation.y = Math.atan2(d.x, d.z);
     });
-    accion.infante.reset().play();
-    accion.carrera.crossFadeTo(accion.infante, 0.15, false);
+    accion.ataque.reset().play().time = HINCA;
+    accion.asalto.crossFadeTo(accion.ataque, 0.3, false);
     const de = r.rotation.y, a = Math.atan2(blanco.x - r.position.x, blanco.z - r.position.z);
     void durante(0.3, (k) => { r.rotation.y = de + (a - de) * k; });
-    await espera(PRIMERO);
-    for (let n = 0; n < TIROS; n++) { tirar(r.getObjectByName('punta_r')!.getWorldPosition(v3())); await espera(CADA); }
+    let antes = HINCA;
+    for (const t of RAFAGA) { await espera(t - antes); antes = t; dispara(); }
+    await espera(ACABA - antes);
+    accion.ataque.paused = true; // se queda rodilla en tierra
   });
   void espera(SE_VA).then(async () => {
     for (const { raiz: r } of soldados) subir(r.position, '#ffd98a', 18, 0.45);
