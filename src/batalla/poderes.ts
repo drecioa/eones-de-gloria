@@ -9,7 +9,7 @@ import { desvanecerCuenco, romperCuenco } from './cuenco.ts';
 import { cogerBandera, retirarBandera, sacarBandera } from './bandera.ts';
 import { arcabuceros, espartanos, marines, piqueros } from './escolta.ts';
 import { llevarCarro, recorrido, retirarCarro } from './carro.ts';
-import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, cadenas, columna, enSuelo, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
+import { ESLABONES, acero, alAire, atardecer, bala, balazo, barra, bomba, cadenas, columna, enSuelo, estallido, estela, flecha, fogonazo, haz, lanza, martillo, orbe, polvo, relampago, soltar, sombraAvion, subir, tender, tocon, trazadora, triplano, v3, yunque } from './efectos.ts';
 import { desembarcar, FUEGO, GOLPE, RAMPA } from './lancha.ts';
 import { abrirMapa } from './mapa.ts';
 import { bocaTanque, llevarTanque, retirarTanque } from './tanque.ts';
@@ -240,7 +240,7 @@ function disparar(l: Luchador, mano: 'r' | 'l', a: THREE.Vector3, balas = 1, des
   const boca = l.hueso(`punta_${mano}`);
   for (let i = 1; i < balas; i++) void espera(i * 0.08).then(() => flecha(l.hueso(`punta_${mano}`), a, 45)); // un solo fogonazo por ráfaga, por la fotosensibilidad
   polvora(boca, a, destello);
-  return l.u.heroe.id === 'patton' ? balazo(boca, a) : l.u.heroe.id === 'eisenhower' ? balazo(boca, a, 1.1) : l.u.heroe.id === 'lezo' ? bala(boca, a, 24, 0, undefined, 0.8) : flecha(boca, a, 45);
+  return l.u.heroe.id === 'patton' ? balazo(boca, a) : l.u.heroe.id === 'eisenhower' || l.u.heroe.id === 'macarthur' ? balazo(boca, a, 1.1) : l.u.heroe.id === 'lezo' ? bala(boca, a, 24, 0, undefined, 0.8) : flecha(boca, a, 45);
 }
 /** Dónde empieza el segundo golpe del que ataca, si lo hay. */
 const segundo = (evs: Evento[], l: Luchador) => evs.findIndex((e, i) => i > 0 && e.tipo === 'golpe' && e.de === l.u.n && !e.reflejo);
@@ -652,6 +652,33 @@ const PODERES: Record<string, Poder> = {
     avisarTurnos();
     await repartir(l, evs, () => {});
     await lancha;
+  },
+  // Salto de isla en isla: señala el blanco, la sombra del bombardero cruza el campo y cae la bomba.
+  async macarthur(l, a, evs) {
+    const t = mundo.t, x = rivalesDe(l, evs)[0] ?? a, s = l.u.bando ? -1 : 1, p = suelo(x).clone().add(v3(-0.55 * s, 0, 0.3)), CAE = 1.6, DA = 2.5; // «DA», en el segundo en que él acusa el golpe en animar.py
+    void l.mirar(suelo(x));
+    l.animar('macarthur');
+    await hasta(t, 0.5);
+    suena('avion', { ritmo: mundo.velocidad });
+    void espera(0.35).then(async () => {
+      sombraAvion.visible = true;
+      sombraAvion.rotation.y = s > 0 ? 0 : Math.PI;
+      await durante(1.5, (k) => { sombraAvion.position.set(p.x + s * 15 * (2 * k - 1), 0.035, p.z - 0.4); });
+      sombraAvion.visible = false;
+    });
+    await hasta(t, CAE);
+    suena('silbido');
+    const via = (k: number) => v3(p.x - s * 4.6 * (1 - k), 0.2 + 9.5 * (1 - k ** 1.6), p.z - 0.8 * (1 - k)); // la suelta en marcha: avanza mientras cae
+    bomba.visible = true;
+    void durante(DA - CAE, (k) => { bomba.position.copy(via(k)); bomba.lookAt(via(k + 0.03)); bomba.rotateZ(k * 1.4); }).then(() => { bomba.visible = false; });
+    await hasta(t, DA, evs);
+    avisarTurnos();
+    await repartir(l, evs, (y) => {
+      if (y !== x) { void enSuelo('ONDA', suelo(y), color(l), 1.8, 0.5, 0.5); return; }
+      estallido(p);
+      abrirGrietas(p, '#ff8a2a', 2);
+    });
+    await hasta(t, 4.1);
   },
   // Andanada: guarda la pistola, desenvaina, señala con la espada y los cañones del barco tiran desde detrás de los suyos: una bala para cada rival y otras que levantan la tierra a su alrededor.
   async lezo(l, _a, evs) {
@@ -1525,7 +1552,7 @@ Object.assign(PODERES, {
   tubman: conjuro(), richelieu: conjuro(), wallada: conjuro(2, 0.3), averroes: conjuro(),
   drake: canones, guillermo: canones, sherman: canones, mehmed: canones, barbarroja: canones, batu: ordena(), suntzu: ordena(), chingshih: ordena(), tudor: ordena(),
   enrique: ordena(async (l, evs, t) => { lluvia(evs); await hasta(t, 1.45, evs); await repartir(l, evs, () => {}); }), arquero: PODERES.gengis, subotai: PODERES.gengis,
-  macarthur: tiros(1), jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
+  jenizaro: tiros(1, (_l, a) => polvo(suelo(a), 14, 2.6)),
   // Cañonazo: se mete el sable en la faja, un cañón aparece ante ella, lo ceba con la mecha y la bala vuela hasta el rival.
   async agustina(l, a, evs) {
     const t = mundo.t, CEBA = 2.42, FUEGO = 2.64; // el oído prende y el cañón dispara, en animar.py
