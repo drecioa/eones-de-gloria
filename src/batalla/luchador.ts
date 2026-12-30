@@ -41,8 +41,8 @@ export class Luchador extends Combatiente {
   readonly serpientes: Serpientes | null;
   /** Mientras existe, el arma va suelta por el aire: recibe el sitio y el giro que le da la animación, en el mundo, y los cambia. */
   vuelo: ((sitio: THREE.Vector3, giro: THREE.Quaternion) => void) | null = null;
-  /** Mientras existe, el brazo derecho señala ese sitio en vez de al frente: `k` va de 0 a 1. */
-  senala: { a: THREE.Vector3; k: number } | null = null;
+  /** Mientras existe, el brazo derecho señala ese sitio en vez de al frente: `k` va de 0 a 1. Con `sube`, el brazo va esos metros más alto y es la punta del arma la que señala. */
+  senala: { a: THREE.Vector3; k: number; sube?: number } | null = null;
   /** Huesos que se han movido a mano en el cuadro anterior, como los dejó la animación. */
   private movidos: [THREE.Object3D, THREE.Vector3, THREE.Quaternion][] = [];
 
@@ -216,9 +216,15 @@ export class Luchador extends Combatiente {
     this.mezclador.update(dt);
     if (this.senala) {
       const brazo = this.huesos.upperarm_r, hombro = this.hueso('upperarm_r'), padre = brazo.parent!.getWorldQuaternion(new THREE.Quaternion());
-      const gira = new THREE.Quaternion().setFromUnitVectors(this.hueso('hand_r').sub(hombro).normalize(), this.senala.a.clone().sub(hombro).normalize());
+      const { a, k, sube = 0 } = this.senala, hacia = a.clone().setY(a.y + sube).sub(hombro).normalize();
+      const gira = new THREE.Quaternion().setFromUnitVectors(this.hueso('hand_r').sub(hombro).normalize(), hacia);
       this.movidos.push([brazo, brazo.position.clone(), brazo.quaternion.clone()]);
-      brazo.quaternion.premultiply(padre.clone().invert().multiply(new THREE.Quaternion().slerp(gira, this.senala.k)).multiply(padre));
+      brazo.quaternion.premultiply(padre.clone().invert().multiply(new THREE.Quaternion().slerp(gira, k)).multiply(padre));
+      if (sube) {
+        const puno = arma.parent!.getWorldQuaternion(new THREE.Quaternion()), baja = new THREE.Quaternion().setFromUnitVectors(hacia, a.clone().sub(this.hueso('arma')).normalize());
+        this.movidos.push([arma, arma.position.clone(), arma.quaternion.clone()]);
+        arma.quaternion.premultiply(puno.clone().invert().multiply(new THREE.Quaternion().slerp(baja, k)).multiply(puno));
+      }
     }
     if (this.vuelo) {
       this.movidos.push([arma, arma.position.clone(), arma.quaternion.clone()]);
