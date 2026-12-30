@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Batalla aérea (prototipo)</title>
-<meta name="claude:search" content="Prototipo jugable de una batalla aérea por turnos de cuatro contra cuatro, con figuras hechas de esferas y prismas. Se juega por la altura: atacar, picar y remontar entre rasante, cielo y nubes.">
+<meta name="claude:search" content="Prototipo jugable de una batalla aérea por turnos de cuatro contra cuatro o contra un zepelín que se derriba por partes, con figuras hechas de esferas y prismas. Se juega por la altura: atacar, picar y remontar entre rasante, cielo y nubes.">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <!-- Con `npm run dev` manda la versión de node_modules; este mapa es para la página publicada. -->
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js" } }</script>
@@ -21,6 +21,9 @@ button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
 
 .nivel { position: absolute; left: 0; width: 100%; border-top: 1px dashed #ffffff70; }
 .nivel span { position: absolute; left: .8em; bottom: .2em; font-weight: 700; color: #10203a; background: #ffffffa8; border-radius: .4em; padding: 0 .5em; }
+.nivel.marcada::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--banda); background: #ff2a1a38; border-top: 2px solid #ff4a3a; border-bottom: 2px solid #ff4a3a; }
+.nivel.marcada span { background: #c62a1c; color: #fff; }
+.nivel.marcada span::after { content: ': ¡bombas!'; }
 .ficha { position: absolute; left: 0; top: 0; width: var(--ficha); margin-left: calc(var(--ficha) / -2); padding: .25em .35em .35em; background: #0a1020cc; color: var(--claro); border: 2px solid transparent; border-radius: .5em; text-align: left; pointer-events: auto; }
 .ficha.suyo { cursor: default; }
 .ficha.activa { border-color: var(--oro); }
@@ -59,6 +62,8 @@ dialog { font: inherit; font-size: 1.15em; color: var(--claro); background: var(
 dialog::backdrop { background: #06080f90; }
 dialog h1 { font: 700 1.9em Georgia, serif; color: var(--oro); margin: 0 0 .3em; }
 dialog ul { padding-left: 1.2em; margin: .5em 0 1em; } dialog li { margin: .3em 0; }
+dialog button { min-height: 44px; padding: .6em 1.2em; }
+.elige { display: flex; flex-wrap: wrap; gap: .6em; margin-top: 1em; }
 dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); font-weight: 700; padding: .6em 1.6em; min-height: 44px; }
 @media (orientation: portrait) { #acciones { left: .8em; grid-template-columns: repeat(2, 1fr); } #orden { bottom: auto; top: 11em; } body { font-size: 11px; } .ficha { font-size: .75em; } header { flex-wrap: wrap; } }
 </style>
@@ -73,16 +78,30 @@ dialog .ir { background: var(--oro); color: #1c1a26; border-color: var(--oro); f
 <div id="acciones" class="espera"></div>
 <dialog id="intro">
   <h1>Batalla aérea</h1>
+  <p>Elige contra quién vuelas.</p>
+  <form method="dialog" class="elige">
+    <button class="ir" value="zepelin">El zepelín del káiser</button>
+    <button value="escuadra">Escuadra contra escuadra</button>
+  </form>
+</dialog>
+<dialog id="ayudas">
+  <h1>Cómo se juega</h1>
+  <p>Toca a un enemigo para apuntarle y elige una acción.</p>
   <ul>
     <li>Desde más altura haces más daño; desde más abajo, menos.</li>
     <li><b>Picar</b> pega muy fuerte y te baja una altura. <b>Remontar</b> te la devuelve, y conservas medio turno.</li>
     <li>Quien pierde toda su protección entra en barrena y cae una altura.</li>
     <li>El cielo cambia: mira el aviso de arriba.</li>
   </ul>
-  <p>Toca a un enemigo para apuntarle y elige una acción.</p>
-  <form method="dialog"><button class="ir">Volar</button></form>
+  <p><b>El zepelín</b> cae cuando cae su globo.</p>
+  <ul>
+    <li>Cada motor roto lo baja una altura.</li>
+    <li>La góndola de bombas marca una altura en rojo y la bombardea en su turno siguiente. Sal de ahí, o rómpela para cancelarlo.</li>
+    <li>El globo está protegido hasta que rompas las dos góndolas.</li>
+  </ul>
+  <form method="dialog"><button class="ir">Seguir</button></form>
 </dialog>
-<dialog id="fin"><h1></h1><p></p><ul></ul><form method="dialog"><button class="ir">Otra batalla</button></form></dialog>
+<dialog id="fin"><h1></h1><p></p><ul></ul><form method="dialog" class="elige"><button class="ir" value="">Repetir</button><button value="zepelin">Zepelín</button><button value="escuadra">Escuadra</button></form></dialog>
 <script type="module" src="./batalla.js"></script>
 </body>
 </html>

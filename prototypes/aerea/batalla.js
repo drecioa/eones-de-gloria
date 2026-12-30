@@ -34,7 +34,13 @@ const FORMAS = {
   rostam: () => [caja('#c86a2a', [1.2, 0.42, 0.42], [0, 0, 0]), bola('#e89a3a', 0.27, [0.8, 0.28, 0]), caja('#f0d060', [0.3, 0.1, 0.1], [1.1, 0.25, 0]), ...[1, -1].map((z) => marca(caja('#e0a030', [0.7, 0.07, 1.3], [0, 0.12, z * 0.8]), z > 0 ? 'alaA' : 'alaB')), ...['#2a8a7a', '#c03a5a', '#e0a030'].map((c, i) => caja(c, [1, 0.06, 0.16], [-1, 0, (i - 1) * 0.2])), ...jinete('#3a5a8a', '#d8a880', -0.1, 0.2)],
   eisenhower: () => [caja('#6a7248', [2.4, 0.42, 0.42], [0, 0, 0]), caja('#6a7248', [0.5, 0.09, 3.2], [0.25, 0.08, 0]), caja('#59613c', [0.35, 0.75, 0.07], [-1.05, 0.4, 0]), caja('#59613c', [0.35, 0.06, 1.2], [-1.05, 0.12, 0]), bola('#bcd8e8', 0.22, [1.2, 0, 0]), ...[-1.1, -0.55, 0.55, 1.1].flatMap((z) => [caja('#4a5030', [0.45, 0.2, 0.2], [0.5, 0.05, z]), marca(caja('#22241c', [0.04, 0.6, 0.07], [0.76, 0.05, z]), 'helice')])],
   abderraman: () => [...[1, -1].map((z) => caja('#f2ead2', [0.7, 0.06, 1.4], [0, 0.35, z * 0.72])), caja('#8a6238', [0.08, 0.1, 2.9], [0.36, 0.35, 0]), caja('#8a6238', [1.3, 0.07, 0.07], [-0.3, 0.3, 0]), caja('#2f7a52', [0.85, 0.28, 0.32], [-0.1, 0, 0]), bola('#d8a880', 0.18, [0.5, 0.08, 0]), caja('#f8f4e8', [0.26, 0.14, 0.3], [0.48, 0.25, 0])],
+  // El zepelín, por partes: cada una se coloca con PARTES para que juntas formen la nave.
+  globo: () => [pieza(ESFERA, '#b9b2a0', [5.1, 1.65, 1.65], [0, 0, 0]), ...[-3, -1.5, 0, 1.5, 3].map((x) => { const r = 1.18 * Math.sqrt(1 - (x / 5.1) ** 2); return caja('#8f8876', [0.12, 2 * r, 2 * r], [x, 0, 0]); }), ...[[0, 1.1, 0], [0, -1.1, 0], [0, 0, 1.1], [0, 0, -1.1]].map(([, y, z]) => caja('#3a3d44', [1.3, y ? 1.4 : 0.1, z ? 1.4 : 0.1], [-4.3, y, z])), caja('#f4f1e8', [1.5, 0.9, 0.06], [1.5, 0.35, 1.62]), caja('#17181c', [1.1, 0.16, 0.07], [1.5, 0.35, 1.65]), caja('#17181c', [0.16, 0.7, 0.07], [1.5, 0.35, 1.65])],
+  proa: () => [caja('#4a4d55', [1.8, 0.65, 0.8], [0, 0, 0]), caja('#9ec4d8', [0.5, 0.3, 0.84], [0.62, 0.08, 0]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, 0.2]), caja('#22242a', [0.7, 0.09, 0.09], [1.1, -0.2, -0.2]), bola('#e7c3a0', 0.2, [0.1, 0.1, 0.55]), caja('#17181c', [0.34, 0.14, 0.34], [0.1, 0.3, 0.55]), caja('#d9b24a', [0.06, 0.24, 0.06], [0.1, 0.45, 0.55])],
+  popa: () => [caja('#4a4d55', [1.7, 0.55, 0.8], [0, 0, 0]), ...[-0.5, 0, 0.5].map((x) => bola('#22242a', 0.2, [x, -0.36, 0.1]))],
+  motor1: () => [caja('#5b5f68', [0.95, 0.45, 0.45], [0, 0, 0]), caja('#3a3d44', [0.1, 0.1, 0.9], [0, 0.1, -0.5]), marca(caja('#5b3a20', [0.06, 1.4, 0.13], [0.52, 0, 0]), 'helice')],
 };
+FORMAS.motor2 = FORMAS.motor1;
 
 // El escenario, quieto: un río separa el territorio de cada bando, verde el del jugador y ocre el del rival.
 const azar = (a, b) => a + Math.random() * (b - a);
@@ -61,7 +67,9 @@ const azar = (a, b) => a + Math.random() * (b - a);
 // Cada bando forma en cuña hacia el centro: el primero en punta, dos a los lados, uno al fondo y otro cerca, y el último detrás.
 const CUNA = [[3.3, 0], [6.5, -2.4], [8.2, 1.8], [11.6, -0.6]], ANCHO_FICHA = 2.65;
 const Y = (alt) => (alt - 1) * 3.25 + 0.6;
-const sitio = (u, alt) => { const [x, z] = CUNA[u.puesto]; return v3(u.bando ? x : -x, Y(alt), z); };
+// El zepelín baja menos que los demás en cada altura, porque es enorme y tiene que caber entero. `ficha`: dónde va su etiqueta.
+const PARTES = { globo: { p: [8.2, 0, 0], ficha: 1.95 }, proa: { p: [6.4, -1.85, 0.5], ficha: -0.55 }, popa: { p: [9.9, -1.8, 0.5], ficha: -0.6 }, motor1: { p: [5.7, -0.5, 1.9], ficha: 1.45 }, motor2: { p: [10.4, -0.5, 1.9], ficha: 1.45 } };
+const sitio = (u, alt) => { if (u.parte) { const [x, y, z] = PARTES[u.id].p; return v3(x, y + (alt - 1) * 2.1 + 1.3, z); } const [x, z] = CUNA[u.puesto]; return v3(u.bando ? x : -x, Y(alt), z); };
 let b, naves = [], objetivo = null, datos, ocupado = true, velocidad = 1, auto = false;
 const indicador = caja('#ffd24a', [0.26, 0.26, 0.26], [0, 0, 0]); scene.add(indicador);
 
@@ -69,16 +77,16 @@ function crear() {
   for (const n of naves) { scene.remove(n.raiz); n.el.remove(); }
   naves = b.unidades.map((u) => {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
-    cuerpo.add(...FORMAS[u.id]()); raiz.add(cuerpo); raiz.scale.setScalar(u.id === 'lincoln' ? 0.8 : 0.92);
+    cuerpo.add(...FORMAS[u.id]()); raiz.add(cuerpo); if (!u.parte) raiz.scale.setScalar(u.id === 'lincoln' ? 0.8 : 0.92);
     // Encarados, con el morro apenas girado hacia la cámara para que se les vea la cara.
-    raiz.rotation.y = u.bando ? Math.PI + 0.25 : -0.25;
+    raiz.rotation.y = u.parte ? Math.PI : u.bando ? Math.PI + 0.25 : -0.25;
     raiz.position.copy(sitio(u, u.alt)); scene.add(raiz);
     const el = document.createElement('button');
     el.className = 'ficha ' + (u.bando ? 'enemigo' : 'suyo'); el.title = u.montura;
-    el.innerHTML = `<b><span>${u.nombre}</span><span class="mult" hidden></span></b><span class="barra prot"><i></i></span><span class="barra vida"><i></i></span><span class="barra turno"><i></i></span>`;
+    el.innerHTML = `<b><span>${u.nombre}</span><span class="mult" hidden></span></b><span class="barra prot" ${u.protMax ? '' : 'hidden'}><i></i></span><span class="barra vida"><i></i></span><span class="barra turno" ${u.parte?.startsWith('motor') ? 'hidden' : ''}><i></i></span>`;
     el.onclick = () => elegir(u.n);
     $('capa').append(el);
-    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: Math.random() * 6, maniobra: false };
+    return { u, raiz, cuerpo, el, vida: u.vida, prot: u.prot, alt: u.alt, fase: u.parte ? 0 : Math.random() * 6, ficha: PARTES[u.id]?.ficha ?? 1.35, maniobra: false };
   });
 }
 function elegir(n) {
@@ -120,7 +128,7 @@ async function cambiarAltura(n, alt, causa) {
   if (causa === 'barrena') numero(de, '¡Barrena!', '#ffb08a', true);
   await durante(causa === 'barrena' ? 0.8 : 0.6, (k) => {
     n.raiz.position.lerpVectors(de, a, suave(k));
-    n.cuerpo.rotation.z = (baja ? -0.45 : 0.55) * Math.sin(k * Math.PI);
+    if (!n.u.parte) n.cuerpo.rotation.z = (baja ? -0.45 : 0.55) * Math.sin(k * Math.PI);
     n.cuerpo.rotation.x = causa === 'barrena' ? k * Math.PI * 4 : 0;
     if (causa === 'barrena' && Math.random() < 0.3) chispas(n.raiz.position, '#4a4a52', 1, 0.6, 0.3);
   });
@@ -140,9 +148,11 @@ async function picar(n, m, alt, golpear) {
   n.cuerpo.rotation.set(0, 0, 0); n.maniobra = false; n.alt = alt;
 }
 async function caer(n) {
+  const enorme = n.u.parte === 'globo';
+  if (enorme) for (let i = 0; i < 12; i++) { chispas(n.raiz.position.clone().add(v3(azar(-4, 4), azar(-1, 1), 1.2)), i % 2 ? '#ff8a2a' : '#ffd070', 14, 4, 0.5); await durante(0.12); }
   chispas(n.raiz.position, '#ff8a2a', 18, 3.4, 0.28); n.maniobra = true;
   const de = n.raiz.position.clone();
-  await durante(1, (k) => { n.raiz.position.set(de.x, de.y - 12 * k * k, de.z); n.cuerpo.rotation.set(k * 9, 0, -k); if (Math.random() < 0.4) chispas(n.raiz.position, '#33333a', 1, 0.5, 0.35); });
+  await durante(enorme ? 1.8 : 1, (k) => { n.raiz.position.set(de.x, de.y - 14 * k * k, de.z); n.cuerpo.rotation.set(enorme ? 0 : k * 9, 0, enorme ? k * 0.5 : -k); if (Math.random() < 0.4) chispas(n.raiz.position, '#33333a', 1, 0.5, 0.35); });
   n.raiz.visible = false; n.el.hidden = true;
 }
 
@@ -158,16 +168,18 @@ function mostrar(ev) {
     if (e.t === 'cura') { numero(p, `+${e.puntos}`, '#8dff9a'); chispas(p, '#8dff9a', 10, 1.6); }
     if (e.t === 'provoca') { numero(p, 'Provoca', '#ffe08a', true); chispas(p, '#d8b070', 8, 2); }
     if (e.t === 'aturde') numero(p, 'Pierde medidor', '#a8d0ff', true);
-    if (e.t === 'altura') espera.push(cambiarAltura(n, e.alt, e.causa));
+    if (e.t === 'altura') { espera.push(cambiarAltura(n, e.alt, e.causa)); if (n.u.parte === 'globo') numero(p, 'Pierde altura', '#8dff9a', true); }
+    if (e.t === 'marca') { niveles.forEach((el, alt) => el.classList.toggle('marcada', alt === e.alt)); if (e.alt === null && ev.some((x) => x.t === 'cae' && x.a === e.a)) numero(p, 'Bombardeo cancelado', '#8dff9a', true); }
+    if (e.t === 'expuesto') { numero(p, '¡Globo al descubierto!', '#ffe08a', true); n.ardiendo = true; }
     if (e.t === 'cae') espera.push(caer(n));
   }
   pintar();
   return Promise.all(espera);
 }
-const COLOR = { baron: '#ffe08a', odin: '#9ad0ff', lincoln: '#ffe08a', wukong: '#ffd040', thor: '#a0d8ff', rostam: '#ffb050', eisenhower: '#ffe08a', abderraman: '#c0ffd0' };
+const COLOR = { baron: '#ffe08a', odin: '#9ad0ff', lincoln: '#ffe08a', wukong: '#ffd040', thor: '#a0d8ff', rostam: '#ffb050', eisenhower: '#ffe08a', abderraman: '#c0ffd0', proa: '#ffe08a', globo: '#ff8a2a' };
 async function representar(x, accion, y, ev) {
   const n = naves[x.n], p = n.raiz.position, color = COLOR[x.id], mia = ev.find((e) => e.t === 'altura' && e.a === x.n && e.causa !== 'empuja');
-  numero(p, accion === 'especial' ? x.especial.nombre : accion === 'basica' ? x.basica : accion === 'picado' ? 'Picado' : 'Remontar', '#fff', true);
+  numero(p, { especial: x.especial?.nombre, basica: x.basica, picado: 'Picado', remontar: 'Remontar', apuntar: `Apunta a: ${ALTURAS[ev[0].alt]}`, bombas: '¡Bombas!', llamas: 'Hidrógeno en llamas' }[accion], '#fff', true);
   if (accion === 'picado') {
     let despues;
     await picar(n, naves[y], mia.alt, () => { despues = mostrar(ev.filter((e) => e !== mia)); });
@@ -177,8 +189,8 @@ async function representar(x, accion, y, ev) {
     const meta = naves[y].raiz.position;
     for (let i = 0; i < 2; i++) { void proyectil(p.clone(), meta.clone(), color); await durante(0.09); }
     await proyectil(p.clone(), meta.clone(), color, 0.28, accion === 'especial' ? 0.3 : 0.14);
-  } else if (x.especial.tipo === 'bombardeo' && accion === 'especial') {
-    await Promise.all(ev.filter((e) => e.t === 'golpe').map((e) => proyectil(p.clone().add(v3(0, -0.4, 0)), naves[e.a].raiz.position.clone(), '#2a2c24', 0.55, 0.28)));
+  } else if (accion === 'bombas' || accion === 'llamas' || (accion === 'especial' && ['bombardeo', 'cortina'].includes(x.especial.tipo))) {
+    await Promise.all(ev.filter((e) => e.t === 'golpe').map((e) => proyectil(p.clone().add(v3(0, -0.4, 0)), naves[e.a].raiz.position.clone(), COLOR[x.id] && x.parte ? COLOR[x.id] : '#2a2c24', accion === 'bombas' ? 0.75 : 0.55, accion === 'bombas' ? 0.42 : 0.26)));
   } else if (accion === 'especial') chispas(p, color, 14, 3);
   await durante(0.08);
   return mostrar(ev);
@@ -195,13 +207,14 @@ function pintar() {
     n.el.classList.toggle('activa', u.n === b.activa); n.el.classList.toggle('blanco', toca && u.n === objetivo);
     n.el.classList.toggle('prohibida', toca && u.bando === 1 && !posibles.includes(u));
     const m = n.el.querySelector('.mult'), f = toca && u.bando === 1 ? factor(b, x, u) : 0;
-    m.hidden = !f; if (f) { m.textContent = `×${f.toLocaleString('es', { maximumFractionDigits: 2 })}`; m.className = 'mult ' + (f > 1 ? 'mas' : f < 1 ? 'menos' : ''); }
+    const cubierto = toca && u.parte === 'globo' && !posibles.includes(u);
+    m.hidden = !f; if (cubierto) { m.textContent = 'Protegido'; m.className = 'mult'; } else if (f) { m.textContent = `×${f.toLocaleString('es', { maximumFractionDigits: 2 })}`; m.className = 'mult ' + (f > 1 ? 'mas' : f < 1 ? 'menos' : ''); }
     n.el.setAttribute('aria-label', `${u.nombre}, ${ALTURAS[n.alt]}, vida ${n.vida} de ${u.vidaMax}, protección ${n.prot}`);
   }
   const c = cielo(b.turno);
   $('cielo').className = c.activo ? 'activo' : '';
   $('cielo').innerHTML = `<b>${c.activo ? c.nombre : `${c.nombre} en ${c.faltan} turno${c.faltan > 1 ? 's' : ''}`}</b><small>${c.texto}${c.activo ? `. Quedan ${c.faltan}` : ''}</small>`;
-  const orden = b.unidades.filter((u) => u.vida > 0 && u !== x).sort((p, q) => (100 - p.barra) / p.vel - (100 - q.barra) / q.vel).slice(0, 5);
+  const orden = b.unidades.filter((u) => u.vida > 0 && u.vel && u !== x).sort((p, q) => (100 - p.barra) / p.vel - (100 - q.barra) / q.vel).slice(0, 5);
   $('orden').innerHTML = `<b>Siguen</b>${orden.map((u) => `<span class="${u.bando ? 'e' : ''}">${u.nombre}</span>`).join('')}`;
   $('acciones').classList.toggle('espera', !toca);
   if (!toca) return;
@@ -215,17 +228,19 @@ let pulsada = null;
 $('acciones').onclick = (e) => { const a = e.target.closest('button')?.dataset.a; if (a && pulsada) pulsada([a, apunta(b.unidades[b.activa], a) ? objetivo : null]); };
 $('auto').onclick = () => { auto = !auto; $('auto').setAttribute('aria-pressed', auto); if (auto && pulsada) pulsada(decidir(b)); };
 $('rapido').onclick = () => { velocidad = velocidad === 1 ? 2 : 1; $('rapido').setAttribute('aria-pressed', velocidad === 2); };
-$('ayuda').onclick = () => $('intro').showModal();
+$('ayuda').onclick = () => $('ayudas').showModal();
 renderer.domElement.onclick = (e) => {
   const r = new THREE.Raycaster(); r.setFromCamera(new THREE.Vector2((e.clientX / innerWidth) * 2 - 1, 1 - (e.clientY / innerHeight) * 2), camera);
-  const n = naves.find((q) => q.raiz.visible && q.u.bando === 1 && r.intersectObject(q.raiz, true).length); if (n) elegir(n.u.n);
+  const tocados = r.intersectObjects(naves.filter((q) => q.raiz.visible && q.u.bando === 1).map((q) => q.raiz), true);
+  if (tocados.length) elegir(naves.find((q) => q.cuerpo === tocados[0].object.parent).u.n);
 };
 
 // ---- Partida ----
-async function partida() {
-  b = nueva(Math.floor(Math.random() * 2e9) + 1); datos = { basica: 0, picado: 0, especial: 0, remontar: 0, arriba: 0, golpes: 0, auto: 0, empieza: Date.now() };
-  objetivo = null; ocupado = true; crear(); pintar();
-  if ($('intro').open) await new Promise((r) => $('intro').addEventListener('close', r, { once: true }));
+/** Qué batalla se elige al cerrar el aviso; con Escape, `otra`. */
+const cierre = (id, otra) => new Promise((r) => { $(id).returnValue = ''; $(id).addEventListener('close', () => r($(id).returnValue || otra), { once: true }); });
+async function partida(cual) {
+  b = nueva(Math.floor(Math.random() * 2e9) + 1, cual); datos = { basica: 0, picado: 0, especial: 0, remontar: 0, arriba: 0, golpes: 0, auto: 0, empieza: Date.now() };
+  objetivo = null; ocupado = true; niveles.forEach((el) => el.classList.remove('marcada')); crear(); pintar();
   while (ganador(b) === null) {
     await mostrar(siguiente(b));
     if (ganador(b) !== null) break;
@@ -246,7 +261,7 @@ async function partida() {
   $('fin').querySelector('p').textContent = `${b.turno} turnos en ${Math.floor(s / 60)} min ${s % 60} s`;
   $('fin').querySelector('ul').innerHTML = [`De tus ${total} acciones: ${datos.basica} básicas, ${datos.picado} picados, ${datos.especial} especiales y ${datos.remontar} veces remontar`, `Golpes desde más altura: ${datos.arriba} de ${datos.golpes}`, ...(datos.auto ? [`Acciones en automático: ${datos.auto}`] : [])].map((t) => `<li>${t}</li>`).join('');
   $('fin').showModal();
-  await new Promise((r) => $('fin').addEventListener('close', r, { once: true }));
+  return cierre('fin', cual);
 }
 
 // ---- Encuadre y bucle ----
@@ -259,6 +274,7 @@ function encuadrar() {
   camera.position.set(0, 5.5, d); camera.lookAt(0, 0.05, 0); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
   const paso = enPantalla(v3(ANCHO_FICHA, 0, 0))[0] - enPantalla(v3(0, 0, 0))[0];
   $('capa').style.setProperty('--ficha', `${paso - 4}px`);
+  $('capa').style.setProperty('--banda', `${enPantalla(v3(0, 0, 0))[1] - enPantalla(v3(0, 3.25, 0))[1]}px`);
   niveles.forEach((el, alt) => { el.style.top = `${enPantalla(v3(0, Y(alt) - 1.15, 0))[1]}px`; });
 }
 addEventListener('resize', encuadrar);
@@ -272,10 +288,11 @@ renderer.setAnimationLoop((ahora) => {
   scene.background.lerp(fondo, dt * 2); scene.fog.color.copy(scene.background);
   sol.intensity += ((c?.activo && c.id === 'tormenta' ? 1.1 : 2.6) - sol.intensity) * dt * 2;
   for (const n of naves) {
-    if (!n.maniobra) { n.cuerpo.position.y = Math.sin(reloj * 1.7 + n.fase) * 0.09; n.cuerpo.rotation.z = Math.sin(reloj * 1.1 + n.fase) * 0.04; }
+    if (!n.maniobra) { n.cuerpo.position.y = Math.sin(reloj * 1.7 + n.fase) * 0.09; if (!n.u.parte) n.cuerpo.rotation.z = Math.sin(reloj * 1.1 + n.fase) * 0.04; }
     for (const p of n.cuerpo.children) { const q = p.userData.que; if (q === 'helice') p.rotation.x += dt * 25; else if (q === 'alaA' || q === 'alaB') p.rotation.x = Math.sin(reloj * 6 + n.fase) * (q === 'alaA' ? -0.35 : 0.35); else if (q === 'pata') p.rotation.z = Math.sin(reloj * 9 + p.position.x * 5) * 0.5; }
-    const [x, y] = enPantalla(v3(n.raiz.position.x, n.raiz.position.y + 1.35, n.raiz.position.z));
-    n.el.style.transform = `translate(${x}px, ${y}px) translateY(-100%)`;
+    const [x, y] = enPantalla(v3(n.raiz.position.x, n.raiz.position.y + n.ficha, n.raiz.position.z));
+    n.el.style.transform = `translate(${x}px, ${y}px) translateY(${n.ficha < 0 ? 0 : -100}%)`;
+    if (n.ardiendo && n.vida && Math.random() < dt * 9) chispas(n.raiz.position.clone().add(v3(azar(-4, 4), azar(0, 1.4), 1)), '#ff8a2a', 2, 1.6, 0.4);
   }
   const a = b && naves[b.activa];
   indicador.visible = !!a && a.raiz.visible;
@@ -283,5 +300,6 @@ renderer.setAnimationLoop((ahora) => {
   renderer.render(scene, camera);
 });
 encuadrar();
-$('intro').showModal();
-for (;;) await partida();
+b = nueva(1, 'zepelin'); b.activa = null; crear();
+let sigue = cierre('intro', 'escuadra'); $('intro').showModal();
+for (;;) sigue = partida(await sigue);
