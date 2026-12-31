@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
-import { NAVES, ZEPELIN } from '../reglas/aeronaves.ts';
+import { NAVES, PARTES } from '../reglas/aeronaves.ts';
 import { BARCOS } from '../reglas/barcos.ts';
 import { HEROES } from '../reglas/heroes.ts';
 import { medallonUrl, retratoUrl } from './medallon.ts';
@@ -10,7 +10,7 @@ import { medallonUrl, retratoUrl } from './medallon.ts';
 test('todos los héroes y barcos tienen su retrato pintado, y el archivo existe', () => {
   for (const h of [...Object.values(HEROES), ...Object.values(BARCOS)]) assert.ok(medallonUrl(h).includes(`/${h.id}-`), h.id);
   // Las aeronaves enseñan mientras tanto el de su capitán.
-  for (const h of [...Object.values(HEROES), ...Object.values(NAVES), ...Object.values(ZEPELIN)]) {
+  for (const h of [...Object.values(HEROES), ...Object.values(NAVES), ...Object.values(PARTES)]) {
     for (const url of [medallonUrl(h), retratoUrl(h)]) assert.ok(url.startsWith('retratos/') && existsSync('public/' + url), h.id);
   }
 });

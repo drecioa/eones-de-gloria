@@ -30,10 +30,11 @@ RECORTE = {'anubis': (0.47, 0.37, 0.62), 'medusa': (0.44, 0.38, 0.62), 'odin': (
            'balduino': (0.49, 0.41, 0.66), 'godofredo': (0.52, 0.38, 0.62), 'molay': (0.5, 0.37, 0.66), 'ricardo': (0.5, 0.38, 0.66), 'bismarck': (0.47, 0.4, 0.66), 'baronrojo': (0.47, 0.43, 0.62), 'hildegarda': (0.5, 0.42, 0.62), 'constantino': (0.44, 0.43, 0.62), 'ana': (0.46, 0.36, 0.62), 'nevski': (0.5, 0.38, 0.66), 'rasputin': (0.52, 0.43, 0.62),
            # Estados Unidos, Francia, Inglaterra, Otomanos y Al-Ándalus: con el recorte normal el medallón acababa en el mentón.
            'eisenhower': (0.5, 0.41, 0.62), 'tubman': (0.5, 0.41, 0.62), 'rosie': (0.5, 0.41, 0.62), 'macarthur': (0.5, 0.41, 0.62), 'luis': (0.5, 0.41, 0.62), 'tudor': (0.5, 0.41, 0.62), 'averroes': (0.5, 0.41, 0.62), 'carlomagno': (0.5, 0.41, 0.62), 'nightingale': (0.5, 0.41, 0.62), 'wallada': (0.5, 0.41, 0.62), 'sherman': (0.5, 0.41, 0.62), 'enrique': (0.5, 0.41, 0.62), 'soliman': (0.5, 0.41, 0.62), 'mehmed': (0.5, 0.41, 0.62), 'abderraman': (0.5, 0.41, 0.62), 'lincoln': (0.5, 0.41, 0.62), 'grant': (0.5, 0.39, 0.62), 'brigada': (0.5, 0.39, 0.62), 'patton': (0.5, 0.39, 0.62), 'marine': (0.5, 0.39, 0.62), 'richelieu': (0.5, 0.39, 0.62), 'dartagnan': (0.5, 0.39, 0.62), 'napoleon': (0.5, 0.39, 0.62), 'nelson': (0.5, 0.39, 0.62), 'wellington': (0.5, 0.39, 0.62), 'jenizaro': (0.5, 0.39, 0.62), 'almanzor': (0.5, 0.39, 0.62), 'tariq': (0.5, 0.39, 0.62), 'derviche': (0.5, 0.39, 0.62), 'barbarroja': (0.5, 0.43, 0.62)}
+RECORTE['zmey'] = (0.49, 0.86, 0.72)  # la cabeza coronada
 aqui = os.path.dirname(os.path.abspath(__file__))
 leer = lambda f: re.findall(r"\w\('(\w+)', '[^']*', '[^']*', '(\w+)'", open(os.path.join(aqui, '../src/reglas', f), encoding='utf-8').read())
 BARCOS = dict(leer('barcos.ts'))
-PAPEL = {**dict(leer('heroes.ts')), **BARCOS}
+PAPEL = {**dict(leer('heroes.ts')), **BARCOS, 'zmey': 'Tanque'}
 T, S = 256, 4
 N = T * S
 k = N / 100

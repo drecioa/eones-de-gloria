@@ -33,7 +33,7 @@ const QUIEN_LLEVA: Partial<Record<Arma, string>> = {
   martillo: 'hefesto', hacha: 'cuauhtemoc ragnar escudera druida gilgamesh ricardo varego lincoln drakkar', sierra: 'matasanos', mordisco: 'momia', zarpa: 'jaguar', cuervo: 'morrigan', serpiente: 'medusa',
   arco: 'gengis ramses arquero jinete subotai ishtar dromon simurgh', kunai: 'ninja planeador', remache: 'rosie',
   mosquete: 'marine globo', pistola: 'lezo drake sherman eisenhower patton macarthur', rafaga: 'baronrojo triplano b17 gondola', canon: 'galicia venganza goldenhind shtandart bombas',
-  rayo: 'zeus carro', fuego: 'huitzilopochtli zepelin', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama isabel', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
+  rayo: 'zeus carro', fuego: 'huitzilopochtli zepelin zmey cabeza1 cabeza2 cabeza3', agua: 'anahita', viento: 'quetzalcoatl', luz: 'amaterasu nightingale barcasolar dama isabel', oscuro: 'tezcatlipoca rasputin', piedra: 'nuwa', magia: 'isis merlin moctezuma',
   papel: 'catalina richelieu averroes', verso: 'wallada derviche', himno: 'enheduanna', canto: 'hildegarda tubman', tambor: 'chamana',
   espolon: 'argo', jabalinas: 'trirreme', garfios: 'naglfar', cohetes: 'juncorojo',
 };
@@ -99,7 +99,7 @@ export const HABILIDADES: Record<string, { suena: Sonido[]; arma?: Arma }> = {
   'Niebla de Hel': { suena: ['lobo', 'crujido'], arma: 'oscuro' }, 'Remeros de leyenda': { suena: ['remos', 'arpa'] }, 'Fuego griego': { suena: ['fuego'], arma: 'fuego' }, Zafarrancho: { suena: ['contramaestre', 'redoble'] },
   // Aeronaves.
   'Giro Immelmann': { suena: ['avion'] }, 'Galope de Sleipnir': { suena: ['galope', 'relincho'] }, 'Soltar lastre': { suena: ['corneta', 'viento'] }, 'Bastón de los mares': { suena: ['gong'] }, 'Truenos del carro': { suena: ['trueno'] },
-  'Pluma del Simurgh': { suena: ['alas', 'aguila'] }, Bombardeo: { suena: ['silbato'], arma: 'canon' }, 'Viento de la sierra': { suena: ['viento', 'laud'] }, 'Cortina de fuego': { suena: ['silbato'] },
+  'Pluma del Simurgh': { suena: ['alas', 'aguila'] }, Bombardeo: { suena: ['silbato'], arma: 'canon' }, 'Viento de la sierra': { suena: ['viento', 'laud'] }, 'Cortina de fuego': { suena: ['silbato'] }, 'Aliento de fuego': { suena: ['rugido'], arma: 'fuego' },
 };
 
 /** Lo que se oye al ganar cada efecto, y a qué ritmo: por debajo de 1, más grave. */

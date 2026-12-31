@@ -1,4 +1,4 @@
-// Datos de la campaña aérea: las aeronaves, el zepelín, las alturas y el cielo. Una aeronave es un barco más: tiene capitán, y su nivel, sus estrellas y sus planos se guardan con los de los barcos.
+// Datos de la campaña aérea: las aeronaves, los colosos, las alturas y el cielo. Una aeronave es un barco más: tiene capitán, y su nivel, sus estrellas y sus planos se guardan con los de los barcos.
 import { BARCOS, type Barco } from './barcos.ts';
 import { HEROES, basica, type Papel } from './heroes.ts';
 
@@ -6,8 +6,8 @@ export type Altura = 0 | 1 | 2;
 export interface Aeronave extends Barco {
   /** Es demasiado pesada para lanzarse en picado. */
   sinPicado?: true;
-  /** Parte del zepelín: todas comparten altura, y caer el globo acaba con las demás. */
-  parte?: 'motor' | 'proa' | 'popa' | 'globo';
+  /** Parte de un coloso. Las del zepelín comparten altura, y caer el globo acaba con las demás. Las cabezas del dragón vuelan cada una a la suya y rebrotan mientras viva el tronco. */
+  parte?: 'motor' | 'proa' | 'popa' | 'globo' | 'cabeza' | 'tronco';
 }
 
 /** Aeronaves de una escuadrilla, y la altura a la que sale cada puesto. */
@@ -23,6 +23,8 @@ export const AL_REMONTAR = 50, EN_BARRENA = 50;
 export const RAYO = 0.12, DESLUMBRA = 0.5;
 /** Protección de fábrica, en partes de la vida: sin ella no habría barrena en los primeros niveles, que no dan ninguna. */
 export const FUSELAJE = 0.5;
+/** Turnos que tarda en rebrotar una cabeza del dragón, y la parte de su vida con la que vuelve. */
+export const REBROTE = 12, REBROTA_CON = 0.5;
 
 const CIELOS = [
   { id: 'tormenta', nombre: 'Tormenta', texto: `quien empieza su turno en las nubes pierde un ${RAYO * 100}% de su vida` },
@@ -73,19 +75,26 @@ export const AERONAVES: Record<string, Aeronave> = Object.fromEntries([
     'Con alas de seda y plumas, Abbás Ibn Firnás se lanzó hacia el año 875 desde la Arruzafa de Córdoba y voló. Olvidó ponerle cola para aterrizar.'),
 ].map((x) => [x.id, x]));
 
-const parte = (id: string, nombre: string, que: Aeronave['parte'], vida: number, ataque: number, velocidad: number, basica: [string, string], cortina?: [string, number, string]): Aeronave => ({
-  id, nombre, capitan: 'guillermo', papel: 'Tanque', bando: 'Historia', etiquetas: HEROES.guillermo.etiquetas, vida, ataque, defensa: 30, velocidad, parte: que, sinPicado: true, talentos: [],
+const parte = (capitan: string, descripcion: string) => (id: string, nombre: string, que: Aeronave['parte'], vida: number, ataque: number, velocidad: number, basica: [string, string], cortina?: [string, number, string]): Aeronave => ({
+  id, nombre, capitan, papel: 'Tanque', bando: HEROES[capitan].bando, etiquetas: HEROES[capitan].etiquetas, vida, ataque, defensa: 30, velocidad, parte: que, sinPicado: true, talentos: [],
   basica: { id, nombre: basica[0], plantilla: basica[1] }, especiales: cortina ? [{ id, nombre: cortina[0], recarga: cortina[1], plantilla: cortina[2], aEnemigo: false }] : [],
-  descripcion: 'El dirigible del káiser Guillermo II.',
+  descripcion,
 });
-/** El zepelín. En la campaña es un solo enemigo, `zepelin`, y en la batalla son sus cinco partes. */
-export const ZEPELIN: Record<string, Aeronave> = Object.fromEntries([
-  parte('motor1', 'Motor de proa', 'motor', 800, 0, 0, ['Hélice', 'Lo mantiene en el aire. Si este motor cae, todo el zepelín baja una altura.']),
-  parte('motor2', 'Motor de popa', 'motor', 800, 0, 0, ['Hélice', 'Lo mantiene en el aire. Si este motor cae, todo el zepelín baja una altura.']),
-  parte('gondola', 'Góndola del Káiser', 'proa', 1900, 345, 150, ['Ametralladoras', 'Hace {obj.dano:100} de daño a un enemigo.'], ['Cortina de fuego', 3, 'Hace {en.dano:55} de daño a todos los enemigos.']),
-  parte('bombas', 'Góndola de bombas', 'popa', 1700, 345, 125, ['Bombardeo a ciegas', 'Marca la altura en la que vuelan más enemigos. En su turno siguiente hace {marcados.dano:260} de daño a todos los que sigan en ella. Si cae antes, no bombardea.']),
-  parte('zepelin', 'Zepelín del Káiser', 'globo', 3100, 205, 105, ['Lenguas de fuego', 'Hace {en.dano:100} de daño a todos los enemigos. No se le puede atacar hasta que caigan sus dos góndolas, y mientras tanto no actúa.']),
-].map((x) => [x.id, x]));
+const zepelin = parte('guillermo', 'El dirigible del káiser Guillermo II.'), zmey = parte('ilia', 'El dragón de tres cabezas de las bilinas rusas. Dobrynia Nikítich lo venció junto al río Puchái.');
+const cabeza = (n: number, nombre: string): Aeronave => ({ ...zmey(`cabeza${n}`, nombre, 'cabeza', 1750, 380, 118 + 7 * n, ['Bola de fuego', 'Hace {obj.dano:100} de daño a un enemigo.'],
+  ['Aliento de fuego', 2, 'Hace {misma.dano:120} de daño a todos los enemigos que vuelen a su altura y les inflige Quemadura durante {misma.quemadura:2} turnos.']), capitan: 'zmey' }); // el retrato, el del dragón
+/** Los colosos. En la campaña cada uno es un solo enemigo, y en la batalla son sus partes. Su propio id es el de la que hay que derribar. */
+export const COLOSOS: Record<string, Aeronave[]> = { zepelin: [
+  zepelin('motor1', 'Motor de proa', 'motor', 800, 0, 0, ['Hélice', 'Lo mantiene en el aire. Si este motor cae, todo el zepelín baja una altura.']),
+  zepelin('motor2', 'Motor de popa', 'motor', 800, 0, 0, ['Hélice', 'Lo mantiene en el aire. Si este motor cae, todo el zepelín baja una altura.']),
+  zepelin('gondola', 'Góndola del Káiser', 'proa', 1900, 345, 150, ['Ametralladoras', 'Hace {obj.dano:100} de daño a un enemigo.'], ['Cortina de fuego', 3, 'Hace {en.dano:55} de daño a todos los enemigos.']),
+  zepelin('bombas', 'Góndola de bombas', 'popa', 1700, 345, 125, ['Bombardeo a ciegas', 'Marca la altura en la que vuelan más enemigos. En su turno siguiente hace {marcados.dano:260} de daño a todos los que sigan en ella. Si cae antes, no bombardea.']),
+  zepelin('zepelin', 'Zepelín del Káiser', 'globo', 3100, 205, 105, ['Lenguas de fuego', 'Hace {en.dano:100} de daño a todos los enemigos. No se le puede atacar hasta que caigan sus dos góndolas, y mientras tanto no actúa.']),
+], zmey: [
+  zmey('zmey', 'Zmey Gorýnich', 'tronco', 4300, 0, 0, ['Rebrotar', `Una cabeza cortada vuelve a salir a los ${REBROTE} turnos con la mitad de su vida. No se le puede atacar mientras le quede alguna.`]),
+  cabeza(1, 'Cabeza rasante'), cabeza(2, 'Cabeza del cielo'), cabeza(3, 'Cabeza de las nubes'),
+] };
+export const PARTES: Record<string, Aeronave> = Object.fromEntries(Object.values(COLOSOS).flat().map((x) => [x.id, x]));
 
 /** Todo lo que lleva capitán: los barcos y las aeronaves. */
 export const NAVES: Record<string, Barco> = { ...BARCOS, ...AERONAVES };

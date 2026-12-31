@@ -74,7 +74,7 @@ export const CAMPANA_NAVAL: BatallaDeCampana[] = [
   { nombre: 'El ocaso de las flotas', enemigos: ['galicia', 'argo', 'drakkar', 'barcasolar', 'shtandart', 'venganza'], nivel: 28, escenario: 'mar' },
 ];
 
-/** La campaña aérea: escuadrillas de cuatro, en el orden que da la altura de salida (aeronaves.ts), y el zepelín, que pelea solo. */
+/** La campaña aérea: escuadrillas de cuatro, en el orden que da la altura de salida (aeronaves.ts), y los colosos, que pelean solos. */
 export const CAMPANA_AEREA: BatallaDeCampana[] = [
   { nombre: 'Los cielos de Flandes', enemigos: ['triplano', 'planeador', 'globo', 'simurgh'], nivel: 1, escenario: 'cielo' },
   { nombre: 'El salto de la Arruzafa', enemigos: ['planeador', 'nube', 'globo', 'simurgh'], nivel: 6, escenario: 'cielo' },
@@ -82,6 +82,7 @@ export const CAMPANA_AEREA: BatallaDeCampana[] = [
   { nombre: 'La cacería salvaje', enemigos: ['sleipnir', 'carro', 'b17', 'simurgh'], nivel: 18, escenario: 'cielo' },
   { nombre: 'El nido del Simurgh', enemigos: ['simurgh', 'sleipnir', 'globo', 'planeador'], nivel: 24, escenario: 'cielo' },
   { nombre: 'Fortalezas volantes', enemigos: ['b17', 'triplano', 'carro', 'sleipnir'], nivel: 28, escenario: 'cielo' },
+  { nombre: 'Las tres cabezas de Zmey Gorýnich', enemigos: ['zmey'], nivel: 28, escenario: 'cielo', planos: ['nube', 'sleipnir', 'carro'] },
 ];
 export const CAMPANAS: Record<Frente, BatallaDeCampana[]> = { tierra: CAMPANA, mar: CAMPANA_NAVAL, aire: CAMPANA_AEREA };
 
