@@ -1,7 +1,7 @@
 // Batallas aéreas: alturas, maniobras, el cielo y el zepelín.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { AERONAVES, EN_VUELO, SALIDA, ZEPELIN, cielo } from './aeronaves.ts';
+import { AERONAVES, COLOSOS, EN_VUELO, REBROTE, SALIDA, cielo } from './aeronaves.ts';
 import { BARCOS } from './barcos.ts';
 import { CAMPANA, CAMPANA_AEREA, enemigosDe, esEscuadrilla, escuadrillaDe, ganar, leerProgreso, progresoNuevo, simular } from './campana.ts';
 import { PICADO, REMONTAR, actuar, batallaAutomatica, crearBatalla, empezarTurno, factorAltura, impide, objetivos, ordenDeTurnos, vivos, type Batalla, type Miembro, type Unidad } from './combate.ts';
@@ -108,7 +108,7 @@ test('cada especial mueve de altura a quien dice', () => {
 });
 
 test('el zepelín: motores que lo bajan, bombas que se anuncian y un globo cubierto', () => {
-  const b = nueva(A, 'zepelin'), [x] = b.unidades, [motor, , proa, popa, globo] = Object.keys(ZEPELIN).map((id) => de(b, id));
+  const b = nueva(A, 'zepelin'), [x] = b.unidades, [motor, , proa, popa, globo] = COLOSOS.zepelin.map(({ id }) => de(b, id));
   assert.equal(b.unidades.length, 9);
   assert.ok(!objetivos(b, x).includes(globo) && !ordenDeTurnos(b).includes(globo) && !ordenDeTurnos(b).includes(motor));
   const tirar = (u: Unidad) => { u.vida = 1; x.vida = x.vidaMax; turnoDe(b, x); return actuar(b, 0, u); };
@@ -134,11 +134,42 @@ test('el zepelín: motores que lo bajan, bombas que se anuncian y un globo cubie
   assert.equal(vivos(b, 1).length, 0);
 });
 
+test('el dragón: una cabeza a cada altura, que rebrota, y un tronco cubierto mientras le quede alguna', () => {
+  const b = nueva(A, 'zmey'), [x] = b.unidades, [tronco, ...cabezas] = COLOSOS.zmey.map(({ id }) => de(b, id));
+  assert.deepEqual(cabezas.map((u) => u.altura), [0, 1, 2]);
+  assert.ok(!objetivos(b, x).includes(tronco) && !ordenDeTurnos(b).includes(tronco));
+  // El fuego solo alcanza a los que vuelan a la altura de esa cabeza.
+  turnoDe(b, cabezas[1]);
+  assert.deepEqual([...new Set(actuar(b, 1, x).flatMap((e) => (e.tipo === 'golpe' ? [e.a] : [])))], [0, 3]);
+  const cortar = (u: Unidad) => { u.vida = 1; turnoDe(b, x); actuar(b, 0, u); };
+  /** Pasa turnos sin que nadie haga nada. */
+  const esperar = (n: number) => Array.from({ length: n }, () => { b.activa = null; return empezarTurno(b); }).flat();
+  cortar(cabezas[0]);
+  esperar(1);
+  cortar(cabezas[1]);
+  assert.ok(!objetivos(b, x).includes(tronco));
+  cortar(cabezas[2]);
+  assert.deepEqual(objetivos(b, x), [tronco]);
+  assert.equal(b.ganador, null);
+  tronco.vida -= 10;
+  assert.ok(!esperar(REBROTE - 2).some((e) => e.tipo === 'revive'));
+  assert.ok(esperar(1).some((e) => e.tipo === 'revive' && e.a === cabezas[0].n));
+  assert.deepEqual([cabezas[0].vida, cabezas[0].altura, tronco.vida], [Math.round(cabezas[0].vidaMax / 2), 0, tronco.vidaMax - 10]);
+  assert.deepEqual(objetivos(b, x), [cabezas[0]]);
+  cortar(cabezas[0]);
+  esperar(1);
+  assert.ok(cabezas[1].vida > 0);
+  cabezas[2].vida = 0;
+  cortar(cabezas[1]);
+  cortar(tronco);
+  assert.equal(b.ganador, 0);
+});
+
 test('toda batalla aérea automática termina, y probar jugadas no la cambia', () => {
   const ids = Object.keys(AERONAVES), rnd = azar(7);
   const escuadrilla = () => [...ids].sort(() => rnd() - 0.5).slice(0, EN_VUELO).join(' ');
   for (let i = 0; i < 150; i++) {
-    const nivel = 1 + (i % 28), b = batallaAutomatica(crearBatalla(eq(escuadrilla(), nivel), eq(i % 5 ? escuadrilla() : 'zepelin', nivel), azar(i + 1)));
+    const nivel = 1 + (i % 28), b = batallaAutomatica(crearBatalla(eq(escuadrilla(), nivel), eq(i % 5 ? escuadrilla() : i % 2 ? 'zepelin' : 'zmey', nivel), azar(i + 1)));
     assert.notEqual(b.ganador, null);
     assert.ok(b.acciones < 250, `batalla demasiado larga: ${b.acciones}`);
     for (const u of b.unidades) assert.ok(u.vida >= 0 && u.vida <= u.vidaMax && u.altura! >= 0 && u.altura! <= 2);
@@ -146,7 +177,7 @@ test('toda batalla aérea automática termina, y probar jugadas no la cambia', (
 });
 
 test('la campaña aérea: escuadrillas bien formadas, planos de botín, estrellas aparte y guardados de antes', () => {
-  for (const b of CAMPANA_AEREA) assert.ok(esEscuadrilla(b.enemigos) || b.enemigos[0] === 'zepelin', b.nombre);
+  for (const b of CAMPANA_AEREA) assert.ok(esEscuadrilla(b.enemigos) || b.enemigos[0] in COLOSOS, b.nombre);
   const p = progresoNuevo();
   let gana = 0;
   for (let i = 0; i < 100; i++) gana += batallaAutomatica(crearBatalla(escuadrillaDe(p), enemigosDe(CAMPANA_AEREA[0]), azar(i + 1))).ganador === 0 ? 1 : 0;

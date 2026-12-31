@@ -169,10 +169,11 @@ async function formar(avance: HTMLElement) {
   const lejano = (u: Unidad) => (u.lider ? -1 : Number(!FICHAS[u.heroe.id]?.alcance));
   const sitios = [0, 1].map((bando) => batalla.unidades.filter((u) => u.bando === bando).sort((a, b) => lejano(a) - lejano(b)));
   const usados = new Set<string>(), copia = (id: string) => ({ raiz: gemelo(modelos.get(id)!.scene), clips: modelos.get(id)!.animations });
+  const dragon = modelos.has('zmey') ? copia('zmey') : undefined; // uno para su tronco y sus tres cabezas
   campo.luchadores = batalla.unidades.map((u) => {
     if (enElAire) {
       const [nave, piloto] = MODELOS[u.heroe.id].glb;
-      return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), copia(nave), piloto ? copia(piloto) : undefined);
+      return new Aeronave(u, u.n - (u.bando ? datos.aliados.length : 0), nave === 'zmey' ? dragon! : copia(nave), piloto ? copia(piloto) : undefined);
     }
     const { id } = u.heroe, { scene: raiz, animations } = modelos.get(id)!, repetido = usados.has(id);
     usados.add(id);
@@ -527,13 +528,14 @@ function pintarHud() {
   pintarObjetivo();
 }
 
-/** En una batalla aérea: el tiempo que hace o el que viene, la altura que va a bombardear el zepelín y, sobre cada rival, por cuánto multiplica el daño la diferencia de alturas. */
+/** En una batalla aérea: el tiempo que hace o el que viene, la altura que va a bombardear el zepelín, la cabeza del dragón que va a rebrotar y, sobre cada rival, por cuánto multiplica el daño la diferencia de alturas. */
 function pintarCielo() {
   const caja = datos.hud.querySelector<HTMLElement>('.hud-cielo'), activa = decision && batalla.activa;
   if (!caja) return;
-  const c = cielo(batalla.acciones), m = batalla.marcada ?? null, cuando = c.faltan === 1 ? 'en el próximo turno' : `en ${turnos(c.faltan)}`;
+  const c = cielo(batalla.acciones), m = batalla.marcada ?? null, rebrota = batalla.unidades.filter((u) => u.parte === 'cabeza' && u.vida <= 0).sort((x, y) => x.rebrota! - y.rebrota!)[0], cuando = c.faltan === 1 ? 'en el próximo turno' : `en ${turnos(c.faltan)}`;
   const html = `<p class="${c.activo ? 'activo' : ''}"><b>${c.activo ? c.nombre : `${c.nombre} ${cuando}`}</b><small>${c.texto[0].toUpperCase()}${c.texto.slice(1)}.${c.activo ? ` Acaba ${cuando}.` : ''}</small></p>` +
-    (m === null ? '' : `<p class="bombas"><b>Bombas a: ${ALTURAS[m]}</b><small>Sal de esa altura o rompe la góndola de bombas.</small></p>`);
+    (m === null ? '' : `<p class="bombas"><b>Bombas a: ${ALTURAS[m]}</b><small>Sal de esa altura o rompe la góndola de bombas.</small></p>`) +
+    (rebrota ? `<p class="bombas"><b>${rebrota.heroe.nombre}: rebrota en ${turnos(rebrota.rebrota! - batalla.acciones)}</b><small>Corta las tres y hiere al dragón antes de que vuelvan.</small></p>` : '');
   if (caja.dataset.html !== html) caja.innerHTML = caja.dataset.html = html; // solo si cambia, para que un lector de pantalla no lo repita
   const validos = activa ? objetivos(batalla, activa) : [];
   for (const l of campo.luchadores) {

@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { ARMA_DE, HABILIDADES, MUJERES, MUSICA } from './partitura.ts';
-import { NAVES, ZEPELIN } from './reglas/aeronaves.ts';
+import { NAVES, PARTES } from './reglas/aeronaves.ts';
 import { HEROES } from './reglas/heroes.ts';
 import tomas from './tomas.json' with { type: 'json' };
 
-const todos = { ...HEROES, ...NAVES, ...ZEPELIN }, hay = (n: string) => existsSync(new URL(`../public/sonidos/${n}.mp3`, import.meta.url));
+const todos = { ...HEROES, ...NAVES, ...PARTES }, hay = (n: string) => existsSync(new URL(`../public/sonidos/${n}.mp3`, import.meta.url));
 
 test('la partitura nombra personajes y habilidades que existen', () => {
   const especiales = new Set(Object.values(todos).flatMap((h) => h.especiales.map((e) => e.nombre)));

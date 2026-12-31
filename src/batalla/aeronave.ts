@@ -1,4 +1,4 @@
-// Las aeronaves. Vuelan sin moverse del sitio, a una de tres alturas. Las cinco partes del zepelín son cinco unidades que juntas forman la nave.
+// Las aeronaves. Vuelan sin moverse del sitio, a una de tres alturas. Las partes de un coloso son unidades que juntas lo forman: las del zepelín llevan cada una su modelo; las cabezas del dragón mueven los cuellos del que lleva su tronco.
 import * as THREE from 'three';
 import type { Altura } from '../reglas/aeronaves.ts';
 import type { Efecto, Evento, Unidad } from '../reglas/combate.ts';
@@ -24,13 +24,16 @@ export const MODELOS: Record<string, { glb: string[]; escala: number; y: number;
   bombas: { glb: ['bombas'], escala: 0.5, y: 0, barras: -1.1 },
   motor1: { glb: ['motor'], escala: 0.5, y: 0, barras: 1.3 },
   motor2: { glb: ['motor'], escala: 0.5, y: 0, barras: 1.3 },
+  zmey: { glb: ['zmey'], escala: 0.64, y: 0, barras: -3.7 },
+  ...Object.fromEntries([1, 2, 3].map((n) => [`cabeza${n}`, { glb: ['zmey'], escala: 0.64, y: 0, barras: 1.4 }])),
 };
 interface Modelo { raiz: THREE.Object3D; clips: THREE.AnimationClip[] }
 /** Sitios [x, z] de cada escuadrilla, buscados para que ni las barras ni las aeronaves se tapen a ninguna altura. */
 const SITIOS: [number, number][][] = [[[-6.1, 0.4], [-3.3, 5.4], [-9, -2.7], [-11.2, 4.2]], [[6.1, -1.5], [5.3, -8.1], [10, 2], [11.1, -5.6]]];
-/** Las partes del zepelín desde su centro: hacia el morro, arriba y hacia la cámara. */
-const PARTES: Record<string, Trio> = { zepelin: [0, 0, 0], gondola: [2.1, -1.85, 0.5], bombas: [-1.7, -1.8, 0.5], motor1: [2.6, -0.5, 1.9], motor2: [-2.4, -0.5, 1.9] };
-const CENTRO = v3(8, 1, -3.2), RUMBO_ZEPELIN = Math.PI + 0.22; // casi de costado, para que se distingan sus partes
+/** Las partes de cada coloso desde su centro: hacia el morro, arriba y hacia la cámara. */
+const PARTES: Record<string, Trio> = { zepelin: [0, 0, 0], gondola: [2.1, -1.85, 0.5], bombas: [-1.7, -1.8, 0.5], motor1: [2.6, -0.5, 1.9], motor2: [-2.4, -0.5, 1.9],
+  zmey: [0, 0, 0], cabeza1: [4, -2.4, 0.75], cabeza2: [4.75, 0.3, 0.25], cabeza3: [3.6, 2.85, -0.4] };
+const ZEPELIN = { centro: v3(8, 1, -3.2), rumbo: Math.PI + 0.22 }, DRAGON = { centro: v3(9.8, 0, -3.8), rumbo: Math.PI + 0.3 }; // casi de costado, para que se distingan sus partes
 /** Color de las motas que suelta quien tiene cada efecto. */
 const ESTELAS: Partial<Record<Efecto, string>> = { veneno: '#7dff4a', quemadura: '#ff7a1f', furia: '#ff5a2a', egida: '#9fd0ff', marca: '#ff4a3a', provocacion: '#ff6a4a', brecha: '#c9a070', aturdimiento: '#ffe27a' };
 const suave = (k: number) => k * k * (3 - 2 * k), azar = (a: number, b: number) => a + Math.random() * (b - a);
@@ -60,12 +63,19 @@ export class Aeronave extends Combatiente {
   /** Lo que lleva en la mano en tierra quien pilota sentado: en vuelo no se ve. */
   private arma?: THREE.Object3D;
 
+  /** Solo en las cabezas del dragón: el arranque de su cuello, que al cortarlo encoge hasta el muñón, y la mandíbula. */
+  private cuello?: THREE.Object3D;
+  private mandibula?: THREE.Object3D;
+  private corte = 1;
+  private boqueada = 0;
+  private coloso = /cabeza|tronco/.test(this.u.parte ?? '') ? DRAGON : ZEPELIN;
+
   constructor(u: Unidad, puesto: number, nave: Modelo, piloto?: Modelo) {
     const raiz = new THREE.Group(), cuerpo = new THREE.Group();
     nave.raiz.position.set(0, MODELOS[u.heroe.id].y, 0);
     nave.raiz.rotation.set(0, Math.PI / 2, 0); // los modelos avanzan hacia +z
     nave.raiz.scale.setScalar(MODELOS[u.heroe.id].escala);
-    cuerpo.add(nave.raiz);
+    if (u.parte !== 'cabeza') cuerpo.add(nave.raiz);
     if (piloto) {
       piloto.raiz.position.set(0, 0, 0);
       piloto.raiz.rotation.set(0, 0, 0);
@@ -76,8 +86,13 @@ export class Aeronave extends Combatiente {
     super(u, raiz.add(cuerpo), [0, 0]);
     this.cuerpo = cuerpo;
     nave.raiz.traverse((o) => { if (/_casco|^estela/.test(o.name)) this.estelas.push(o); if (o.name.startsWith('helice')) this.helices.push(o); });
-    this.canon = nave.raiz.getObjectByName('boca') ?? nave.raiz.getObjectByName('punta_r');
-    for (const { raiz: r, clips } of piloto ? [nave, piloto] : [nave]) {
+    if (u.parte === 'cabeza') {
+      const n = u.heroe.id.at(-1);
+      this.cuello = nave.raiz.getObjectByName(`cuello${n}_1`);
+      this.mandibula = nave.raiz.getObjectByName(`mandibula${n}`);
+      this.canon = nave.raiz.getObjectByName(`boca${n}`);
+    } else this.canon = nave.raiz.getObjectByName('boca') ?? nave.raiz.getObjectByName('punta_r');
+    for (const { raiz: r, clips } of this.cuello ? [] : piloto ? [nave, piloto] : [nave]) {
       const clip = (n: string) => clips.find((c) => c.name === n), gesto = clip('galope') ?? clip('aleteo') ?? clip('monta') ?? clip('pilota') ?? clip('reposo'); // quien no tiene postura a bordo va de pie
       if (!gesto) continue;
       const vivo = new THREE.AnimationMixer(r), accion = vivo.clipAction(gesto).play();
@@ -89,10 +104,10 @@ export class Aeronave extends Combatiente {
     }
     this.sitio = SITIOS[u.bando][puesto] ?? [0, 0];
     this.altura = u.altura!;
-    this.casillas = !u.parte || u.parte === 'globo';
-    this.rumbo = raiz.rotation.y = u.parte ? RUMBO_ZEPELIN : OBLICUA + (u.bando ? Math.PI : 0);
+    this.casillas = !u.parte || u.parte === 'globo' || u.parte === 'cabeza';
+    this.rumbo = raiz.rotation.y = u.parte ? this.coloso.rumbo : OBLICUA + (u.bando ? Math.PI : 0);
     if (u.parte) this.fase = 0; else raiz.scale.setScalar(0.92);
-    this.talla = u.parte === 'globo' ? v3(9, 2.6, 2) : u.parte ? v3(2, 1.2, 1.2) : v3(2.6, 1.9, 2.6);
+    this.talla = u.parte === 'globo' ? v3(9, 2.6, 2) : u.parte === 'tronco' ? v3(4, 3, 3) : u.parte ? v3(2, 1.2, 1.2) : v3(2.6, 1.9, 2.6);
     this.anchoBarras = 3;
     raiz.position.copy(this.casa.copy(this.puesto(this.altura)));
   }
@@ -100,8 +115,8 @@ export class Aeronave extends Combatiente {
   private puesto(a: Altura) {
     if (!this.u.parte) return v3(this.sitio[0], (a - 1) * 2.7 - 0.2, this.sitio[1]);
     const [x, y, z] = PARTES[this.u.heroe.id];
-    // Baja menos que los demás en cada altura: es enorme y tiene que caber entero.
-    return v3(x, y, -z).applyAxisAngle(v3(0, 1, 0), RUMBO_ZEPELIN).add(CENTRO).add(v3(0, (a - 1) * 2, 0));
+    // El zepelín baja menos que los demás en cada altura: es enorme y tiene que caber entero. El dragón no se mueve: cada cabeza está ya a la suya.
+    return v3(x, y, -z).applyAxisAngle(v3(0, 1, 0), this.coloso.rumbo).add(this.coloso.centro).add(v3(0, this.coloso === DRAGON ? 0 : (a - 1) * 2, 0));
   }
 
   pecho(alto = 1) { return this.raiz.position.clone().add(v3(0, (alto - 1) * 0.6, 0)); }
@@ -116,7 +131,14 @@ export class Aeronave extends Combatiente {
   }
   descansar() {}
   petrificar() {}
-  levantarse() {}
+  /** Rebrota una cabeza del dragón. */
+  levantarse() {
+    this.caido = false;
+    this.barras.visible = true;
+    void durante(0.9, (k) => { this.corte = suave(k); });
+  }
+  /** El dragón abre la boca y echa el cuello adelante. */
+  rugir() { void durante(0.9, (k) => { this.boqueada = Math.sin(Math.PI * Math.min(1, k * 1.6) ** 0.6); }).then(() => { this.boqueada = 0; }); }
   async volver() {}
   escudo(color = '#8fc4ff') { return burbuja(this.raiz.position, color, 1.1, 1.5, 1.8); }
   diana() { return alAire('MIRA', this.pecho(), '#ff4a3a', 3, 1.3, 0.9); }
@@ -161,16 +183,25 @@ export class Aeronave extends Combatiente {
     this.cuerpo.rotation.set(0, 0, 0);
     this.maniobra = false;
   }
-  /** Revienta y cae dando vueltas. El globo, que es enorme, arde antes de punta a punta. */
+  /** Revienta y cae dando vueltas. El globo y el dragón, que son enormes, arden antes de punta a punta. Una cabeza cortada se deshace en fuego hasta el muñón. */
   async caer() {
     this.caido = this.maniobra = true;
     this.efectos = {};
     this.barras.visible = false;
-    const enorme = this.u.parte === 'globo', p = this.pecho();
+    const enorme = this.u.parte === 'globo' || this.u.parte === 'tronco', p = this.pecho();
     const fuego = (q: V, k: number) => {
       soltar(q, { color: '#ff8a2a', n: 24 * k, fuerza: 3.4 * k, vida: 0.8, tam: 0.35, hasta: 0.05, radio: 0.5, freno: 3 });
       soltar(q, { color: '#2a2624', n: 10 * k, fuerza: 1.6, sube: 1.2, vida: 2, tam: 0.5, hasta: 2, alfa: 0.5, humo: true, radio: 0.6 });
     };
+    if (this.cuello) {
+      fuego(p, 0.8);
+      await durante(0.7, (k) => {
+        this.corte = Math.max(0.001, 1 - k);
+        soltar(this.boca(), { color: '#ff7a1f', n: 5, fuerza: 1, vida: 0.7, tam: 0.35, hasta: 0.05, radio: 0.4 });
+        soltar(this.boca(), { color: '#2a2624', n: 2, fuerza: 0.6, sube: 1, vida: 1.4, tam: 0.35, hasta: 1.2, alfa: 0.5, humo: true, radio: 0.4 });
+      });
+      return;
+    }
     if (enorme) await durante(1.4, () => { if (Math.random() < 0.3) fuego(p.clone().add(v3(azar(-4, 4), azar(-1, 1), 1.2)), 1); });
     void alAire('DESTELLO', p, '#ffb060', 0.8, enorme ? 9 : 4, 0.35);
     void fogonazo(p, '#ff9a40', 90, 0.6);
@@ -197,6 +228,12 @@ export class Aeronave extends Combatiente {
     for (const h of this.helices) h.rotateY(dt * 38);
     for (const v of this.vivos) v.update(dt);
     this.arma?.scale.setScalar(0.001);
+    // Detrás de los vivos del tronco, que va antes en la lista: el cuello suma su gesto al vaivén.
+    if (this.cuello) {
+      this.cuello.scale.setScalar(this.corte);
+      this.cuello.rotateX(-0.22 * this.boqueada);
+      this.mandibula!.rotation.x = 0.45 * this.boqueada;
+    }
     this.llevarBarras(this.raiz.position.y + this.modelo.barras, activo);
     if (this.caido || (this.rastro -= dt) > 0) return;
     this.rastro = 0.13;

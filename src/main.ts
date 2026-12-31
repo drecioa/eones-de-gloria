@@ -4,7 +4,7 @@ import { TEMAS, fondoUrl } from './arte/lobby.ts';
 import { GRADOS, aroUrl, medallonUrl, retratoUrl } from './arte/medallon.ts';
 import { HABILIDAD_MAX, mejoraDe, recargaReal, textoDe, tipoMejora, type Habilidad } from './reglas/habilidades.ts';
 import { HEROES, NIVEL_MAX, afinidad, type Etiqueta, type Heroe } from './reglas/heroes.ts';
-import { AERONAVES, ALTURAS, NAVES, SALIDA, ZEPELIN } from './reglas/aeronaves.ts';
+import { AERONAVES, ALTURAS, NAVES, PARTES, SALIDA } from './reglas/aeronaves.ts';
 import { BARCOS, EN_LINEA, type Barco } from './reglas/barcos.ts';
 import { CRITERIOS, ESTRELLAS_MAX, FRAGMENTOS, FRAGMENTOS_POR_VICTORIA, GRADO_MAX, PIEZAS, costeNivel, costePieza, estadisticas as calcular, experienciaPara, indicePieza, mejorasEnemigo, miembro, miembroBarco, ordenar, poder, ponerPieza, recompensa, costeHabilidad, delCapitan, habilidadesDe, nivelParaHabilidad, subirHabilidad, topeHabilidad, subirEstrella, subirEstrellaBarco, subirNivel, subirNivelBarco } from './reglas/progresion.ts';
 import { alLograr, controlesSonido, fanfarria, musica, sonarCartas, suena } from './sonido.ts';
@@ -37,7 +37,7 @@ function guardar() {
 const medallon = (h: Heroe, alt = '', grado = miembro(progreso, h.id).grado!) => `<span class="medallon"><img src="${medallonUrl(h)}" alt="${alt}" width="256" height="256">` +
   `<img class="aro" src="${aroUrl(grado)}" alt=""><img class="papel" src="${iconoPapel(h.papel)}" alt="" title="${h.papel}"></span>`;
 /** Un héroe, un barco o una aeronave, por su id. */
-const unidad = (id: string): Heroe => HEROES[id] ?? NAVES[id] ?? ZEPELIN[id];
+const unidad = (id: string): Heroe => HEROES[id] ?? NAVES[id] ?? PARTES[id];
 const nombres = (ids: string[]) => ids.map((id) => unidad(id).nombre).join(', ');
 const misHeroes = () => Object.keys(progreso.niveles).map((id) => HEROES[id]);
 const pasa = (h: Heroe, filtro: string) => !filtro || h.bando === filtro || h.papel === filtro || h.etiquetas.includes(filtro as Etiqueta);
