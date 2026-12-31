@@ -574,8 +574,9 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
   // Los botones solo se rehacen al cambiar de héroe, para no quitarle el foco ni la explicación al que se está usando.
   if (botones.dataset.heroe !== h.id) {
     botones.dataset.heroe = h.id;
-    const boton = (a: string) => `<button ${mini ? 'class="mini"' : `data-a="${a}"`}><img alt=""><span class="cuenta"></span>${datos.frente !== 'tierra' && !mini ? '<small></small>' : ''}</button>`; // los barcos y las aeronaves aún comparten icono: sus botones llevan el nombre
-    botones.innerHTML = boton('basico') + h.especiales.map((_, i) => boton(`especial" data-n="${i + 1}`)).join('') + (u.altura === undefined || mini ? '' : [PICADO, REMONTAR].map((m) => boton(`maniobra" data-n="${m}`)).join(''));
+    const boton = (a: string, rotulo = '') => `<button ${mini ? 'class="mini"' : `data-a="${a}"`}><img alt=""><span class="cuenta"></span>${rotulo && !mini ? `<small>${rotulo}</small>` : ''}</button>`;
+    const deBarco = (nombre: string) => (datos.frente === 'mar' ? nombre : ''); // los barcos aún comparten icono: sus botones llevan el nombre
+    botones.innerHTML = boton('basico', deBarco(h.basica.nombre)) + h.especiales.map((e, i) => boton(`especial" data-n="${i + 1}`, deBarco(e.nombre))).join('') + (u.altura === undefined || mini ? '' : [PICADO, REMONTAR].map((m) => boton(`maniobra" data-n="${m}`, m === PICADO ? 'Picado' : 'Remontar')).join(''));
     pasivas.innerHTML = '<button class="mini" data-a="pasiva"><img alt=""></button>'.repeat(h.talentos.length);
   }
   const poner = (boton: Element, src: string, texto: string) => {
@@ -584,7 +585,6 @@ function ponerHabilidades(u: Unidad, pasivas: HTMLElement, botones: HTMLElement,
     boton.setAttribute('aria-label', texto);
   };
   poner(botones.children[0], iconoBasico(h.id), `${h.basica.nombre} (básico): ${textoDe(h.basica, u.habilidades[0])}`);
-  botones.querySelectorAll('small').forEach((x, i) => { x.textContent = i ? h.especiales[i - 1]?.nombre ?? (i === botones.children.length - 1 ? 'Remontar' : 'Picado') : h.basica.nombre; });
   for (const x of botones.querySelectorAll<HTMLElement>('[data-a=maniobra]')) {
     const cual = Number(x.dataset.n);
     poner(x, iconoManiobra(cual === PICADO), textoManiobra(u, cual));

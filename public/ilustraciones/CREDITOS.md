@@ -6,6 +6,8 @@ El archivo se llama como el héroe para su habilidad especial y `heroe-basico` p
 
 `zeus` es provisional: es el águila del juego dibujada con sus propias piezas, a la espera de una ilustración como las demás.
 
+Las de las aeronaves (`triplano`, `sleipnir`, `globo`, `nube`, `carro`, `simurgh`, `b17`, `planeador`), las del zepelín (`gondola`, `bombas`, `zepelin`, `motor`) y las de Zmey Gorýnich (`zmey`, `cabeza`) no son de esa herramienta: son sus modelos del juego, fotografiados sin escenario, con el fondo y los destellos pintados con un programa.
+
 | Héroe | Archivos |
 | --- | --- |
 | Aquiles | `aquiles-basico`, `aquiles` |
